@@ -10652,6 +10652,7 @@ export interface components {
             feitos: number;
             /** Pendentes */
             pendentes: number;
+            por_tipo: components["schemas"]["PendentesRostos"];
             /** Rostos */
             rostos: number;
         };
@@ -16463,6 +16464,15 @@ export interface components {
             resolvida_por: string | null;
             /** Tipo */
             tipo: string;
+        };
+        /** PendentesRostos */
+        PendentesRostos: {
+            /** Imagem */
+            imagem: number;
+            /** Perfil */
+            perfil: number;
+            /** Video */
+            video: number;
         };
         /** PerfilCriado */
         PerfilCriado: {

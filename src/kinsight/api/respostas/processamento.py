@@ -79,10 +79,17 @@ class AvisoRostos(Resposta):
     comando: str
 
 
+class PendentesRostos(Resposta):
+    imagem: int
+    video: int
+    perfil: int
+
+
 class EtapaRostos(Resposta):
-    com_arquivo: int
+    com_arquivo: int  # anexos de imagem e vídeo com arquivo (solto ou em zip) e fotos de perfil
     feitos: int
     pendentes: int
+    por_tipo: PendentesRostos  # pendentes de cada tipo, para as caixas da Central
     rostos: int
     avisos: list[AvisoRostos]
 

@@ -97,6 +97,7 @@ class DetectarRostos(Operacao):
             (f" · {len(p.conversas)} conversa(s)" if p.conversas else "")
             + (f" · {len(p.anexos)} anexo(s)" if p.anexos else "")
             + (f" · {len(p.itens)} item(ns)" if p.itens else "")
+            + (" · com o Google Fotos" if p.incluir_google_fotos else "")
         )
         return self.titulo + alvo
 
