@@ -86,6 +86,7 @@ class PreviaGoogle(Resposta):
     pasta: str
     valido: bool
     retornos: list[RetornoPreviaGoogle]  # ofícios do retorno de dados cadastrais (vazio no telemático)
+    indicios: list[str]  # avisos sobre os IMEIs pedidos (dois chips, pedido repetido, chega a conta)
     contas: list[ContaPreviaGoogle]
     externos: int
     tamanho: int

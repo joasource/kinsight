@@ -64,6 +64,14 @@ export function CartaoFonte({ f, ativas }: { f: Fonte; ativas: number }) {
               <span className="chip">
                 #{f.id} · {apple ? "Retorno da Apple (iCloud)" : google ? "Retorno do Google" : ufdr ? "Relatório UFDR (Cellebrite)" : "CSV do IPED"}
               </span>
+              {google && f.parametros.modalidade === "cadastral" && (
+                <span
+                  className="chip border-accent/40 text-accent"
+                  title="Só os dados cadastrais da conta e dos aparelhos: sem mensagens, e-mails nem arquivos"
+                >
+                  Dados cadastrais
+                </span>
+              )}
               <span className="chip">
                 importado {dataHora(f.importado_em)} {f.importado_por ? `por ${f.importado_por}` : ""}
               </span>

@@ -12,7 +12,7 @@ from kinsight.api.respostas import Ok, contrato
 from kinsight.api.respostas.fontes import Fonte, ResultadoNoCaso
 from kinsight.ingest import fotos_perfil
 from kinsight.ingest.apple import grupos
-from kinsight.ingest.google import backup, drive, fotos, gmail, minha_atividade
+from kinsight.ingest.google import backup, drive, fotos, gmail, minha_atividade, retornos
 from kinsight.ingest.google import grupos as grupos_google
 from kinsight.ingest.google.citacao import contagens_atividade, contagens_internos
 from kinsight.ingest.google.cruzar import aparelhos_google
@@ -86,6 +86,7 @@ def _google(conn, fonte_id: int, aparelhos: list[dict]) -> dict:
             "atividade": minha_atividade.resumo(conn, fonte_id),
             "fotos": fotos.resumo(conn, fonte_id),
             "aparelhos": aparelhos,
+            "consultas": retornos.da_conta(conn, fonte_id),
         }
     )
 

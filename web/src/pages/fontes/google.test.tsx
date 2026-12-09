@@ -36,13 +36,14 @@ const fonte = (parametros: Record<string, unknown>, acessos: number) =>
       cadastro: 1,
       acessos,
       aparelhos: [aparelho],
+      consultas: [],
     },
   }) as unknown as Fonte;
 
 const lidos = {
   dados_lidos: { recusados: [] },
   gmail: {},
-  conta: { nome: "Fulano Sintético", criacao: "2019-03-04T05:06:07Z" },
+  conta: { nome: "Fulano Sintético", criacao: "2019-03-04T05:06:07Z", ultimos_logins: ["2025-08-07T10:00:00Z", "2025-08-06T09:00:00Z"] },
   aparelhos: [{ android_id: "123", modelo: "SM-X000", imeis: ["356938035643809"] }],
   localizacao: { ligada: false, apagada_em: "2025-06-01T12:30:00Z" },
 };
@@ -169,5 +170,28 @@ describe("Google Fotos no cartão", () => {
     expect(screen.getByText(/Exclusão em massa/)).toBeTruthy();
     expect(screen.getByText(/Lidas sem alguma das partes/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Acessos/ })).toBeTruthy();
+  });
+
+  it("fonte cadastral: últimos acessos só com a data, pedidos da conta e sem Ler dados do Gmail", () => {
+    const f = fonte({ ...lidos, gmail: undefined, modalidade: "cadastral" }, 0);
+    f.google!.consultas = [
+      {
+        oficio: "OF-001/2026",
+        tipo: "imei",
+        valor: "351111110000017",
+        android_id: "123",
+        caminho: [
+          ["351111110000017", "IMEI"],
+          ["123", "Android ID"],
+        ],
+        resultado: "sem_registros",
+      },
+    ];
+    montar(f);
+    expect(screen.getByText("Últimos acessos")).toBeTruthy();
+    expect(screen.getByText(/o retorno cadastral não traz o IP/)).toBeTruthy();
+    expect(screen.getByText("Pedidos que chegaram a esta conta")).toBeTruthy();
+    expect(screen.getByText("IMEI 351111110000017 → Android ID 123")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ler dados" })).toBeNull(); // cadastral não tem Gmail por ler
   });
 });

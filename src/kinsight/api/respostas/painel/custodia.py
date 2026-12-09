@@ -186,11 +186,43 @@ class AcaoContada(Resposta):
     n: int
 
 
+class ArquivoCartaGoogle(Resposta):
+    nome: str
+    sha256: str | None
+
+
+class ExternoOficioGoogle(Resposta):
+    nome: str
+    tamanho: int | None
+    sha256: str | None
+    no_disco: Literal["presente", "ausente", "tamanho_diferente"]
+
+
+class CustodiaOficioGoogle(Resposta):
+    """Retorno de dados cadastrais: um ofício, com carta, anexo e zip externo e a conferência dos internos."""
+
+    id: int
+    ref_interna: str
+    rotulo: str
+    data_carta: str | None
+    carta: ArquivoCartaGoogle | None
+    anexo: ArquivoCartaGoogle | None
+    hashes_carta: int | None
+    externos: list[ExternoOficioGoogle]
+    internos: int
+    conferidos: int  # com SHA-512 calculado
+    iguais: int  # dos conferidos, os iguais ao da carta
+    sem_hash_carta: int  # internos que a carta não lista
+    pendentes: int  # internos ainda sem SHA-512
+    divergentes: list[str]  # os 30 primeiros
+
+
 class PainelCustodia(Resposta):
     hashes: HashesCaso
     fontes: list[FonteCustodia]
     zips: list[ZipsApple]  # retorno da Apple: os zips lidos no lugar
     google: list[CustodiaGoogle]  # retorno do Google
+    retornos_google: list[CustodiaOficioGoogle]  # ofícios do retorno de dados cadastrais
     divergentes: list[Divergente]  # os 50 primeiros
     relatorios: list[RelatorioCustodia]  # os 10 mais recentes
     auditoria: list[RegistroAuditoria] | None = None  # só para administradores

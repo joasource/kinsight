@@ -315,3 +315,100 @@ def test_validar_recusa_pasta_sem_retorno(cfg, inst, caso, conn, tmp_path):
     (tmp_path / "vazia").mkdir()
     with pytest.raises(ValueError, match="Nenhum zip do retorno"):
         tarefas.criar(inst, caso, conn, "importar_google", {"pasta": str(tmp_path)}, usuario="teste", origem="cli")
+
+
+# ─── telas (etapa 2): prévia, consultas, custódia e filtro por IMEI ──────────
+
+
+def test_previa_so_imei_conta_os_zips_e_nao_exige_conta(api, tmp_path):
+    gerar_oficios(tmp_path)
+    r = api.post(
+        "/api/operacoes/previa",
+        json={"operacao": "importar_google", "parametros": {"pasta": str(tmp_path / _pasta("imei"))}},
+    )
+    assert r.status_code == 200, r.text
+    p = r.json()
+    # o ofício de IMEIs tem um zip externo e nenhuma conta com cadastro próprio
+    assert p["valido"] and p["externos"] == 1 and p["tamanho"] > 0 and p["estimativa_zips"] == 1
+    assert [x["ref_interna"] for x in p["retornos"]] == ["100000001"]
+    # o IMEI dual SIM (dois IMEIs, um Android ID) aparece como indício; o IMEI A só chega à conta com a pasta toda
+    assert any(CAD_ANDROID_DUPLO in x and "dois chips" in x for x in p["indicios"])
+
+
+def test_previa_indicios_da_pasta_mae(api, tmp_path):
+    gerar_oficios(tmp_path)
+    p = api.post(
+        "/api/operacoes/previa", json={"operacao": "importar_google", "parametros": {"pasta": str(tmp_path)}}
+    ).json()
+    texto = "\n".join(p["indicios"])
+    assert f"O IMEI {IMEI_A} chega ao aparelho da conta {CAD_EMAIL}" in texto
+    assert "foi pedido em 2 ofícios" in texto  # o ofício "repetido"
+    outra = api.post(
+        "/api/operacoes/previa", json={"operacao": "importar_google", "parametros": {"pasta": str(tmp_path)}}
+    ).json()
+    assert outra["indicios"] == p["indicios"]
+
+
+def test_so_imei_importa_sem_marcar_conta(cfg, inst, caso, conn, tmp_path):
+    """Sem conta na pasta, ``contas`` vazio não importa nada além do ofício (e não vira 'todas as contas')."""
+    gerar_oficios(tmp_path)
+    r = rodar(cfg, inst, caso, conn, pasta=str(tmp_path / _pasta("imei")), contas=[])
+    assert r["fontes"] == [] and len(r["retornos"]) == 1
+    assert not conn.execute("SELECT count(*) FROM fontes").fetchone()[0]
+
+
+def test_api_retornos_lista_oficios_consultas_e_citacoes(api, cfg, inst, caso, conn, tmp_path):
+    gerar_oficios(tmp_path)
+    rodar(cfg, inst, caso, conn, pasta=str(tmp_path))
+    conn.execute(
+        "INSERT INTO identificadores (audio_id, tipo, valor, valor_norm, campo, inicio, fim) "
+        "VALUES (1, 'imei', ?, ?, 'texto', 0, 5)",
+        (IMEI_A, IMEI_A),
+    )
+    conn.commit()
+    r = api.get("/api/google/retornos")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert [x["ref_interna"] for x in d["retornos"]] == ["100000001", "100000002", "100000003"]
+    assert d["retornos"][0]["nao_localizados"] == [IMEI_SEM, IMEI_SEM_2]
+    imeis = [c for c in d["consultas"] if c["tipo"] == "imei" and c["ref_interna"] == "100000001"]
+    a = [c for c in imeis if c["valor"] == IMEI_A]
+    assert len(a) == 2 and all(c["email"] == CAD_EMAIL and c["fonte_id"] for c in a)
+    assert a[0]["caminho"] == [[IMEI_A, "IMEI"], [CAD_ANDROID, "Android ID"]]
+    assert a[0]["citado"] == {"valor": IMEI_A, "itens": 1}
+    assert all(c["citado"] is None for c in imeis if c["valor"] != IMEI_A)
+    assert sum(c["resultado"] == "nao_localizado" for c in d["consultas"]) == 3
+    assert d["indicios"]
+    # o link da tela (identificador=imei:<valor>) acha o item que cita o IMEI
+    achados = api.get("/api/audios", params={"identificador": f"imei:{a[0]['citado']['valor']}"}).json()
+    assert [x["id"] for x in achados["itens"]] == [1]
+
+
+def test_fonte_da_conta_traz_as_consultas_dela(api, cfg, inst, caso, conn, tmp_path):
+    gerar_oficios(tmp_path)
+    rodar(cfg, inst, caso, conn, pasta=str(tmp_path))
+    fontes = [f for f in api.get("/api/fontes").json() if f["tipo"] == "google_telematico"]
+    conta = next(f for f in fontes if f["parametros"]["chave"] == CAD_GAIA)
+    assert conta["parametros"]["modalidade"] == "cadastral"
+    assert conta["parametros"]["conta"]["ultimos_logins"]
+    consultas = conta["google"]["consultas"]
+    assert {c["tipo"] for c in consultas} >= {"imei", "email"}
+    assert any(c["valor"] == IMEI_A and c["caminho"][-1] == [CAD_ANDROID, "Android ID"] for c in consultas)
+
+
+def test_custodia_traz_carta_anexo_e_externo_de_cada_oficio(api, cfg, inst, caso, conn, tmp_path):
+    gerar_oficios(tmp_path)
+    rodar(cfg, inst, caso, conn, pasta=str(tmp_path))
+    p = api.get("/api/stats/painel/custodia").json()
+    assert [o["ref_interna"] for o in p["retornos_google"]] == ["100000001", "100000002", "100000003"]
+    um = p["retornos_google"][0]
+    carta = (tmp_path / _pasta("imei") / "Carta 100000001.pdf").read_bytes()
+    assert um["carta"] == {"nome": "Carta 100000001.pdf", "sha256": hashlib.sha256(carta).hexdigest()}
+    assert um["anexo"]["sha256"] == hashlib.sha256(ANEXO_CARTA).hexdigest()
+    (ext,) = um["externos"]
+    assert ext["no_disco"] == "presente" and ext["sha256"]
+    assert (um["internos"], um["conferidos"], um["iguais"], um["pendentes"], um["divergentes"]) == (4, 4, 4, 0, [])
+    # um zip sumido do disco aparece, sem derrubar a conferência
+    (tmp_path / _pasta("imei") / "200000001-20261225-1.zip").unlink()
+    p = api.get("/api/stats/painel/custodia").json()
+    assert p["retornos_google"][0]["externos"][0]["no_disco"] == "ausente"

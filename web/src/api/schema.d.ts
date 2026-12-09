@@ -2800,6 +2800,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/google/retornos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Retornos
+         * @description Ofícios do retorno de dados cadastrais e os identificadores consultados (aparelhos por IMEI, contas).
+         */
+        get: operations["listar_retornos_api_google_retornos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identificadores": {
         parameters: {
             query?: never;
@@ -6476,6 +6496,13 @@ export interface components {
             /** Arquivado */
             arquivado: boolean;
         };
+        /** ArquivoCartaGoogle */
+        ArquivoCartaGoogle: {
+            /** Nome */
+            nome: string;
+            /** Sha256 */
+            sha256: string | null;
+        };
         /** ArquivoCruzado */
         ArquivoCruzado: {
             /** Fontes */
@@ -8319,6 +8346,68 @@ export interface components {
             total: number;
         };
         /**
+         * ConsultaDaConta
+         * @description Pedido de um ofício que chegou à conta (ela mesma ou um aparelho dela), com o caminho que o Google resolveu.
+         */
+        ConsultaDaConta: {
+            /** Android Id */
+            android_id: string | null;
+            /** Caminho */
+            caminho: string[][];
+            /** Oficio */
+            oficio: string;
+            /** Resultado */
+            resultado: string;
+            /** Tipo */
+            tipo: string;
+            /** Valor */
+            valor: string;
+        };
+        /**
+         * ConsultaGoogle
+         * @description Um identificador consultado: o aparelho por IMEI, a conta por e-mail ou o que a carta diz não ter localizado.
+         */
+        ConsultaGoogle: {
+            /** Android Id */
+            android_id: string | null;
+            /** Arquivo */
+            arquivo: string | null;
+            /** Caminho */
+            caminho: string[][];
+            citado: components["schemas"]["ImeiCitado"] | null;
+            /** Email */
+            email: string | null;
+            /** Fim */
+            fim: string | null;
+            /** Fonte Id */
+            fonte_id: number | null;
+            /** Fonte Rotulo */
+            fonte_rotulo: string | null;
+            /** Gaia */
+            gaia: string | null;
+            /** Id */
+            id: number;
+            /** Inicio */
+            inicio: string | null;
+            /** Oficio */
+            oficio: string;
+            /** Preservado */
+            preservado: number | null;
+            /** Ref Interna */
+            ref_interna: string;
+            /**
+             * Resultado
+             * @enum {string}
+             */
+            resultado: "com_registros" | "sem_registros" | "nao_localizado";
+            /** Retorno Id */
+            retorno_id: number;
+            /** Tipo */
+            tipo: string;
+            /** Valor */
+            valor: string;
+        };
+        /**
          * ConsultasRetornoGoogle
          * @description Identificadores pedidos num ofício do retorno de dados cadastrais.
          */
@@ -9387,6 +9476,38 @@ export interface components {
             zips_drive: number;
             /** Zips Fotos */
             zips_fotos: number;
+        };
+        /**
+         * CustodiaOficioGoogle
+         * @description Retorno de dados cadastrais: um ofício, com carta, anexo e zip externo e a conferência dos internos.
+         */
+        CustodiaOficioGoogle: {
+            anexo: components["schemas"]["ArquivoCartaGoogle"] | null;
+            carta: components["schemas"]["ArquivoCartaGoogle"] | null;
+            /** Conferidos */
+            conferidos: number;
+            /** Data Carta */
+            data_carta: string | null;
+            /** Divergentes */
+            divergentes: string[];
+            /** Externos */
+            externos: components["schemas"]["ExternoOficioGoogle"][];
+            /** Hashes Carta */
+            hashes_carta: number | null;
+            /** Id */
+            id: number;
+            /** Iguais */
+            iguais: number;
+            /** Internos */
+            internos: number;
+            /** Pendentes */
+            pendentes: number;
+            /** Ref Interna */
+            ref_interna: string;
+            /** Rotulo */
+            rotulo: string;
+            /** Sem Hash Carta */
+            sem_hash_carta: number;
         };
         /** DadosDoPacote */
         DadosDoPacote: {
@@ -11010,6 +11131,20 @@ export interface components {
             /** N */
             n: number;
         };
+        /** ExternoOficioGoogle */
+        ExternoOficioGoogle: {
+            /**
+             * No Disco
+             * @enum {string}
+             */
+            no_disco: "presente" | "ausente" | "tamanho_diferente";
+            /** Nome */
+            nome: string;
+            /** Sha256 */
+            sha256: string | null;
+            /** Tamanho */
+            tamanho: number | null;
+        };
         /**
          * Extracao
          * @description Texto extraído de um anexo (OCR, PDF, fala do vídeo, descrição pela IA), com a proveniência.
@@ -12181,6 +12316,8 @@ export interface components {
             cadastro: number;
             /** Compartilhados */
             compartilhados: number;
+            /** Consultas */
+            consultas: components["schemas"]["ConsultaDaConta"][];
             /** Divergentes */
             divergentes: number;
             drive?: components["schemas"]["DriveFonte"] | null;
@@ -15694,6 +15831,38 @@ export interface components {
             /** Linha */
             linha: components["schemas"]["EnvioRepetido"][];
         };
+        /**
+         * OficioGoogle
+         * @description Um ofício do retorno de dados cadastrais.
+         */
+        OficioGoogle: {
+            /** Anexo Nome */
+            anexo_nome: string | null;
+            /** Arquivos */
+            arquivos: number;
+            /** Autos */
+            autos: string | null;
+            /** Carta Nome */
+            carta_nome: string | null;
+            /** Consultas */
+            consultas: number;
+            /** Data Carta */
+            data_carta: string | null;
+            /** Fim */
+            fim: string | null;
+            /** Hashes Carta */
+            hashes_carta: number | null;
+            /** Id */
+            id: number;
+            /** Inicio */
+            inicio: string | null;
+            /** Nao Localizados */
+            nao_localizados: string[];
+            /** Ref Interna */
+            ref_interna: string;
+            /** Rotulo */
+            rotulo: string;
+        };
         /** Ok */
         Ok: {
             /** Ok */
@@ -16131,6 +16300,8 @@ export interface components {
             hashes: components["schemas"]["HashesCaso"];
             /** Relatorios */
             relatorios: components["schemas"]["RelatorioCustodia"][];
+            /** Retornos Google */
+            retornos_google: components["schemas"]["CustodiaOficioGoogle"][];
             /** Zips */
             zips: components["schemas"]["ZipsApple"][];
         };
@@ -17195,6 +17366,8 @@ export interface components {
             grupos: components["schemas"]["GrupoPreviaGoogle"][];
             /** Ignorados */
             ignorados: string[];
+            /** Indicios */
+            indicios: string[];
             /** Pasta */
             pasta: string;
             pdf: components["schemas"]["PdfHashesGoogle"] | null;
@@ -19518,6 +19691,15 @@ export interface components {
             rotulo: string;
             /** Sem Hash */
             sem_hash: number;
+        };
+        /** RetornosGoogle */
+        RetornosGoogle: {
+            /** Consultas */
+            consultas: components["schemas"]["ConsultaGoogle"][];
+            /** Indicios */
+            indicios: string[];
+            /** Retornos */
+            retornos: components["schemas"]["OficioGoogle"][];
         };
         /**
          * RetratoGrupo
@@ -28414,6 +28596,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IpsComuns"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_retornos_api_google_retornos_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetornosGoogle"];
                 };
             };
             /** @description Validation Error */

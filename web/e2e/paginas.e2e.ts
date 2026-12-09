@@ -23,6 +23,7 @@ const PAGINAS: { rota: string; marca: string | RegExp; noCelular?: string }[] = 
   { rota: "/portatil", marca: "Pacotes gerados" },
   { rota: "/fontes", marca: "Relatório UFDR (Cellebrite)" },
   { rota: "/fontes/importar", marca: "Importar dados" },
+  { rota: "/fontes/retornos-google", marca: "Nenhum retorno de dados cadastrais" },
   { rota: "/processamento", marca: "Central de processamento" },
   { rota: "/tarefas", marca: "Importar relatorio.ufdr" },
   { rota: "/casos", marca: "Novo caso" },
