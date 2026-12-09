@@ -1,9 +1,10 @@
 import clsx from "clsx";
-import { Check, Play, RotateCcw, Wand2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronUp, MoreHorizontal, Play, RotateCcw, Wand2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Barra } from "@/components/Tarefas";
 import { num } from "@/lib/format";
 import { type Escopo, type Etapas, useLancar } from "./comum";
+import { type Inclusoes, paramsInclusoes } from "./Inclusoes";
 
 /** As etapas que o lançador da Central põe na fila, na ordem da Sequência (a da fila no servidor). */
 export type Etapa = "transcricao" | "midia" | "descricao" | "classificacao" | "rostos" | "vozes" | "identificadores" | "busca" | "sintese";
@@ -11,8 +12,64 @@ export type Etapa = "transcricao" | "midia" | "descricao" | "classificacao" | "r
 /** As que o Explorador sabe filtrar por "pendente" (itens que faltam numa etapa de itens). */
 export type EtapaItens = "transcricao" | "midia" | "descricao" | "classificacao";
 
+/** Uma ação do menu ⋯ do cartão (Refazer tudo, Versões, importar…): o que não é o caminho principal da etapa. */
+export type ItemMenu = { rotulo: string; onClick: () => void; dica?: string; aviso?: boolean };
+
+/** Menu ⋯ de um cartão; fecha ao clicar fora, com Esc ou ao escolher. Sem itens, não aparece. */
+export function MenuCartao({ titulo, itens }: { titulo: string; itens: (ItemMenu | null | false | undefined)[] }) {
+  const [aberto, setAberto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setAberto(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", fora);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [aberto]);
+  const lista = itens.filter((i): i is ItemMenu => !!i);
+  if (!lista.length) return null;
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        className="btn btn-ghost px-1.5 py-1"
+        aria-label={`Mais ações: ${titulo}`}
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+        onClick={() => setAberto((a) => !a)}
+      >
+        <MoreHorizontal className="size-4" />
+      </button>
+      {aberto && (
+        <ul className="fade-in absolute right-0 top-full z-30 mt-1 w-64 rounded-xl border border-border bg-surface p-1 text-sm shadow-xl" role="menu">
+          {lista.map((i) => (
+            <li key={i.rotulo}>
+              <button
+                role="menuitem"
+                title={i.dica}
+                className={clsx("w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-2", i.aviso && "text-warn")}
+                onClick={() => {
+                  setAberto(false);
+                  i.onClick();
+                }}
+              >
+                {i.rotulo}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function Etapa({
   n,
+  id,
   titulo,
   icone,
   descricao,
@@ -22,9 +79,15 @@ export function Etapa({
   acoes,
   porFonte,
   acoesAbaixo = false,
+  menu = [],
+  alerta = false,
+  aberto: abertoFora,
+  onAberto,
 }: {
   /** Sem número: tarefa de manutenção, fora da ordem das etapas. */
   n?: number;
+  /** Âncora da trilha do topo. */
+  id?: string;
   titulo: string;
   icone: ReactNode;
   descricao: ReactNode;
@@ -35,19 +98,55 @@ export function Etapa({
   porFonte?: ReactNode;
   /** Muitos botões: numa linha própria, abaixo do texto (ao lado, espremeriam o título). */
   acoesAbaixo?: boolean;
+  menu?: (ItemMenu | null | false | undefined)[];
+  /** Algo a olhar mesmo com tudo feito (erros, versão não adotada, índice a refazer): o cartão não recolhe. */
+  alerta?: boolean;
+  /** Aberto ou recolhido, quando quem usa controla (a trilha abre o cartão ao levar até ele). */
+  aberto?: boolean;
+  onAberto?: (v: boolean) => void;
 }) {
   const completo = total > 0 && feito >= total;
-  return (
-    <section className="card p-4">
-      <div className="flex flex-wrap items-start gap-3">
-        <div
-          className={clsx(
-            "flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
-            completo ? "border-ok/50 text-ok" : "border-border text-muted",
-          )}
+  // Concluído (ou sem nada a fazer) e sem alerta: recolhido numa linha, até o analista abrir.
+  const recolhivel = (completo || total === 0) && !alerta;
+  const [abertoDentro, setAbertoDentro] = useState<boolean | undefined>(undefined);
+  const aberto = !recolhivel || (abertoFora ?? abertoDentro ?? false);
+  const alternar = (v: boolean) => (onAberto ? onAberto(v) : setAbertoDentro(v));
+  const numero = (
+    <div
+      className={clsx(
+        "flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold",
+        completo ? "border-ok/50 text-ok" : "border-border text-muted",
+      )}
+    >
+      {completo ? <Check className="size-4" /> : (n ?? <span className="size-1.5 rounded-full bg-current" />)}
+    </div>
+  );
+  const mais = <MenuCartao titulo={titulo} itens={menu} />;
+  if (!aberto)
+    return (
+      <section id={id} className="card flex items-center gap-2 px-4 py-2">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+          aria-expanded={false}
+          title="Abrir o cartão"
+          onClick={() => alternar(true)}
         >
-          {completo ? <Check className="size-4" /> : (n ?? <span className="size-1.5 rounded-full bg-current" />)}
-        </div>
+          {numero}
+          <span className="flex min-w-0 items-center gap-1.5 font-medium [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-faint">
+            {icone}
+            <span className="truncate">{titulo}</span>
+          </span>
+          <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">{total ? `${num(feito)} de ${num(total)}` : "nada a fazer"}</span>
+          <ChevronDown className="size-4 shrink-0 text-faint" />
+        </button>
+        {mais}
+      </section>
+    );
+  return (
+    <section id={id} className="card p-4">
+      <div className="flex flex-wrap items-start gap-3">
+        {numero}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 font-medium [&>svg]:size-4 [&>svg]:text-faint">
             {icone}
@@ -63,6 +162,14 @@ export function Etapa({
           {children && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">{children}</div>}
         </div>
         {acoes && !acoesAbaixo && <div className="flex flex-wrap items-center gap-2">{acoes}</div>}
+        <div className="flex items-center gap-1">
+          {mais}
+          {recolhivel && (
+            <button type="button" className="btn btn-ghost px-1.5 py-1" aria-expanded title="Recolher o cartão" onClick={() => alternar(false)}>
+              <ChevronUp className="size-4" />
+            </button>
+          )}
+        </div>
       </div>
       {acoes && acoesAbaixo && <div className="mt-3 flex flex-wrap items-center gap-2 sm:pl-11">{acoes}</div>}
       {/* Na largura toda do cartão (os botões da etapa não estreitam as linhas), alinhado ao título. */}
@@ -139,7 +246,7 @@ export function pendentesDe(s: Etapas): Record<Etapa, number> {
 }
 
 /** Completar tudo o que falta (ou refazer tudo), em sequência. */
-export function Sequencia({ s, conversa, fontes = [], rotulo, googleFotos }: { s: Etapas; rotulo?: string; googleFotos?: boolean } & Escopo) {
+export function Sequencia({ s, conversa, fontes = [], rotulo, inclusoes }: { s: Etapas; rotulo?: string; inclusoes?: Inclusoes } & Escopo) {
   const nasFontes = fontes.length > 1 ? "nestas fontes" : fontes.length ? "nesta fonte" : "";
 
   const lancar = useLancar();
@@ -205,9 +312,7 @@ export function Sequencia({ s, conversa, fontes = [], rotulo, googleFotos }: { s
         <button
           className={clsx("btn", refazer ? REFAZER : "btn-primary")}
           disabled={!escolhidas.length || lancar.isPending}
-          onClick={() =>
-            lancar.mutate({ etapas: escolhidas, conversa, ...(fontes.length ? { fontes } : {}), refazer, ...(googleFotos ? { google_fotos: true } : {}) })
-          }
+          onClick={() => lancar.mutate({ etapas: escolhidas, conversa, ...(fontes.length ? { fontes } : {}), refazer, ...paramsInclusoes(inclusoes) })}
         >
           {refazer ? <RotateCcw className="size-4" /> : <Play className="size-4" />} {refazer ? "Refazer" : "Executar"}{" "}
           {escolhidas.length > 1 ? `${escolhidas.length} etapas` : "a etapa"}

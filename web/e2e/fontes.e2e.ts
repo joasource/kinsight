@@ -70,6 +70,11 @@ test("Central: busca, vozes, rostos e identificadores em cartões próprios", as
   const cartao = (titulo: string) => page.locator("section.card").filter({ has: page.getByText(titulo, { exact: true }) });
   for (const t of ["Busca por significado", "Vozes", "Rostos", "Identificadores citados", "Síntese (dossiês das conversas)"])
     await expect(cartao(t)).toHaveCount(1);
+  // concluído, o cartão fica recolhido: a trilha leva até ele e o abre
+  await page
+    .getByRole("navigation", { name: "Etapas do processamento" })
+    .getByRole("button", { name: /^8\. Identificadores citados/ })
+    .click();
   await expect(cartao("Identificadores citados").getByRole("button", { name: "ver por fonte" })).toBeVisible();
   await expect(page.getByText("Busca por significado, vozes, rostos e identificadores")).toHaveCount(0);
   await page.getByRole("button", { name: /^Fontes: todas/ }).click();
@@ -92,6 +97,10 @@ test("Central: matriz fontes × etapas", async ({ page }) => {
   const cartao = page.locator("section.card").filter({ has: page.getByText("Identificadores citados", { exact: true }) });
   // a preferência é gravada 500 ms depois: espera antes de recarregar
   const gravou = page.waitForResponse((r) => r.url().includes("/api/preferencias/") && r.request().method() === "PUT");
+  await page
+    .getByRole("navigation", { name: "Etapas do processamento" })
+    .getByRole("button", { name: /^8\. Identificadores citados/ })
+    .click();
   await cartao.getByRole("button", { name: "ver por fonte" }).click();
   await expect(visao.getByRole("button", { name: "Por fonte" })).toHaveAttribute("aria-pressed", "true");
   const tabela = page.getByRole(celular(page) ? "list" : "table", { name: "Etapas por fonte" });

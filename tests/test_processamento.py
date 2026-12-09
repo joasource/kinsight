@@ -263,3 +263,85 @@ def test_etapas_5_a_8_por_fonte(parado, inst):
     assert r.status_code == 400 and "caso todo" in r.json()["detail"]
     assert inst.execute("SELECT count(*) FROM tarefas").fetchone()[0] == antes  # nem a dos identificadores
     assert c.post("/api/processamento/lancar", json={"etapas": ["busca"]}).status_code == 200
+
+
+def _requisitos(monkeypatch, tags, *, whisper=True, gpu=True, avisos=()):
+    """Pré-requisitos com o Ollama, o faster-whisper, a GPU e os avisos dos rostos simulados (nada é consultado)."""
+    import importlib.util
+
+    from kinsight.llm import provedores
+    from kinsight.rostos import instalacao
+
+    pedidos: list[str] = []
+
+    def falso_tags(url):
+        pedidos.append(url)
+        if isinstance(tags, Exception):
+            raise tags
+        return [{"name": n} for n in tags]
+
+    real = importlib.util.find_spec
+    monkeypatch.setattr(provedores, "_tags", falso_tags)
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda n, *a: (object() if whisper else None) if n == "faster_whisper" else real(n, *a),
+    )
+    monkeypatch.setattr(instalacao, "ha_gpu_nvidia", lambda: gpu)
+    monkeypatch.setattr(instalacao, "avisos", lambda cfg: list(avisos))
+    return pedidos
+
+
+def test_requisitos_tudo_ok_numa_consulta_so(cfg, monkeypatch):
+    from kinsight.requisitos import requisitos
+
+    pedidos = _requisitos(monkeypatch, ["gemma4:e4b", "bge-m3"])
+    r = {i["chave"]: i for i in requisitos(get_config())}
+    assert list(r) == ["ollama", "busca", "whisper", "rostos", "gpu"]
+    assert all(i["ok"] for i in r.values()), r
+    assert len(pedidos) == 1  # o perfil e a busca no mesmo Ollama: uma lista de modelos só
+
+
+def test_requisitos_o_que_falta_vem_com_o_comando(cfg, monkeypatch):
+    from kinsight.requisitos import requisitos
+
+    gpu_lenta = {"tipo": "gpu", "mensagem": "onnxruntime da CPU.", "comando": "kinsight rostos preparar --gpu"}
+    modelos = {
+        "tipo": "modelos",
+        "mensagem": "Modelos de rosto não baixados.",
+        "comando": "kinsight rostos preparar --gpu",
+    }
+    _requisitos(monkeypatch, ["bge-m3:latest"], whisper=False, avisos=[modelos, gpu_lenta])
+    r = {i["chave"]: i for i in requisitos(get_config())}
+    assert not r["ollama"]["ok"] and r["ollama"]["comando"] == "ollama pull gemma4:e4b"
+    assert r["busca"]["ok"]  # bge-m3 e bge-m3:latest são o mesmo
+    assert not r["whisper"]["ok"] and "whisper" in r["whisper"]["comando"]
+    assert not r["rostos"]["ok"] and r["rostos"]["mensagem"] == "Modelos de rosto não baixados."
+    assert not r["gpu"]["ok"] and r["gpu"]["mensagem"] == "onnxruntime da CPU."
+    # sem placa: as etapas configuradas para a GPU aparecem
+    _requisitos(monkeypatch, ["gemma4:e4b", "bge-m3"], gpu=False)
+    r = {i["chave"]: i for i in requisitos(get_config())}
+    assert not r["gpu"]["ok"] and "transcrição, vozes, rostos" in r["gpu"]["mensagem"]
+
+
+def test_requisitos_perfil_remoto_nao_e_consultado(cfg, monkeypatch):
+    from kinsight.config import PerfilLLM
+    from kinsight.requisitos import requisitos
+
+    c = get_config()
+    c.llm.perfis["externo"] = PerfilLLM(tipo="openai_compat", base_url="https://exemplo.invalid/v1", modelo="m")
+    pedidos = _requisitos(monkeypatch, ["bge-m3"])
+    r = {i["chave"]: i for i in requisitos(c, "externo")}
+    assert r["ollama"]["ok"] and "externo" in r["ollama"]["mensagem"]
+    assert pedidos == [c.llm.embeddings.base_url.rstrip("/")]  # só o Ollama local da busca
+
+
+def test_api_requisitos_com_o_ollama_fora_do_ar(client, monkeypatch):  # noqa: F811
+    import httpx
+
+    login(client)
+    _requisitos(monkeypatch, httpx.ConnectError("recusada"))
+    r = client.get("/api/processamento/requisitos")
+    assert r.status_code == 200, r.text  # fora do ar é pendência, não erro
+    falta = {i["chave"]: i for i in r.json() if not i["ok"]}
+    assert set(falta) == {"ollama", "busca"} and falta["ollama"]["comando"] == "ollama serve"

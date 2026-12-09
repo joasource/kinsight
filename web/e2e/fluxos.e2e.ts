@@ -540,7 +540,9 @@ test("Transcrição manual: o analista escreve, o selo e o filtro aparecem, e de
 test("Processamento: Importar transcrições de um pacote recusa o arquivo de outro caso", async ({ page }) => {
   await page.goto("/processamento");
   await assentar(page);
-  await page.getByRole("button", { name: /Importar transcrições de um pacote/ }).click();
+  // fica no menu ⋯ do cartão da transcrição (recolhido ou não)
+  await page.getByRole("button", { name: "Mais ações: Transcrição dos áudios" }).click();
+  await page.getByRole("menuitem", { name: /Importar transcrições de um pacote/ }).click();
   const arquivo = { tipo: "kinsight-transcricoes-do-pacote", versao: 1, caso: "outro-caso", pacote: "p", itens: { "1": { texto: "x" } } };
   await page.getByLabel("Arquivo de transcrições (.json)").evaluate((el, texto) => {
     const dt = new DataTransfer();
@@ -549,6 +551,28 @@ test("Processamento: Importar transcrições de um pacote recusa o arquivo de ou
     el.dispatchEvent(new Event("change", { bubbles: true }));
   }, JSON.stringify(arquivo));
   await expect(page.getByRole("alert")).toContainText("outro caso");
+});
+
+// A Central se lê de cima: a trilha leva ao cartão (e o abre, se estava recolhido); o menu ⋯ guarda o que não é o
+// caminho principal; o chip do cabeçalho mostra os pré-requisitos (o servidor só lista os modelos do Ollama). Nada
+// é posto na fila.
+test("Central: trilha das etapas, menu ⋯ e pré-requisitos", async ({ page }) => {
+  await page.goto("/processamento");
+  await assentar(page);
+  const trilha = page.getByRole("navigation", { name: "Etapas do processamento" });
+  expect(await trilha.getByRole("listitem").count()).toBeGreaterThanOrEqual(5);
+  await trilha.getByRole("button", { name: /^\d+\. Síntese/ }).click();
+  const sintese = page.locator("#etapa-sintese");
+  await expect(sintese.getByText(/Dossiê de cada conversa/)).toBeVisible();
+  await expect(sintese).toBeInViewport();
+  await page.getByRole("button", { name: "Mais ações: Transcrição dos áudios" }).click();
+  await expect(page.getByRole("menuitem", { name: "Versões…" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.getByRole("button", { name: /Pré-requisitos ok|pré-requisitos? faltando/ }).click();
+  await expect(page.getByText("Pré-requisitos das etapas")).toBeVisible();
+  await expect(page.getByText("Whisper", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Fechar", exact: true }).first().click();
 });
 
 test("Relatório: a conclusão escrita na janela é gravada e volta ao reabrir", async ({ page }) => {

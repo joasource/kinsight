@@ -44686,6 +44686,54 @@
         "title": "Repetidos",
         "type": "object"
       },
+      "Requisito": {
+        "description": "O que uma etapa precisa na máquina (``kinsight.requisitos``), com o comando que resolve o que falta.",
+        "properties": {
+          "chave": {
+            "enum": [
+              "ollama",
+              "busca",
+              "whisper",
+              "rostos",
+              "gpu"
+            ],
+            "title": "Chave",
+            "type": "string"
+          },
+          "comando": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comando"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "titulo",
+          "ok",
+          "mensagem",
+          "comando"
+        ],
+        "title": "Requisito",
+        "type": "object"
+      },
       "Resolucao": {
         "properties": {
           "conversa_id": {
@@ -81077,6 +81125,61 @@
           }
         },
         "summary": "Lancar",
+        "tags": [
+          "processamento"
+        ]
+      }
+    },
+    "/api/processamento/requisitos": {
+      "get": {
+        "description": "Ollama, modelo da busca, Whisper, rostos e GPU: o que falta na máquina e o comando que resolve. Só lista os\nmodelos do Ollama (não carrega nenhum); o perfil remoto do caso não é consultado.",
+        "operationId": "requisitos_api_processamento_requisitos_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Requisito"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Requisitos",
         "tags": [
           "processamento"
         ]

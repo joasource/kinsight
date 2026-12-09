@@ -4,6 +4,9 @@
 // fontes × etapas, com ▶ para rodar uma etapa só numa fonte); a escolha fica nas preferências, por aparelho. O
 // seletor (?fontes=1,3, o mesmo do Painel) restringe a Central (contagens e tarefas) aos itens das fontes marcadas;
 // sem marcar, todas. Para um item só, o menu Processar fica no próprio item.
+// Lê-se de cima: a trilha das etapas leva a cada cartão; os concluídos ficam recolhidos; o que não é o caminho
+// principal (Refazer, Versões, importar) fica no menu ⋯; as inclusões (Google Fotos, Promoções, navegação) valem
+// para todos os botões; o chip do cabeçalho mostra os pré-requisitos da máquina.
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -26,7 +29,7 @@ import {
   Images,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { ConversaDetalhe, SituacaoEtapas } from "@/api/types";
@@ -41,16 +44,19 @@ import { useAuth } from "@/lib/auth";
 import { nomeConversa, num } from "@/lib/format";
 import { usePreferencia } from "@/lib/preferencias";
 import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
-import { Etapa, pendentesDe, Sequencia } from "./processamento/etapas";
+import { Etapa, type ItemMenu, pendentesDe, Sequencia } from "./processamento/etapas";
 import { Contador, NaFila, useLancar, useOperacao, VerBaixaConfianca, VerItens } from "./processamento/comum";
 import { TarefasAtivas } from "./processamento/TarefasAtivas";
 import { type Alvo, ConfirmarRefazer } from "./processamento/refazer";
-import { type EtapaLinha, LinhasFonte, ResumoFontes } from "./processamento/fontes";
+import { type EtapaLinha, LinhasFonte, numeros, ResumoFontes } from "./processamento/fontes";
 import { type ColunaMatriz, MatrizFontes } from "./processamento/Matriz";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
 import { AcoesRostos } from "./processamento/Rostos";
+import { type Inclusoes, LinhaInclusoes, paramsInclusoes, SEM_INCLUSOES } from "./processamento/Inclusoes";
+import { type BlocoTrilha, Trilha } from "./processamento/Trilha";
+import { ChipRequisitos, JanelaRequisitos } from "./processamento/Requisitos";
 
 /** Fontes escolhidas mostradas pelo nome ao lado do botão; o resto vira "+N". */
 const FONTES_A_VISTA = 3;
@@ -79,10 +85,10 @@ export default function Processamento() {
   const [refazer, setRefazer] = useState<{ alvo: Alvo; n: number } | null>(null);
   const lancar = useLancar();
   const [paralelo, setParalelo] = useState("");
-  // Gmail: Promoções e Social ficam fora da triagem pela IA, a menos que se marque.
-  const [promocoes, setPromocoes] = useState(false);
-  const [atividade, setAtividade] = useState(false);
-  const [googleFotos, setGoogleFotos] = useState(false);
+  // Google Fotos, Promoções e Social do Gmail e navegação: fora por padrão; marcadas, valem para tudo (não ficam salvas).
+  const [inclusoes, setInclusoes] = useState<Inclusoes>(SEM_INCLUSOES);
+  const { googleFotos, promocoes, atividade } = inclusoes;
+  const [requisitos, setRequisitos] = useState(false);
   const operacao = useOperacao();
   const [miniaturas, setMiniaturas] = useState<{ fontes: number[] } | null>(null);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
@@ -95,9 +101,7 @@ export default function Processamento() {
         conversa,
         ...(fs.length ? { fontes: fs } : {}),
         ...(etapa === "classificacao" && paralelo ? { paralelo: Math.min(64, Math.max(1, Number(paralelo))) } : {}),
-        ...(etapa === "classificacao" && promocoes ? { promocoes } : {}),
-        ...(etapa === "classificacao" && atividade ? { atividade } : {}),
-        ...(googleFotos ? { google_fotos: true } : {}),
+        ...paramsInclusoes(inclusoes),
       },
       { onSuccess: (ts) => setLancados((l) => [{ etapa, conversa, fontes: fs, id: ts[ts.length - 1].id, em: Date.now() }, ...l]) },
     );
@@ -182,16 +186,45 @@ export default function Processamento() {
       />
     ) : null;
   // Só onde já há algo feito (o que falta é com o botão de cima).
-  const refazerTudo = (alvo: Alvo, n: number, feitos: number) =>
-    podeEditar && n > 0 && feitos > 0 ? (
-      <button
-        className="btn btn-ghost"
-        onClick={() => setRefazer({ alvo, n })}
-        title="Processa de novo todos os itens da etapa, substituindo o resultado atual"
-      >
-        <RotateCcw className="size-3.5" /> Refazer tudo…
-      </button>
-    ) : null;
+  const refazerTudo = (alvo: Alvo, n: number, feitos: number): ItemMenu | null =>
+    podeEditar && n > 0 && feitos > 0
+      ? {
+          rotulo: "Refazer tudo…",
+          aviso: true,
+          dica: "Processa de novo todos os itens da etapa, substituindo o resultado atual",
+          onClick: () => setRefazer({ alvo, n }),
+        }
+      : null;
+  // O que pede atenção mesmo com tudo feito: o cartão não recolhe e a trilha marca "a conferir".
+  const alertas: Partial<Record<Etapa, boolean>> = !s
+    ? {}
+    : {
+        transcricao: s.transcricao.nao_adotadas > 0,
+        classificacao: s.classificacao.desatualizados > 0,
+        busca: !!s.busca?.parametros_mudaram,
+        rostos: !!s.rostos && (s.rostos.erros > 0 || s.rostos.avisos.some((a) => a.tipo !== "gpu")),
+        sintese: s.sintese.desatualizados > 0,
+      };
+  const blocos: BlocoTrilha[] = !s ? [] : colunas.map((c) => ({ ...c, ...numeros(s, c.etapa), falta: pendentesDe(s)[c.etapa], alerta: alertas[c.etapa] }));
+  // Cartões concluídos começam recolhidos; o que o analista abre ou fecha fica até sair da página.
+  const [abertos, setAbertos] = useState<Partial<Record<Etapa, boolean>>>({});
+  const [irPara, setIrPara] = useState<Etapa | null>(null);
+  const ir = (e: Etapa) => {
+    setAbertos((a) => ({ ...a, [e]: true }));
+    if (verMatriz) setVisao("etapa");
+    setIrPara(e);
+  };
+  useEffect(() => {
+    if (!irPara) return;
+    document.getElementById(`etapa-${irPara}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    setIrPara(null);
+  }, [irPara, verMatriz]);
+  const cartao = (e: Etapa) => ({
+    id: `etapa-${e}`,
+    alerta: !!alertas[e],
+    aberto: abertos[e],
+    onAberto: (v: boolean) => setAbertos((a) => ({ ...a, [e]: v })),
+  });
 
   return (
     <div className="flex h-full flex-col">
@@ -205,6 +238,7 @@ export default function Processamento() {
               : "O que já foi feito em cada etapa do caso, o que falta e o que ficou desatualizado. Para um item só, use o menu Processar no próprio item."
         }
       >
+        <ChipRequisitos onAbrir={() => setRequisitos(true)} />
         {conversa ? (
           <>
             <Link to={`/conversas/${conversa}`} className="btn">
@@ -244,16 +278,18 @@ export default function Processamento() {
           ) : (
             <>
               <TarefasAtivas />
-              {(s.google_fotos > 0 || googleFotos) && !conversa && (
-                <label
-                  className="flex items-center gap-2 text-xs text-muted"
-                  title="Marque para contar e processar também o Google Fotos nas etapas de texto, descrição, classificação e rostos"
-                >
-                  <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={googleFotos} onChange={(e) => setGoogleFotos(e.target.checked)} />
-                  Incluir {num(s.google_fotos)} mídias do Google Fotos (ficam fora do que roda sozinho)
-                </label>
-              )}
-              {podeEditar && <Sequencia googleFotos={googleFotos} key={idsTexto ?? ""} s={s} conversa={conversa} fontes={ids} rotulo={rotuloDoEscopo} />}
+              <Trilha blocos={blocos} ir={ir} />
+              <LinhaInclusoes
+                valor={inclusoes}
+                onChange={setInclusoes}
+                // numa conversa escolhida o Google Fotos já entra
+                contagens={{
+                  googleFotos: conversa ? 0 : s.google_fotos,
+                  promocoes: s.classificacao.gmail_promocoes,
+                  atividade: s.classificacao.atividade_fora,
+                }}
+              />
+              {podeEditar && <Sequencia inclusoes={inclusoes} key={idsTexto ?? ""} s={s} conversa={conversa} fontes={ids} rotulo={rotuloDoEscopo} />}
 
               {s.por_fonte && (
                 <div className="flex justify-end pt-1">
@@ -292,6 +328,7 @@ export default function Processamento() {
               ) : (
                 <>
                   <Etapa
+                    {...cartao("transcricao")}
                     n={1}
                     titulo="Transcrição dos áudios"
                     porFonte={resumo("transcricao")}
@@ -299,12 +336,30 @@ export default function Processamento() {
                     descricao="Whisper local nos áudios sem texto; o texto novo passa a ser usado e o original da fonte fica guardado."
                     feito={s.transcricao.com_texto}
                     total={s.transcricao.com_texto + s.transcricao.pendentes}
-                    acoes={
-                      <>
-                        {botao("transcricao", `Transcrever ${num(s.transcricao.pendentes)}`, s.transcricao.pendentes)}
-                        {refazerTudo("transcricao", s.transcricao.elegiveis, s.transcricao.com_texto)}
-                      </>
-                    }
+                    acoes={botao("transcricao", `Transcrever ${num(s.transcricao.pendentes)}`, s.transcricao.pendentes)}
+                    menu={[
+                      refazerTudo("transcricao", s.transcricao.elegiveis, s.transcricao.com_texto),
+                      !conversa &&
+                        !filtrado && {
+                          rotulo: "Versões…",
+                          dica: "Versões da transcrição: qual está em uso, adotar outra ou voltar à original",
+                          onClick: () => setVersoes(true),
+                        },
+                      podeEditar &&
+                        !conversa &&
+                        !filtrado && {
+                          rotulo: "Importar transcrições de um pacote…",
+                          dica: "Traz para o caso as transcrições escritas à mão no leitor exportado ou no Caso portátil (arquivo Levar todas)",
+                          onClick: () => setImportandoTranscricoes(true),
+                        },
+                      admin &&
+                        !conversa &&
+                        !filtrado && {
+                          rotulo: "Base do IPED…",
+                          dica: "Traz as transcrições da base transcriptions.db do IPED, casando os áudios pelo MD5",
+                          onClick: () => setBaseIped(true),
+                        },
+                    ]}
                   >
                     <Contador n={s.transcricao.pendentes} rotulo="sem texto" cor="accent" />
                     <VerItens etapa="transcricao" n={s.transcricao.pendentes} conversa={conversa} fontes={ids} />
@@ -327,36 +382,10 @@ export default function Processamento() {
                         <b className="tabular-nums">{num(s.transcricao.nao_adotadas)}</b> transcrições novas não adotadas
                       </button>
                     ) : null}
-                    {!conversa && !filtrado && (
-                      <button
-                        className="chip hover:border-accent"
-                        title="Versões da transcrição: qual está em uso, adotar outra ou voltar à original"
-                        onClick={() => setVersoes(true)}
-                      >
-                        Versões…
-                      </button>
-                    )}
-                    {podeEditar && !conversa && !filtrado && (
-                      <button
-                        className="chip hover:border-accent"
-                        title="Traz para o caso as transcrições escritas à mão no leitor exportado ou no Caso portátil (arquivo Levar todas)"
-                        onClick={() => setImportandoTranscricoes(true)}
-                      >
-                        Importar transcrições de um pacote…
-                      </button>
-                    )}
-                    {admin && !conversa && !filtrado && (
-                      <button
-                        className="chip hover:border-accent"
-                        title="Traz as transcrições da base transcriptions.db do IPED, casando os áudios pelo MD5"
-                        onClick={() => setBaseIped(true)}
-                      >
-                        Base do IPED…
-                      </button>
-                    )}
                   </Etapa>
 
                   <Etapa
+                    {...cartao("midia")}
                     n={2}
                     titulo="Texto das mídias"
                     porFonte={resumo("midia")}
@@ -364,12 +393,8 @@ export default function Processamento() {
                     descricao="Texto das imagens (OCR), dos documentos (PDF) e fala dos vídeos (Whisper), tudo local."
                     feito={s.midia.com_arquivo - s.midia.pendentes}
                     total={s.midia.com_arquivo}
-                    acoes={
-                      <>
-                        {botao("midia", `Processar ${num(s.midia.pendentes)}`, s.midia.pendentes)}
-                        {refazerTudo("midia", s.midia.elegiveis, s.midia.com_arquivo - s.midia.pendentes)}
-                      </>
-                    }
+                    acoes={botao("midia", `Processar ${num(s.midia.pendentes)}`, s.midia.pendentes)}
+                    menu={[refazerTudo("midia", s.midia.elegiveis, s.midia.com_arquivo - s.midia.pendentes)]}
                   >
                     {(["imagem", "documento", "video"] as const).map((t) =>
                       s.midia.por_tipo[t].com_arquivo ? (
@@ -384,6 +409,7 @@ export default function Processamento() {
                   </Etapa>
 
                   <Etapa
+                    {...cartao("descricao")}
                     n={3}
                     titulo="Descrição por IA (imagens e vídeos)"
                     porFonte={resumo("descricao")}
@@ -391,12 +417,8 @@ export default function Processamento() {
                     descricao="O modelo de visão do perfil descreve as imagens e analisa os vídeos (quadros, texto na tela e fala). Lento e não calibrado: sugestão para revisar. Miniaturas, figurinhas animadas e arquivos corrompidos ficam de fora."
                     feito={s.descricao.feitos}
                     total={s.descricao.feitos + s.descricao.pendentes}
-                    acoes={
-                      <>
-                        {botao("descricao", `Descrever ${num(s.descricao.pendentes)}`, s.descricao.pendentes)}
-                        {refazerTudo("descricao", s.descricao.elegiveis, s.descricao.feitos)}
-                      </>
-                    }
+                    acoes={botao("descricao", `Descrever ${num(s.descricao.pendentes)}`, s.descricao.pendentes)}
+                    menu={[refazerTudo("descricao", s.descricao.elegiveis, s.descricao.feitos)]}
                   >
                     <Contador n={s.descricao.pendentes - s.descricao.falhas} rotulo="sem descrição" cor="accent" />
                     <Contador n={s.descricao.falhas} rotulo="com falha (tentados de novo a cada rodada)" cor="warn" />
@@ -404,6 +426,7 @@ export default function Processamento() {
                   </Etapa>
 
                   <Etapa
+                    {...cartao("classificacao")}
                     n={4}
                     titulo="Classificação (triagem por IA)"
                     porFonte={resumo("classificacao")}
@@ -434,34 +457,6 @@ export default function Processamento() {
                               onChange={(e) => setParalelo(e.target.value)}
                             />
                           </label>
-                          {(s.classificacao.gmail_promocoes > 0 || promocoes) && (
-                            <label
-                              className="flex items-center gap-2 text-xs text-muted"
-                              title="E-mails do Gmail nas categorias Promoções e Social ficam fora da triagem por padrão"
-                            >
-                              <input
-                                type="checkbox"
-                                className="size-4 accent-[var(--accent)]"
-                                checked={promocoes}
-                                onChange={(e) => setPromocoes(e.target.checked)}
-                              />
-                              Incluir {num(s.classificacao.gmail_promocoes)} de Promoções e Social
-                            </label>
-                          )}
-                          {(s.classificacao.atividade_fora > 0 || atividade) && (
-                            <label
-                              className="flex items-center gap-2 text-xs text-muted"
-                              title="Navegação, uso de apps e vídeos da Minha Atividade do Google ficam fora da triagem por padrão"
-                            >
-                              <input
-                                type="checkbox"
-                                className="size-4 accent-[var(--accent)]"
-                                checked={atividade}
-                                onChange={(e) => setAtividade(e.target.checked)}
-                              />
-                              Incluir {num(s.classificacao.atividade_fora)} de navegação, apps e vídeos
-                            </label>
-                          )}
                           {!s.classificacao.nunca &&
                             botao(
                               "classificacao",
@@ -471,10 +466,10 @@ export default function Processamento() {
                           <button className={clsx("btn", s.classificacao.nunca && "btn-primary")} onClick={() => setAnalise(true)}>
                             <Sparkles className="size-3.5" /> Análise completa…
                           </button>
-                          {refazerTudo("classificacao", s.classificacao.classificaveis, s.classificacao.classificados)}
                         </>
                       )
                     }
+                    menu={[refazerTudo("classificacao", s.classificacao.classificaveis, s.classificacao.classificados)]}
                   >
                     <Contador n={s.classificacao.pendentes} rotulo="ainda não classificados" cor="accent" />
                     {s.classificacao.desatualizados > 0 && (
@@ -492,6 +487,7 @@ export default function Processamento() {
 
                   {s.busca && (
                     <Etapa
+                      {...cartao("busca")}
                       n={5}
                       titulo="Busca por significado"
                       porFonte={resumo("busca")}
@@ -499,12 +495,8 @@ export default function Processamento() {
                       descricao="Vetores de significado (embeddings) do texto dos itens, pelo modelo local, para a busca por significado e para achar itens parecidos. Lê o texto que as etapas 1 a 3 produzem."
                       feito={s.busca.indexados}
                       total={s.busca.com_transcricao}
-                      acoes={
-                        <>
-                          {!(filtrado && s.busca.parametros_mudaram) && botao("busca", `Indexar ${num(pendentesDe(s).busca)}`, pendentesDe(s).busca)}
-                          {!(filtrado && s.busca.parametros_mudaram) && refazerTudo("busca", s.busca.com_transcricao, s.busca.indexados)}
-                        </>
-                      }
+                      acoes={!(filtrado && s.busca.parametros_mudaram) && botao("busca", `Indexar ${num(pendentesDe(s).busca)}`, pendentesDe(s).busca)}
+                      menu={[!(filtrado && s.busca.parametros_mudaram) && refazerTudo("busca", s.busca.com_transcricao, s.busca.indexados)]}
                     >
                       <Contador n={s.busca.pendentes} rotulo="a indexar" cor="accent" />
                       {s.busca.parametros_mudaram && (
@@ -518,6 +510,7 @@ export default function Processamento() {
 
                   {s.vozes && (
                     <Etapa
+                      {...cartao("vozes")}
                       n={6}
                       titulo="Vozes"
                       porFonte={resumo("vozes")}
@@ -525,12 +518,8 @@ export default function Processamento() {
                       descricao="Impressão de voz de cada áudio (local, na GPU) e agrupamento dos áudios pela voz, com sugestão de quem fala. Por fonte, calcula só as impressões dela; o agrupamento junta sempre o caso todo, porque o mesmo falante aparece em várias fontes."
                       feito={s.vozes.feitos}
                       total={s.vozes.com_arquivo}
-                      acoes={
-                        <>
-                          {botao("vozes", `Vozes de ${num(s.vozes.pendentes)}`, s.vozes.pendentes)}
-                          {refazerTudo("vozes", s.vozes.com_arquivo, s.vozes.feitos)}
-                        </>
-                      }
+                      acoes={botao("vozes", `Vozes de ${num(s.vozes.pendentes)}`, s.vozes.pendentes)}
+                      menu={[refazerTudo("vozes", s.vozes.com_arquivo, s.vozes.feitos)]}
                     >
                       <Contador n={s.vozes.pendentes} rotulo="sem impressão de voz" cor="accent" />
                       <Link to="/vozes" className="chip hover:border-accent">
@@ -541,6 +530,7 @@ export default function Processamento() {
 
                   {s.rostos && (
                     <Etapa
+                      {...cartao("rostos")}
                       n={7}
                       titulo="Rostos"
                       acoesAbaixo
@@ -549,22 +539,16 @@ export default function Processamento() {
                       descricao="Rostos das imagens, dos vídeos e das fotos de perfil (local, GPU se houver), com a qualidade de cada um, para a busca e o agrupamento. Pista para orientar a análise, não perícia de comparação facial."
                       feito={s.rostos.feitos}
                       total={s.rostos.com_arquivo}
-                      acoes={
-                        podeEditar && (
-                          <>
-                            <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} fontes={ids} />
-                            {s.rostos.erros > 0 && (
-                              <button
-                                className="btn btn-ghost"
-                                onClick={() => setRefazer({ alvo: "rostos", n: s.rostos!.erros + s.rostos!.pendentes })}
-                                title="Examina de novo os que deram erro; os que deram certo ficam"
-                              >
-                                <RotateCcw className="size-3.5" /> Refazer os {num(s.rostos.erros)} com erro…
-                              </button>
-                            )}
-                          </>
-                        )
-                      }
+                      acoes={podeEditar && <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} fontes={ids} />}
+                      menu={[
+                        podeEditar &&
+                          s.rostos.erros > 0 && {
+                            rotulo: `Refazer os ${num(s.rostos.erros)} com erro…`,
+                            aviso: true,
+                            dica: "Examina de novo os que deram erro; os que deram certo ficam",
+                            onClick: () => setRefazer({ alvo: "rostos", n: s.rostos!.erros + s.rostos!.pendentes }),
+                          },
+                      ]}
                     >
                       <Contador n={s.rostos.pendentes} rotulo="a examinar" cor="accent" />
                       <Contador n={s.rostos.erros} rotulo="com erro" cor="warn" />
@@ -573,11 +557,15 @@ export default function Processamento() {
                           <b className="tabular-nums">{num(s.rostos.rostos)}</b> rostos achados
                         </span>
                       )}
-                      {s.rostos.avisos.map((a) => (
-                        <span key={a.tipo} className="chip border-warn/50 text-warn whitespace-normal" title={a.mensagem}>
-                          <AlertTriangle className="size-3 shrink-0" /> {a.mensagem} No servidor: <code className="font-mono">{a.comando}</code>
-                        </span>
-                      ))}
+                      {s.rostos.avisos.length > 0 && (
+                        <button
+                          className="chip border-warn/50 text-warn hover:border-warn"
+                          title={s.rostos.avisos.map((a) => a.mensagem).join(" ")}
+                          onClick={() => setRequisitos(true)}
+                        >
+                          <AlertTriangle className="size-3 shrink-0" /> falta preparar os rostos · ver pré-requisitos
+                        </button>
+                      )}
                       <Link to="/pessoas" className="chip hover:border-accent">
                         Identificar pessoas <ArrowRight className="size-3" />
                       </Link>
@@ -586,6 +574,7 @@ export default function Processamento() {
 
                   {s.identificadores && (
                     <Etapa
+                      {...cartao("identificadores")}
                       n={8}
                       titulo="Identificadores citados"
                       porFonte={resumo("identificadores")}
@@ -593,12 +582,8 @@ export default function Processamento() {
                       descricao="Telefones, CPF/CNPJ, chaves PIX, e-mails, placas e outros identificadores citados no texto, para cruzar conversas e aparelhos. Por regra, sem IA; roda sozinho no fim da importação, da transcrição e do texto das mídias."
                       feito={s.identificadores.lidos}
                       total={s.identificadores.com_texto}
-                      acoes={
-                        <>
-                          {botao("identificadores", `Ler ${num(s.identificadores.pendentes)}`, s.identificadores.pendentes)}
-                          {refazerTudo("identificadores", s.identificadores.com_texto, s.identificadores.lidos)}
-                        </>
-                      }
+                      acoes={botao("identificadores", `Ler ${num(s.identificadores.pendentes)}`, s.identificadores.pendentes)}
+                      menu={[refazerTudo("identificadores", s.identificadores.com_texto, s.identificadores.lidos)]}
                     >
                       <Contador n={s.identificadores.pendentes} rotulo="a ler" cor="accent" />
                       {s.identificadores.ocorrencias != null && (
@@ -613,6 +598,7 @@ export default function Processamento() {
                   )}
 
                   <Etapa
+                    {...cartao("sintese")}
                     n={s.busca ? 9 : 5}
                     titulo="Síntese (dossiês das conversas)"
                     porFonte={resumo("sintese")}
@@ -620,12 +606,8 @@ export default function Processamento() {
                     descricao="Dossiê de cada conversa com itens relevantes, a partir da classificação. Desatualizado: a classificação ou a revisão mudou depois."
                     feito={s.sintese.feitos - s.sintese.desatualizados}
                     total={s.sintese.conversas}
-                    acoes={
-                      <>
-                        {botao("sintese", `Redigir ${num(s.sintese.pendentes + s.sintese.desatualizados)}`, s.sintese.pendentes + s.sintese.desatualizados)}
-                        {refazerTudo("sintese", s.sintese.conversas, s.sintese.feitos)}
-                      </>
-                    }
+                    acoes={botao("sintese", `Redigir ${num(s.sintese.pendentes + s.sintese.desatualizados)}`, s.sintese.pendentes + s.sintese.desatualizados)}
+                    menu={[refazerTudo("sintese", s.sintese.conversas, s.sintese.feitos)]}
                   >
                     <Contador n={s.sintese.pendentes} rotulo="sem dossiê" cor="accent" />
                     {s.sintese.desatualizados > 0 && (
@@ -766,17 +748,9 @@ export default function Processamento() {
       {adotar && <AdotarTranscricao versao={adotar} onClose={() => setAdotar(null)} />}
       {importandoTranscricoes && <ImportarTranscricoes onClose={() => setImportandoTranscricoes(false)} />}
       {refazer && (
-        <ConfirmarRefazer
-          promocoes={promocoes}
-          atividade={atividade}
-          googleFotos={googleFotos}
-          alvo={refazer.alvo}
-          n={refazer.n}
-          conversa={conversa}
-          fontes={ids}
-          onClose={() => setRefazer(null)}
-        />
+        <ConfirmarRefazer inclusoes={inclusoes} alvo={refazer.alvo} n={refazer.n} conversa={conversa} fontes={ids} onClose={() => setRefazer(null)} />
       )}
+      {requisitos && <JanelaRequisitos onClose={() => setRequisitos(false)} />}
       {miniaturas && <PrepararMiniaturas fontes={miniaturas.fontes} onClose={() => setMiniaturas(null)} />}
     </div>
   );

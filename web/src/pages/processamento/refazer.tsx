@@ -4,6 +4,7 @@ import { Modal } from "@/components/ui";
 import { num } from "@/lib/format";
 import { type Etapa, REFAZER } from "./etapas";
 import { type Escopo, useLancar } from "./comum";
+import { type Inclusoes, paramsInclusoes } from "./Inclusoes";
 
 export type Alvo = Etapa;
 
@@ -65,11 +66,9 @@ export function ConfirmarRefazer({
   n,
   conversa,
   fontes = [],
-  promocoes,
-  atividade,
-  googleFotos,
+  inclusoes,
   onClose,
-}: { alvo: Alvo; n: number; promocoes?: boolean; atividade?: boolean; googleFotos?: boolean; onClose: () => void } & Escopo) {
+}: { alvo: Alvo; n: number; inclusoes?: Inclusoes; onClose: () => void } & Escopo) {
   const lancar = useLancar();
   const info = INFO_REFAZER[alvo];
   const ocupado = lancar.isPending;
@@ -80,9 +79,7 @@ export function ConfirmarRefazer({
         conversa,
         ...(fontes.length ? { fontes } : {}),
         refazer: true,
-        ...(alvo === "classificacao" && promocoes ? { promocoes } : {}),
-        ...(alvo === "classificacao" && atividade ? { atividade } : {}),
-        ...(googleFotos ? { google_fotos: true } : {}),
+        ...paramsInclusoes(inclusoes),
       },
       { onSuccess: onClose },
     );
