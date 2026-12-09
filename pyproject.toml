@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kinsight"
+dynamic = ["version"]
+description = "Análise investigativa de conversas de WhatsApp apreendidas (IPED e Cellebrite UFDR) com IA local e interface web."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietário" }
+classifiers = ["License :: Other/Proprietary License", "Private :: Do Not Upload"]
+authors = [{ name = "Joaquim Ferreira Silva Neto", email = "joaquimfsneto@gmail.com" }]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.7",
+  "pyyaml>=6.0",
+  "typer>=0.12",
+  "rich>=13.7",
+  "argon2-cffi>=23.1",
+  "cryptography>=43",  # AES-GCM do Caso portátil com senha (export/portatil/cofre.py)
+  "httpx>=0.27",
+  "networkx>=3.3",
+  "openpyxl>=3.1",
+  "python-docx>=1.1",
+  "tzdata>=2024.1",
+  "numpy>=1.26",
+  "pillow-heif>=1.0",  # HEIC do iPhone/iCloud lido pelo OCR, visão e rostos (o ffmpeg 6 não abre; ver midia/legivel.py)
+  "matplotlib>=3.8",  # figura da rede de vínculos no relatório (PNG gerado no servidor)
+]
+
+[project.optional-dependencies]
+# ruff fixo: versão nova traz regra nova e quebra o CI sem mudança no código
+# httpx2: o TestClient do Starlette pede no lugar do httpx (o programa continua usando o httpx)
+dev = ["pytest>=8.2", "pytest-cov>=5.0", "ruff==0.16.10", "httpx2>=2.13"]
+whisper = ["faster-whisper>=1.1"]                                  # Etapa 4b: transcrição
+vozes = ["faster-whisper>=1.1", "torch>=2.2", "speechbrain>=1.0"]   # Etapa 4a: impressão de voz
+# Rostos: onnxruntime da CPU; para a GPU, `kinsight rostos preparar --gpu` troca pelo onnxruntime-gpu (não dá para
+# declarar aqui: o faster-whisper exige o pacote "onnxruntime", e os dois ocupam o mesmo módulo).
+rostos = ["onnxruntime>=1.18"]
+
+[project.scripts]
+kinsight = "kinsight.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kinsight"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/kinsight/db/schema.sql" = "kinsight/db/schema.sql"
+"src/kinsight/rede/kinsight.cfs" = "kinsight/rede/kinsight.cfs"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.hatch.version]
+path = "src/kinsight/__init__.py"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "B008"]

@@ -1,0 +1,145 @@
+"""O que a IA de visão diz ver nas mídias: itens negados ("arma: não visível") ficam fora da busca, da exibição e
+do filtro "Na imagem"; o dado original continua gravado."""
+
+from __future__ import annotations
+
+import json
+
+from kinsight import midia
+from kinsight.db import now_iso
+from kinsight.query import BASE_FROM, Filtros
+
+# Como a descrição chegava antes do roteiro v2: o modelo preenchia categorias ausentes.
+DADOS = {
+    "descricao": "Pistola sobre a mesa.",
+    "tipo_imagem": "foto",
+    "texto_visivel": "",
+    "itens": [
+        {"categoria": "arma", "detalhe": "pistola preta"},
+        {"categoria": "droga", "detalhe": "não visível"},
+        {"categoria": "dinheiro", "detalhe": ""},
+        {"categoria": "veiculo", "detalhe": "Não identificado."},
+        {"categoria": "pessoa", "detalhe": "homem sem camisa"},
+    ],
+}
+TEXTO_ANTIGO = (
+    "Pistola sobre a mesa.\nItens: arma: pistola preta; droga: não visível; dinheiro; veiculo: Não identificado.; "
+    "pessoa: homem sem camisa"
+)
+
+
+def _ids(conn, f: Filtros) -> set[int]:
+    where, p = f.sql("America/Sao_Paulo")
+    return {r[0] for r in conn.execute(f"SELECT a.id {BASE_FROM} WHERE {where}", p)}
+
+
+def _descricao(conn, audio_id: int, dados: dict, texto: str, seq: int = 1) -> int:
+    anexo = conn.execute(
+        "INSERT INTO anexos(audio_id, seq, tipo, nome) VALUES (?,?,?,?)", (audio_id, seq, "imagem", "x.jpg")
+    ).lastrowid
+    midia.gravar(conn, anexo, midia.Registro("descricao", "ollama:visao:teste", "ok", texto=texto, dados=dados))
+    midia.atualizar_busca(conn, [audio_id])
+    conn.commit()
+    return anexo
+
+
+def test_itens_negados():
+    validos = midia.itens_validos(DADOS["itens"])
+    assert [i["categoria"] for i in validos] == ["arma", "pessoa"]
+    assert midia.itens_validos([{"categoria": "droga", "detalhe": "objeto não identificado em papel alumínio"}])
+    assert not midia.itens_validos([{"categoria": "foguete", "detalhe": "lançamento"}])  # fora da lista
+    limpo = midia.texto_limpo(TEXTO_ANTIGO, DADOS)
+    assert limpo == "Pistola sobre a mesa.\nItens: arma: pistola preta; pessoa: homem sem camisa"
+    so_negados = {"itens": [{"categoria": "arma", "detalhe": "não há arma"}]}
+    assert midia.texto_limpo("Uma mesa.\nItens: arma: não há arma", so_negados) == "Uma mesa."
+    assert midia.texto_limpo("corrigido pelo analista", None) == "corrigido pelo analista"
+
+
+def test_busca_exibicao_e_filtro(banco):
+    c = banco
+    anexo = _descricao(c, 1, DADOS, TEXTO_ANTIGO)
+    video = {"itens": [{"categoria": "droga", "detalhe": "bloco prensado", "instantes": [3.0, 8.5]}]}
+    _descricao(c, 2, video, "Vídeo de uma mesa.\nItens: droga: bloco prensado (00:03, 00:08)")
+
+    busca = c.execute("SELECT midia FROM audios WHERE id = 1").fetchone()[0]
+    assert "pistola preta" in busca and "não visível" not in busca and "veiculo" not in busca
+    assert c.execute("SELECT texto FROM extracoes WHERE anexo_id = ?", (anexo,)).fetchone()[0] == TEXTO_ANTIGO
+    e = midia.extracoes_de(c, [anexo])[anexo][0]
+    assert "não visível" not in e["texto"] and [i["categoria"] for i in e["dados"]["itens"]] == ["arma", "pessoa"]
+
+    assert _ids(c, Filtros(na_imagem=["arma"])) == {1}
+    assert _ids(c, Filtros(na_imagem=["droga"])) == {2}  # o "não visível" do item 1 não conta
+    assert _ids(c, Filtros(na_imagem=["arma", "droga"])) == {1, 2}
+    assert not _ids(c, Filtros(na_imagem=["veiculo"]))
+    r = c.execute("SELECT instantes FROM midia_itens WHERE audio_id = 2").fetchone()[0]
+    assert json.loads(r) == [3.0, 8.5]
+
+    # Item 1 já sugerido pela IA de texto (relevância 2): sai do "fora da Triagem"; o 2 (sem análise) fica.
+    c.execute("INSERT INTO llm_itens(audio_id, relevancia, atualizado_em) VALUES (1, 2, ?)", (now_iso(),))
+    assert _ids(c, Filtros(na_imagem=["arma", "droga"], fora_da_triagem=True)) == {2}
+
+    # Correção do analista (sem itens) prevalece: a mídia deixa de contar no filtro.
+    midia.corrigir(c, anexo, "descricao", "Objeto sobre a mesa.", "ana")
+    assert not _ids(c, Filtros(na_imagem=["arma"]))
+
+
+def test_api_na_imagem(api, rico):
+    c = rico
+    _descricao(c, 1, DADOS, TEXTO_ANTIGO)
+    c.execute("INSERT INTO llm_itens(audio_id, relevancia, atualizado_em) VALUES (1, 1, ?)", (now_iso(),))
+    c.commit()
+    cats = {x["categoria"]: x for x in api.get("/api/audios/na-imagem").json()["categorias"]}
+    assert set(cats) == {"arma", "pessoa"}
+    assert cats["arma"] == {"categoria": "arma", "n": 1, "fora_da_triagem": 1}
+    r = api.get("/api/audios", params={"na_imagem": "arma", "fora_da_triagem": "true"}).json()
+    assert [i["id"] for i in r["itens"]] == [1]
+    assert api.get("/api/audios", params={"na_imagem": "droga"}).json()["total"] == 0
+    assert api.get("/api/audios", params={"q": "visível"}).json()["total"] == 0
+
+
+def test_analise_de_texto_recebe_descricao_limpa(banco):
+    from kinsight.pipeline.conteudo import conteudos
+
+    c = banco
+    c.execute("UPDATE audios SET tipo = 'imagem', texto = NULL WHERE id = 1")
+    _descricao(c, 1, DADOS, TEXTO_ANTIGO)
+    row = c.execute("SELECT id, tipo, transcricao, texto FROM audios WHERE id = 1").fetchone()
+    d = conteudos(c, [row])[1].descricao
+    assert "pistola preta" in d and "não visível" not in d and "veiculo" not in d
+
+
+def test_roteiro_aponta_aspecto_de_droga():
+    """O "sem supor crime" calava o aspecto de droga (pedra de crack virava "fragmentos amarelados; não é possível
+    determinar"); imagem e vídeo pedem a compatibilidade e os apetrechos na categoria droga."""
+    from kinsight.midia import video, visao
+
+    for sistema in (visao.SISTEMA_DESCRICAO, video.SISTEMA_VIDEO):
+        assert "crime" not in sistema
+        assert "compatível com crack" in sistema and "balança de precisão" in sistema
+        # Marca de arma só lida na própria arma (Taurus descrita como Glock pelo formato).
+        assert "Nunca diga marca nem modelo" in sistema
+        # Haxixe em filme plástico virava "objeto arredondado" e a etiqueta com o nome da variedade nem era lida.
+        assert "compatível com haxixe" in sistema and "filme plástico" in sistema and "Kush" in sistema
+    assert visao.ROTEIRO_VERSAO == "descricao-v7" and video.ROTEIRO_VIDEO == "video-v7"
+
+
+def test_marca_de_arma_sai_da_descricao():
+    """A IA de visão chamava de Glock uma Taurus e "lia" inscrição inexistente: com arma na resposta, marca e modelo
+    saem do texto e ficam registrados; sem arma, nada muda (anúncio de academia "Taurus" continua)."""
+    from kinsight.midia.itens import SEM_MARCA, sem_marca_de_arma
+
+    d = {
+        "descricao": "Pistola preta tipo Beretta 92 sobre a cama.",
+        "texto_visivel": "Walther P99",
+        "itens": [{"categoria": "arma", "detalhe": "pistola, possivelmente Taurus G2C, com carregador"}],
+    }
+    tirados = sem_marca_de_arma(d, ("descricao", "texto_visivel"))
+    assert [t.lower() for t in tirados] == ["beretta 92", "walther p99", "taurus g2c"]
+    assert "Beretta" not in d["descricao"] and SEM_MARCA in d["descricao"]
+    assert "Taurus" not in d["itens"][0]["detalhe"] and "carregador" in d["itens"][0]["detalhe"]
+    assert "Walther" not in d["texto_visivel"]
+    sem_arma = {"descricao": "Academia Taurus", "texto_visivel": "", "itens": [{"categoria": "local", "detalhe": "x"}]}
+    assert sem_marca_de_arma(sem_arma, ("descricao",)) == [] and sem_arma["descricao"] == "Academia Taurus"
+    # Palavras comuns não são marca.
+    d2 = {"descricao": "Arma longa com mira e carregador; fuzil.", "itens": [{"categoria": "arma", "detalhe": "fuzil"}]}
+    assert sem_marca_de_arma(d2, ("descricao",)) == []

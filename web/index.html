@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- App instalado (PWA): ícone na tela inicial e tela cheia; a cor da barra segue o tema (preferencias.ts) -->
+    <!-- use-credentials: atrás do Cloudflare Access o manifesto sem o cookie de login volta a tela do Zero Trust -->
+    <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1" />
+    <meta name="theme-color" content="#0e1424" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="kinsight" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <title>kinsight</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

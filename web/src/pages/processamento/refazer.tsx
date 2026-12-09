@@ -1,0 +1,95 @@
+import clsx from "clsx";
+import { AlertTriangle, RotateCcw } from "lucide-react";
+import { Modal } from "@/components/ui";
+import { num } from "@/lib/format";
+import { type Etapa, REFAZER } from "./etapas";
+import { type Escopo, useLancar, useOperacao } from "./comum";
+
+export type Alvo = Etapa | "vozes";
+
+const INFO_REFAZER: Record<Alvo, { titulo: string; unidade: string; texto: string }> = {
+  transcricao: {
+    titulo: "transcrição dos áudios",
+    unidade: "áudios",
+    texto:
+      "O Whisper transcreve de novo e o texto novo passa a ser usado; as transcrições anteriores feitas pelo kinsight são apagadas. O original da fonte fica.",
+  },
+  midia: {
+    titulo: "texto das mídias",
+    unidade: "itens com mídia",
+    texto: "OCR das imagens, texto dos documentos e fala dos vídeos, de novo; o texto anterior do motor é apagado. As correções do analista ficam.",
+  },
+  descricao: {
+    titulo: "descrição por IA",
+    unidade: "itens com imagem ou vídeo",
+    texto: "O modelo de visão descreve de novo (lento); as descrições anteriores, inclusive de outros modelos, são apagadas. As correções do analista ficam.",
+  },
+  classificacao: {
+    titulo: "classificação",
+    unidade: "itens classificáveis",
+    texto:
+      "Análise completa: cada conversa lida em ordem, sem reaproveitar respostas anteriores; a classificação atual é substituída. A revisão do analista (relevância, Verificado, marcadores) fica.",
+  },
+  sintese: {
+    titulo: "síntese",
+    unidade: "conversas",
+    texto: "A IA é chamada de novo para os fatos e os dossiês, mesmo sem mudança no material; os dossiês são substituídos. As decisões sobre os fatos ficam.",
+  },
+  vozes: {
+    titulo: "impressões de voz",
+    unidade: "áudios",
+    texto: "Recalcula a impressão de voz de todos os áudios e agrupa de novo.",
+  },
+};
+
+/** Confirmação do "Refazer tudo…" de uma etapa. */
+export function ConfirmarRefazer({
+  alvo,
+  n,
+  conversa,
+  fontes = [],
+  promocoes,
+  atividade,
+  googleFotos,
+  onClose,
+}: { alvo: Alvo; n: number; promocoes?: boolean; atividade?: boolean; googleFotos?: boolean; onClose: () => void } & Escopo) {
+  const lancar = useLancar();
+  const operacao = useOperacao();
+  const info = INFO_REFAZER[alvo];
+  const ocupado = lancar.isPending || operacao.isPending;
+  const executar = () =>
+    alvo === "vozes"
+      ? operacao.mutate({ operacao: "agrupar_vozes", parametros: { refazer_vetores: true } }, { onSuccess: onClose })
+      : lancar.mutate(
+          {
+            etapas: [alvo],
+            conversa,
+            ...(fontes.length ? { fontes } : {}),
+            refazer: true,
+            ...(alvo === "classificacao" && promocoes ? { promocoes } : {}),
+            ...(alvo === "classificacao" && atividade ? { atividade } : {}),
+            ...(googleFotos ? { google_fotos: true } : {}),
+          },
+          { onSuccess: onClose },
+        );
+  return (
+    <Modal titulo={`Refazer tudo: ${info.titulo}`} onClose={onClose}>
+      <p className="text-sm">
+        <b className="tabular-nums">{num(n)}</b> {info.unidade}{" "}
+        {conversa ? "desta conversa" : fontes.length > 1 ? "destas fontes" : fontes.length ? "desta fonte" : "do caso"} serão processados de novo.
+      </p>
+      <p className="mt-2 text-sm text-muted">{info.texto}</p>
+      <div className="mt-3 flex gap-2 rounded-xl border border-warn/40 bg-warn/5 p-3 text-xs text-warn">
+        <AlertTriangle className="size-4 shrink-0" /> O resultado atual será substituído e não fica guardado.
+      </div>
+      <div className="mt-5 flex justify-end gap-2">
+        <button className="btn btn-ghost" onClick={onClose}>
+          Cancelar
+        </button>
+        <button className={clsx("btn", REFAZER)} disabled={ocupado} onClick={executar}>
+          <RotateCcw className="size-4" /> Refazer {num(n)}
+        </button>
+      </div>
+    </Modal>
+  );
+}

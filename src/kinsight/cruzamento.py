@@ -1,0 +1,316 @@
+"""Cruzamento entre as fontes de um caso (depois de importadas).
+
+Responde, para um caso com mais de uma fonte (aparelhos, backups):
+
+- **entre os aparelhos**: as conversas de um titular com o outro, vistas de cada lado — quantas mensagens cada
+  lado tem, quantas são as mesmas e quantas **só um lado tem** (pode ser mensagem apagada no outro aparelho ou
+  período fora da outra extração; o período de cada lado acompanha);
+- **grupos em comum**: o mesmo grupo extraído de mais de um aparelho, com a mesma conta de cada lado;
+- **números em comum**: terceiros que aparecem em mais de uma fonte, com o nome que cada aparelho dá a eles
+  (agenda, perfil, participante), as conversas e os grupos de cada lado;
+- **arquivos em comum**: o mesmo arquivo (SHA-256) em fontes diferentes fora da mesma mensagem (não são
+  duplicatas: circulou entre os aparelhos ou chegou aos dois por outro caminho).
+
+Só as fontes ativas entram (a fonte deixada fora do caso some do cruzamento; ver ``kinsight.fontes_ativas``).
+
+Telefones são comparados por ``chave_telefone`` (com/sem DDI, com/sem o nono dígito).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from collections import defaultdict
+
+from kinsight.ingest.google.cruzar import aparelhos_google
+from kinsight.ingest.paths import format_phone
+from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
+from kinsight.query import ativa, principal
+
+LIMITE_NUMEROS = 300
+LIMITE_ARQUIVOS = 200
+
+# Caso portátil: com ``pacote=True`` o cruzamento vale só para os itens da tabela temporária ``temp.portatil_itens``
+# (export/portatil/itens_pacote.py), sem nada do que o recorte tirou. Sem ``pacote`` o resultado é o de sempre.
+_NO_PACOTE = "SELECT id FROM temp.portatil_itens"
+
+
+def _so_pacote(pacote: bool, alias: str = "a") -> str:
+    return f" AND {alias}.id IN ({_NO_PACOTE})" if pacote else ""
+
+
+def _principal(pacote: bool) -> str:
+    """A cópia só some quando a principal também está no pacote (senão ela é a única que o pacote tem da mensagem)."""
+    if not pacote:
+        return principal()
+    return f"(a.duplicata_de IS NULL OR a.duplicata_de NOT IN ({_NO_PACOTE}))"
+
+
+def _fontes(conn: sqlite3.Connection, pacote: bool = False) -> list[dict]:
+    out = []
+    # No pacote: só as fontes que têm item nele, com a contagem do que o pacote leva.
+    itens = f"(SELECT count(*) FROM audios a WHERE a.fonte_id = f.id{_so_pacote(True)})" if pacote else "f.itens"
+    so_com_item = f" AND EXISTS (SELECT 1 FROM audios a WHERE a.fonte_id = f.id{_so_pacote(True)})" if pacote else ""
+    for f in conn.execute(
+        f"SELECT f.id, f.tipo, f.rotulo, {itens} AS itens, ap.modelo, ap.nome AS aparelho, ap.imei "
+        f"FROM fontes f LEFT JOIN aparelhos ap ON ap.fonte_id = f.id WHERE f.fora_em IS NULL{so_com_item} "
+        "ORDER BY f.id"
+    ):
+        d = dict(f)
+        d["titulares"] = [
+            dict(
+                numero=r["numero"], telefone=format_phone(telefone_da_conta(r["numero"])), nome=r["nome"], app=r["app"]
+            )
+            for r in conn.execute(
+                "SELECT DISTINCT k.numero, coalesce(k.rotulo, k.nome) AS nome, k.app FROM audios a "
+                "JOIN contas k ON k.id = a.conta_id WHERE a.fonte_id = ? AND coalesce(k.app, "
+                f"'whatsapp') IN ('whatsapp', 'telefone', 'sms'){_so_pacote(pacote)} ORDER BY k.numero",
+                (f["id"],),
+            )
+            if telefone_da_conta(r["numero"])
+        ]
+        out.append(d)
+    return out
+
+
+def _lados(conn: sqlite3.Connection, dialogo_id: int, pacote: bool = False) -> dict:
+    """Cada conversa do diálogo, com o que só ela tem (mensagem sem a mesma do outro lado).
+
+    No pacote, "a mesma do outro lado" é decidida pelo caso (a cópia existe mesmo que o recorte a tenha tirado): do
+    contrário a mensagem cuja cópia ficou de fora apareceria como "só neste lado", que a tela explica como apagada no
+    outro aparelho. As contagens, o período e as apagadas são só do que o pacote leva."""
+    conversas = [
+        dict(r)
+        for r in conn.execute(
+            """
+        SELECT c.id, c.jid, c.tipo, coalesce(c.rotulo, c.nome) AS nome, k.numero AS conta,
+               coalesce(k.rotulo, k.nome) AS conta_nome
+        FROM conversas c LEFT JOIN contas k ON k.id = c.conta_id WHERE c.dialogo_id = ? ORDER BY c.id""",
+            (dialogo_id,),
+        )
+    ]
+    onde: dict[int, set[int]] = defaultdict(set)  # mensagem (principal) → conversas que a têm, no caso todo
+    no_pacote: dict[int, set[int]] = defaultdict(set)  # mensagem → conversas em que o pacote a leva
+    por_conv: dict[int, dict] = {}
+    for c in conversas:
+        r = conn.execute(
+            "SELECT count(*) AS n, min(ts_local) AS de, max(ts_local) AS ate, "
+            "group_concat(DISTINCT fonte_id) AS fontes, sum(deleted = 1 OR carved = 1) AS apagadas "
+            f"FROM audios a WHERE conversa_id = ? AND tipo != 'sistema' AND {ativa()}{_so_pacote(pacote)}",
+            (c["id"],),
+        ).fetchone()
+        por_conv[c["id"]] = dict(r)
+        marca = f", (a.id IN ({_NO_PACOTE}))" if pacote else ", 1"
+        for k, dentro in conn.execute(
+            f"SELECT coalesce(duplicata_de, id){marca} FROM audios a WHERE conversa_id = ? "
+            f"AND tipo != 'sistema' AND {ativa()}",
+            (c["id"],),
+        ):
+            onde[k].add(c["id"])
+            if dentro:
+                no_pacote[k].add(c["id"])
+    so: dict[int, int] = defaultdict(int)
+    comuns = 0
+    for k, convs in onde.items():
+        if not no_pacote[k]:
+            continue
+        if len(convs) == 1:
+            so[next(iter(convs))] += 1
+        else:
+            comuns += 1
+    for c in conversas:
+        r = por_conv[c["id"]]
+        c.update(
+            itens=r["n"],
+            de=r["de"],
+            ate=r["ate"],
+            apagadas=r["apagadas"] or 0,
+            so_neste=so[c["id"]],
+            fontes=sorted(int(x) for x in str(r["fontes"]).split(",")) if r["fontes"] else [],
+            conta_telefone=format_phone(telefone_da_conta(c["conta"])) or c["conta"],
+        )
+    return {"comuns": comuns, "lados": conversas}
+
+
+def _numeros(
+    conn: sqlite3.Connection, titulares: set[str], aparelho: dict[int, str], pacote: bool = False, agenda: bool = True
+) -> tuple[int, list[dict]]:
+    """Terceiros vistos em mais de um aparelho, com o que cada fonte sabe deles (duas extrações do mesmo
+    aparelho têm a mesma agenda: isso não é "em comum").
+
+    No pacote só contam as conversas e os grupos que ele leva; a agenda do aparelho descreve o caso, não o recorte,
+    e no pacote parcial fica de fora (``agenda=False``), como nos módulos Contatos e Pessoas."""
+    por: dict[str, dict[int, dict]] = defaultdict(dict)
+    exibir: dict[str, str] = {}
+
+    def no(tel: str | None, fonte: int) -> dict | None:
+        k = chave_telefone(tel)
+        if not k or k in titulares:
+            return None
+        exibir.setdefault(k, tel)
+        return por[k].setdefault(
+            fonte, {"nomes": set(), "conversas": set(), "grupos": set(), "itens": 0, "contato": False}
+        )
+
+    for r in conn.execute(f"""
+            SELECT a.fonte_id, c.id, c.numero, coalesce(c.rotulo, c.nome) AS nome, count(*) AS n
+            FROM audios a JOIN conversas c ON c.id = a.conversa_id
+            WHERE c.tipo = 'individual' AND c.numero IS NOT NULL AND {_principal(pacote)} AND {ativa()}
+              {_so_pacote(pacote)}
+            GROUP BY a.fonte_id, c.id"""):
+        if d := no(r["numero"], r["fonte_id"]):
+            d["conversas"].add(r["id"])
+            d["itens"] += r["n"]
+            if r["nome"]:
+                d["nomes"].add(r["nome"])
+    dos_grupos = (
+        " AND m.conversa_id IN (SELECT DISTINCT a.conversa_id FROM audios a "
+        f"WHERE a.conversa_id IS NOT NULL{_so_pacote(True)})"
+        if pacote
+        else ""
+    )
+    for r in conn.execute(
+        "SELECT fonte_id, conversa_id, telefone, nome FROM conversa_membros m "
+        f"WHERE telefone IS NOT NULL AND fonte_id IS NOT NULL AND {ativa('m.fonte_id')}{dos_grupos}"
+    ):
+        if d := no(r["telefone"], r["fonte_id"]):
+            d["grupos"].add(r["conversa_id"])
+            if r["nome"]:
+                d["nomes"].add(r["nome"])
+    for r in (
+        ()
+        if not agenda
+        else conn.execute(
+            "SELECT c.fonte_id, c.nome, i.valor_norm FROM contato_ids i "
+            "JOIN contatos c ON c.id = i.contato_id "
+            f"WHERE i.tipo = 'telefone' AND {ativa('c.fonte_id')}"
+        )
+    ):
+        if d := no(r["valor_norm"], r["fonte_id"]):
+            d["contato"] = True
+            if r["nome"]:
+                d["nomes"].add(r["nome"].strip())
+    rotulos = {
+        chave_telefone(r["numero"]): r["rotulo"]
+        for r in conn.execute("SELECT numero, rotulo FROM conversas WHERE rotulo IS NOT NULL AND numero IS NOT NULL")
+    }
+    lista = []
+    for k, fontes in por.items():
+        if len({aparelho.get(f, f) for f in fontes}) < 2:
+            continue
+        lista.append(
+            {
+                "telefone": format_phone(exibir[k]),
+                "numero": exibir[k],
+                "rotulo": rotulos.get(k),
+                "por_fonte": {
+                    f: {
+                        "nomes": sorted(d["nomes"])[:6],
+                        "conversas": sorted(d["conversas"]),
+                        "grupos": len(d["grupos"]),
+                        "itens": d["itens"],
+                        "contato": d["contato"],
+                    }
+                    for f, d in sorted(fontes.items())
+                },
+                "conversas": sorted({c for d in fontes.values() for c in d["conversas"]}),
+                "fontes_com_conversa": sum(1 for d in fontes.values() if d["conversas"]),
+                "itens": sum(d["itens"] for d in fontes.values()),
+            }
+        )
+    # Mais relevante: conversa direta em mais fontes, depois volume, depois presença em grupos (desempate: número).
+    lista.sort(
+        key=lambda x: (
+            -x["fontes_com_conversa"],
+            -x["itens"],
+            -sum(v["grupos"] for v in x["por_fonte"].values()),
+            x["numero"],
+        )
+    )
+    return len(lista), lista[:LIMITE_NUMEROS]
+
+
+def _arquivos(conn: sqlite3.Connection, pacote: bool = False) -> tuple[int, list[dict]]:
+    """O mesmo arquivo em fontes diferentes, fora da mesma mensagem (as duplicatas não entram)."""
+    rows = conn.execute(f"""
+        SELECT upper(x.sha256) AS sha, count(DISTINCT x.fonte_id) AS fontes, count(*) AS n, max(x.tipo) AS tipo
+        FROM (SELECT a.sha256, a.fonte_id, a.tipo, coalesce(ap.imei, 'fonte ' || a.fonte_id) AS aparelho
+              FROM audios a LEFT JOIN aparelhos ap ON ap.fonte_id = a.fonte_id
+              WHERE a.sha256 IS NOT NULL AND {_principal(pacote)} AND {ativa()}
+                AND a.tipo NOT IN ('figurinha', 'sistema')
+                AND coalesce(a.tamanho, 1) > 0 AND coalesce(a.app, '') != 'aparelho'{_so_pacote(pacote)}) x
+        GROUP BY upper(x.sha256) HAVING count(DISTINCT x.aparelho) > 1 ORDER BY n DESC, sha""").fetchall()
+    out = []
+    for r in rows[:LIMITE_ARQUIVOS]:
+        itens = [
+            dict(i)
+            for i in conn.execute(
+                "SELECT a.id, a.fonte_id, a.conversa_id, a.ts_local, a.tipo, "
+                "coalesce(c.rotulo, c.nome, c.numero, c.jid) AS conversa "
+                "FROM audios a LEFT JOIN conversas c ON c.id = a.conversa_id WHERE upper(a.sha256) = ? AND "
+                f"{_principal(pacote)} AND {ativa()}{_so_pacote(pacote)} ORDER BY a.ts_epoch, a.id",
+                (r["sha"],),
+            )
+        ]
+        out.append({"sha256": r["sha"], "tipo": r["tipo"], "fontes": r["fontes"], "itens": itens})
+    return len(rows), out
+
+
+def _emails_em_contas(conn: sqlite3.Connection) -> list[dict]:
+    """E-mails marcados com ``tambem_nas_contas`` (mesmo Message-ID em contas diferentes), um grupo por Message-ID."""
+    grupos: dict[str, dict] = {}
+    for r in conn.execute(
+        "SELECT a.id, a.fonte_id, a.msg_uid, a.nome, a.ts_local, k.email FROM audios a "
+        "LEFT JOIN contas k ON k.id = a.conta_id WHERE a.app = 'email' AND a.msg_uid IN ("
+        "SELECT msg_uid FROM audios WHERE app = 'email' AND json_extract(detalhes, '$.tambem_nas_contas') IS NOT NULL) "
+        f"AND {ativa()} ORDER BY a.ts_epoch, a.msg_uid, a.id LIMIT 600"
+    ):
+        g = grupos.setdefault(r["msg_uid"], {"assunto": r["nome"], "ts_local": r["ts_local"], "contas": []})
+        g["contas"].append({"item_id": r["id"], "fonte_id": r["fonte_id"], "conta": r["email"]})
+    return [g for g in grupos.values() if len({c["conta"] for c in g["contas"]}) > 1][:LIMITE_ARQUIVOS]
+
+
+def cruzamento(conn: sqlite3.Connection, pacote: bool = False, agenda: bool = True) -> dict:
+    """``pacote=True``: só o que os itens de ``temp.portatil_itens`` mostram (Caso portátil; ver o topo do módulo);
+    ``agenda=False`` tira a agenda do aparelho dos números em comum (pacote parcial)."""
+    fontes = _fontes(conn, pacote)
+    out: dict = {"fontes": fontes, "varias": len(fontes) > 1}
+    if not pacote and any(f["tipo"] == "google_telematico" for f in fontes):
+        # só os aparelhos com algo a dizer: o mesmo IMEI no caso ou outra conta no mesmo aparelho
+        achados = [a for a in aparelhos_google(conn) if a["mesmo_aparelho"] or a["citado"] or a["outras_contas"]]
+        out["aparelhos_google"] = achados
+    # contas diferentes, não necessariamente fontes diferentes (fora do pacote, como os aparelhos)
+    if not pacote and (emails := _emails_em_contas(conn)):
+        out["emails_em_contas"] = emails
+    if len(fontes) < 2:
+        return out
+    titulares = {chave_telefone(telefone_da_conta(t["numero"])) for f in fontes for t in f["titulares"]}
+    titulares.discard(None)
+    entre, grupos = [], []
+    for did, tipo, jid in conn.execute(
+        "SELECT dialogo_id, max(tipo), max(jid) FROM conversas WHERE dialogo_id IS NOT NULL "
+        "GROUP BY dialogo_id ORDER BY dialogo_id"
+    ):
+        d = _lados(conn, did, pacote) | {"dialogo_id": did}
+        if pacote:  # só o lado que o pacote leva; com menos de dois não há o que cruzar
+            d["lados"] = [lado for lado in d["lados"] if lado["itens"]]
+            if len(d["lados"]) < 2:
+                continue
+        if tipo == "grupo":
+            nome = next((lado["nome"] for lado in d["lados"] if lado["nome"]), None)
+            grupos.append(d | {"jid": jid, "nome": nome})
+        else:
+            entre.append(d)
+    grupos.sort(key=lambda g: (-sum(lado["itens"] for lado in g["lados"]), g["dialogo_id"]))
+    out["entre_aparelhos"] = entre
+    out["grupos"] = grupos
+    aparelho = {f["id"]: f["imei"] or f"fonte {f['id']}" for f in fontes}
+    out["numeros_total"], out["numeros"] = _numeros(conn, titulares, aparelho, pacote, agenda)
+    out["arquivos_total"], out["arquivos"] = _arquivos(conn, pacote)
+    out["duplicatas"] = {
+        r[0]: r[1]
+        for r in conn.execute(
+            "SELECT coalesce(duplicata_criterio, '?'), count(*) FROM audios a WHERE duplicata_de IS NOT NULL "
+            f"AND {ativa()}{_so_pacote(pacote)} GROUP BY duplicata_criterio"
+        )
+    }
+    return out

@@ -1,0 +1,860 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tokens de cor: tema escuro é o padrão; .light troca a paleta. */
+:root {
+  --bg: #080c16;
+  --surface: #0e1424;
+  --surface-2: #141c30;
+  --surface-3: #1b2540;
+  --border: #212c45;
+  --border-strong: #2e3b5a;
+  --text: #e7ecf6;
+  --muted: #8a97b1;
+  --faint: #5b6782;
+  --accent: #22d3ee;
+  --accent-2: #818cf8;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-ink: #04121a; /* texto sobre o destaque (botão principal) */
+  --ok: #34d399;
+  --warn: #f59e0b;
+  --danger: #f43f5e;
+  --rel-0: #64748b;
+  --rel-1: #38bdf8;
+  --rel-2: #f59e0b;
+  --rel-3: #f43f5e;
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+:root.light {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #f1f4f9;
+  --surface-3: #e7ecf4;
+  --border: #dde3ee;
+  --border-strong: #c7d0e0;
+  --text: #0f172a;
+  --muted: #55627a;
+  --faint: #8792a8;
+  --accent: #0891b2;
+  --accent-2: #4f46e5;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.25);
+  color-scheme: light;
+}
+
+/* Alto contraste: escuro com texto branco, bordas fortes e cores puras (tem também a classe .dark). */
+:root.contraste {
+  --bg: #000000;
+  --surface: #050505;
+  --surface-2: #121212;
+  --surface-3: #333333;
+  --border: #6b6b6b;
+  --border-strong: #bdbdbd;
+  --text: #ffffff;
+  --muted: #e6e6e6;
+  --faint: #c2c2c2;
+  --accent: #5ee7ff;
+  --accent-soft: color-mix(in srgb, var(--accent) 22%, transparent);
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #ff6b81;
+  --shadow: none;
+}
+
+/* Alto contraste: opção escolhida nos seletores segmentados com contorno, não só um fundo um pouco mais claro. */
+:root.contraste .k-seg [aria-pressed="true"] {
+  outline: 1px solid var(--text);
+}
+
+/* Cor de destaque escolhida em Personalizar (o ciano é o padrão acima). No claro, tons mais escuros com texto
+   branco no botão principal, para manter o contraste. */
+:root[data-destaque="azul"] {
+  --accent: #60a5fa;
+}
+:root[data-destaque="indigo"] {
+  --accent: #818cf8;
+}
+:root[data-destaque="violeta"] {
+  --accent: #a78bfa;
+}
+:root[data-destaque="rosa"] {
+  --accent: #f472b6;
+}
+:root[data-destaque="ambar"] {
+  --accent: #fbbf24;
+}
+:root[data-destaque="verde"] {
+  --accent: #34d399;
+}
+:root.light[data-destaque="azul"] {
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+}
+:root.light[data-destaque="indigo"] {
+  --accent: #4f46e5;
+  --accent-ink: #ffffff;
+}
+:root.light[data-destaque="violeta"] {
+  --accent: #7c3aed;
+  --accent-ink: #ffffff;
+}
+:root.light[data-destaque="rosa"] {
+  --accent: #db2777;
+  --accent-ink: #ffffff;
+}
+:root.light[data-destaque="ambar"] {
+  --accent: #b45309;
+  --accent-ink: #ffffff;
+}
+:root.light[data-destaque="verde"] {
+  --accent: #047857;
+  --accent-ink: #ffffff;
+}
+
+/* Tamanho do texto, densidade e cantos (Personalizar): --k-texto escala o rem (texto e espaçamentos), --k-dens
+   o espaçamento do Tailwind (p-*, gap-*, w-*…) e --k-raio os cantos arredondados. */
+:root {
+  --spacing: calc(0.25rem * var(--k-dens, 1));
+  --radius-sm: calc(0.25rem * var(--k-raio, 1));
+  --radius-md: calc(0.375rem * var(--k-raio, 1));
+  --radius-lg: calc(0.5rem * var(--k-raio, 1));
+  --radius-xl: calc(0.75rem * var(--k-raio, 1));
+  --radius-2xl: calc(1rem * var(--k-raio, 1));
+}
+html {
+  font-size: calc(100% * var(--k-texto, 1));
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01", "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+mark {
+  background: rgba(245, 158, 11, 0.28);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: calc(14px * var(--k-raio, 1));
+  }
+
+  .input {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: calc(10px * var(--k-raio, 1));
+    padding: 0.45rem 0.7rem;
+    font-size: 0.875rem;
+    color: var(--text);
+    outline: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .input::placeholder {
+    color: var(--faint);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: calc(10px * var(--k-raio, 1));
+    padding: 0.45rem 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: var(--surface-3);
+    border-color: var(--border-strong);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+    filter: brightness(1.1);
+    border-color: var(--accent);
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+  }
+  .btn-ghost:hover {
+    background: var(--surface-2);
+    border-color: var(--border);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--faint);
+    font-weight: 600;
+  }
+
+  .kbd {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: calc(5px * var(--k-raio, 1));
+    padding: 0 0.3rem;
+    color: var(--muted);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-in {
+  animation: fade-in 0.25s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.slide-in {
+  animation: slide-in 0.2s ease-out;
+}
+
+@keyframes barra {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+/* Faixa de abas que rola de lado sem mostrar a barra de rolagem. */
+.k-sem-barra {
+  scrollbar-width: none;
+}
+.k-sem-barra::-webkit-scrollbar {
+  display: none;
+}
+
+/* ═══ Celular (até 900 px) ═══
+   Só regras dentro desta media query: no computador nada muda. Fora das camadas do Tailwind de propósito,
+   para valer sobre as classes utilitárias (w-60, px-6, max-w-lg…) sem mexer nelas. Os ganchos k-* não têm
+   regra fora daqui. */
+/* Vozes na conversa sem largura para ficar ao lado (celular, janela estreita ou painel de um item aberto):
+   mensagens em cima, folha na metade de baixo (ou na área toda, se pedir). Quem decide é a largura medida. */
+.k-conv-corpo[data-estreita="true"] {
+  flex-direction: column;
+}
+.k-conv-corpo[data-estreita="true"] > .k-gaveta {
+  position: relative;
+  inset: auto;
+  z-index: 25;
+  order: 2;
+  flex: none;
+  width: auto;
+  height: 55%;
+  border-right: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0.9rem 0.9rem 0 0;
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.18);
+  padding: 0 0 env(safe-area-inset-bottom);
+  animation: k-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.k-conv-corpo[data-estreita="true"] > .k-gaveta[data-cheia="true"] {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+}
+/* Só no celular (mostrado pela regra de tela pequena abaixo) */
+.k-so-cel {
+  display: none;
+}
+@media (max-width: 900px) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Campos com 16 px: menos que isso o iPhone dá zoom ao tocar. */
+  input,
+  select,
+  textarea,
+  .input {
+    font-size: 16px;
+  }
+  .btn {
+    min-height: 38px;
+  }
+
+  /* Estrutura: barra no topo e menu lateral como gaveta */
+  .k-topo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    position: relative;
+    z-index: 30;
+    min-height: calc(52px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) max(0.5rem, env(safe-area-inset-right)) 0 max(0.5rem, env(safe-area-inset-left));
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+  }
+  .k-recolher {
+    display: none;
+  }
+  .k-menu {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(86vw, 320px);
+    background: var(--surface);
+    padding-top: calc(1rem + env(safe-area-inset-top));
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+    box-shadow: var(--shadow);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s 0.25s;
+    overscroll-behavior: contain;
+  }
+  .k-menu[data-aberto="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .k-menu nav a {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+    font-size: 0.9375rem;
+  }
+  .k-veu {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .k-veu[data-aberto="true"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .k-cabecalho {
+    padding: 0.9rem 1rem 0.8rem;
+    align-items: flex-start;
+  }
+  .k-cabecalho h1 {
+    font-size: 1.15rem;
+  }
+
+  /* Janelas: sobem de baixo, com rolagem própria */
+  .k-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .k-modal-card {
+    max-width: none;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+    display: flex;
+    flex-direction: column;
+    border-radius: calc(16px * var(--k-raio, 1)) calc(16px * var(--k-raio, 1)) 0 0;
+    border-bottom: 0;
+    animation: k-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .k-modal-cab {
+    flex: none;
+  }
+  .k-modal-corpo {
+    overflow-y: auto;
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  /* Lista + detalhe: uma coisa de cada vez, com "‹ voltar" no detalhe */
+  .k-md > .k-md-lista {
+    width: 100%;
+    flex: 1 1 auto;
+    border-right: 0;
+  }
+  .k-md[data-detalhe="true"] > .k-md-lista,
+  .k-md[data-detalhe="false"] > .k-md-detalhe {
+    display: none;
+  }
+  .k-voltar {
+    display: inline-flex;
+    min-height: 36px;
+    margin: -0.25rem 0 0.25rem -0.4rem;
+  }
+  .k-voltar-faixa {
+    display: block;
+    padding: 0.6rem 1rem 0;
+  }
+  .k-md-detalhe.p-6 > .k-voltar-faixa {
+    padding: 0;
+  }
+  .k-md-detalhe.p-6 {
+    padding: 0.75rem 1rem 1.5rem;
+  }
+  .k-conv-cab {
+    padding: 0.6rem 1rem 0.75rem;
+  }
+  /* Painéis laterais (detalhe do áudio/item, nó da rede): tela cheia */
+  .k-gaveta {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    width: auto;
+    height: auto;
+    border-left: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  main fieldset {
+    min-width: 0;
+  }
+  /* Explorador: cada item vira um cartão (conversa e data em cima, texto, selos embaixo) */
+  .k-exp-barra {
+    flex-wrap: wrap;
+    padding: 0.5rem 1rem;
+    row-gap: 0.4rem;
+  }
+  .k-exp-linha {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "marca conv data" "marca texto texto" "marca selos selos";
+    gap: 0.2rem 0.6rem;
+    padding: 0.7rem 1rem;
+  }
+  .k-exp-marca {
+    grid-area: marca;
+    width: 18px;
+    height: 18px;
+  }
+  .k-exp-data {
+    grid-area: data;
+    width: auto;
+    text-align: right;
+  }
+  .k-exp-conv {
+    grid-area: conv;
+    width: auto;
+  }
+  .k-exp-texto {
+    grid-area: texto;
+  }
+  .k-exp-selos {
+    grid-area: selos;
+    width: auto;
+    justify-content: flex-start;
+  }
+  .k-so-pc {
+    display: none;
+  }
+  /* Barra de filtros: busca em linha inteira; conta e datas só com "Filtros" aberto */
+  .k-fb {
+    padding: 0.6rem 1rem;
+  }
+  .k-fb-busca {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+  .k-fb-fontes {
+    flex-basis: 100%;
+  }
+  .k-fb[data-aberto="false"] .k-fb-extra {
+    display: none;
+  }
+  .k-fb-extra {
+    flex: 1 1 140px;
+    width: auto;
+  }
+  /* Abas e seletores: rolam para o lado em vez de vazar */
+  .k-seg {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .k-seg > button {
+    flex: none;
+  }
+  /* Fontes (Conversas): uma linha só, que rola para o lado até a borda da tela */
+  .k-fontes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    -webkit-overflow-scrolling: touch;
+  }
+  .k-fontes::-webkit-scrollbar {
+    display: none;
+  }
+  .k-passos {
+    flex-wrap: nowrap;
+  }
+  .k-passo-nome[data-atual="false"] {
+    display: none;
+  }
+  .k-passo-linha {
+    width: 1rem;
+  }
+  /* Conteúdo: nada passa da largura da tela. Itens de grade e de linha podem encolher; caminhos e hashes
+     quebram; tabelas rolam para o lado dentro do próprio cartão. */
+  main .grid > *,
+  main .flex > * {
+    min-width: 0;
+  }
+  /* Botões não encolhem: a fileira quebra linha. Etiquetas longas quebram em vez de vazar. */
+  main .flex > .btn {
+    flex-shrink: 0;
+    min-width: auto;
+  }
+  main .flex:has(> .btn) {
+    flex-wrap: wrap;
+  }
+  main .chip {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .k-quebra {
+    flex-wrap: wrap;
+  }
+  .k-quebra > :last-child {
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .k-so-cel {
+    display: inline-flex;
+  }
+  div.k-so-cel {
+    display: flex;
+  }
+  /* Rede: título e descrição fora (a aba de cima já diz onde se está); busca e mínimo numa linha, botões numa fileira que rola para o lado */
+  .k-pagina-rede .k-cabecalho > :first-child:not(:last-child) {
+    display: none;
+  }
+  .k-pagina-rede .k-cabecalho > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .k-pagina-rede .k-cabecalho > div:last-child > div:first-child {
+    flex: 1 1 12rem;
+  }
+  .k-pagina-rede .k-cabecalho > div:last-child > div:first-child > .input {
+    flex: 1;
+    width: auto;
+  }
+  main .k-cabecalho .k-rede-acoes {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    width: calc(100% + 2rem);
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .k-rede-acoes::-webkit-scrollbar {
+    display: none;
+  }
+  /* Menus de Exportar e Aparelhos: saem da fileira que rola (senão ficam cortados) e ocupam a largura da tela */
+  .k-rede-menu {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-width: none;
+  }
+  /* Gráfico em cima, gaveta na metade de baixo (ou na tela toda, se pedir) */
+  .k-rede {
+    flex-direction: column;
+  }
+  .k-rede > :first-child {
+    min-height: 0;
+  }
+  .k-rede > .k-gaveta {
+    position: relative;
+    inset: auto;
+    z-index: 25;
+    flex: none;
+    height: 60%;
+    border-top: 1px solid var(--border);
+    border-radius: 0.9rem 0.9rem 0 0;
+    box-shadow: 0 -8px 24px rgb(0 0 0 / 0.18);
+    padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    animation: k-subir 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .k-rede > .k-gaveta[data-cheia="true"] {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    border-radius: 0;
+  }
+  .k-rede > .k-gaveta .pr-6 {
+    padding-right: 4rem;
+  }
+  /* Com uma gaveta aberta, cabeçalho, filtros e botão da legenda saem para o gráfico ter altura; voltam ao fechar */
+  .k-pagina-rede[data-gaveta="true"] > .k-cabecalho,
+  .k-pagina-rede[data-gaveta="true"] .k-fb,
+  .k-pagina-rede[data-gaveta="true"] .k-legenda-botao {
+    display: none;
+  }
+  /* Faixa "Rede de…": na largura do gráfico, quebrando linha */
+  .k-rede-foco {
+    left: 0.5rem;
+    right: 0.5rem;
+    translate: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  /* Legenda e camadas: recolhidas num botão; abertas, sobem de baixo na largura do gráfico */
+  .k-legenda-topo {
+    position: sticky;
+    top: -0.6rem;
+    z-index: 1;
+    margin: -0.6rem -0.75rem 0.25rem;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .k-legenda[data-aberta="false"] {
+    display: none;
+  }
+  .k-legenda {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    max-height: calc(100% - 1rem);
+    z-index: 15;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.75rem;
+  }
+  main .font-mono,
+  main code {
+    overflow-wrap: anywhere;
+  }
+  main div:has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  main table {
+    min-width: max-content;
+  }
+  .k-toasts {
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    align-items: center;
+  }
+}
+@keyframes k-subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Página Análise: proteção do analista (desfoque e cinza nas imagens; "Mostrar este" tira só no item aberto). */
+.k-desfoque img,
+.k-desfoque video {
+  filter: blur(12px);
+}
+.k-cinza img,
+.k-cinza video {
+  filter: grayscale(1);
+}
+.k-desfoque.k-cinza img,
+.k-desfoque.k-cinza video {
+  filter: blur(12px) grayscale(1);
+}
+.k-desfoque .k-revelar img,
+.k-desfoque .k-revelar video,
+.k-cinza .k-revelar img,
+.k-cinza .k-revelar video {
+  filter: none;
+}
+
+/* Página Análise: mesa do dockview (pages/analise/Doca.tsx) nas cores do tema. A aba é desenhada pela página
+   (.k-aba), vermelha quando o painel filtra o resultado. */
+.dockview-theme-kinsight {
+  color-scheme: inherit;
+  --dv-group-view-background-color: var(--surface);
+  --dv-tabs-and-actions-container-background-color: var(--surface-2);
+  --dv-tabs-and-actions-container-height: 1.875rem;
+  --dv-tabs-and-actions-container-font-size: 0.75rem;
+  --dv-tab-font-size: inherit;
+  --dv-activegroup-visiblepanel-tab-background-color: var(--surface);
+  --dv-activegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-inactivegroup-visiblepanel-tab-background-color: var(--surface);
+  --dv-inactivegroup-hiddenpanel-tab-background-color: transparent;
+  --dv-activegroup-visiblepanel-tab-color: var(--text);
+  --dv-activegroup-hiddenpanel-tab-color: var(--muted);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--muted);
+  --dv-tab-divider-color: transparent;
+  --dv-separator-border: var(--border);
+  --dv-paneview-header-border-color: var(--border);
+  --dv-paneview-active-outline-color: var(--accent);
+  --dv-drag-over-background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  --dv-drag-over-border-color: var(--accent);
+  --dv-drag-over-border: none;
+  --dv-edge-dock-indicator-color: var(--accent);
+  --dv-tabs-container-scrollbar-color: var(--border-strong);
+  --dv-scrollbar-background-color: var(--border-strong);
+  --dv-icon-hover-background-color: var(--surface-3);
+  --dv-floating-box-shadow: 0 12px 36px rgb(0 0 0 / 0.45);
+  --dv-floating-border: 1px solid var(--border-strong);
+  --dv-floating-group-border: 1px solid var(--border-strong);
+  --dv-floating-group-dragging-opacity: 0.6;
+  --dv-floating-titlebar-height: 22px;
+  --dv-floating-titlebar-background-color: var(--surface-2);
+  --dv-floating-titlebar-border-bottom: 1px solid var(--border);
+  --dv-overlay-z-index: 20;
+  --dv-border-radius: 0px;
+  --dv-tab-margin: 0;
+  --dv-spacing-padding: 0px;
+  --dv-tab-border-radius: 0px;
+  --dv-sash-border-radius: 0px;
+  --dv-dropdown-border-radius: 6px;
+  --dv-tab-close-icon-size: inherit;
+  --dv-sash-color: transparent;
+  --dv-active-sash-color: var(--accent);
+  --dv-active-sash-transition-duration: 0.1s;
+  --dv-active-sash-transition-delay: 0.3s;
+}
+.dockview-theme-kinsight .dv-groupview {
+  border: 1px solid var(--border);
+}
+.dockview-theme-kinsight .dv-tab {
+  padding: 0;
+}
+.k-aba {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  white-space: nowrap;
+  padding: 0 0.75rem;
+  border-bottom: 2px solid transparent;
+}
+.dv-active-tab .k-aba {
+  border-bottom-color: var(--accent);
+}
+.dv-inactive-group .dv-active-tab .k-aba {
+  border-bottom-color: var(--border-strong);
+}
+.k-aba-filtrando {
+  background: var(--danger);
+  color: white;
+  border-bottom-color: var(--danger);
+}
+.dv-active-tab .k-aba-filtrando {
+  box-shadow: inset 0 -2px 0 white;
+}

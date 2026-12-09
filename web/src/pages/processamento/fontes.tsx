@@ -1,0 +1,141 @@
+import { Check, Play } from "lucide-react";
+import type { SituacaoEtapas } from "@/api/types";
+import { corDaFonte, type FonteChip } from "@/components/FontesChips";
+import { Barra } from "@/components/Tarefas";
+import { num } from "@/lib/format";
+import type { Etapa } from "./etapas";
+import { Contador, type Etapas, NaFila } from "./comum";
+
+export type EtapaLinha = Etapa | "busca" | "miniaturas";
+
+/** Feito, total, pendentes e desatualizados de uma etapa (os mesmos números do cartão dela). */
+function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend: number; desat: number; senha?: number } {
+  switch (e) {
+    case "transcricao":
+      return { feito: s.transcricao.com_texto, total: s.transcricao.com_texto + s.transcricao.pendentes, pend: s.transcricao.pendentes, desat: 0 };
+    case "midia":
+      return { feito: s.midia.com_arquivo - s.midia.pendentes, total: s.midia.com_arquivo, pend: s.midia.pendentes, desat: 0 };
+    case "descricao":
+      return { feito: s.descricao.feitos, total: s.descricao.feitos + s.descricao.pendentes, pend: s.descricao.pendentes, desat: 0 };
+    case "classificacao": {
+      const c = s.classificacao;
+      return { feito: c.classificados - c.desatualizados, total: c.classificaveis, pend: c.pendentes, desat: c.desatualizados };
+    }
+    case "busca": {
+      const r = s.rostos;
+      const i = s.identificadores;
+      return {
+        feito: (s.busca?.indexados ?? 0) + (s.vozes?.feitos ?? 0) + (r?.feitos ?? 0) + (i?.lidos ?? 0),
+        total: (s.busca?.com_transcricao ?? 0) + (s.vozes?.com_arquivo ?? 0) + (r?.com_arquivo ?? 0) + (i?.com_texto ?? 0),
+        pend: (s.busca?.pendentes ?? 0) + (s.vozes?.pendentes ?? 0) + (r?.pendentes ?? 0) + (i?.pendentes ?? 0),
+        desat: 0,
+      };
+    }
+    case "miniaturas": {
+      const m = s.miniaturas;
+      const senha = m?.com_senha ?? 0; // fora do total: não há como fazer
+      return { feito: m?.prontas ?? 0, total: (m?.midias ?? 0) - senha, pend: m?.pendentes ?? 0, desat: 0, senha };
+    }
+    case "sintese":
+      return { feito: s.sintese.feitos - s.sintese.desatualizados, total: s.sintese.conversas, pend: s.sintese.pendentes, desat: s.sintese.desatualizados };
+  }
+}
+
+const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
+  transcricao: { pend: "sem texto", verbo: "Transcrever" },
+  midia: { pend: "sem texto", verbo: "Processar" },
+  descricao: { pend: "sem descrição", verbo: "Descrever" },
+  classificacao: { pend: "a classificar", verbo: "Classificar" },
+  busca: { pend: "pendentes" }, // rodam no caso todo: sem botão por fonte
+  sintese: { pend: "sem dossiê", verbo: "Redigir" },
+  miniaturas: { pend: "a fazer", verbo: "Preparar" },
+};
+
+type PorFonte = NonNullable<SituacaoEtapas["por_fonte"]>;
+
+/** Uma linha por fonte dentro do cartão da etapa (caso todo, com mais de uma fonte). */
+export function LinhasFonte({
+  etapa,
+  fontes,
+  opcoes,
+  escolher,
+  lancar,
+  podeLancar,
+  ocupado,
+  naFila,
+  prepararMiniaturas,
+}: {
+  etapa: EtapaLinha;
+  fontes: PorFonte;
+  /** As fontes do seletor, para a bolinha da linha ter a mesma cor de lá. */
+  opcoes: FonteChip[];
+  escolher: (f: number) => void;
+  lancar: (etapa: Etapa, fonte: number) => void;
+  /** Miniaturas não são etapa da sequência: o botão da linha abre a prévia. */
+  prepararMiniaturas?: (fonte: number) => void;
+  podeLancar: boolean;
+  ocupado: boolean;
+  naFila: (etapa: Etapa, fonte: number) => number | undefined;
+}) {
+  const info = LINHA[etapa];
+  return (
+    <div className="mt-3 space-y-1.5 border-t border-dashed border-border pt-2.5">
+      <div className="text-[0.625rem] font-semibold uppercase tracking-wide text-faint">Por fonte</div>
+      {fontes.map((f) => {
+        const x = numeros(f, etapa);
+        const falta = x.pend + x.desat;
+        const nome = f.rotulo || `fonte #${f.fonte_id}`;
+        const fila = etapa !== "busca" && etapa !== "miniaturas" ? naFila(etapa, f.fonte_id) : undefined;
+        return (
+          <div
+            key={f.fonte_id}
+            className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]"
+          >
+            <button
+              type="button"
+              className="flex min-w-0 items-center gap-1.5 text-left text-xs hover:text-accent"
+              title={`Ver só ${nome}`}
+              onClick={() => escolher(f.fonte_id)}
+            >
+              <span className="size-2 shrink-0 rounded-full" style={{ background: corDaFonte(opcoes, f.fonte_id) }} />
+              <span className="truncate">{nome}</span>
+            </button>
+            <div className="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center gap-2 text-xs sm:col-span-1 sm:row-start-auto">
+              <div className="w-24 shrink-0">
+                <Barra feito={x.feito} total={x.total || 1} />
+              </div>
+              <span className="whitespace-nowrap tabular-nums text-muted">{x.total ? `${num(x.feito)} de ${num(x.total)}` : "nada a fazer"}</span>
+              {x.pend > 0 && <Contador n={x.pend} rotulo={info.pend} cor="accent" />}
+              {x.desat > 0 && <Contador n={x.desat} rotulo="desatualizados" cor="warn" />}
+              {!!x.senha && <Contador n={x.senha} rotulo="PDF com senha" />}
+              {x.total > 0 && !falta && (
+                <span className="flex items-center gap-1 text-ok">
+                  <Check className="size-3" /> em dia
+                </span>
+              )}
+            </div>
+            <div className="justify-self-end">
+              {fila ? (
+                <NaFila id={fila} pequeno />
+              ) : (
+                podeLancar &&
+                info.verbo &&
+                falta > 0 &&
+                etapa !== "busca" && (
+                  <button
+                    type="button"
+                    className="btn px-2 py-0.5 text-xs"
+                    disabled={ocupado}
+                    onClick={() => (etapa === "miniaturas" ? prepararMiniaturas?.(f.fonte_id) : lancar(etapa, f.fonte_id))}
+                  >
+                    <Play className="size-3" /> {info.verbo} {num(falta)}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

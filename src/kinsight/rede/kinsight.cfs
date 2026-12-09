@@ -1,0 +1,124 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FormattingRuleSet Version="4.0">
+  <Rules>
+    <FormattingRule>
+      <Target>
+        <AllEntitiesTarget />
+      </Target>
+      <Parameter>
+        <AttributeParameter ClassName="Betweenness" />
+      </Parameter>
+      <Style>
+        <EnlargementStyle />
+      </Style>
+      <Value>
+        <ParameterValue />
+      </Value>
+    </FormattingRule>
+    <FormattingRule>
+      <Target>
+        <AllEntitiesTarget />
+      </Target>
+      <Parameter>
+        <AttributeParameter ClassName="Betweenness" />
+      </Parameter>
+      <Style>
+        <IconShadeColourStyle />
+      </Style>
+      <Value>
+        <SpectrumValue Scale="i2.Notebook.Analysis.Formatting.Rule.LinearScale" UseChartMaximum="True" UseChartMinimum="True">
+          <ColourScale>
+            <ChangeColourScale />
+          </ColourScale>
+          <MinimumInput>
+            <Double xml:space="preserve">0</Double>
+          </MinimumInput>
+          <MaximumInput>
+            <Double xml:space="preserve">0</Double>
+          </MaximumInput>
+        </SpectrumValue>
+      </Value>
+    </FormattingRule>
+    <FormattingRule>
+      <Target>
+        <AllEntitiesTarget />
+      </Target>
+      <Parameter>
+        <AttributeParameter ClassName="Betweenness" />
+      </Parameter>
+      <Style>
+        <IconFrameColourStyle />
+      </Style>
+      <Value>
+        <SpectrumValue Scale="i2.Notebook.Analysis.Formatting.Rule.LinearScale" UseChartMaximum="True" UseChartMinimum="True">
+          <ColourScale>
+            <ChangeColourScale />
+          </ColourScale>
+          <MinimumInput>
+            <Double xml:space="preserve">0</Double>
+          </MinimumInput>
+          <MaximumInput>
+            <Double xml:space="preserve">0</Double>
+          </MaximumInput>
+        </SpectrumValue>
+      </Value>
+    </FormattingRule>
+    <FormattingRule>
+      <Target>
+        <AllEntitiesTarget />
+      </Target>
+      <Parameter>
+        <AttributeParameter ClassName="Betweenness" />
+      </Parameter>
+      <Style>
+        <FontColourStyle />
+      </Style>
+      <Value>
+        <FixedValue>
+          <Value>
+            <Color xml:space="preserve">Black</Color>
+          </Value>
+        </FixedValue>
+      </Value>
+    </FormattingRule>
+    <FormattingRule>
+      <Target>
+        <AllLinksTarget />
+      </Target>
+      <Parameter>
+        <AttributeParameter ClassName="Itens" />
+      </Parameter>
+      <Style>
+        <WidthStyle />
+      </Style>
+      <Value>
+        <UniformScaleValue Scale="i2.Notebook.Analysis.Formatting.Rule.LinearScale" MinimumOutput="1" MaximumOutput="8" UseChartMaximum="False" UseChartMinimum="False">
+          <MinimumInput>
+            <Double xml:space="preserve">1</Double>
+          </MinimumInput>
+          <MaximumInput>
+            <Double xml:space="preserve">300</Double>
+          </MaximumInput>
+        </UniformScaleValue>
+      </Value>
+    </FormattingRule>
+    <FormattingRule>
+      <Target>
+        <AllLinksTarget />
+      </Target>
+      <Parameter>
+        <AttributeParameter ClassName="Itens" />
+      </Parameter>
+      <Style>
+        <LineColourStyle />
+      </Style>
+      <Value>
+        <FixedValue>
+          <Value>
+            <Color xml:space="preserve">DimGray</Color>
+          </Value>
+        </FixedValue>
+      </Value>
+    </FormattingRule>
+  </Rules>
+<Details><DateCreated Value="2026-10-15T10:10:00-03:00" /><DateModified Value="2026-10-15T13:48:01.2544635-03:00" /></Details></FormattingRuleSet>

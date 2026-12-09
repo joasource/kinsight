@@ -1,0 +1,443 @@
+-- audikin — esquema do banco de um CASO (SQLite): data/casos/<slug>/caso.db.
+-- Usuários, sessões e o registro de casos ficam no banco da instância (instancia.sql).
+-- Versão controlada por PRAGMA user_version; migrações em db/migracoes.py.
+
+CREATE TABLE IF NOT EXISTS meta (
+    chave TEXT PRIMARY KEY,
+    valor TEXT
+);
+
+-- Fonte de dados importada (ex.: um CSV do IPED + a pasta dos áudios).
+-- Um caso pode ter várias fontes (outra apreensão, reextração, etc.).
+CREATE TABLE IF NOT EXISTS fontes (
+    id            INTEGER PRIMARY KEY,
+    tipo          TEXT NOT NULL,          -- iped_csv (Etapa 4: whatsapp_ios, whatsapp_android)
+    rotulo        TEXT,
+    caminho       TEXT NOT NULL,          -- arquivo de origem (absoluto)
+    sha256        TEXT,                   -- hash do arquivo de origem no momento da importação
+    tamanho       INTEGER,
+    pasta_audios  TEXT,                   -- pasta onde os arquivos de áudio foram localizados
+    parametros    TEXT,                   -- JSON com os parâmetros usados
+    itens         INTEGER DEFAULT 0,
+    importado_em  TEXT NOT NULL,
+    importado_por TEXT,
+    atualizado_em TEXT
+);
+
+-- Contêiner de evidência de origem (ex.: cada .zip de iCloud entregue pela Apple).
+CREATE TABLE IF NOT EXISTS evidencias (
+    id            INTEGER PRIMARY KEY,
+    container     TEXT NOT NULL UNIQUE,   -- primeiro segmento do PATH do IPED
+    codigo        TEXT,                   -- ex.: 2318448
+    email         TEXT,                   -- conta iCloud do backup
+    evidence_uuid TEXT
+);
+
+-- Dono de um backup de WhatsApp (Accounts/<número>).
+CREATE TABLE IF NOT EXISTS contas (
+    id      INTEGER PRIMARY KEY,
+    numero  TEXT NOT NULL UNIQUE,
+    email   TEXT,
+    codigo  TEXT,
+    rotulo  TEXT,
+    notas   TEXT
+);
+
+-- Conversa (JID) dentro de uma conta.
+-- tipo: individual | grupo | lid | proprio | export | avulso
+CREATE TABLE IF NOT EXISTS conversas (
+    id        INTEGER PRIMARY KEY,
+    conta_id  INTEGER REFERENCES contas(id),
+    jid       TEXT NOT NULL,
+    tipo      TEXT NOT NULL,
+    numero    TEXT,          -- telefone quando o JID é de telefone
+    uf        TEXT,          -- UF inferida pelo DDD
+    rotulo    TEXT,
+    notas     TEXT,
+    UNIQUE (conta_id, jid)
+);
+
+-- Uma linha por item do IPED (ocorrência). O mesmo conteúdo (sha256) pode
+-- aparecer em várias ocorrências: espelho entre contas ou encaminhamento.
+CREATE TABLE IF NOT EXISTS audios (
+    id                  INTEGER PRIMARY KEY,
+    fonte_id            INTEGER NOT NULL REFERENCES fontes(id),
+    iped_id             INTEGER,          -- ID do item no IPED (único dentro da fonte)
+    nome                TEXT NOT NULL,
+    ext                 TEXT,
+    sha256              TEXT,
+    md5                 TEXT,
+    tamanho             INTEGER,
+    duracao             REAL,
+    path                TEXT,
+    evidencia_id        INTEGER REFERENCES evidencias(id),
+    conta_id            INTEGER REFERENCES contas(id),
+    conversa_id         INTEGER REFERENCES conversas(id),
+    origem              TEXT,    -- midia | export_zip | avulso
+    container           TEXT,    -- para export_zip: o .zip de origem
+    ts_utc              TEXT,
+    ts_epoch            INTEGER,
+    ts_local            TEXT,
+    ts_fonte            TEXT,    -- mtime_backup | nome_arquivo | metadado | desconhecida
+    transcricao         TEXT,
+    confianca           REAL,
+    status_transcricao  TEXT,    -- ok | baixa_confianca | vazia | sem_confianca
+    deleted             INTEGER DEFAULT 0,
+    carved              INTEGER DEFAULT 0,
+    regex_json          TEXT,    -- achados REGEX:* do IPED (apenas pistas)
+    sessao              INTEGER, -- sequência da sessão dentro da conversa
+    n_ocorrencias       INTEGER DEFAULT 1,
+    arquivo_local       TEXT,
+    hash_ok             INTEGER, -- 1 confere, 0 diverge, NULL não verificado
+    UNIQUE (fonte_id, iped_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_audios_conv_ts ON audios(conversa_id, ts_epoch);
+CREATE INDEX IF NOT EXISTS ix_audios_ts ON audios(ts_epoch);
+CREATE INDEX IF NOT EXISTS ix_audios_sha ON audios(sha256);
+CREATE INDEX IF NOT EXISTS ix_audios_conta ON audios(conta_id);
+CREATE INDEX IF NOT EXISTS ix_audios_fonte ON audios(fonte_id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS audios_fts USING fts5(
+    transcricao,
+    content='audios',
+    content_rowid='id',
+    tokenize = "unicode61 remove_diacritics 2"
+);
+
+CREATE TRIGGER IF NOT EXISTS audios_ai AFTER INSERT ON audios BEGIN
+    INSERT INTO audios_fts(rowid, transcricao) VALUES (new.id, new.transcricao);
+END;
+CREATE TRIGGER IF NOT EXISTS audios_ad AFTER DELETE ON audios BEGIN
+    INSERT INTO audios_fts(audios_fts, rowid, transcricao) VALUES ('delete', old.id, old.transcricao);
+END;
+CREATE TRIGGER IF NOT EXISTS audios_au AFTER UPDATE OF transcricao ON audios BEGIN
+    INSERT INTO audios_fts(audios_fts, rowid, transcricao) VALUES ('delete', old.id, old.transcricao);
+    INSERT INTO audios_fts(rowid, transcricao) VALUES (new.id, new.transcricao);
+END;
+
+-- Revisão humana (sempre prevalece sobre o que o sistema inferiu).
+CREATE TABLE IF NOT EXISTS revisoes (
+    audio_id      INTEGER PRIMARY KEY REFERENCES audios(id) ON DELETE CASCADE,
+    relevancia    INTEGER,          -- 0..3 atribuída pelo analista
+    verificado    INTEGER DEFAULT 0,
+    nota          TEXT,
+    usuario       TEXT,
+    atualizado_em TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audio_tags (
+    audio_id INTEGER REFERENCES audios(id) ON DELETE CASCADE,
+    tag      TEXT NOT NULL,
+    PRIMARY KEY (audio_id, tag)
+);
+
+-- Trilha de auditoria do caso: quem ouviu, revisou, exportou, importou…
+CREATE TABLE IF NOT EXISTS auditoria (
+    id       INTEGER PRIMARY KEY,
+    ts       TEXT NOT NULL,
+    usuario  TEXT,
+    acao     TEXT NOT NULL,
+    alvo     TEXT,
+    detalhes TEXT,
+    ip       TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_auditoria_ts ON auditoria(ts);
+
+-- Registro permanente de cada operação executada no caso (reprodutibilidade).
+-- O andamento ao vivo fica na tabela "tarefas" do banco da instância.
+CREATE TABLE IF NOT EXISTS execucoes (
+    id            INTEGER PRIMARY KEY,
+    tipo          TEXT NOT NULL,          -- nome da operação
+    iniciado_em   TEXT NOT NULL,
+    finalizado_em TEXT,
+    parametros    TEXT,
+    resultado     TEXT,
+    estado        TEXT,                   -- concluida | falhou | cancelada
+    usuario       TEXT,
+    origem        TEXT,                   -- cli | web
+    versao        TEXT,                   -- versão do audikin
+    tarefa_uid    TEXT
+);
+
+-- ─── Análise por LLM (Etapa 2) ───────────────────────────────────────────────
+-- Cada execução da análise. O conteúdo exato de cada pedido e resposta fica em analise_blocos,
+-- o que permite reproduzir e auditar qualquer resultado.
+CREATE TABLE IF NOT EXISTS analises (
+    id             INTEGER PRIMARY KEY,
+    iniciado_em    TEXT NOT NULL,
+    finalizado_em  TEXT,
+    estado         TEXT NOT NULL,          -- executando | concluida | falhou | cancelada
+    perfil         TEXT NOT NULL,
+    provedor       TEXT NOT NULL,          -- ollama | openai_compat
+    modelo         TEXT NOT NULL,
+    base_url       TEXT,
+    remoto         INTEGER DEFAULT 0,      -- 1: conteúdo enviado a provedor externo
+    autorizacao    TEXT,                   -- autorização registrada no caso quando remoto
+    prompt_versao  TEXT NOT NULL,
+    contexto_hash  TEXT,                   -- hash do briefing + categorias usados
+    escopo         TEXT,                   -- JSON: filtros/conversas/limite
+    conversas      INTEGER DEFAULT 0,
+    blocos         INTEGER DEFAULT 0,
+    blocos_cache   INTEGER DEFAULT 0,      -- reaproveitados sem nova chamada
+    blocos_falha   INTEGER DEFAULT 0,
+    itens          INTEGER DEFAULT 0,
+    itens_faltando INTEGER DEFAULT 0,      -- o modelo não devolveu mesmo após pedir de novo
+    tokens_entrada INTEGER DEFAULT 0,
+    tokens_saida   INTEGER DEFAULT 0,
+    custo_usd      REAL,
+    usuario        TEXT,
+    tarefa_uid     TEXT
+);
+
+-- Um bloco = trecho de uma conversa enviado numa chamada. entrada_hash identifica o pedido
+-- exato (modelo, parâmetros, mensagens): o mesmo pedido já respondido é reaproveitado.
+CREATE TABLE IF NOT EXISTS analise_blocos (
+    id             INTEGER PRIMARY KEY,
+    analise_id     INTEGER NOT NULL REFERENCES analises(id) ON DELETE CASCADE,
+    conversa_id    INTEGER REFERENCES conversas(id),
+    seq            INTEGER NOT NULL,       -- ordem do bloco dentro da conversa
+    audio_ids      TEXT NOT NULL,          -- JSON
+    entrada_hash   TEXT NOT NULL,
+    pedido         TEXT,                   -- JSON: mensagens enviadas
+    resposta       TEXT,                   -- JSON devolvido pelo modelo (após re-pedidos)
+    memoria        TEXT,                   -- JSON: memória da conversa após o bloco
+    estado         TEXT NOT NULL,          -- ok | parcial | falha | cache
+    reuso_de       INTEGER REFERENCES analise_blocos(id),
+    chamadas       INTEGER DEFAULT 0,
+    tokens_entrada INTEGER DEFAULT 0,
+    tokens_saida   INTEGER DEFAULT 0,
+    duracao_s      REAL,
+    erro           TEXT,
+    criado_em      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_blocos_hash ON analise_blocos(entrada_hash);
+CREATE INDEX IF NOT EXISTS ix_blocos_analise ON analise_blocos(analise_id, conversa_id, seq);
+
+-- Resultado atual da análise por item. Itens com o mesmo conteúdo (sha256) herdam o
+-- resultado da ocorrência analisada (herdado_de). A revisão humana fica em "revisoes".
+CREATE TABLE IF NOT EXISTS llm_itens (
+    audio_id      INTEGER PRIMARY KEY REFERENCES audios(id) ON DELETE CASCADE,
+    bloco_id      INTEGER REFERENCES analise_blocos(id) ON DELETE SET NULL,
+    analise_id    INTEGER REFERENCES analises(id) ON DELETE SET NULL,
+    relevancia    INTEGER NOT NULL,         -- 0..3
+    categorias    TEXT,                     -- JSON (lista de chaves)
+    resumo        TEXT,
+    trechos       TEXT,                     -- JSON: [{"texto": …, "confere": 0/1}]
+    trechos_ok    INTEGER,                  -- 1 todos conferem com a transcrição, 0 algum não, NULL sem trechos
+    herdado_de    INTEGER REFERENCES audios(id) ON DELETE SET NULL,
+    triagem       TEXT,                     -- NULL pendente | confirmado | ajustado | descartado
+    triagem_por   TEXT,
+    triagem_em    TEXT,
+    atualizado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_llm_rel ON llm_itens(relevancia);
+
+CREATE TABLE IF NOT EXISTS llm_item_categorias (
+    audio_id  INTEGER NOT NULL REFERENCES llm_itens(audio_id) ON DELETE CASCADE,
+    categoria TEXT NOT NULL,
+    PRIMARY KEY (audio_id, categoria)
+);
+CREATE INDEX IF NOT EXISTS ix_llm_cat ON llm_item_categorias(categoria);
+
+-- Entidades citadas nos itens relevantes (pessoas, apelidos, telefones, valores, locais…).
+CREATE TABLE IF NOT EXISTS mencoes (
+    id         INTEGER PRIMARY KEY,
+    audio_id   INTEGER NOT NULL REFERENCES audios(id) ON DELETE CASCADE,
+    bloco_id   INTEGER REFERENCES analise_blocos(id) ON DELETE SET NULL,
+    tipo       TEXT NOT NULL,
+    valor      TEXT NOT NULL,
+    valor_norm TEXT NOT NULL,
+    confere    INTEGER                     -- 1 o valor aparece literalmente na transcrição
+);
+CREATE INDEX IF NOT EXISTS ix_mencoes_audio ON mencoes(audio_id);
+CREATE INDEX IF NOT EXISTS ix_mencoes_valor ON mencoes(tipo, valor_norm);
+
+-- Memória investigativa atual de cada conversa (resumo, pessoas e fios abertos).
+CREATE TABLE IF NOT EXISTS memorias_conversa (
+    conversa_id   INTEGER PRIMARY KEY REFERENCES conversas(id) ON DELETE CASCADE,
+    bloco_id      INTEGER REFERENCES analise_blocos(id) ON DELETE SET NULL,
+    memoria       TEXT NOT NULL,            -- JSON
+    atualizado_em TEXT NOT NULL
+);
+
+-- ─── Etapa 3a: busca semântica ───────────────────────────────────────────────
+-- Trechos das transcrições com o vetor (embedding) de cada um. Um áudio curto tem um trecho;
+-- os longos são divididos em janelas de palavras com sobreposição.
+CREATE TABLE IF NOT EXISTS emb_trechos (
+    id         INTEGER PRIMARY KEY,
+    audio_id   INTEGER NOT NULL REFERENCES audios(id) ON DELETE CASCADE,
+    modelo     TEXT NOT NULL,
+    seq        INTEGER NOT NULL,
+    inicio     INTEGER NOT NULL,           -- posição (caracteres) do trecho na transcrição
+    fim        INTEGER NOT NULL,
+    texto_hash TEXT NOT NULL,              -- SHA-256 da transcrição inteira quando foi indexada
+    vetor      BLOB NOT NULL,              -- float32, norma 1
+    UNIQUE (audio_id, modelo, seq)
+);
+CREATE INDEX IF NOT EXISTS ix_emb_modelo ON emb_trechos(modelo, audio_id);
+
+-- ─── Etapa 3b: pessoas e entidades ───────────────────────────────────────────
+-- Entidades do caso. O que a IA ou as regras propõem nasce "sugerida" e só vale depois que um
+-- analista confirma; toda decisão fica na auditoria.
+CREATE TABLE IF NOT EXISTS entidades (
+    id            INTEGER PRIMARY KEY,
+    tipo          TEXT NOT NULL,              -- pessoa | empresa | veiculo | conta_financeira | local
+    nome          TEXT NOT NULL,              -- nome canônico
+    descricao     TEXT,
+    alvo          INTEGER NOT NULL DEFAULT 0, -- 1 = investigado (briefing)
+    origem        TEXT NOT NULL,              -- analista | conta | briefing | regra | llm
+    estado        TEXT NOT NULL DEFAULT 'ativa',  -- ativa | sugerida | mesclada | descartada
+    mesclada_em   INTEGER REFERENCES entidades(id) ON DELETE SET NULL,
+    justificativa TEXT,                       -- por que foi sugerida (IA/regra)
+    criado_em     TEXT NOT NULL,
+    criado_por    TEXT,
+    atualizado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_entidades_estado ON entidades(estado, tipo);
+
+-- Identificadores: nome, apelido, telefone, e-mail, documento, placa, conta…
+CREATE TABLE IF NOT EXISTS entidade_ids (
+    id           INTEGER PRIMARY KEY,
+    entidade_id  INTEGER NOT NULL REFERENCES entidades(id) ON DELETE CASCADE,
+    tipo         TEXT NOT NULL,
+    valor        TEXT NOT NULL,
+    valor_norm   TEXT NOT NULL,               -- nomes: normalizar(); telefones: só dígitos, com DDI
+    origem       TEXT NOT NULL,
+    estado       TEXT NOT NULL DEFAULT 'confirmado',   -- sugerido | confirmado | rejeitado
+    decidido_por TEXT,
+    decidido_em  TEXT,
+    UNIQUE (entidade_id, tipo, valor_norm)
+);
+CREATE INDEX IF NOT EXISTS ix_entidade_ids_valor ON entidade_ids(tipo, valor_norm);
+
+-- "Este nome/apelido citado pela IA, nesta conversa (0 = em todo o caso), é esta entidade."
+-- Liga-se ao texto da menção (e não à linha de ``mencoes``) para sobreviver a reanálises.
+CREATE TABLE IF NOT EXISTS resolucoes (
+    id            INTEGER PRIMARY KEY,
+    entidade_id   INTEGER NOT NULL REFERENCES entidades(id) ON DELETE CASCADE,
+    mencao_tipo   TEXT NOT NULL,
+    mencao_norm   TEXT NOT NULL,
+    conversa_id   INTEGER NOT NULL DEFAULT 0,
+    origem        TEXT NOT NULL,              -- analista | regra | llm
+    confianca     TEXT,                       -- alta | media | baixa
+    justificativa TEXT,
+    evidencias    TEXT,                       -- JSON: ids dos áudios que sustentam
+    estado        TEXT NOT NULL DEFAULT 'sugerido',
+    decidido_por  TEXT,
+    decidido_em   TEXT,
+    criado_em     TEXT NOT NULL,
+    UNIQUE (entidade_id, mencao_tipo, mencao_norm, conversa_id)
+);
+CREATE INDEX IF NOT EXISTS ix_resolucoes_mencao ON resolucoes(mencao_tipo, mencao_norm, conversa_id);
+CREATE INDEX IF NOT EXISTS ix_resolucoes_estado ON resolucoes(estado);
+
+-- Pedidos à IA sobre identificação (auditoria e reaproveitamento: pedido igual não é refeito).
+CREATE TABLE IF NOT EXISTS resolucoes_ia (
+    id           INTEGER PRIMARY KEY,
+    chave        TEXT NOT NULL,               -- ex.: "pessoa|juninho|12" ou "briefing"
+    entrada_hash TEXT NOT NULL,               -- SHA-256 do pedido exato (modelo + mensagens)
+    modelo       TEXT NOT NULL,
+    pedido       TEXT NOT NULL,               -- JSON das mensagens
+    resposta     TEXT,                        -- JSON devolvido
+    tokens_entrada INTEGER,
+    tokens_saida INTEGER,
+    duracao_s    REAL,
+    criado_em    TEXT NOT NULL,
+    UNIQUE (entrada_hash)
+);
+
+-- ─── Etapa 3c: síntese (fatos, dossiês, temas, fios abertos) ─────────────────
+-- Tudo aqui é produzido pela IA sobre o resultado da triagem e fica como sugestão até revisão.
+-- Cada afirmação aponta para os áudios que a sustentam; referências que não existem no material
+-- enviado ao modelo são descartadas na gravação.
+
+-- Pedidos à IA da síntese (auditoria e reaproveitamento: pedido igual não é refeito).
+CREATE TABLE IF NOT EXISTS sintese_ia (
+    id             INTEGER PRIMARY KEY,
+    chave          TEXT NOT NULL,             -- ex.: "fatos|12|0", "dossie|12", "tema|<hash>"
+    entrada_hash   TEXT NOT NULL,
+    modelo         TEXT NOT NULL,
+    pedido         TEXT NOT NULL,
+    resposta       TEXT,
+    tokens_entrada INTEGER,
+    tokens_saida   INTEGER,
+    duracao_s      REAL,
+    criado_em      TEXT NOT NULL,
+    UNIQUE (entrada_hash)
+);
+
+-- Fatos estruturados extraídos dos áudios relevantes (um áudio-fonte com citação conferida).
+CREATE TABLE IF NOT EXISTS fatos (
+    id             INTEGER PRIMARY KEY,
+    chave          TEXT NOT NULL UNIQUE,      -- estável entre reextrações: preserva a decisão do analista
+    tipo           TEXT NOT NULL,             -- transacao | bem | evento | vinculo
+    descricao      TEXT NOT NULL,
+    quando         TEXT,                      -- referência de tempo como dita ("sexta", "mês que vem")
+    valor          TEXT,                      -- como dito ("15 mil", "R$ 2.500")
+    valor_num      REAL,                      -- em reais, quando dá para interpretar
+    partes         TEXT,                      -- JSON: nomes como citados
+    conversa_id    INTEGER REFERENCES conversas(id) ON DELETE CASCADE,
+    audio_id       INTEGER NOT NULL REFERENCES audios(id) ON DELETE CASCADE,
+    trecho         TEXT,
+    trecho_confere INTEGER,
+    trecho_llm     TEXT,                      -- redação do modelo quando a citação foi ajustada
+    sintese_ia_id  INTEGER REFERENCES sintese_ia(id) ON DELETE SET NULL,
+    estado         TEXT NOT NULL DEFAULT 'sugerido',   -- sugerido | confirmado | descartado
+    nota           TEXT,
+    decidido_por   TEXT,
+    decidido_em    TEXT,
+    criado_em      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_fatos_conversa ON fatos(conversa_id, estado);
+CREATE INDEX IF NOT EXISTS ix_fatos_audio ON fatos(audio_id);
+
+-- Dossiê de cada conversa: síntese, pessoas, cronologia e pontos de atenção, cada item com os áudios.
+CREATE TABLE IF NOT EXISTS dossies (
+    conversa_id    INTEGER PRIMARY KEY REFERENCES conversas(id) ON DELETE CASCADE,
+    conteudo       TEXT NOT NULL,             -- JSON
+    entrada_hash   TEXT NOT NULL,             -- material usado: muda → o dossiê está desatualizado
+    modelo         TEXT,
+    itens          INTEGER,                   -- áudios relevantes considerados
+    refs_invalidas INTEGER DEFAULT 0,         -- referências do modelo descartadas
+    gerado_em      TEXT NOT NULL,
+    revisado_por   TEXT,
+    revisado_em    TEXT,
+    nota           TEXT
+);
+
+-- Temas: agrupamentos dos áudios relevantes pelo significado (embeddings), nomeados pela IA.
+CREATE TABLE IF NOT EXISTS temas (
+    id           INTEGER PRIMARY KEY,
+    nome         TEXT NOT NULL,
+    descricao    TEXT,
+    nome_origem  TEXT NOT NULL DEFAULT 'llm', -- llm | analista | sistema
+    n_audios     INTEGER NOT NULL DEFAULT 0,
+    coesao       REAL,                        -- similaridade média ao centro do grupo
+    criado_em    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tema_audios (
+    tema_id      INTEGER NOT NULL REFERENCES temas(id) ON DELETE CASCADE,
+    audio_id     INTEGER NOT NULL REFERENCES audios(id) ON DELETE CASCADE,
+    similaridade REAL,
+    PRIMARY KEY (tema_id, audio_id)
+);
+CREATE INDEX IF NOT EXISTS ix_tema_audios_audio ON tema_audios(audio_id);
+
+-- Fios abertos: assuntos pendentes que a memória da análise acompanhou em cada conversa.
+CREATE TABLE IF NOT EXISTS fios (
+    id           INTEGER PRIMARY KEY,
+    conversa_id  INTEGER NOT NULL REFERENCES conversas(id) ON DELETE CASCADE,
+    texto        TEXT NOT NULL,               -- última redação na memória
+    texto_norm   TEXT NOT NULL,               -- redação da primeira aparição (chave)
+    situacao     TEXT NOT NULL,               -- aberto (na memória final) | encerrado (a IA o retirou)
+    audio_inicio INTEGER REFERENCES audios(id) ON DELETE SET NULL,  -- primeiro áudio do bloco em que surgiu
+    audio_fim    INTEGER REFERENCES audios(id) ON DELETE SET NULL,  -- último áudio do último bloco em que constava
+    audios       TEXT,                        -- JSON: áudios do bloco em que surgiu
+    estado       TEXT NOT NULL DEFAULT 'pendente',  -- pendente | acompanhar | resolvido | descartado
+    nota         TEXT,
+    decidido_por TEXT,
+    decidido_em  TEXT,
+    atualizado_em TEXT NOT NULL,
+    UNIQUE (conversa_id, texto_norm)
+);

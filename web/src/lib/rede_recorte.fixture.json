@@ -1,0 +1,313 @@
+{
+  "_sobre": "Caso de teste do recorte da rede, o mesmo para o servidor (tests/test_rede_saidas.py) e a página (web/src/lib/rede.test.ts).",
+  "grafo": {
+    "nos": [
+      {
+        "id": "t:1",
+        "tipo": "titular",
+        "titular": true,
+        "comunidade": null
+      },
+      {
+        "id": "t:2",
+        "tipo": "titular",
+        "titular": true,
+        "comunidade": null
+      },
+      {
+        "id": "t:a",
+        "tipo": "pessoa",
+        "titular": false,
+        "comunidade": 1
+      },
+      {
+        "id": "t:b",
+        "tipo": "pessoa",
+        "titular": false,
+        "comunidade": 1
+      },
+      {
+        "id": "t:c",
+        "tipo": "pessoa",
+        "titular": false,
+        "comunidade": 1
+      },
+      {
+        "id": "t:d",
+        "tipo": "pessoa",
+        "titular": false,
+        "comunidade": 2
+      },
+      {
+        "id": "t:e",
+        "tipo": "pessoa",
+        "titular": false,
+        "comunidade": null
+      },
+      {
+        "id": "g:1",
+        "tipo": "grupo",
+        "titular": false,
+        "comunidade": 1
+      },
+      {
+        "id": "h:1",
+        "tipo": "conteudo",
+        "titular": false,
+        "comunidade": null
+      },
+      {
+        "id": "h:2",
+        "tipo": "conteudo",
+        "titular": false,
+        "comunidade": null
+      },
+      {
+        "id": "f:1",
+        "tipo": "financeiro",
+        "titular": false,
+        "comunidade": null
+      },
+      {
+        "id": "n:x",
+        "tipo": "citado",
+        "titular": false,
+        "comunidade": null
+      }
+    ],
+    "arestas": [
+      {
+        "source": "t:1",
+        "target": "t:a",
+        "camada": "direta",
+        "n": 5
+      },
+      {
+        "source": "t:1",
+        "target": "t:b",
+        "camada": "direta",
+        "n": 1
+      },
+      {
+        "source": "t:1",
+        "target": "t:d",
+        "camada": "direta",
+        "n": 2
+      },
+      {
+        "source": "t:1",
+        "target": "t:e",
+        "camada": "direta",
+        "n": 1
+      },
+      {
+        "source": "g:1",
+        "target": "t:a",
+        "camada": "grupo",
+        "n": 3
+      },
+      {
+        "source": "g:1",
+        "target": "t:c",
+        "camada": "grupo",
+        "n": 2
+      },
+      {
+        "source": "t:b",
+        "target": "t:c",
+        "camada": "resposta",
+        "n": 1
+      },
+      {
+        "source": "t:a",
+        "target": "t:d",
+        "camada": "mencao",
+        "n": 1
+      },
+      {
+        "source": "h:1",
+        "target": "t:a",
+        "camada": "conteudo",
+        "n": 1
+      },
+      {
+        "source": "h:1",
+        "target": "t:b",
+        "camada": "conteudo",
+        "n": 1
+      },
+      {
+        "source": "h:2",
+        "target": "t:d",
+        "camada": "conteudo",
+        "n": 1
+      },
+      {
+        "source": "f:1",
+        "target": "t:a",
+        "camada": "pix",
+        "n": 0
+      },
+      {
+        "source": "n:x",
+        "target": "t:a",
+        "camada": "citacao",
+        "n": 1
+      },
+      {
+        "source": "t:c",
+        "target": "t:d",
+        "camada": "agenda",
+        "n": 0
+      }
+    ]
+  },
+  "casos": [
+    {
+      "nome": "padrão",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix"],
+      "minimo": 1,
+      "foco": null,
+      "comunidade": null,
+      "esperado": {
+        "nos": ["f:1", "g:1", "h:1", "t:1", "t:2", "t:a", "t:b", "t:c", "t:d", "t:e"],
+        "arestas": [
+          "f:1|t:a|pix",
+          "g:1|t:a|grupo",
+          "g:1|t:c|grupo",
+          "h:1|t:a|conteudo",
+          "h:1|t:b|conteudo",
+          "t:1|t:a|direta",
+          "t:1|t:b|direta",
+          "t:1|t:d|direta",
+          "t:1|t:e|direta",
+          "t:a|t:d|mencao",
+          "t:b|t:c|resposta"
+        ]
+      }
+    },
+    {
+      "nome": "mínimo 2 nas camadas de conversa",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix"],
+      "minimo": 2,
+      "foco": null,
+      "comunidade": null,
+      "esperado": {
+        "nos": ["f:1", "g:1", "h:1", "t:1", "t:2", "t:a", "t:b", "t:c", "t:d"],
+        "arestas": [
+          "f:1|t:a|pix",
+          "g:1|t:a|grupo",
+          "g:1|t:c|grupo",
+          "h:1|t:a|conteudo",
+          "h:1|t:b|conteudo",
+          "t:1|t:a|direta",
+          "t:1|t:d|direta",
+          "t:a|t:d|mencao"
+        ]
+      }
+    },
+    {
+      "nome": "com a IA e a agenda",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix", "citacao", "agenda"],
+      "minimo": 1,
+      "foco": null,
+      "comunidade": null,
+      "esperado": {
+        "nos": ["f:1", "g:1", "h:1", "n:x", "t:1", "t:2", "t:a", "t:b", "t:c", "t:d", "t:e"],
+        "arestas": [
+          "f:1|t:a|pix",
+          "g:1|t:a|grupo",
+          "g:1|t:c|grupo",
+          "h:1|t:a|conteudo",
+          "h:1|t:b|conteudo",
+          "n:x|t:a|citacao",
+          "t:1|t:a|direta",
+          "t:1|t:b|direta",
+          "t:1|t:d|direta",
+          "t:1|t:e|direta",
+          "t:a|t:d|mencao",
+          "t:b|t:c|resposta",
+          "t:c|t:d|agenda"
+        ]
+      }
+    },
+    {
+      "nome": "rede de A, 1 passo",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix"],
+      "minimo": 1,
+      "foco": {
+        "no": "t:a",
+        "saltos": 1
+      },
+      "comunidade": null,
+      "esperado": {
+        "nos": ["f:1", "g:1", "h:1", "t:1", "t:a", "t:d"],
+        "arestas": ["f:1|t:a|pix", "g:1|t:a|grupo", "h:1|t:a|conteudo", "t:1|t:a|direta", "t:1|t:d|direta", "t:a|t:d|mencao"]
+      }
+    },
+    {
+      "nome": "rede de A, 2 passos sem atravessar o titular",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix"],
+      "minimo": 1,
+      "foco": {
+        "no": "t:a",
+        "saltos": 2,
+        "titular": false
+      },
+      "comunidade": null,
+      "esperado": {
+        "nos": ["f:1", "g:1", "h:1", "t:1", "t:a", "t:b", "t:c", "t:d"],
+        "arestas": [
+          "f:1|t:a|pix",
+          "g:1|t:a|grupo",
+          "g:1|t:c|grupo",
+          "h:1|t:a|conteudo",
+          "h:1|t:b|conteudo",
+          "t:1|t:a|direta",
+          "t:1|t:b|direta",
+          "t:1|t:d|direta",
+          "t:a|t:d|mencao",
+          "t:b|t:c|resposta"
+        ]
+      }
+    },
+    {
+      "nome": "rede de A, 2 passos atravessando o titular",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix"],
+      "minimo": 1,
+      "foco": {
+        "no": "t:a",
+        "saltos": 2,
+        "titular": true
+      },
+      "comunidade": null,
+      "esperado": {
+        "nos": ["f:1", "g:1", "h:1", "t:1", "t:a", "t:b", "t:c", "t:d", "t:e"],
+        "arestas": [
+          "f:1|t:a|pix",
+          "g:1|t:a|grupo",
+          "g:1|t:c|grupo",
+          "h:1|t:a|conteudo",
+          "h:1|t:b|conteudo",
+          "t:1|t:a|direta",
+          "t:1|t:b|direta",
+          "t:1|t:d|direta",
+          "t:1|t:e|direta",
+          "t:a|t:d|mencao",
+          "t:b|t:c|resposta"
+        ]
+      }
+    },
+    {
+      "nome": "comunidade 1",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix"],
+      "minimo": 1,
+      "foco": null,
+      "comunidade": 1,
+      "esperado": {
+        "nos": ["g:1", "t:a", "t:b", "t:c"],
+        "arestas": ["g:1|t:a|grupo", "g:1|t:c|grupo", "t:b|t:c|resposta"]
+      }
+    }
+  ]
+}

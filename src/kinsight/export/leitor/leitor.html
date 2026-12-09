@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Leitor de conversas</title>
+<!--CSS-->
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="lado">
+    <div class="lado-topo">
+      <a class="iconbtn" id="voltarApp" href="/" title="Voltar ao kinsight" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5m6-6-6 6 6 6"/></svg></a>
+      <div class="avatar p" style="background:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+      <div class="ios-mini">Conversas</div>
+      <div class="grow"><div class="titulo" id="caso">Leitor de conversas</div><div class="sub" id="aparelho"></div></div>
+      <button class="iconbtn" id="tema" title="Tema claro/escuro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    </div>
+    <div class="ios-grande"><h1>Conversas</h1><div class="sub" id="iosSub"></div></div>
+    <div class="busca"><input id="buscaConv" type="search" placeholder="Pesquisar conversa ou texto"></div>
+    <div class="filtro-lista filtro-fontes" id="filtroFontes" role="group" aria-label="Fontes" hidden></div>
+    <div class="filtro-lista" id="filtroLista"></div>
+    <div class="lista" id="lista"><div class="carregando">Carregando…</div></div>
+    <p class="ios-rodape-lista" id="rodapeLista"></p>
+  </aside>
+  <main class="chat" id="chat">
+    <div class="vazio">
+      <div>
+        <svg width="90" height="90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="opacity:.5"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        <h1>Leitor de conversas</h1>
+        <p>Escolha uma conversa à esquerda. Os balões com borda vermelha ou âmbar têm relevância alta ou média na análise da IA; toque na etiqueta para abrir a observação.</p>
+        <p class="pequeno" id="rodapeVazio"></p>
+      </div>
+    </div>
+  </main>
+  <aside class="info" id="info"></aside>
+</div>
+<div class="visor" id="visor" hidden role="dialog" aria-modal="true" aria-label="Foto ou vídeo ampliado"></div>
+<div class="ios-veu" id="iosVeu" data-ios-fechar></div>
+<div class="ios-folha" id="iosFolha" role="dialog" aria-modal="true"></div>
+<!--DADOS-->
+<!--JS-->
+</body>
+</html>

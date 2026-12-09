@@ -1,0 +1,81 @@
+# Configuração da instalação do kinsight. Copie para config.yaml.
+# config.yaml NÃO é versionado. Cada caso guarda a própria configuração no seu banco
+# (editável na interface ou com "kinsight caso definir"); os valores abaixo são padrões
+# para casos novos.
+
+caso:
+  nome: "Caso exemplo"               # usado só ao converter uma instalação da Etapa 1
+  timezone: "America/Sao_Paulo"      # fuso padrão de casos novos (os dados de origem estão em UTC)
+
+caminhos:
+  dados: "data"                      # instancia.db e casos/<slug>/ (permissão 700)
+
+ingestao:                            # padrões para casos novos
+  sessao_gap_minutos: 60             # intervalo que abre uma nova sessão de conversa
+  confianca_baixa: 0.5               # abaixo disso a transcrição é marcada como duvidosa
+
+servidor:
+  host: "0.0.0.0"                    # 127.0.0.1 para acesso só local
+  port: 8765
+  cookie_secure: false               # true quando servido atrás de HTTPS
+  sessao_horas: 12
+
+# Provedores de LLM (usados a partir da Etapa 2).
+transcricao:                         # faster-whisper, local na GPU
+  modelo: large-v3
+  compute_type: float16              # float16 | int8_float16 (menos memória) | int8 (CPU)
+  beam_size: 5
+  idioma: pt
+  vad: true
+
+llm:
+  perfil_ativo: "local-gemma"
+  perfis:
+    local-gemma:
+      tipo: "ollama"
+      base_url: "http://127.0.0.1:11434"
+      modelo: "gemma4:e4b"
+      context_window: 16384
+      temperature: 0.2
+      max_tokens_saida: 6000
+      max_concorrencia: 1            # a GPU processa um pedido por vez
+    openai:
+      tipo: "openai_compat"
+      base_url: "https://api.openai.com/v1"
+      modelo: "MODELO"
+      api_key_env: "OPENAI_API_KEY"  # a chave fica no arquivo .env (fora do git), nunca aqui
+      context_window: 128000
+      temperature: null              # modelos de raciocínio só aceitam o padrão
+      reasoning_effort: "low"
+      max_tokens_saida: 16000
+      max_concorrencia: 16           # conversas analisadas em paralelo
+      preco_entrada: null            # US$ por 1 milhão de tokens (preencha para estimar custo)
+      preco_saida: null
+      allow_remote: true             # envia conteúdo para fora: exige também autorização registrada no caso
+    azure:
+      tipo: "azure"                  # Azure OpenAI / Azure AI Services
+      base_url: "https://RECURSO.cognitiveservices.azure.com/"
+      modelo: "NOME-DO-DEPLOYMENT"   # o nome do deployment, não o do modelo
+      api_version: "2024-12-01-preview"  # sem ela, usa a rota v1 (https://RECURSO.openai.azure.com/openai/v1)
+      api_key_env: "AZURE_OPENAI_API_KEY"  # a chave fica no arquivo .env (fora do git), nunca aqui
+      context_window: 128000
+      temperature: null              # modelos de raciocínio só aceitam o padrão
+      reasoning_effort: "low"
+      max_tokens_saida: 16000
+      max_concorrencia: 16
+      preco_entrada: null            # US$ por 1 milhão de tokens (preencha para estimar custo)
+      preco_saida: null
+      allow_remote: true             # envia conteúdo para fora: exige também autorização registrada no caso
+    servidor-proprio:
+      tipo: "openai_compat"          # vLLM, llama.cpp, LM Studio… na rede interna
+      base_url: "http://127.0.0.1:8000/v1"
+      modelo: "modelo"
+      context_window: 32768
+      temperature: 0.2
+      max_concorrencia: 4
+  embeddings:                        # busca por significado (Etapa 3a); só endpoints locais
+    base_url: "http://127.0.0.1:11434"
+    modelo: "bge-m3"                 # ollama pull bge-m3
+    palavras_por_trecho: 200         # transcrições longas viram trechos deste tamanho…
+    sobreposicao: 40                 # …com esta sobreposição (mudar refaz o índice)
+    lote: 32                         # trechos por chamada ao Ollama

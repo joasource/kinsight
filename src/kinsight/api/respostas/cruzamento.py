@@ -1,0 +1,115 @@
+"""Cruzamento entre as fontes do caso (``kinsight.cruzamento``)."""
+
+from __future__ import annotations
+
+from kinsight.api.respostas import Resposta
+from kinsight.api.respostas.google import AparelhoGoogle
+from kinsight.api.respostas.itens import TipoConversa, TipoItem
+
+
+class TitularFonte(Resposta):
+    numero: str
+    telefone: str | None
+    nome: str | None
+    app: str | None
+
+
+class FonteCruzada(Resposta):
+    id: int
+    tipo: str
+    rotulo: str | None
+    itens: int | None
+    modelo: str | None
+    aparelho: str | None
+    imei: str | None
+    titulares: list[TitularFonte]
+
+
+class LadoDialogo(Resposta):
+    """A mesma conversa vista de um aparelho."""
+
+    id: int
+    jid: str
+    tipo: TipoConversa
+    nome: str | None
+    conta: str | None
+    conta_nome: str | None
+    conta_telefone: str | None
+    itens: int
+    de: str | None
+    ate: str | None
+    apagadas: int
+    so_neste: int  # mensagens sem a mesma do outro lado
+    fontes: list[int]
+
+
+class Dialogo(Resposta):
+    dialogo_id: int
+    comuns: int  # mensagens presentes em mais de um lado
+    lados: list[LadoDialogo]
+    # Só nos grupos:
+    jid: str | None = None
+    nome: str | None = None
+
+
+class NumeroNaFonte(Resposta):
+    nomes: list[str]
+    conversas: list[int]
+    grupos: int
+    itens: int
+    contato: bool  # está na agenda do aparelho
+
+
+class NumeroCruzado(Resposta):
+    telefone: str | None
+    numero: str
+    rotulo: str | None
+    por_fonte: dict[int, NumeroNaFonte]
+    conversas: list[int]
+    fontes_com_conversa: int
+    itens: int
+
+
+class ItemArquivo(Resposta):
+    id: int
+    fonte_id: int
+    conversa_id: int | None
+    ts_local: str | None
+    tipo: TipoItem
+    conversa: str | None
+
+
+class ArquivoCruzado(Resposta):
+    sha256: str
+    tipo: TipoItem
+    fontes: int
+    itens: list[ItemArquivo]
+
+
+class ContaDoEmail(Resposta):
+    item_id: int
+    fonte_id: int
+    conta: str | None
+
+
+class EmailEmContas(Resposta):
+    """O mesmo Message-ID em contas diferentes: itens separados, listados para o analista."""
+
+    assunto: str | None
+    ts_local: str | None
+    contas: list[ContaDoEmail]
+
+
+class Cruzamento(Resposta):
+    fontes: list[FonteCruzada]
+    varias: bool
+    aparelhos_google: list[AparelhoGoogle] | None = None  # só com fonte do Google
+    emails_em_contas: list[EmailEmContas] | None = None  # só quando houver
+    # Só com duas fontes ou mais:
+    entre_aparelhos: list[Dialogo] | None = None
+    grupos: list[Dialogo] | None = None
+    numeros_total: int | None = None
+    numeros: list[NumeroCruzado] | None = None  # os 300 mais relevantes
+    arquivos_total: int | None = None
+    arquivos: list[ArquivoCruzado] | None = None  # os 200 mais repetidos
+    duplicatas: dict[str, int] | None = None  # itens marcados como duplicata, por critério

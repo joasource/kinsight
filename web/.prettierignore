@@ -1,0 +1,7 @@
+node_modules
+package-lock.json
+tsconfig.tsbuildinfo
+src/api/schema.d.ts
+# Sessão e resultados dos testes de navegador (gerados)
+e2e/.sessao/
+e2e/.resultados/

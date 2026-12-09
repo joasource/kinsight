@@ -1,0 +1,218 @@
+import {
+  ArrowLeftRight,
+  AudioLines,
+  BookOpen,
+  Briefcase,
+  Cog,
+  Contact,
+  Copy,
+  Package,
+  Database,
+  FileText,
+  Fingerprint,
+  Gauge,
+  LayoutDashboard,
+  PanelsTopLeft,
+  ListChecks,
+  Mail,
+  MessagesSquare,
+  Mic,
+  Network,
+  ScanFace,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Target,
+  Users,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth";
+import { usePreferencias, type ModoLayout, type Valores } from "@/lib/preferencias";
+
+// Registro único das páginas do menu, para os dois layouts: no Clássico elas ficam em seções da barra lateral;
+// no Abas, em grupos no topo. A personalização (lib/preferencias.ts, chaves navegacao.*) muda ordem, visibilidade,
+// favoritos, nomes e a página inicial; não dá acesso a nada (Administração continua só para admin) e a página
+// escondida segue abrindo pelo endereço ou por links de outras páginas.
+
+export type Icone = typeof Cog;
+export type Pagina = {
+  id: string;
+  to: string;
+  rotulo: string;
+  /** Rótulo nas sub-abas do layout em abas, quando o do Clássico é longo demais ali. */
+  curto?: string;
+  icone: Icone;
+  secao: "principal" | "processamento" | "dados" | "admin" | null;
+  grupo: GrupoId;
+  admin?: boolean;
+  externo?: boolean;
+  dica?: string;
+};
+export type GrupoId = "painel" | "conversas" | "pessoas" | "ia" | "rede" | "caso";
+
+/** Na ordem padrão do Clássico (seção por seção). */
+export const PAGINAS: Pagina[] = [
+  { id: "painel", to: "/", rotulo: "Painel", icone: LayoutDashboard, secao: "principal", grupo: "painel" },
+  { id: "explorar", to: "/explorar", rotulo: "Explorador", icone: AudioLines, secao: "principal", grupo: "conversas" },
+  {
+    id: "analise",
+    to: "/analise",
+    rotulo: "Análise",
+    icone: PanelsTopLeft,
+    secao: "principal",
+    grupo: "conversas",
+    dica: "Mesa de trabalho no estilo do IPED: filtros com contagem, tabela, visualizador e relacionamentos lado a lado (computador)",
+  },
+  { id: "triagem", to: "/triagem", rotulo: "Triagem por IA", curto: "Triagem", icone: Sparkles, secao: "principal", grupo: "ia" },
+  { id: "calibracao", to: "/calibracao", rotulo: "Calibração da IA", curto: "Calibração", icone: Target, secao: "principal", grupo: "ia" },
+  { id: "sintese", to: "/sintese", rotulo: "Síntese", icone: FileText, secao: "principal", grupo: "ia" },
+  { id: "pessoas", to: "/pessoas", rotulo: "Pessoas", icone: Contact, secao: "principal", grupo: "pessoas" },
+  { id: "vozes", to: "/vozes", rotulo: "Vozes", icone: Mic, secao: "principal", grupo: "pessoas" },
+  { id: "rostos", to: "/rostos", rotulo: "Rostos", icone: ScanFace, secao: "principal", grupo: "pessoas" },
+  { id: "conversas", to: "/conversas", rotulo: "Conversas", icone: MessagesSquare, secao: "principal", grupo: "conversas" },
+  {
+    id: "emails",
+    to: "/emails",
+    rotulo: "E-mails",
+    icone: Mail,
+    secao: "principal",
+    grupo: "conversas",
+    dica: "Leitor de e-mails: caixas, fios e anexos, com os marcadores do caso",
+  },
+  { id: "participantes", to: "/participantes", rotulo: "Participantes", icone: Users, secao: "principal", grupo: "pessoas" },
+  { id: "rede", to: "/rede", rotulo: "Rede", curto: "Rede de vínculos", icone: Network, secao: "principal", grupo: "rede" },
+  { id: "cruzamento", to: "/cruzamento", rotulo: "Cruzamento de fontes", icone: ArrowLeftRight, secao: "principal", grupo: "rede" },
+  {
+    id: "identificadores",
+    to: "/identificadores",
+    rotulo: "Identificadores citados",
+    curto: "Identificadores",
+    icone: Fingerprint,
+    secao: "principal",
+    grupo: "rede",
+    dica: "Telefones, CPF/CNPJ, chaves PIX, placas, e-mails e links citados nas mensagens, áudios e mídias, e onde mais aparecem no caso",
+  },
+  { id: "espelhos", to: "/espelhos", rotulo: "Conteúdo repetido", icone: Copy, secao: "principal", grupo: "conversas" },
+  {
+    id: "leitor",
+    to: "leitor",
+    rotulo: "Leitor",
+    icone: BookOpen,
+    secao: "principal",
+    grupo: "conversas",
+    externo: true,
+    dica: "Leitor de conversas: visual de aplicativo de mensagens com as observações da análise (abre em outra aba)",
+  },
+  {
+    id: "portatil",
+    to: "/portatil",
+    rotulo: "Caso portátil",
+    icone: Package,
+    secao: "principal",
+    grupo: "conversas",
+    dica: "O caso numa pasta que abre em qualquer navegador, sem servidor e sem o kinsight (prévia, recorte e download)",
+  },
+  { id: "processamento", to: "/processamento", rotulo: "Central de processamento", icone: Cog, secao: "processamento", grupo: "caso" },
+  { id: "tarefas", to: "/tarefas", rotulo: "Tarefas", icone: ListChecks, secao: "processamento", grupo: "caso" },
+  { id: "fontes", to: "/fontes", rotulo: "Fontes de dados", icone: Database, secao: "dados", grupo: "caso" },
+  { id: "caso", to: "/caso", rotulo: "Configurações do caso", curto: "Configurações", icone: Settings2, secao: "dados", grupo: "caso" },
+  // No Clássico, Casos fica no seletor de caso ("Gerenciar casos…").
+  { id: "casos", to: "/casos", rotulo: "Casos", icone: Briefcase, secao: null, grupo: "caso" },
+  {
+    id: "consumo",
+    to: "/consumo-ia",
+    rotulo: "Consumo de IA",
+    curto: "Consumo",
+    icone: Gauge,
+    secao: "admin",
+    grupo: "ia",
+    admin: true,
+    dica: "Tokens, custo e chamadas ao modelo por provedor (Ollama, compatível com a OpenAI, Azure), finalidade e tarefa",
+  },
+  { id: "admin", to: "/admin", rotulo: "Administração", icone: ShieldCheck, secao: "admin", grupo: "caso", admin: true },
+];
+
+export const SECOES: { id: NonNullable<Pagina["secao"]>; rotulo: string }[] = [
+  { id: "principal", rotulo: "" },
+  { id: "processamento", rotulo: "Processamento" },
+  { id: "dados", rotulo: "Dados" },
+  { id: "admin", rotulo: "" },
+];
+
+export const GRUPOS: { id: GrupoId; rotulo: string; icone: Icone }[] = [
+  { id: "painel", rotulo: "Painel", icone: LayoutDashboard },
+  { id: "conversas", rotulo: "Conversas", icone: MessagesSquare },
+  { id: "pessoas", rotulo: "Pessoas", icone: Users },
+  { id: "ia", rotulo: "Análise IA", icone: Sparkles },
+  { id: "rede", rotulo: "Rede", icone: Network },
+  { id: "caso", rotulo: "Caso", icone: Settings2 },
+];
+
+/** Ordem padrão dentro de cada grupo do layout em abas (difere da do Clássico). */
+const ORDEM_ABAS = [
+  "painel",
+  "conversas",
+  "emails",
+  "explorar",
+  "analise",
+  "espelhos",
+  "leitor",
+  "portatil",
+  "pessoas",
+  "participantes",
+  "vozes",
+  "rostos",
+  "triagem",
+  "sintese",
+  "calibracao",
+  "consumo",
+  "rede",
+  "cruzamento",
+  "identificadores",
+  "fontes",
+  "processamento",
+  "tarefas",
+  "caso",
+  "casos",
+  "admin",
+];
+
+export const ICONE_FAVORITOS = Star;
+export const porId = (id: string) => PAGINAS.find((p) => p.id === id);
+
+/** A página pela rota aberta (/conversas/12 e /tarefas/3 são de Conversas e Tarefas). */
+export const daPagina = (pathname: string, to: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
+export const paginaDaRota = (pathname: string) => PAGINAS.find((p) => !p.externo && daPagina(pathname, p.to));
+
+export type Menu = {
+  /** Páginas que a pessoa pode ver (admin só para admin), com o nome próprio aplicado e na ordem dela. */
+  todas: (Pagina & { nome: string; oculta: boolean; favorita: boolean })[];
+  favoritas: Pagina[];
+  ocultas: Set<string>;
+  nome: (p: Pagina) => string;
+  inicio: Pagina;
+};
+
+/** Monta o menu a partir das preferências. ``layout`` escolhe a ordem padrão (Clássico ou Abas). */
+export function montarMenu(v: Valores, layout: ModoLayout, admin: boolean): Menu {
+  const padrao = layout === "abas" ? ORDEM_ABAS : PAGINAS.map((p) => p.id);
+  const ordem = v["navegacao.ordem"];
+  // Ordem relativa da pessoa; página que ela nunca ordenou (ou nova numa versão) vai para o fim do seu grupo.
+  const pos = (id: string) => (ordem.includes(id) ? ordem.indexOf(id) : 1000 + padrao.indexOf(id));
+  const nomes = new Map(v["navegacao.nomes"].map((x) => [x.slice(0, x.indexOf("=")), x.slice(x.indexOf("=") + 1).trim()]));
+  const ocultas = new Set(v["navegacao.ocultos"]);
+  const nome = (p: Pagina) => nomes.get(p.id) || (layout === "abas" && p.curto) || p.rotulo;
+  const permitidas = PAGINAS.filter((p) => !p.admin || admin);
+  const todas = [...permitidas]
+    .sort((a, b) => pos(a.id) - pos(b.id))
+    .map((p) => ({ ...p, nome: nome(p), oculta: ocultas.has(p.id), favorita: v["navegacao.favoritos"].includes(p.id) }));
+  const favoritas = v["navegacao.favoritos"].map(porId).filter((p): p is Pagina => !!p && (!p.admin || admin) && !ocultas.has(p.id));
+  const inicio = permitidas.find((p) => p.id === v["navegacao.inicio"] && !p.externo) ?? PAGINAS[0];
+  return { todas, favoritas, ocultas, nome, inicio };
+}
+
+export function useMenu(layout: ModoLayout): Menu {
+  const v = usePreferencias();
+  const { admin } = useAuth();
+  return montarMenu(v, layout, admin);
+}

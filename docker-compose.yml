@@ -1,0 +1,38 @@
+# kinsight em contêiner. Montar a imagem: docker/construir.sh   Subir: docker compose up -d
+# Os caminhos desta máquina vêm do .env ao lado deste arquivo (fora do git), escrito pelo docker/construir.sh.
+# Comandos: docker compose exec kinsight kinsight <comando>   Log: docker compose logs -f
+#
+# NUNCA rodar ao mesmo tempo que o "kinsight servir" nativo: os dois usariam os mesmos bancos e o mesmo executor.
+services:
+  kinsight:
+    image: kinsight:latest
+    container_name: kinsight
+    restart: unless-stopped
+    # Rede da máquina: o Ollama segue em 127.0.0.1:11434 (config.yaml sem mudança) e a porta 8765 é a de sempre
+    # (o túnel do cloudflared continua apontando para ela).
+    network_mode: host
+    # Mesmo usuário do dono dos arquivos (data/ é 700 e os casos ficam no HD externo).
+    user: "${KINSIGHT_UID:?rode docker/construir.sh}:${KINSIGHT_GID:?rode docker/construir.sh}"
+    working_dir: ${KINSIGHT_DIR:?rode docker/construir.sh}
+    environment:
+      KINSIGHT_CONFIG: ${KINSIGHT_DIR:?rode docker/construir.sh}/config.yaml
+      TZ: America/Sao_Paulo
+    volumes:
+      # Pasta do projeto no mesmo caminho: config.yaml, .env, backups/, glossario.yaml e data/ (modelos inclusive).
+      # O código que roda é o da imagem; o src/ montado aqui não é usado.
+      - ${KINSIGHT_DIR:?rode docker/construir.sh}:${KINSIGHT_DIR:?rode docker/construir.sh}
+      # Casos e extrações (UFDR/IPED) no mesmo caminho gravado nos bancos. rslave: um HD ligado depois aparece.
+      - type: bind
+        source: ${KINSIGHT_MIDIA:?rode docker/construir.sh}
+        target: ${KINSIGHT_MIDIA:?rode docker/construir.sh}
+        bind:
+          # rslave: HD plugado depois de subir aparece no contêiner (exige origem compartilhada, como /media no
+          # Ubuntu). Drive do Windows no WSL (/mnt/g) não é: KINSIGHT_MIDIA_PROPAGACAO=rprivate no .env
+          propagation: ${KINSIGHT_MIDIA_PROPAGACAO:-rslave}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

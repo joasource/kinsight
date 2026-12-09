@@ -1,0 +1,208 @@
+{
+  "arestas": [
+    {
+      "source": "A",
+      "target": "B",
+      "camada": "direta",
+      "n": 5
+    },
+    {
+      "source": "B",
+      "target": "D",
+      "camada": "direta",
+      "n": 5
+    },
+    {
+      "source": "A",
+      "target": "C",
+      "camada": "direta",
+      "n": 5
+    },
+    {
+      "source": "C",
+      "target": "D",
+      "camada": "direta",
+      "n": 5
+    },
+    {
+      "source": "A",
+      "target": "D",
+      "camada": "grupo",
+      "n": 1
+    },
+    {
+      "source": "D",
+      "target": "E",
+      "camada": "direta",
+      "n": 20
+    },
+    {
+      "source": "C",
+      "target": "E",
+      "camada": "resposta",
+      "n": 3
+    },
+    {
+      "source": "E",
+      "target": "F",
+      "camada": "direta",
+      "n": 2
+    },
+    {
+      "source": "F",
+      "target": "G",
+      "camada": "mencao",
+      "n": 1
+    },
+    {
+      "source": "G",
+      "target": "H",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "H",
+      "target": "I",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "I",
+      "target": "J",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "J",
+      "target": "K",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "K",
+      "target": "L",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "L",
+      "target": "M",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "M",
+      "target": "N",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "N",
+      "target": "O",
+      "camada": "direta",
+      "n": 1
+    },
+    {
+      "source": "B",
+      "target": "E",
+      "camada": "citacao",
+      "n": 9
+    },
+    {
+      "source": "X",
+      "target": "Y",
+      "camada": "direta",
+      "n": 4
+    },
+    {
+      "source": "A",
+      "target": "B",
+      "camada": "grupo",
+      "n": 2
+    }
+  ],
+  "casos": [
+    {
+      "nome": "empate A→D",
+      "a": "A",
+      "b": "D",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 4,
+      "esperado": [
+        ["A", "D"],
+        ["A", "B", "D"],
+        ["A", "C", "D"],
+        ["A", "C", "E", "D"]
+      ]
+    },
+    {
+      "nome": "A→E com alternativos",
+      "a": "A",
+      "b": "E",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 4,
+      "esperado": [
+        ["A", "C", "E"],
+        ["A", "D", "E"],
+        ["A", "B", "D", "E"],
+        ["A", "C", "D", "E"]
+      ]
+    },
+    {
+      "nome": "só um alternativo",
+      "a": "A",
+      "b": "F",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 2,
+      "esperado": [
+        ["A", "C", "E", "F"],
+        ["A", "D", "E", "F"]
+      ]
+    },
+    {
+      "nome": "com a camada da IA",
+      "a": "A",
+      "b": "E",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "citacao"],
+      "k": 4,
+      "esperado": [
+        ["A", "B", "E"],
+        ["A", "C", "E"],
+        ["A", "D", "E"],
+        ["A", "B", "D", "E"]
+      ]
+    },
+    {
+      "nome": "sem caminho",
+      "a": "A",
+      "b": "X",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 4,
+      "esperado": []
+    },
+    {
+      "nome": "mais de 8 passos",
+      "a": "A",
+      "b": "O",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 4,
+      "esperado": []
+    },
+    {
+      "nome": "mesmo nó",
+      "a": "A",
+      "b": "A",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 4,
+      "esperado": []
+    },
+    {
+      "nome": "só um passo",
+      "a": "X",
+      "b": "Y",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse"],
+      "k": 4,
+      "esperado": [["X", "Y"]]
+    }
+  ]
+}

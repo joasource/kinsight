@@ -1,0 +1,148 @@
+"""Central de processamento: situação de cada etapa do caso (``kinsight.processamento.situacao``)."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from kinsight.api.respostas import Resposta
+
+
+class EtapaTranscricao(Resposta):
+    total: int
+    com_texto: int
+    sem_arquivo: int
+    duvidosas: int  # baixa confiança
+    pendentes: int
+    elegiveis: int  # áudios com arquivo (o que "refazer tudo" transcreve)
+    nao_adotadas: int  # transcrição nova feita, mas o texto em uso segue o da fonte
+    versao_nao_adotada: str | None  # a versão mais comum entre elas (a que o botão Adotar da Central usa)
+
+
+class MidiaPorTipo(Resposta):
+    anexos: int
+    com_arquivo: int
+    feitos: int
+    descritos: int
+
+
+class EtapaMidia(Resposta):
+    por_tipo: dict[Literal["imagem", "documento", "video"], MidiaPorTipo]
+    com_arquivo: int
+    pendentes: int
+    falhas: int = 0  # dos pendentes, os já tentados que falharam (refeitos a cada rodada)
+    elegiveis: int  # itens com mídia com arquivo
+
+
+class EtapaDescricao(Resposta):
+    com_arquivo: int
+    feitos: int
+    pendentes: int
+    falhas: int = 0  # dos pendentes, os já tentados que falharam (refeitos a cada rodada)
+    elegiveis: int  # itens com imagem ou vídeo que vão ao modelo de visão (sem miniaturas nem ilegíveis)
+
+
+class EtapaClassificacao(Resposta):
+    classificaveis: int
+    classificados: int
+    pendentes: int
+    desatualizados: int  # o texto mudou depois da classificação
+    nunca: bool  # o caso ainda não teve nenhuma classificação
+    gmail_promocoes: int  # e-mails de Promoções/Social ainda sem classificação (fora do total se não incluídos)
+    atividade_fora: int  # navegação, apps e vídeos da Minha Atividade ainda sem classificação (idem)
+
+
+class EtapaSintese(Resposta):
+    conversas: int
+    feitos: int
+    pendentes: int
+    desatualizados: int
+    conversas_ids: list[int] | None = None  # as que faltam (a aba Andamento do painel não as recebe)
+
+
+class EtapaBusca(Resposta):
+    modelo: str
+    com_transcricao: int
+    indexados: int
+    pendentes: int
+    parametros_mudaram: bool  # modelo/parâmetros trocaram: tudo será indexado de novo
+
+
+class EtapaVozes(Resposta):
+    com_arquivo: int
+    feitos: int
+    pendentes: int
+
+
+class AvisoRostos(Resposta):
+    tipo: Literal["modelos", "onnxruntime", "gpu"]
+    mensagem: str
+    comando: str
+
+
+class EtapaRostos(Resposta):
+    com_arquivo: int
+    feitos: int
+    pendentes: int
+    rostos: int
+    avisos: list[AvisoRostos]
+
+
+class EtapaIdentificadores(Resposta):
+    com_texto: int
+    lidos: int
+    pendentes: int  # novos, com texto mudado ou lidos por regras antigas
+    ocorrencias: int | None  # no caso todo; por fonte, None
+
+
+class EtapaExibicao(Resposta):
+    """Vídeos para o navegador, por conteúdo: ``pendentes`` precisam da cópia H.264 e ainda não têm."""
+
+    videos: int
+    nao_examinados: int
+    compativeis: int
+    prontos: int
+    pendentes: int
+    falhas: int
+
+
+class EtapaMiniaturas(Resposta):
+    """Miniaturas da galeria, por conteúdo."""
+
+    midias: int
+    prontas: int
+    com_senha: int  # PDFs protegidos: não há como fazer a capa
+    pendentes: int
+
+
+class MembrosDaFonte(Resposta):
+    fonte_id: int
+    rotulo: str | None
+    lido_em: str | None  # None: o banco do WhatsApp ainda não foi lido nesta fonte
+    ex_membros: int | None
+
+
+class Etapas(Resposta):
+    transcricao: EtapaTranscricao
+    midia: EtapaMidia
+    descricao: EtapaDescricao
+    classificacao: EtapaClassificacao
+    sintese: EtapaSintese
+    # Só no caso todo (sem filtro de conversa); por fonte, só as contagens (rodam sempre no caso todo):
+    busca: EtapaBusca | None = None
+    vozes: EtapaVozes | None = None
+    rostos: EtapaRostos | None = None
+    identificadores: EtapaIdentificadores | None = None
+    exibicao: EtapaExibicao | None = None  # só no caso todo, sem filtro de fonte
+    miniaturas: EtapaMiniaturas | None = None  # sem filtro de conversa
+    membros: list[MembrosDaFonte] | None = None  # fontes UFDR ativas: ex-membros pelo banco do WhatsApp (v28)
+
+
+class SituacaoDaFonte(Etapas):
+    fonte_id: int
+    rotulo: str | None
+
+
+class SituacaoEtapas(Etapas):
+    # Caso com mais de uma fonte ativa, sem filtro de fonte nem de conversa: a situação de cada fonte.
+    por_fonte: list[SituacaoDaFonte] | None = None
+    google_fotos: int  # mídias do Google Fotos no escopo, fora do que roda sozinho (0 numa conversa)

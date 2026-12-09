@@ -1,0 +1,567 @@
+"""Filtros compartilhados entre API, estatísticas e exportações."""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from kinsight.anexos_io import tem_arquivo_sql
+from kinsight.busca import fts_query
+
+ORDENACOES = {
+    "ts": "a.ts_epoch",
+    "duracao": "a.duracao",
+    "confianca": "a.confianca",
+    "conversa": "a.conversa_id",
+    "ocorrencias": "a.n_ocorrencias",
+    "id": "a.id",
+    "llm": "l.relevancia",
+    # cabeçalho da tabela da página Análise
+    "tipo": "a.tipo",
+    "relevancia": "r.relevancia",
+    "fonte": "a.fonte_id",
+}
+
+
+# Fontes deixadas fora do caso pelo analista (v21, kinsight.fontes_ativas): os itens delas continuam no banco, mas
+# as telas, contagens e relatórios só consideram as fontes ativas. Subconsulta fixa (a tabela é minúscula).
+FONTES_FORA = "(SELECT id FROM fontes WHERE fora_em IS NOT NULL)"
+
+
+def ativa(coluna: str = "a.fonte_id") -> str:
+    """Condição SQL: o item (pela coluna da fonte) é de uma fonte ativa no caso."""
+    return f"{coluna} NOT IN {FONTES_FORA}"
+
+
+# arquivo do Drive do Google com link público, pessoas ou grupos além do dono
+SQL_COMPARTILHADO = "coalesce(json_extract(a.detalhes, '$.drive.compartilhado'), 0)"
+# Natureza do conteúdo do item (filtro ``conteudo``): calculada de ``a.app``, ``a.tipo`` e ``c.tipo``; a primeira
+# regra que casar vale. Um app novo cai em "conversa" até ganhar regra aqui (``CONTEUDOS`` dá a ordem na interface).
+CONTEUDOS = ("conversa", "email", "ligacao", "arquivos", "fotos", "atividade", "notas", "calendario")
+SQL_CONTEUDO = (
+    "(CASE WHEN a.app = 'email' THEN 'email' WHEN a.tipo = 'ligacao' THEN 'ligacao' "
+    "WHEN a.app IN ('fotos_icloud', 'google_fotos') THEN 'fotos' "
+    "WHEN a.app IN ('google_atividade', 'knowledgec', 'biome') THEN 'atividade' "
+    "WHEN a.app = 'notas' THEN 'notas' WHEN a.app = 'calendario' THEN 'calendario' "
+    "WHEN c.tipo = 'arquivos' OR a.app IN ('aparelho', 'icloud_drive', 'google_drive', 'google_one', 'icloud_backup') "
+    "THEN 'arquivos' ELSE 'conversa' END)"
+)
+SQL_CATEGORIA_GMAIL = "json_extract(a.detalhes, '$.gmail.categoria')"
+# Minha Atividade do Google: o grupo da ação; navegação, uso de app e vídeos ficam fora da triagem por padrão (são o
+# grosso do volume e dizem pouco, um a um).
+SQL_GRUPO_ATIVIDADE = "json_extract(a.detalhes, '$.atividade.grupo')"
+SQL_ATIVIDADE_FORA = (
+    f"(a.app = 'google_atividade' AND coalesce({SQL_GRUPO_ATIVIDADE}, '') IN ('navegacao', 'app', 'video'))"
+)
+SQL_LUGAR_CONSULTADO = "(json_extract(a.detalhes, '$.atividade.local.lat') IS NOT NULL)"
+# Lugar reconhecido na imagem pelo Google Fotos: palpite pelo conteúdo, nunca localização. O JSON só é lido nos itens do
+# Fotos (a guarda corta pela metade o tempo da contagem num caso grande).
+JSON_LUGAR_RECONHECIDO = "CASE WHEN a.app = 'google_fotos' THEN a.detalhes END, '$.google_fotos.ponto_sugerido'"
+SQL_LUGAR_RECONHECIDO = f"(coalesce(json_array_length({JSON_LUGAR_RECONHECIDO}), 0) > 0)"
+
+
+def sql_nome_lugar(alias: str) -> str:
+    """O nome do lugar como valor de filtro. Há nomes com vírgula, que separa os valores na URL: vai como ``%2C``."""
+    return f"replace({alias}.value ->> 'nome', ',', '%2C')"
+
+
+# Promoções e Social ficam fora da triagem pela IA por padrão (costumam ser boa parte dos e-mails); Atualizações entram.
+SQL_GMAIL_PROMOCOES = f"(a.app = 'email' AND coalesce({SQL_CATEGORIA_GMAIL}, '') IN ('Promoções', 'Social'))"
+
+
+# Google Fotos (dezenas de milhares de mídias da própria conta): OCR, descrição, rostos, triagem e cópias H.264 em lote
+# não o pegam sozinhos; escolher os itens ou a conversa, ou pedir, inclui. O vídeo da Live Photo (segundo anexo do
+# item) só é processado se for o anexo escolhido.
+SQL_GOOGLE_FOTOS = "coalesce(a.app, '') = 'google_fotos'"
+SQL_ANEXO_LIVE = "coalesce(x.vinculo, '') = 'live'"
+
+
+def principal(alias: str = "a") -> str:
+    """Condição SQL: o item conta como a mensagem (não é cópia de outra fonte). A cópia cuja principal é de uma
+    fonte fora do caso (decisão do analista, que a remarcação não refaz) passa a contar no lugar dela."""
+    return (
+        f"({alias}.duplicata_de IS NULL OR {alias}.duplicata_de IN "
+        f"(SELECT dx.id FROM audios dx WHERE dx.fonte_id IN {FONTES_FORA}))"
+    )
+
+
+# Item cuja transcrição é a do analista: áudio com a versão 'manual' (ou 'manual:<login>', edição do administrador) em
+# uso; vídeo com a fala 'analista' em uso num de seus anexos.
+SQL_TRANSCRICAO_MANUAL = (
+    "(coalesce(a.transcricao_versao, '') = 'manual' OR coalesce(a.transcricao_versao, '') LIKE 'manual:%' OR EXISTS ("
+    "SELECT 1 FROM anexos xm JOIN extracoes em ON em.anexo_id = xm.id "
+    "WHERE xm.audio_id = a.id AND em.tipo = 'fala' AND em.versao = 'analista' AND em.em_uso = 1))"
+)
+
+
+@dataclass
+class Filtros:
+    contas: list[int] = field(default_factory=list)
+    conversas: list[int] = field(default_factory=list)
+    fontes: list[int] = field(default_factory=list)
+    tipos_conversa: list[str] = field(default_factory=list)
+    tipos_item: list[str] = field(default_factory=list)  # audio | texto | imagem | … (coluna audios.tipo)
+    conteudo: list[str] = field(default_factory=list)  # conversa | email | ligacao | … (``SQL_CONTEUDO``)
+    de: str | None = None  # YYYY-MM-DD (hora local)
+    ate: str | None = None  # YYYY-MM-DD (inclusive)
+    q: str | None = None
+    status: list[str] = field(default_factory=list)
+    origem: list[str] = field(default_factory=list)
+    duracao_min: float | None = None
+    duracao_max: float | None = None
+    espelhado: bool | None = None
+    localizado: bool | None = None
+    verificado: bool | None = None
+    relevancia_min: int | None = None
+    tag: list[str] = field(default_factory=list)  # qualquer uma das etiquetas
+    hora_de: int | None = None  # faixa de hora local (0-23); de > até vira a meia-noite (22 a 5)
+    hora_ate: int | None = None
+    dia_semana: list[int] = field(default_factory=list)  # 0=domingo … 6=sábado (qualquer um deles)
+    sha256: str | None = None
+    llm_rel_min: int | None = None  # relevância atribuída pela análise por LLM
+    categoria: list[str] = field(default_factory=list)  # categorias atribuídas pela análise por LLM (qualquer uma)
+    triagem: list[str] = field(default_factory=list)  # pendente | confirmado | ajustado | descartado (qualquer um)
+    analisado: bool | None = None  # tem resultado da análise por LLM
+    entidade: int | None = None  # cita a entidade (resolução confirmada) ou é conversa com ela
+    identificador: str | None = None  # "tipo:valor_norm": cita o identificador (kinsight.identificadores)
+    # Gmail: categoria do e-mail (Pessoal, Promoções…) ou "Enviados"; qualquer uma
+    categoria_gmail: list[str] = field(default_factory=list)
+    # Minha Atividade do Google: grupos (pesquisa, navegacao…; qualquer um) e se traz um lugar consultado
+    atividade: list[str] = field(default_factory=list)
+    lugar_consultado: bool | None = None
+    # Google Fotos: nomes dos lugares que o Google reconheceu na imagem (qualquer um) e se há algum
+    lugar_reconhecido: list[str] = field(default_factory=list)
+    com_lugar_reconhecido: bool | None = None
+    com_midia: bool | None = None  # tem texto extraído dos anexos (OCR, PDF, fala do vídeo, descrição)
+    na_imagem: list[str] = field(default_factory=list)  # a IA de visão viu (arma, droga…; qualquer uma delas)
+    fora_da_triagem: bool = False  # sem análise de texto ou relevância < 2 (não aparece na Triagem)
+    voz_remetente: str | None = None  # confere | diverge: a voz do áudio é (ou não) a do remetente declarado
+    remetentes: list[str] = field(default_factory=list)  # chave do remetente ou "titular" (qualquer um)
+    com_remetente: bool | None = None  # tem remetente (ou é do titular)
+    com_tag: bool | None = None  # tem alguma etiqueta
+    com_relevancia: bool | None = None  # o analista deu relevância
+    apagado: bool | None = None  # apagado no aparelho (recuperado pela extração)
+    # Transcrição do analista (a do áudio em uso é a versão 'manual'; a fala do vídeo é a extração 'analista')
+    transcricao_manual: bool | None = None
+    compartilhado: bool | None = None
+    so_miniatura: bool | None = None  # só a miniatura veio no backup (a mídia não); False = sem essas miniaturas
+    ids: list[int] | None = None  # só estes itens (ex.: os que faltam numa etapa da central de processamento)
+    # Mesma mensagem registrada por mais de uma fonte (v20): "ocultar" mostra cada uma uma vez — esconde a
+    # duplicata quando a principal também está no recorte (conversas/fontes filtradas); "so": só as duplicatas.
+    duplicatas: str | None = "ocultar"  # ocultar (padrão: contagens e listas contam uma vez) | so | None (todas)
+    # Com ``ids``: a cópia só se esconde quando a principal também está entre os ``ids`` (o Caso portátil conta o que
+    # foi para o pacote: cópia cuja principal ficou de fora do recorte é a única presença da mensagem ali).
+    principal_so_nos_ids: bool = False
+    # Caso portátil sem a camada de transcrição: só o que foi achado no texto da mensagem conta como identificador
+    # citado (o achado na transcrição ou no texto das mídias não existe no pacote). Só a rede lê este campo.
+    identificadores_so_texto: bool = False
+    # Inclui os itens das fontes deixadas fora do caso (padrão: só as fontes ativas). Escolher a fonte pelo filtro
+    # ``fontes`` também a mostra, mesmo fora do caso (ex.: "ver os itens" na tela de Fontes).
+    fora_do_caso: bool = False
+    # Filtro combinado (E/OU/NÃO entre blocos de filtros; ver ``ler_combinado``): vale junto com os demais (E).
+    combinado: dict | None = None
+
+    def sql(self, tz: str) -> tuple[str, list]:
+        """Devolve (where, params). Tabelas esperadas: audios a, conversas c, revisoes r."""
+        w: list[str] = []
+        p: list = []
+        zi = ZoneInfo(tz)
+
+        def em(coluna: str, valores: list) -> None:
+            if valores:
+                w.append(f"{coluna} IN ({','.join('?' * len(valores))})")
+                p.extend(valores)
+
+        if not self.fora_do_caso and not self.fontes:
+            w.append(ativa())
+        em("a.conta_id", self.contas)
+        em("a.conversa_id", self.conversas)
+        em("a.fonte_id", self.fontes)
+        em("c.tipo", self.tipos_conversa)
+        em("a.tipo", self.tipos_item)
+        em(SQL_CONTEUDO, self.conteudo)
+        em("a.status_transcricao", self.status)
+        em("a.origem", self.origem)
+        if self.de:
+            w.append("a.ts_epoch >= ?")
+            p.append(int(datetime.fromisoformat(self.de).replace(tzinfo=zi).timestamp()))
+        if self.ate:
+            fim = datetime.fromisoformat(self.ate).replace(hour=23, minute=59, second=59, tzinfo=zi)
+            w.append("a.ts_epoch <= ?")
+            p.append(int(fim.timestamp()))
+        if self.q and (fq := fts_query(self.q)):
+            w.append("a.id IN (SELECT rowid FROM audios_fts WHERE audios_fts MATCH ?)")
+            p.append(fq)
+        if self.duracao_min is not None:
+            w.append("a.duracao >= ?")
+            p.append(self.duracao_min)
+        if self.duracao_max is not None:
+            w.append("a.duracao <= ?")
+            p.append(self.duracao_max)
+        if self.espelhado is not None:
+            w.append("a.n_ocorrencias > 1" if self.espelhado else "a.n_ocorrencias <= 1")
+        if self.localizado is not None:
+            tem = tem_arquivo_sql("a", "audios")
+            w.append(tem if self.localizado else f"NOT {tem}")
+        if self.verificado is not None:
+            w.append("coalesce(r.verificado, 0) = ?")
+            p.append(int(self.verificado))
+        if self.relevancia_min is not None:
+            w.append("coalesce(r.relevancia, -1) >= ?")
+            p.append(self.relevancia_min)
+        if self.tag:
+            w.append(f"a.id IN (SELECT audio_id FROM audio_tags WHERE tag IN ({','.join('?' * len(self.tag))}))")
+            p.extend(self.tag)
+        hora = "CAST(strftime('%H', a.ts_local) AS INTEGER)"
+        if self.hora_de is not None and self.hora_ate is not None and self.hora_de > self.hora_ate:
+            # De 22 a 5: vira a meia-noite (22h às 5h59).
+            w.append(f"({hora} >= ? OR {hora} <= ?)")
+            p.extend([self.hora_de, self.hora_ate])
+        else:
+            if self.hora_de is not None:
+                w.append(f"{hora} >= ?")
+                p.append(self.hora_de)
+            if self.hora_ate is not None:
+                w.append(f"{hora} <= ?")
+                p.append(self.hora_ate)
+        if self.sha256:
+            w.append("a.sha256 = ?")
+            p.append(self.sha256.upper())
+        if self.llm_rel_min is not None:
+            w.append("l.relevancia >= ?")
+            p.append(self.llm_rel_min)
+        if self.categoria:
+            w.append(
+                "a.id IN (SELECT audio_id FROM llm_item_categorias "
+                f"WHERE categoria IN ({','.join('?' * len(self.categoria))}))"
+            )
+            p.extend(self.categoria)
+        if self.triagem:
+            cond = []
+            if "pendente" in self.triagem:
+                cond.append("(l.audio_id IS NOT NULL AND l.triagem IS NULL)")
+            if outras := [t for t in self.triagem if t != "pendente"]:
+                cond.append(f"l.triagem IN ({','.join('?' * len(outras))})")
+                p.extend(outras)
+            w.append(f"({' OR '.join(cond)})")
+        if self.analisado is not None:
+            w.append("l.audio_id IS NOT NULL" if self.analisado else "l.audio_id IS NULL")
+        if self.entidade is not None:
+            from kinsight.entidades import filtro_audios
+
+            cond, ps = filtro_audios(self.entidade)
+            w.append(cond)
+            p.extend(ps)
+        if self.identificador and ":" in self.identificador:
+            tipo, valor = self.identificador.split(":", 1)
+            w.append("a.id IN (SELECT audio_id FROM identificadores WHERE tipo = ? AND valor_norm = ?)")
+            p.extend([tipo, valor])
+        if self.categoria_gmail:
+            cats = [c for c in self.categoria_gmail if c != "Enviados"]
+            cond = []
+            if cats:
+                cond.append(f"{SQL_CATEGORIA_GMAIL} IN ({','.join('?' * len(cats))})")
+                p.extend(cats)
+            if "Enviados" in self.categoria_gmail:
+                cond.append("(a.app = 'email' AND a.origem = 'google' AND a.de_titular = 1)")
+            w.append(f"({' OR '.join(cond)})")
+        if self.atividade:
+            w.append(f"{SQL_GRUPO_ATIVIDADE} IN ({','.join('?' * len(self.atividade))})")
+            p.extend(self.atividade)
+        if self.lugar_consultado is not None:
+            w.append(("" if self.lugar_consultado else "NOT ") + SQL_LUGAR_CONSULTADO)
+        if self.com_lugar_reconhecido is not None:
+            w.append(("" if self.com_lugar_reconhecido else "NOT ") + SQL_LUGAR_RECONHECIDO)
+        if self.lugar_reconhecido:
+            w.append(
+                f"EXISTS (SELECT 1 FROM json_each({JSON_LUGAR_RECONHECIDO}) lr0 "
+                f"WHERE {sql_nome_lugar('lr0')} IN ({','.join('?' * len(self.lugar_reconhecido))}))"
+            )
+            p.extend(self.lugar_reconhecido)
+        if self.com_midia is not None:
+            w.append("a.midia IS NOT NULL" if self.com_midia else "a.midia IS NULL")
+        if self.na_imagem:
+            w.append(
+                f"a.id IN (SELECT audio_id FROM midia_itens WHERE categoria IN ({','.join('?' * len(self.na_imagem))}))"
+            )
+            p.extend(self.na_imagem)
+        if self.fora_da_triagem:
+            w.append("(l.audio_id IS NULL OR l.relevancia < 2)")
+        if self.voz_remetente in ("confere", "diverge"):
+            w.append("a.id IN (SELECT audio_id FROM voz_audios WHERE confere_remetente = ?)")
+            p.append(int(self.voz_remetente == "confere"))
+        if self.remetentes:
+            cond = ["coalesce(a.de_titular, 0) = 1"] if "titular" in self.remetentes else []
+            if outros := [r for r in self.remetentes if r != "titular"]:
+                cond.append(f"(coalesce(a.de_titular, 0) = 0 AND a.remetente IN ({','.join('?' * len(outros))}))")
+                p.extend(outros)
+            w.append(f"({' OR '.join(cond)})")
+        if self.com_remetente is not None:
+            tem = "(coalesce(a.de_titular, 0) = 1 OR a.remetente IS NOT NULL)"
+            w.append(tem if self.com_remetente else f"NOT {tem}")
+        if self.com_tag is not None:
+            w.append(("" if self.com_tag else "NOT ") + "EXISTS (SELECT 1 FROM audio_tags t0 WHERE t0.audio_id = a.id)")
+        if self.com_relevancia is not None:
+            w.append("r.relevancia IS NOT NULL" if self.com_relevancia else "r.relevancia IS NULL")
+        if self.dia_semana:
+            w.append(f"CAST(strftime('%w', a.ts_local) AS INTEGER) IN ({','.join('?' * len(self.dia_semana))})")
+            p.extend(self.dia_semana)
+        if self.apagado is not None:
+            w.append(
+                "(a.deleted = 1 OR a.carved = 1)"
+                if self.apagado
+                else "coalesce(a.deleted, 0) = 0 AND coalesce(a.carved, 0) = 0"
+            )
+        if self.compartilhado is not None:
+            w.append(f"{'' if self.compartilhado else 'NOT '}{SQL_COMPARTILHADO}")
+        if self.transcricao_manual is not None:
+            w.append(("" if self.transcricao_manual else "NOT ") + SQL_TRANSCRICAO_MANUAL)
+        if self.so_miniatura is not None:
+            w.append(
+                "a.estado_origem = 'so_miniatura'"
+                if self.so_miniatura
+                else "coalesce(a.estado_origem, '') != 'so_miniatura'"
+            )
+        if self.ids is not None:
+            w.append("a.id IN (SELECT value FROM json_each(?))")
+            p.append(json.dumps(self.ids))
+        if self.combinado:
+            cond, ps = _sql_combinado(self.combinado, tz)
+            w.append(cond)
+            p.extend(ps)
+        if self.duplicatas == "so":
+            w.append("a.duplicata_de IS NOT NULL")
+        elif self.duplicatas == "ocultar":
+            cond, ps = ["dp.id = a.duplicata_de"], []
+            if not self.fora_do_caso:
+                cond.append(ativa("dp.fonte_id"))
+            if self.principal_so_nos_ids and self.ids is not None:
+                cond.append("dp.id IN (SELECT value FROM json_each(?))")
+                ps.append(json.dumps(self.ids))
+            for col, vals in (("dp.conversa_id", self.conversas), ("dp.fonte_id", self.fontes)):
+                if vals:
+                    cond.append(f"{col} IN ({','.join('?' * len(vals))})")
+                    ps.extend(vals)
+            w.append(f"(a.duplicata_de IS NULL OR NOT EXISTS (SELECT 1 FROM audios dp WHERE {' AND '.join(cond)}))")
+            p.extend(ps)
+        return (" AND ".join(w) if w else "1=1"), p
+
+
+# Parâmetros da barra de filtros (os da URL, como a API recebe) → campo de ``Filtros`` e tipo.
+_PARAMETROS: dict[str, tuple[str, str]] = {
+    "contas": ("contas", "ints"),
+    "conversas": ("conversas", "ints"),
+    "fontes": ("fontes", "ints"),
+    "tipos": ("tipos_conversa", "strs"),
+    "itens": ("tipos_item", "strs"),
+    "conteudo": ("conteudo", "strs"),
+    "na_imagem": ("na_imagem", "strs"),
+    "categoria_gmail": ("categoria_gmail", "strs"),
+    "atividade": ("atividade", "strs"),
+    "lugar_consultado": ("lugar_consultado", "bool"),
+    "lugar_reconhecido": ("lugar_reconhecido", "strs"),
+    "com_lugar_reconhecido": ("com_lugar_reconhecido", "bool"),
+    "status": ("status", "strs"),
+    "origem": ("origem", "strs"),
+    "de": ("de", "str"),
+    "ate": ("ate", "str"),
+    "q": ("q", "str"),
+    "tag": ("tag", "strs"),
+    "sha256": ("sha256", "str"),
+    "categoria": ("categoria", "strs"),
+    "triagem": ("triagem", "strs"),
+    "voz_remetente": ("voz_remetente", "str"),
+    "remetentes": ("remetentes", "strs"),
+    "com_remetente": ("com_remetente", "bool"),
+    "com_tag": ("com_tag", "bool"),
+    "com_relevancia": ("com_relevancia", "bool"),
+    "dur_min": ("duracao_min", "float"),
+    "dur_max": ("duracao_max", "float"),
+    "relevancia_min": ("relevancia_min", "int"),
+    "hora_de": ("hora_de", "int"),
+    "hora_ate": ("hora_ate", "int"),
+    "dia_semana": ("dia_semana", "ints"),
+    "llm_rel_min": ("llm_rel_min", "int"),
+    "entidade": ("entidade", "int"),
+    "identificador": ("identificador", "str"),
+    "espelhado": ("espelhado", "bool"),
+    "localizado": ("localizado", "bool"),
+    "verificado": ("verificado", "bool"),
+    "analisado": ("analisado", "bool"),
+    "com_midia": ("com_midia", "bool"),
+    "apagado": ("apagado", "bool"),
+    "transcricao_manual": ("transcricao_manual", "bool"),
+    "compartilhado": ("compartilhado", "bool"),
+    "so_miniatura": ("so_miniatura", "bool"),
+    "fora_da_triagem": ("fora_da_triagem", "bool"),
+}
+
+
+def filtros_de_parametros(params: dict[str, str]) -> Filtros:
+    """Os filtros guardados como na URL (visão salva da rede): ``{"de": "2024-01-01", "fontes": "1,2"}``.
+
+    Chave desconhecida ou valor inválido é ignorado; ``pendente`` (central de processamento) e ``modo`` da busca não
+    valem aqui."""
+    f = Filtros()
+    for k, v in params.items():
+        if k == "combinado":
+            with contextlib.suppress(CombinadoInvalido):
+                f.combinado = ler_combinado(str(v)) if v else None
+            continue
+        if k == "duplicatas":
+            f.duplicatas = None if v == "todas" else v if v in ("ocultar", "so") else f.duplicatas
+            continue
+        if k not in _PARAMETROS or v is None or str(v).strip() == "":
+            continue
+        campo, tipo = _PARAMETROS[k]
+        s = str(v).strip()
+        try:
+            if tipo == "ints":
+                valor = [int(x) for x in s.split(",") if x.strip().isdigit()]
+            elif tipo == "strs":
+                valor = [x.strip() for x in s.split(",") if x.strip()]
+            elif tipo == "int":
+                valor = int(s)
+            elif tipo == "float":
+                valor = float(s)
+            elif tipo == "bool":
+                valor = s.lower() in ("1", "true", "sim")
+            else:
+                valor = s
+        except ValueError:
+            continue
+        setattr(f, campo, valor)
+    return f
+
+
+# ─── Filtro combinado ────────────────────────────────────────────────────────
+# Uma expressão em árvore sobre os filtros da barra: grupo {"o": "e"|"ou", "i": [nós]} ("todos de"/"qualquer de")
+# e bloco {"f": {parâmetros da URL}, "r": "rótulo"}; qualquer nó pode ter "n": 1 (NÃO). Os blocos são cópias dos
+# filtros (pronto, salvo ou condição avulsa) no momento em que entraram: a URL basta para refazer o resultado.
+
+MAX_BLOCOS = 20
+MAX_NIVEIS = 3  # grupos dentro de grupos
+MAX_TEXTO = 12000
+
+_DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_FAIXAS = {"hora_de": (0, 23), "hora_ate": (0, 23), "relevancia_min": (0, 3), "llm_rel_min": (0, 3)}
+
+
+class CombinadoInvalido(ValueError):
+    pass
+
+
+def _valor_ok(k: str, s: str) -> bool:
+    tipo = _PARAMETROS.get(k, ("", "str"))[1]
+    try:
+        if k in ("de", "ate"):
+            return bool(_DATA.match(s)) and bool(datetime.fromisoformat(s))
+        if k == "duplicatas":
+            return s in ("ocultar", "so", "todas")
+        if k == "sha256":
+            return bool(re.fullmatch(r"[0-9A-Fa-f]{64}", s))
+        if k == "dia_semana":
+            return bool(re.fullmatch(r"[0-6](,[0-6])*", s))
+        if tipo == "int":
+            lo, hi = _FAIXAS.get(k, (-(2**62), 2**62))
+            return lo <= int(s) <= hi
+        if tipo == "float":
+            return float(s) == float(s)
+        if tipo == "ints":
+            return all(x.strip().isdigit() for x in s.split(",") if x.strip())
+        if tipo == "bool":
+            return s in ("true", "false", "1", "0")
+    except ValueError:
+        return False
+    return True
+
+
+def _validar_bloco(f: object) -> dict[str, str]:
+    if not isinstance(f, dict) or not f:
+        raise CombinadoInvalido("Bloco sem filtros.")
+    saida: dict[str, str] = {}
+    for k, v in f.items():
+        if k not in _PARAMETROS and k != "duplicatas":
+            raise CombinadoInvalido(f"Filtro desconhecido no bloco: {k}.")
+        if not isinstance(v, str | int | float | bool) or len(str(v)) > 4000:
+            raise CombinadoInvalido(f"Valor inválido em {k}.")
+        s = str(v).strip().lower() if isinstance(v, bool) else str(v).strip()
+        if not s:
+            continue
+        if not _valor_ok(k, s):
+            raise CombinadoInvalido(f"Valor inválido em {k}: {s[:40]}.")
+        saida[k] = s
+    if not saida:
+        raise CombinadoInvalido("Bloco sem filtros.")
+    return saida
+
+
+def _validar_no(no: object, nivel: int, blocos: list[int]) -> dict:
+    if not isinstance(no, dict):
+        raise CombinadoInvalido("Expressão mal formada.")
+    nao = {"n": 1} if no.get("n") else {}
+    if "f" in no:
+        blocos[0] += 1
+        if blocos[0] > MAX_BLOCOS:
+            raise CombinadoInvalido(f"Blocos demais (máximo {MAX_BLOCOS}).")
+        rotulo = no.get("r")
+        if rotulo is not None and (not isinstance(rotulo, str) or len(rotulo) > 80):
+            raise CombinadoInvalido("Rótulo de bloco inválido.")
+        return {"f": _validar_bloco(no["f"]), **({"r": rotulo} if rotulo else {}), **nao}
+    if no.get("o") not in ("e", "ou") or not isinstance(no.get("i"), list):
+        raise CombinadoInvalido("Grupo mal formado (precisa de o = e|ou e da lista i).")
+    if nivel > MAX_NIVEIS:
+        raise CombinadoInvalido(f"Grupos dentro de grupos demais (máximo {MAX_NIVEIS} níveis).")
+    itens = [_validar_no(x, nivel + 1, blocos) for x in no["i"]]
+    if not itens:
+        raise CombinadoInvalido("Grupo vazio.")
+    return {"o": no["o"], "i": itens, **nao}
+
+
+def ler_combinado(texto: str) -> dict:
+    """O filtro combinado da URL (JSON), conferido: limites de blocos e níveis, filtros conhecidos e valores válidos.
+    Levanta ``CombinadoInvalido`` com a explicação."""
+    if len(texto) > MAX_TEXTO:
+        raise CombinadoInvalido("Filtro combinado grande demais.")
+    try:
+        no = json.loads(texto)
+    except ValueError:
+        raise CombinadoInvalido("Filtro combinado ilegível (JSON inválido).") from None
+    return _validar_no(no, 1, [0])
+
+
+def blocos_do_combinado(no: dict) -> list[dict]:
+    """Os blocos (folhas) da expressão, na ordem em que aparecem."""
+    return [no] if "f" in no else [b for x in no["i"] for b in blocos_do_combinado(x)]
+
+
+def _sql_combinado(no: dict, tz: str) -> tuple[str, list]:
+    if "f" in no:
+        f = filtros_de_parametros(no["f"])
+        # Fontes fora do caso e cópias entre fontes valem uma vez só, no filtro de fora (o da barra).
+        f.fora_do_caso = True
+        if f.duplicatas == "ocultar":
+            f.duplicatas = None
+        cond, p = f.sql(tz)
+    else:
+        partes = [_sql_combinado(x, tz) for x in no["i"]]
+        junta = " AND " if no["o"] == "e" else " OR "
+        cond = junta.join(f"({c})" for c, _ in partes)
+        p = [v for _, ps in partes for v in ps]
+    # NÃO: o que dá NULL (ex.: sem análise da IA) não passa no filtro, então passa na negação.
+    return (f"NOT coalesce(({cond}), 0)", p) if no.get("n") else (f"({cond})", p)
+
+
+BASE_FROM = """
+FROM audios a
+LEFT JOIN conversas c ON c.id = a.conversa_id
+LEFT JOIN contas ct ON ct.id = a.conta_id
+LEFT JOIN revisoes r ON r.audio_id = a.id
+LEFT JOIN llm_itens l ON l.audio_id = a.id
+LEFT JOIN nomes_fonte nfc ON nfc.chave = c.numero
+LEFT JOIN nomes_fonte nfr ON nfr.chave = a.remetente
+"""

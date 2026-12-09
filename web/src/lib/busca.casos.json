@@ -1,0 +1,748 @@
+[
+  {
+    "q": "pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pix\"*"
+  },
+  {
+    "q": "entreg pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["entreg"],
+            "frase": false
+          },
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"entreg\"* \"pix\"*"
+  },
+  {
+    "q": "\"vou entregar\" OU pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["vou", "entregar"],
+            "frase": true
+          }
+        ],
+        "menos": []
+      },
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"vou entregar\" OR \"pix\"*"
+  },
+  {
+    "q": "  OU ",
+    "grupos": [],
+    "ignorados": [],
+    "fts": null
+  },
+  {
+    "q": "a*b(c)",
+    "grupos": [],
+    "ignorados": ["a", "b", "c"],
+    "fts": null
+  },
+  {
+    "q": "joão.silva",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["joao"],
+            "frase": false
+          },
+          {
+            "palavras": ["silva"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"joao\"* \"silva\"*"
+  },
+  {
+    "q": "joão.silva@exemplo.com.br",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["joao"],
+            "frase": false
+          },
+          {
+            "palavras": ["silva"],
+            "frase": false
+          },
+          {
+            "palavras": ["exemplo"],
+            "frase": false
+          },
+          {
+            "palavras": ["com"],
+            "frase": false
+          },
+          {
+            "palavras": ["br"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"joao\"* \"silva\"* \"exemplo\"* \"com\"* \"br\"*"
+  },
+  {
+    "q": "pix NÃO pagamento",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"pagamento\"*"
+  },
+  {
+    "q": "pix NAO pagamento",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"pagamento\"*"
+  },
+  {
+    "q": "pix -pagamento",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"pagamento\"*"
+  },
+  {
+    "q": "pix -\"vou pagar\"",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["vou", "pagar"],
+            "frase": true
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"vou pagar\""
+  },
+  {
+    "q": "pix NÃO \"vou pagar\"",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["vou", "pagar"],
+            "frase": true
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"vou pagar\""
+  },
+  {
+    "q": "NÃO",
+    "grupos": [],
+    "ignorados": ["NÃO"],
+    "fts": null
+  },
+  {
+    "q": "NÃO pix",
+    "grupos": [],
+    "ignorados": ["-pix"],
+    "fts": null
+  },
+  {
+    "q": "a NÃO pix",
+    "grupos": [],
+    "ignorados": ["a", "-pix"],
+    "fts": null
+  },
+  {
+    "q": "não pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["nao"],
+            "frase": false
+          },
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"nao\"* \"pix\"*"
+  },
+  {
+    "q": "Não pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["nao"],
+            "frase": false
+          },
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"nao\"* \"pix\"*"
+  },
+  {
+    "q": "pix E pagamento",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          },
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pix\"* \"pagamento\"*"
+  },
+  {
+    "q": "pix e pagamento",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          },
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pix\"* \"pagamento\"*"
+  },
+  {
+    "q": "ex-marido",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["ex"],
+            "frase": false
+          },
+          {
+            "palavras": ["marido"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"ex\"* \"marido\"*"
+  },
+  {
+    "q": "-joão.silva pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["joao", "silva"],
+            "frase": true
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"joao silva\""
+  },
+  {
+    "q": "AÇÃO ñandú",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["acao"],
+            "frase": false
+          },
+          {
+            "palavras": ["nandu"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"acao\"* \"nandu\"*"
+  },
+  {
+    "q": "\"pagamento\"",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pagamento\"*"
+  },
+  {
+    "q": "\"a casa\"",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["casa"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": ["a"],
+    "fts": "\"casa\"*"
+  },
+  {
+    "q": "pix OU transferência NÃO boleto",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      },
+      {
+        "mais": [
+          {
+            "palavras": ["transferencia"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["boleto"],
+            "frase": false
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pix\"* OR (\"transferencia\"*) NOT \"boleto\"*"
+  },
+  {
+    "q": "pix OU",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pix\"*"
+  },
+  {
+    "q": "OU OU pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pix\"*"
+  },
+  {
+    "q": "pix NÃO",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": ["NÃO"],
+    "fts": "\"pix\"*"
+  },
+  {
+    "q": "pix NÃO OU boleto",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      },
+      {
+        "mais": [
+          {
+            "palavras": ["boleto"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": ["NÃO"],
+    "fts": "\"pix\"* OR \"boleto\"*"
+  },
+  {
+    "q": "\"vou  entregar,hoje\"",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["vou", "entregar", "hoje"],
+            "frase": true
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"vou entregar hoje\""
+  },
+  {
+    "q": "\"vou entregar",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["vou"],
+            "frase": false
+          },
+          {
+            "palavras": ["entregar"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"vou\"* \"entregar\"*"
+  },
+  {
+    "q": "x",
+    "grupos": [],
+    "ignorados": ["x"],
+    "fts": null
+  },
+  {
+    "q": "-",
+    "grupos": [],
+    "ignorados": [],
+    "fts": null
+  },
+  {
+    "q": "--pix",
+    "grupos": [],
+    "ignorados": ["-pix"],
+    "fts": null
+  },
+  {
+    "q": "\"\"",
+    "grupos": [],
+    "ignorados": [],
+    "fts": null
+  },
+  {
+    "q": "pix NÃO boleto NÃO ted",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["boleto"],
+            "frase": false
+          },
+          {
+            "palavras": ["ted"],
+            "frase": false
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"boleto\"* NOT \"ted\"*"
+  },
+  {
+    "q": "pix OU NÃO ted",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": ["-ted"],
+    "fts": "\"pix\"*"
+  },
+  {
+    "q": "日本語のテキスト 한국어",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["日本語のテキスト"],
+            "frase": false
+          },
+          {
+            "palavras": ["한국어"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"日本語のテキスト\"* \"한국어\"*"
+  },
+  {
+    "q": "Straße İstanbul",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["straße"],
+            "frase": false
+          },
+          {
+            "palavras": ["istanbul"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"straße\"* \"istanbul\"*"
+  },
+  {
+    "q": "a b OU c",
+    "grupos": [],
+    "ignorados": ["a", "b", "c"],
+    "fts": null
+  },
+  {
+    "q": "pagamento atrasado OU \"casa branca\" ou depósito",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pagamento"],
+            "frase": false
+          },
+          {
+            "palavras": ["atrasado"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      },
+      {
+        "mais": [
+          {
+            "palavras": ["casa", "branca"],
+            "frase": true
+          }
+        ],
+        "menos": []
+      },
+      {
+        "mais": [
+          {
+            "palavras": ["deposito"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": [],
+    "fts": "\"pagamento\"* \"atrasado\"* OR \"casa branca\" OR \"deposito\"*"
+  },
+  {
+    "q": "-ou pix",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": [
+          {
+            "palavras": ["ou"],
+            "frase": false
+          }
+        ]
+      }
+    ],
+    "ignorados": [],
+    "fts": "(\"pix\"*) NOT \"ou\"*"
+  },
+  {
+    "q": "pix -a",
+    "grupos": [
+      {
+        "mais": [
+          {
+            "palavras": ["pix"],
+            "frase": false
+          }
+        ],
+        "menos": []
+      }
+    ],
+    "ignorados": ["a"],
+    "fts": "\"pix\"*"
+  }
+]

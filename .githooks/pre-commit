@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Mesmas checagens do CI, antes do commit. Ativar uma vez: git config core.hooksPath .githooks
+# Pular numa emergência: git commit --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+
+precisa() {
+  for prog in "$@"; do
+    if ! command -v "$prog" >/dev/null; then
+      echo "pre-commit: '$prog' não encontrado — ative o ambiente com \"conda activate kinsight\" e tente de novo." >&2
+      exit 1
+    fi
+  done
+}
+
+if grep -qE '^(src|tests|scripts)/.*\.py$' <<<"$staged"; then
+  precisa ruff
+  echo "pre-commit: ruff check + format"
+  ruff check src tests scripts
+  ruff format --check src tests scripts
+fi
+
+if grep -qE '^src/.*\.py$|^web/openapi\.json$|^web/src/api/schema\.d\.ts$' <<<"$staged"; then
+  precisa python npm
+  echo "pre-commit: contrato da API e tipos gerados"
+  python scripts/gerar_openapi.py --check
+  (cd web && npm run --silent tipos:check)
+fi
+
+if grep -qE '^web/|^src/kinsight/export/leitor/(js|css)/' <<<"$staged"; then
+  precisa npm
+  echo "pre-commit: lint + formatação + typecheck da web"
+  (cd web && npm run --silent lint && npm run --silent format:check && npm run --silent typecheck)
+fi

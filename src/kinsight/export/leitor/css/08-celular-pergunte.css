@@ -1,0 +1,7 @@
+/* Pergunte à IA no celular: 16 px nos campos para o iPhone não ampliar a página ao tocar */
+@media (max-width: 900px) {
+  .perg textarea,
+  .perg .perg-motivo {
+    font-size: 16px;
+  }
+}

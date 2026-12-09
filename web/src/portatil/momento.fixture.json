@@ -1,0 +1,165 @@
+{
+  "dados": {
+    "ep": [1710262320, 1710262920, 1710262920, 1710262920, 1710262980, 1710263040, 1710263100, 1710263101, 1710266520],
+    "id": [1, 2, 3, 8, 4, 5, 6, 7, 9],
+    "conv": [1, 1, 2, 2, 2, 2, 2, 3, 1],
+    "fonte": [1, 1, 2, 2, 2, 2, 2, 3, 1],
+    "f": [1, 1, 1, 9, 0, 3, 5, 1, 1]
+  },
+  "casos": [
+    {
+      "nome": "padrão",
+      "centro": 2,
+      "antes": 15,
+      "depois": 15,
+      "aproximados": false,
+      "limite": 500,
+      "esperado": {
+        "ids": [1, 2, 3, 5, 6, 7],
+        "deltas": [-600, 0, 0, 120, 180, 181],
+        "aproximados": [],
+        "total": 6,
+        "cortado": false,
+        "resumo": {
+          "itens": 6,
+          "fontes": 3,
+          "conversas": 3,
+          "ligacoes": 1,
+          "apagados": 1
+        }
+      }
+    },
+    {
+      "nome": "com horário aproximado",
+      "centro": 2,
+      "antes": 15,
+      "depois": 15,
+      "aproximados": true,
+      "limite": 500,
+      "esperado": {
+        "ids": [1, 2, 3, 4, 5, 6, 7],
+        "deltas": [-600, 0, 0, 60, 120, 180, 181],
+        "aproximados": [4],
+        "total": 7,
+        "cortado": false,
+        "resumo": {
+          "itens": 7,
+          "fontes": 3,
+          "conversas": 3,
+          "ligacoes": 1,
+          "apagados": 1
+        }
+      }
+    },
+    {
+      "nome": "janela curta e assimétrica",
+      "centro": 2,
+      "antes": 0,
+      "depois": 2,
+      "aproximados": false,
+      "limite": 500,
+      "esperado": {
+        "ids": [2, 3, 5],
+        "deltas": [0, 0, 120],
+        "aproximados": [],
+        "total": 3,
+        "cortado": false,
+        "resumo": {
+          "itens": 3,
+          "fontes": 2,
+          "conversas": 2,
+          "ligacoes": 1,
+          "apagados": 0
+        }
+      }
+    },
+    {
+      "nome": "teto: ficam os mais próximos",
+      "centro": 6,
+      "antes": 15,
+      "depois": 15,
+      "aproximados": false,
+      "limite": 3,
+      "esperado": {
+        "ids": [5, 6, 7],
+        "deltas": [-60, 0, 1],
+        "aproximados": [],
+        "total": 6,
+        "cortado": true,
+        "resumo": {
+          "itens": 3,
+          "fontes": 2,
+          "conversas": 2,
+          "ligacoes": 1,
+          "apagados": 1
+        }
+      }
+    },
+    {
+      "nome": "partindo da cópia",
+      "centro": 8,
+      "antes": 5,
+      "depois": 5,
+      "aproximados": false,
+      "limite": 500,
+      "esperado": {
+        "ids": [2, 3, 8, 5, 6, 7],
+        "deltas": [0, 0, 0, 120, 180, 181],
+        "aproximados": [],
+        "total": 6,
+        "cortado": false,
+        "resumo": {
+          "itens": 6,
+          "fontes": 3,
+          "conversas": 3,
+          "ligacoes": 1,
+          "apagados": 1
+        }
+      }
+    },
+    {
+      "nome": "partindo do horário de arquivo",
+      "centro": 4,
+      "antes": 5,
+      "depois": 5,
+      "aproximados": false,
+      "limite": 500,
+      "esperado": {
+        "ids": [2, 3, 4, 5, 6, 7],
+        "deltas": [-60, -60, 0, 60, 120, 121],
+        "aproximados": [4],
+        "total": 6,
+        "cortado": false,
+        "resumo": {
+          "itens": 6,
+          "fontes": 3,
+          "conversas": 3,
+          "ligacoes": 1,
+          "apagados": 1
+        }
+      }
+    },
+    {
+      "nome": "item sem janela (só ele)",
+      "centro": 9,
+      "antes": 1,
+      "depois": 1,
+      "aproximados": false,
+      "limite": 500,
+      "esperado": {
+        "ids": [9],
+        "deltas": [0],
+        "aproximados": [],
+        "total": 1,
+        "cortado": false,
+        "resumo": {
+          "itens": 1,
+          "fontes": 1,
+          "conversas": 1,
+          "ligacoes": 0,
+          "apagados": 0
+        }
+      }
+    }
+  ]
+}

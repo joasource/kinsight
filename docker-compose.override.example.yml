@@ -1,0 +1,6 @@
+# Ajustes do compose só desta máquina: copie para docker-compose.override.yml (fora do git).
+# No WSL, o docker/instalar-wsl.sh gera o arquivo com os drives do Windows escolhidos.
+services:
+  kinsight:
+    volumes:
+      - /mnt/d:/mnt/d

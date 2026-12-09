@@ -1,0 +1,15 @@
+# Só entra na imagem o que o Dockerfile copia; o resto (dados de caso, sobretudo) fica de fora.
+*
+!Dockerfile
+!pyproject.toml
+!README.md
+!LICENSE
+!docker/requirements.txt
+!docker/ca/
+!src/
+!web/
+src/kinsight/api/static/
+web/node_modules/
+web/dist/
+**/__pycache__/
+**/*.tsbuildinfo

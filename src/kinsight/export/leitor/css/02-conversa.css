@@ -1,0 +1,517 @@
+/* Conversa */
+.chat {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--chat);
+  position: relative;
+}
+.chat-topo {
+  height: 60px;
+  padding: 10px 16px;
+  background: var(--panel-2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 1px solid var(--line);
+  z-index: 2;
+}
+.chat-topo .nome {
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-topo .sub {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-topo .grow {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.voltar {
+  display: none;
+}
+.barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 16px;
+  background: var(--panel-2);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  flex-wrap: wrap;
+  z-index: 2;
+  font-size: 13px;
+}
+.barra label {
+  color: var(--muted);
+}
+.barra select,
+.barra input[type="search"] {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 4px 8px;
+  outline: 0;
+}
+.barra input[type="search"] {
+  width: 200px;
+  max-width: 100%;
+}
+.barra .busca-nav {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.barra .busca-nav[hidden],
+.barra .aviso-busca-barra[hidden] {
+  display: none;
+}
+.barra .busca-nav button {
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.barra .busca-nav button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.barra .rel-cont {
+  font-size: 12px;
+  color: var(--muted);
+}
+.barra .aviso-busca-barra {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+/* Acerto da busca na conversa: o atual leva contorno, os outros só o destaque do texto */
+#msgs .bolha.acerto-atual {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.barra .nav {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-left: auto;
+  color: var(--muted);
+}
+.barra .nav button {
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.barra .nav button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.seg {
+  display: inline-flex;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg button {
+  padding: 4px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.seg button.on {
+  background: var(--accent);
+  color: #fff;
+}
+.mensagens {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 7% 40px;
+  position: relative;
+  background-image: radial-gradient(var(--doodle) 1.5px, transparent 1.6px), radial-gradient(var(--doodle) 1px, transparent 1.1px);
+  background-size:
+    28px 28px,
+    17px 17px;
+  background-position:
+    0 0,
+    9px 11px;
+}
+.vazio {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--muted);
+  padding: 40px;
+  background: var(--panel-2);
+  border-left: 1px solid var(--line);
+}
+.vazio h1 {
+  font-weight: 300;
+  color: var(--text);
+  font-size: 30px;
+  margin: 16px 0 8px;
+}
+.vazio p {
+  max-width: 460px;
+  margin: 0 auto 6px;
+}
+.dia {
+  text-align: center;
+  margin: 12px 0 8px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.dia span {
+  background: var(--pill);
+  color: var(--muted);
+  font-size: 12.5px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  text-transform: uppercase;
+}
+.linha {
+  display: flex;
+  margin: 2px 0;
+}
+.linha.out {
+  justify-content: flex-end;
+}
+.linha.primeira {
+  margin-top: 10px;
+}
+/* Fonte sem remetente e item sem voz: sem lado conhecido (balão neutro, borda tracejada). */
+.linha.sem-autoria .bolha {
+  outline: 1px dashed color-mix(in srgb, var(--muted) 60%, transparent);
+  outline-offset: -1px;
+}
+.sem-aut-rot {
+  font-size: 10px;
+  font-style: italic;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.legenda-lado {
+  margin: 6px auto;
+  max-width: 620px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+}
+.legenda-lado .um-lado {
+  color: var(--warn);
+}
+.bolha {
+  max-width: min(65%, 620px);
+  min-width: 110px;
+  padding: 6px 7px 8px 9px;
+  border-radius: 7.5px;
+  background: var(--in);
+  color: var(--in-text);
+  box-shadow: var(--shadow);
+  position: relative;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.out .bolha {
+  background: var(--out);
+}
+.linha.primeira .bolha {
+  border-top-left-radius: 0;
+}
+.linha.out.primeira .bolha {
+  border-top-left-radius: 7.5px;
+  border-top-right-radius: 0;
+}
+.linha.primeira .bolha::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  border: 0 solid transparent;
+  border-top: 0 solid;
+  border-right: 8px solid var(--in);
+  border-bottom: 13px solid transparent;
+}
+.linha.out.primeira .bolha::before {
+  left: auto;
+  right: -8px;
+  border-right: 0;
+  border-left: 8px solid var(--out);
+}
+.bolha.r3 {
+  box-shadow:
+    var(--shadow),
+    inset 3px 0 0 var(--alta);
+}
+.bolha.r2 {
+  box-shadow:
+    var(--shadow),
+    inset 3px 0 0 var(--media);
+}
+/* Mensagens do membro escolhido no painel (navegação pela pessoa) */
+.bolha.da-pessoa,
+.central.da-pessoa .pill {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+.bolha.flash {
+  animation: flash 1.6s ease;
+}
+@keyframes flash {
+  0%,
+  40% {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  100% {
+    outline: 3px solid transparent;
+    outline-offset: 2px;
+  }
+}
+.bolha.figurinha {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+.bolha.figurinha::before {
+  display: none;
+}
+.autor {
+  font-size: 12.8px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.autor.link,
+.av-grupo.link {
+  cursor: pointer;
+}
+.autor.link:hover {
+  text-decoration: underline;
+}
+/* Coleções (todos os vídeos, fotos, documentos): ícone no lugar da foto e a origem no topo de cada balão */
+.avatar.av-col {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel-2));
+  font-size: 24px;
+}
+.avatar.p.av-col {
+  font-size: 20px;
+}
+.conv.colecao .nome {
+  font-weight: 600;
+}
+.col-orig {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.col-orig a {
+  color: var(--accent);
+  cursor: pointer;
+}
+.col-orig a:hover {
+  text-decoration: underline;
+}
+.col-orig .copias {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0 5px;
+}
+.pessoa a[data-abrir-conv] {
+  color: var(--accent);
+  cursor: pointer;
+}
+.encam {
+  font-size: 12.5px;
+  color: var(--meta);
+  font-style: italic;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.texto {
+  white-space: pre-wrap;
+}
+.texto mark {
+  background: var(--mark);
+  color: var(--mark-text);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.texto mark.busca {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: inherit;
+}
+.meta {
+  float: right;
+  margin: 6px 0 -4px 10px;
+  font-size: 11px;
+  color: var(--meta);
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  white-space: nowrap;
+  position: relative;
+  top: 4px;
+}
+.meta svg {
+  width: 16px;
+  height: 11px;
+}
+.meta .lido {
+  color: var(--tick-read);
+}
+.meta .id {
+  opacity: 0.75;
+}
+/* Ao vivo: "No mesmo momento" (relógio) ao lado da hora, discreto até passar o mouse na mensagem. */
+.meta .momento {
+  display: inline-flex;
+  color: inherit;
+  opacity: 0.4;
+}
+.bolha:hover .meta .momento {
+  opacity: 0.85;
+}
+.meta .momento:hover {
+  opacity: 1;
+  color: var(--accent);
+}
+.meta .momento svg {
+  width: 12px;
+  height: 12px;
+}
+.clear {
+  clear: both;
+}
+.citacao {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 5px 8px;
+  margin: 0 0 4px;
+  font-size: 13px;
+  cursor: pointer;
+  max-height: 70px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.citacao .cit-tx {
+  flex: 1;
+  min-width: 0;
+}
+.cit-ic {
+  font-style: normal;
+}
+.citacao:has(.cit-mini) .cit-ic {
+  display: none;
+}
+.cit-foto {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.cit-mini {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cit-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  text-shadow: 0 0 3px #000;
+}
+.citacao b {
+  display: block;
+  color: var(--accent);
+  font-size: 12.5px;
+}
+.citacao span {
+  color: var(--muted);
+}
+.selos {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.selo {
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.selo.del {
+  background: var(--del-bg);
+  color: var(--del);
+}
+.selo.aviso {
+  background: var(--media-bg);
+  color: var(--warn);
+}
+.aviso-busca {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--media);
+  border-bottom: 1px solid var(--line);
+}
+.resumo-busca {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+.selo.rosto {
+  background: var(--baixa-bg);
+  color: var(--text);
+}
+
+/* Conversa em janela: aviso nas pontas do que ficou de fora (rolar até ele abre mais mensagens) */
+.mais-msgs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.mais-msgs button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  border-radius: 14px;
+  padding: 3px 10px;
+  font: inherit;
+  cursor: pointer;
+}

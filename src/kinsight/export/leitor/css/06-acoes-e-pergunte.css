@@ -1,0 +1,278 @@
+/* Ações do analista (ao vivo) */
+.acoes {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+}
+.acoes button,
+.acoes a {
+  font-size: 12px;
+  border: 1px solid var(--card-line);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 2px 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.acoes button:hover,
+.acoes a:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.acoes button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.acoes button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.acoes .rot {
+  font-size: 11px;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.decisao {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.decisao.confirmado,
+.decisao.confirmada {
+  color: var(--ok);
+}
+.decisao.descartado,
+.decisao.descartada {
+  color: var(--del);
+}
+.decisao.ajustado {
+  color: var(--warn);
+}
+.fato .acoes {
+  margin-top: 6px;
+}
+.sec p.notas {
+  white-space: pre-wrap;
+}
+
+/* Pergunte à IA */
+.perg h3 {
+  margin: 0;
+}
+.perg.aberta h3 {
+  margin-bottom: 10px;
+}
+.perg-abre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.perg-abre svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  transform: rotate(180deg);
+  transition: transform 0.15s;
+}
+.perg.aberta .perg-abre svg {
+  transform: rotate(270deg);
+}
+.perg textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--card-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  background: var(--panel);
+  color: var(--text);
+  resize: vertical;
+  min-height: 64px;
+}
+.perg textarea:focus,
+.perg .perg-motivo:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.perg-bts {
+  margin-top: 6px;
+}
+.acoes button.prim {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.acoes button.prim:hover {
+  color: #fff;
+  filter: brightness(1.08);
+}
+.acoes button.perigo:hover {
+  border-color: var(--del);
+  color: var(--del);
+}
+.perg-info {
+  margin: 8px 0 4px;
+  line-height: 1.45;
+}
+.perg-alerta {
+  color: var(--del);
+}
+.perg-seg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 8px;
+  padding: 2px 4px 2px 10px;
+  margin-bottom: 6px;
+}
+.perg-seg i {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+.perg-seg .iconbtn {
+  width: 26px;
+  height: 26px;
+}
+.perg-item {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 4px;
+  margin-top: 10px;
+}
+.perg-q {
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.perg-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 2px 0 8px;
+}
+.perg-item p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.perg-rodape {
+  margin-top: -2px;
+}
+.perg-sf {
+  font-size: 11px;
+  color: var(--warn);
+  background: var(--media-bg);
+  border-radius: 4px;
+  padding: 0 5px;
+  white-space: nowrap;
+}
+.perg-data {
+  display: block;
+  font-size: 11px;
+  color: var(--warn);
+  margin-top: 2px;
+}
+.perg-div {
+  border-left: 3px solid var(--warn);
+  padding-left: 8px;
+}
+.perg-div-r {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--warn);
+  margin-bottom: 2px;
+}
+.perg-erro {
+  color: var(--del);
+  font-size: 13px;
+}
+.perg-pensa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.perg-spin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--card-line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: perg-gira 0.8s linear infinite;
+  flex: none;
+}
+@keyframes perg-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.perg .perg-motivo {
+  flex: 1;
+  min-width: 140px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--card-line);
+  border-radius: 6px;
+  padding: 3px 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* Estados da página */
+.carregando {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--muted);
+  font-size: 14px;
+}
+.erro-pag {
+  max-width: 520px;
+  margin: 15vh auto;
+  padding: 24px;
+  text-align: center;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.erro-pag a {
+  color: var(--accent);
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: #111b21;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 95; /* acima das janelas (Gerenciar marcadores: 90), senão o Desfazer não recebe o clique */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+.toast.erro {
+  background: var(--del);
+}
+.lado-topo a.iconbtn {
+  text-decoration: none;
+}
+[hidden] {
+  display: none !important;
+}

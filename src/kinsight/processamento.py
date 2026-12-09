@@ -1,0 +1,534 @@
+"""Central de processamento: a situação de cada etapa do caso (feito, pendente, desatualizado) e as tarefas que
+completam o que falta.
+
+Etapas, na ordem em que dependem umas das outras:
+
+1. **transcricao** dos áudios (Whisper; o texto novo passa a ser usado; o original da fonte fica guardado);
+2. **midia**: texto das imagens e documentos (OCR/PDF) e fala dos vídeos;
+3. **descricao** das imagens e vídeos pela IA de visão (opcional, lenta);
+4. **classificacao** (triagem por IA): pendentes = itens com texto ainda não classificados; desatualizados = o
+   texto mudou depois da classificação (impressão gravada em ``llm_itens.texto_hash``, v17);
+5. **busca** por significado, **vozes**, **rostos** e **identificadores** citados (regras, sem IA; também rodam
+   sozinhos no fim da importação e das tarefas que mudam o texto em uso);
+6. **sintese**: dossiês das conversas com itens relevantes (desatualizado = o material mudou).
+
+As tarefas das etapas 1 a 4 usam a operação ``processar_itens`` com os itens que faltam (o mesmo menu Processar
+das telas); a classificação de itens avulsos leva as mensagens anteriores da conversa como contexto.
+
+**Refazer** (``itens_da_etapa(..., refazer=True)``): todos os itens elegíveis da etapa, não só os que faltam; o
+resultado novo sobrescreve o anterior. Refazer a classificação é uma análise completa sem reaproveitar respostas.
+
+**Por fonte**: com mais de uma fonte ativa, a situação traz também cada fonte (``por_fonte``), e ``fontes`` restringe
+a situação e as tarefas aos itens das fontes escolhidas (cada conversa é de uma fonte só). Busca, vozes e rostos rodam
+sempre no caso todo; por fonte, só se contam.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from collections import Counter
+from collections.abc import Callable
+
+from kinsight.anexos_io import tem_arquivo_sql
+from kinsight.pipeline.conteudo import impressoes
+from kinsight.query import SQL_ATIVIDADE_FORA, SQL_GMAIL_PROMOCOES, SQL_GOOGLE_FOTOS, ativa
+
+ETAPAS_ITENS = {
+    "transcricao": ["texto"],
+    "midia": ["texto"],
+    "descricao": ["descricao"],
+    "classificacao": ["classificar"],
+}
+
+
+def preencher_impressoes(conn: sqlite3.Connection) -> int:
+    """Migração v17: grava a impressão do texto atual nas classificações já feitas, menos onde o texto mudou
+    depois delas segundo as datas que o banco guarda (versão da transcrição em uso, ou texto extraído/corrigido em
+    uso, criados depois da classificação). Essas ficam sem impressão e aparecem como desatualizadas."""
+    mudou = {
+        r[0]
+        for r in conn.execute("""
+        SELECT l.audio_id FROM llm_itens l JOIN audios a ON a.id = l.audio_id
+        JOIN transcricoes t ON t.audio_id = a.id AND t.versao = a.transcricao_versao
+        WHERE t.criado_em > l.atualizado_em
+        UNION
+        SELECT l.audio_id FROM llm_itens l JOIN anexos x ON x.audio_id = l.audio_id
+        JOIN extracoes e ON e.anexo_id = x.id AND e.em_uso = 1 AND e.status = 'ok'
+        WHERE e.criado_em > l.atualizado_em""")
+    }
+    ids = [r[0] for r in conn.execute("SELECT audio_id FROM llm_itens WHERE texto_hash IS NULL")]
+    imp = impressoes(conn, ids)
+    novos = [(imp[i][0], i) for i in ids if i in imp and i not in mudou]
+    conn.executemany("UPDATE llm_itens SET texto_hash = ? WHERE audio_id = ?", novos)
+    return len(novos)
+
+
+def _filtro(conversas: list[int] | None, alias: str = "a") -> tuple[str, list]:
+    # Itens de fontes fora do caso não entram no que falta processar (voltam a contar se a fonte voltar).
+    so_ativas = ativa(f"{alias}.fonte_id")
+    if not conversas:
+        return f"{alias}.conversa_id IS NOT NULL AND {so_ativas}", []
+    return f"{alias}.conversa_id IN ({','.join('?' * len(conversas))}) AND {so_ativas}", list(conversas)
+
+
+# Cada etapa lê o banco uma vez e devolve ``resumo(fontes)``: a situação no escopo todo (``None``) ou só nos itens
+# dessas fontes. Assim a Central mostra o caso e cada fonte sem repetir as consultas pesadas.
+Fontes = frozenset[int] | None
+Resumo = Callable[[Fontes], dict]
+
+
+def _fontes_dos_itens(conn: sqlite3.Connection) -> dict[int, int]:
+    return dict(conn.execute("SELECT id, fonte_id FROM audios"))
+
+
+def _da(fonte_de: dict[int, int], fontes: Fontes) -> Callable[[int], bool]:
+    return (lambda _i: True) if fontes is None else (lambda i: fonte_de.get(i) in fontes)
+
+
+def _transcricao(conn: sqlite3.Connection, conversas: list[int] | None) -> Resumo:
+    w, p = _filtro(conversas)
+    rows = conn.execute(
+        f"""
+        SELECT a.id, a.fonte_id, trim(coalesce(a.transcricao, '')) != '' AS com_texto,
+               NOT {tem_arquivo_sql("a", "audios")} AS sem_arquivo,
+               coalesce(a.status_transcricao = 'baixa_confianca', 0) AS duvidosa,
+               {tem_arquivo_sql("a", "audios")} AND trim(coalesce(a.transcricao, '')) = ''
+                 AND NOT EXISTS (SELECT 1 FROM transcricoes t WHERE t.audio_id = a.id AND t.versao != 'iped') AS pend,
+               a.transcricao_versao IS NULL AND EXISTS (
+                 SELECT 1 FROM transcricoes t WHERE t.audio_id = a.id AND t.versao != 'iped' AND t.suspeita IS NULL
+                   AND trim(coalesce(t.texto, '')) != '') AS nao_adotada,
+               CASE WHEN a.transcricao_versao IS NULL THEN (
+                 SELECT t.versao FROM transcricoes t WHERE t.audio_id = a.id AND t.versao != 'iped'
+                   AND t.suspeita IS NULL AND trim(coalesce(t.texto, '')) != ''
+                 ORDER BY t.criado_em DESC, t.versao LIMIT 1) END AS versao_nova
+        FROM audios a WHERE a.tipo = 'audio' AND {w}
+        ORDER BY a.ts_epoch, a.id""",
+        p,
+    ).fetchall()
+
+    def resumo(fontes: Fontes) -> dict:
+        rs = [r for r in rows if fontes is None or r["fonte_id"] in fontes]
+        todos = [r["id"] for r in rs if not r["sem_arquivo"]]
+        pend = [r["id"] for r in rs if r["pend"]]
+        # Versão que o botão "Adotar" da Central usa: a mais frequente entre as não adotadas (desempate pelo nome).
+        contagem = Counter(r["versao_nova"] for r in rs if r["nao_adotada"] and r["versao_nova"])
+        versao_nao_adotada = min(contagem, key=lambda v: (-contagem[v], v)) if contagem else None
+        return {
+            "total": len(rs),
+            "com_texto": sum(r["com_texto"] for r in rs),
+            "sem_arquivo": sum(r["sem_arquivo"] for r in rs),
+            "duvidosas": sum(r["duvidosa"] for r in rs),
+            "pendentes": len(pend),
+            "elegiveis": len(todos),
+            "ids": pend,
+            "todos": todos,
+            "nao_adotadas": sum(r["nao_adotada"] for r in rs),
+            "versao_nao_adotada": versao_nao_adotada,
+        }
+
+    return resumo
+
+
+def _midia(
+    conn: sqlite3.Connection, conversas: list[int] | None, fonte_de: dict[int, int], google_fotos: bool = False
+) -> Resumo:
+    """``resumo(fontes)`` devolve ``{"midia": ..., "descricao": ...}`` (as duas etapas vêm dos mesmos anexos)."""
+    from kinsight.midia import EXTRACAO_DO_ANEXO, TIPOS_ANEXO, TIPOS_EXTRACAO, VERSAO_ANALISTA, feitos, selecionar
+
+    linhas = selecionar(conn, TIPOS_ANEXO, conversas=conversas or None, google_fotos=google_fotos)
+    fora = {r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE NOT {ativa()}")}
+    if fora:
+        linhas = [r for r in linhas if r["audio_id"] not in fora]
+    ja = {t: feitos(conn, t) for t in TIPOS_EXTRACAO}
+    # Anexos em que um motor já viu que não há o que mostrar ao modelo de visão: só a miniatura da prévia (ou
+    # figurinha animada, que o ffmpeg não abre) e arquivo corrompido. A descrição os pula sem gravar nada.
+    sem_imagem = {
+        r[0]
+        for r in conn.execute(
+            "SELECT DISTINCT anexo_id FROM extracoes WHERE status IN ('miniatura', 'ilegivel') AND versao != ?",
+            (VERSAO_ANALISTA,),
+        )
+    }
+    # Já tentados e com falha (refeitos a cada rodada: continuam pendentes, mas a Central os mostra à parte).
+    com_erro = {
+        t: {
+            r[0]
+            for r in conn.execute("SELECT DISTINCT anexo_id FROM extracoes WHERE tipo = ? AND status = 'erro'", (t,))
+        }
+        for t in TIPOS_EXTRACAO
+    }
+
+    def resumo(fontes: Fontes) -> dict:
+        da = _da(fonte_de, fontes)
+        rows = [r for r in linhas if da(r["audio_id"])]
+        com = [r for r in rows if r["origem"]]  # solto ou dentro de um zip
+        por_tipo = {
+            t: {
+                "anexos": sum(1 for r in rows if r["tipo"] == t),
+                "com_arquivo": sum(1 for r in com if r["tipo"] == t),
+                "feitos": sum(1 for r in com if r["tipo"] == t and r["id"] in ja[EXTRACAO_DO_ANEXO[t]]),
+                "descritos": sum(1 for r in com if r["tipo"] == t and r["id"] in ja["descricao"]),
+            }
+            for t in TIPOS_ANEXO
+        }
+        falta_txt = [r for r in com if r["id"] not in ja[EXTRACAO_DO_ANEXO[r["tipo"]]]]
+        # Miniaturas (só a prévia do WhatsApp) e documentos não vão ao modelo de visão.
+        visiveis = [
+            r
+            for r in com
+            if r["tipo"] in ("imagem", "video") and (r["tamanho"] or 0) >= 12_000 and r["id"] not in sem_imagem
+        ]
+        falta_desc = [r for r in visiveis if r["id"] not in ja["descricao"]]
+        pend_txt = sorted({r["audio_id"] for r in falta_txt})
+        pend_desc = sorted({r["audio_id"] for r in falta_desc})
+        return {
+            "midia": {
+                "por_tipo": por_tipo,
+                "com_arquivo": len(com),
+                "pendentes": len(pend_txt),
+                "falhas": len({r["audio_id"] for r in falta_txt if r["id"] in com_erro[EXTRACAO_DO_ANEXO[r["tipo"]]]}),
+                "elegiveis": len({r["audio_id"] for r in com}),
+                "ids": pend_txt,
+                "todos": sorted({r["audio_id"] for r in com}),
+                "anexos": sorted(r["id"] for r in falta_txt),
+            },
+            "descricao": {
+                "com_arquivo": sum(1 for r in com if r["tipo"] in ("imagem", "video")),
+                "feitos": sum(1 for r in visiveis if r["id"] in ja["descricao"]),
+                "pendentes": len(pend_desc),
+                "falhas": len({r["audio_id"] for r in falta_desc if r["id"] in com_erro["descricao"]}),
+                "elegiveis": len({r["audio_id"] for r in visiveis}),
+                "ids": pend_desc,
+                "todos": sorted({r["audio_id"] for r in visiveis}),
+                "anexos": sorted(r["id"] for r in falta_desc),
+            },
+        }
+
+    return resumo
+
+
+def _classificacao(
+    conn: sqlite3.Connection,
+    conversas: list[int] | None,
+    fonte_de: dict[int, int],
+    promocoes: bool = False,
+    atividade: bool = False,
+    google_fotos: bool = False,
+) -> Resumo:
+    w, p = _filtro(conversas)
+    ids = [r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE {w}", p)]
+    imp = impressoes(conn, ids)
+    classif = {
+        r[0]: (r[1], r[2])
+        for r in conn.execute(
+            f"SELECT l.audio_id, l.texto_hash, l.herdado_de FROM llm_itens l JOIN audios a ON a.id = l.audio_id "
+            f"WHERE {w}",
+            p,
+        )
+    }
+    # Promoções e Social do Gmail: fora do que falta, a menos que se peça (o que já foi classificado continua contando)
+    gmail_promocoes = {r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE {w} AND {SQL_GMAIL_PROMOCOES}", p)}
+    gmail_promocoes = {i for i in gmail_promocoes if imp.get(i, ("", False))[1] and i not in classif}
+    # idem a navegação, o uso de app e os vídeos da Minha Atividade do Google
+    sql_atividade = f"SELECT a.id FROM audios a WHERE {w} AND {SQL_ATIVIDADE_FORA}"
+    atividade_fora = {r[0] for r in conn.execute(sql_atividade, p)}
+    atividade_fora = {i for i in atividade_fora if imp.get(i, ("", False))[1] and i not in classif}
+    fora = (set() if promocoes else gmail_promocoes) | (set() if atividade else atividade_fora)
+    if not (google_fotos or conversas):
+        fora |= {r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE {w} AND {SQL_GOOGLE_FOTOS}", p)} - set(
+            classif
+        )
+    classificaveis = [i for i in ids if imp.get(i, ("", False))[1] and i not in fora]
+    nunca = not conn.execute("SELECT 1 FROM llm_itens LIMIT 1").fetchone()
+
+    def resumo(fontes: Fontes) -> dict:
+        da = _da(fonte_de, fontes)
+        cl = [i for i in classificaveis if da(i)]
+        pend = [i for i in cl if i not in classif]
+        # Ocorrências que herdam o resultado (mesmo conteúdo) acompanham a de origem.
+        desat = [i for i in cl if i in classif and classif[i][1] is None and classif[i][0] != imp[i][0]]
+        return {
+            "classificaveis": len(cl),
+            "classificados": sum(1 for i in cl if i in classif),
+            "pendentes": len(pend),
+            "desatualizados": len(desat),
+            "ids": pend + desat,
+            "todos": cl,
+            "nunca": nunca,
+            "gmail_promocoes": sum(1 for i in gmail_promocoes if da(i)),
+            "atividade_fora": sum(1 for i in atividade_fora if da(i)),
+        }
+
+    return resumo
+
+
+def _sintese(conn: sqlite3.Connection, conversas: list[int] | None) -> Resumo:
+    from kinsight.sintese import listar_dossies
+
+    ds = [d for d in listar_dossies(conn) if not conversas or d["conversa_id"] in conversas]
+    fontes_da_conversa: dict[int, set[int]] = {}
+    if ds:
+        for cid, fid in conn.execute("SELECT DISTINCT conversa_id, fonte_id FROM audios WHERE conversa_id IS NOT NULL"):
+            fontes_da_conversa.setdefault(cid, set()).add(fid)
+
+    def resumo(fontes: Fontes) -> dict:
+        dd = [d for d in ds if fontes is None or fontes & fontes_da_conversa.get(d["conversa_id"], set())]
+        sem = [d["conversa_id"] for d in dd if not d["gerado_em"]]
+        desat = [d["conversa_id"] for d in dd if d["desatualizado"]]
+        return {
+            "conversas": len(dd),
+            "feitos": len(dd) - len(sem),
+            "pendentes": len(sem),
+            "desatualizados": len(desat),
+            "conversas_ids": sem + desat,
+            "todas_ids": [d["conversa_id"] for d in dd],
+        }
+
+    return resumo
+
+
+def _por_fonte(conn: sqlite3.Connection, sql: str) -> dict[int, tuple]:
+    return {r[0]: tuple(r[1:]) for r in conn.execute(sql)}
+
+
+def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int]) -> Resumo:
+    """Busca, vozes, rostos e identificadores rodam no caso todo; por fonte, só as contagens."""
+    from kinsight import identificadores
+    from kinsight.rostos import FORA_DO_LOTE
+    from kinsight.rostos import situacao as sit_rostos
+    from kinsight.rostos.instalacao import avisos as avisos_rostos
+    from kinsight.semantica import situacao as sit_busca
+
+    b = sit_busca(conn, cfg.llm.embeddings, com_ids=True)
+    pend_busca, idx_busca = set(b.pop("ids_pendentes")), b.pop("ids_indexaveis")
+    com_arquivo = conn.execute(
+        f"SELECT count(*) FROM audios a WHERE a.tipo = 'audio' AND {tem_arquivo_sql('a', 'audios')} "
+        "AND a.conversa_id IS NOT NULL"
+    ).fetchone()[0]
+    vet = conn.execute(
+        "SELECT count(*) FROM voz_vetores v JOIN audios a ON a.id = v.audio_id "
+        f"WHERE {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL"
+    ).fetchone()[0]
+    vozes_f = _por_fonte(
+        conn,
+        "SELECT a.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM voz_vetores v WHERE v.audio_id = a.id)) FROM audios a "
+        f"WHERE a.tipo = 'audio' AND {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL GROUP BY 1",
+    )
+    rostos_f: dict[int, list[int]] = {}
+    for sql in (
+        "SELECT a.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id)) "
+        "FROM anexos x JOIN audios a ON a.id = x.audio_id "
+        f"WHERE x.tipo IN ('imagem', 'video') AND {tem_arquivo_sql('x')} AND NOT {FORA_DO_LOTE} GROUP BY 1",
+        "SELECT f.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)) "
+        "FROM fotos_perfil f WHERE f.arquivo_local IS NOT NULL GROUP BY 1",
+    ):
+        for fid, (n, feitos) in _por_fonte(conn, sql).items():
+            acc = rostos_f.setdefault(fid, [0, 0])
+            acc[0] += n
+            acc[1] += feitos or 0
+    r = sit_rostos(conn)
+    avisos = avisos_rostos(cfg)
+    ident = identificadores.situacao(conn)
+    ident_f = identificadores.situacao_por_fonte(conn)
+
+    def resumo(fontes: Fontes) -> dict:
+        if fontes is None:
+            busca = b
+            vozes = {"com_arquivo": com_arquivo, "feitos": vet, "pendentes": max(com_arquivo - vet, 0)}
+            rostos = {"com_arquivo": r["com_arquivo"], "feitos": r["examinados"], "pendentes": r["pendentes"]}
+            ids_ = ident
+        else:
+            idx = [i for i in idx_busca if fonte_de.get(i) in fontes]
+            pend = sum(1 for i in idx if i in pend_busca)
+            busca = b | {"com_transcricao": len(idx), "indexados": len(idx) - pend, "pendentes": pend}
+            n = sum(vozes_f.get(f, (0, 0))[0] for f in fontes)
+            feitos = sum(vozes_f.get(f, (0, 0))[1] or 0 for f in fontes)
+            vozes = {"com_arquivo": n, "feitos": feitos, "pendentes": max(n - feitos, 0)}
+            n = sum(rostos_f.get(f, [0, 0])[0] for f in fontes)
+            feitos = sum(rostos_f.get(f, [0, 0])[1] for f in fontes)
+            rostos = {"com_arquivo": n, "feitos": feitos, "pendentes": n - feitos}
+            ids_ = {k: sum(ident_f.get(f, {}).get(k, 0) for f in fontes) for k in ("com_texto", "lidos", "pendentes")}
+            ids_["ocorrencias"] = None
+        return {
+            "busca": busca,
+            "vozes": vozes,
+            # Os rostos achados são contados no caso todo (o agrupamento junta as fontes).
+            "rostos": rostos | {"rostos": sum(r["rostos"].values()), "avisos": avisos},
+            "identificadores": ids_,
+        }
+
+    return resumo
+
+
+_SO_PARA_LANCAR = ("ids", "todos", "anexos")
+
+
+def _sem_listas(s: dict) -> dict:
+    for e in ("transcricao", "midia", "descricao", "classificacao"):
+        s[e] = {k: v for k, v in s[e].items() if k not in _SO_PARA_LANCAR}
+    s["sintese"] = {k: v for k, v in s["sintese"].items() if k != "todas_ids"}
+    return s
+
+
+def fontes_ativas(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(r) for r in conn.execute("SELECT id, rotulo FROM fontes WHERE fora_em IS NULL ORDER BY id")]
+
+
+def situacao(
+    conn: sqlite3.Connection,
+    cfg,
+    *,
+    conversas: list[int] | None = None,
+    fontes: list[int] | None = None,
+    ids: bool = False,
+    por_fonte: bool = True,
+    promocoes: bool = False,
+    atividade: bool = False,
+    google_fotos: bool = False,
+) -> dict:
+    """Situação das etapas (no caso todo ou só nas ``conversas``; ``fontes``: só os itens delas). ``ids``:
+    inclui as listas de itens (e, nas mídias, de anexos) que faltam (para lançar as tarefas; a tela recebe só as
+    contagens). ``por_fonte``: com mais de uma fonte ativa (no escopo) e sem ``conversas``, inclui a situação de
+    cada uma (só contagens)."""
+    escolhidas = frozenset(fontes) if fontes else None
+    fonte_de = _fontes_dos_itens(conn)
+    etapas: dict[str, Resumo] = {
+        "transcricao": _transcricao(conn, conversas),
+        "classificacao": _classificacao(conn, conversas, fonte_de, promocoes, atividade, google_fotos),
+        "sintese": _sintese(conn, conversas),
+    }
+    midia = _midia(conn, conversas, fonte_de, google_fotos)
+    extra = None if conversas else _busca_vozes(conn, cfg, fonte_de)
+    minis = None
+    if not conversas:  # uma varredura só para o caso e as fontes
+        from kinsight.midia.arquivos import situacao_miniaturas
+
+        minis = situacao_miniaturas(conn)
+
+    def montar(f: Fontes) -> dict:
+        m = midia(f)
+        out = {
+            "transcricao": etapas["transcricao"](f),
+            "midia": m["midia"],
+            "descricao": m["descricao"],
+            "classificacao": etapas["classificacao"](f),
+            "sintese": etapas["sintese"](f),
+        }
+        if extra:
+            out |= extra(f)
+        if minis:
+            vazia = {"midias": 0, "prontas": 0, "com_senha": 0, "pendentes": 0}
+            out["miniaturas"] = minis[0] if f is None else {k: sum(minis[1].get(i, vazia)[k] for i in f) for k in vazia}
+        return out
+
+    out = montar(escolhidas)
+    marcas = ",".join("?" * len(escolhidas or ()))
+    # para a caixa "Incluir o Google Fotos" da Central (numa conversa escolhida ele já entra)
+    out["google_fotos"] = (
+        0
+        if conversas
+        else conn.execute(
+            f"SELECT count(*) FROM audios a WHERE {SQL_GOOGLE_FOTOS} AND {ativa()}"
+            + (f" AND a.fonte_id IN ({marcas})" if escolhidas else ""),
+            sorted(escolhidas or ()),
+        ).fetchone()[0]
+    )
+    if extra and escolhidas is None:  # vídeos para o navegador: só no caso todo (cada conteúdo uma vez)
+        from kinsight.midia import exibicao
+
+        out["exibicao"] = exibicao.situacao(conn)
+        out["membros"] = membros_lidos(conn)
+    if not ids:
+        _sem_listas(out)
+    ativas = fontes_ativas(conn) if por_fonte and not conversas else []
+    ativas = [f for f in ativas if escolhidas is None or f["id"] in escolhidas]
+    if len(ativas) > 1:
+        out["por_fonte"] = [
+            {"fonte_id": f["id"], "rotulo": f["rotulo"]} | _sem_listas(montar(frozenset({f["id"]}))) for f in ativas
+        ]
+        for f in out["por_fonte"]:
+            f["sintese"].pop("conversas_ids", None)
+    return out
+
+
+def membros_lidos(conn: sqlite3.Connection) -> list[dict]:
+    """Fontes UFDR ativas e se o banco do WhatsApp já foi lido para completar os membros dos grupos (tarefa
+    ``completar_membros``; a importação desde a v28 já lê)."""
+    out = []
+    for f in conn.execute(
+        "SELECT id, rotulo, parametros FROM fontes WHERE tipo = 'ufdr' AND fora_em IS NULL ORDER BY id"
+    ):
+        m = json.loads(f["parametros"] or "{}").get("membros_banco") or {}
+        out.append(
+            {"fonte_id": f["id"], "rotulo": f["rotulo"], "lido_em": m.get("lido_em"), "ex_membros": m.get("ex_membros")}
+        )
+    return out
+
+
+def conversas_das_fontes(conn: sqlite3.Connection, fontes: list[int], google_fotos: bool = True) -> list[int]:
+    """``google_fotos=False``: sem a conversa do Google Fotos (a análise de uma conversa escolhida a incluiria)."""
+    fora = "" if google_fotos else f" AND NOT {SQL_GOOGLE_FOTOS}"
+    return [
+        r[0]
+        for r in conn.execute(
+            "SELECT DISTINCT conversa_id FROM audios a "
+            f"WHERE fonte_id IN ({','.join('?' * len(fontes))}) AND conversa_id IS NOT NULL{fora} ORDER BY 1",
+            fontes,
+        )
+    ]
+
+
+ETAPAS_PENDENTES = ("transcricao", "midia", "descricao", "classificacao")
+
+
+def pendentes(
+    conn: sqlite3.Connection, etapa: str, conversas: list[int] | None = None, fontes: list[int] | None = None
+) -> list[int]:
+    """Itens que faltam numa etapa (classificação: pendentes e desatualizados), calculando só essa etapa."""
+    escolhidas = frozenset(fontes) if fontes else None
+    if etapa == "transcricao":
+        return _transcricao(conn, conversas)(escolhidas)["ids"]
+    if etapa in ("midia", "descricao"):
+        return _midia(conn, conversas, _fontes_dos_itens(conn))(escolhidas)[etapa]["ids"]
+    if etapa == "classificacao":
+        return _classificacao(conn, conversas, _fontes_dos_itens(conn))(escolhidas)["ids"]
+    raise ValueError(f"Etapa desconhecida: {etapa}")
+
+
+def itens_da_etapa(
+    conn: sqlite3.Connection,
+    cfg,
+    etapas: list[str],
+    *,
+    conversas: list[int] | None = None,
+    fontes: list[int] | None = None,
+    refazer: bool = False,
+    promocoes: bool = False,
+    atividade: bool = False,
+    google_fotos: bool = False,
+) -> tuple[list[int], list[str]]:
+    """Itens que faltam nas ``etapas`` (transcricao, midia, descricao, classificacao) e os passos de
+    ``processar_itens`` correspondentes, na ordem certa. Itens que ainda vão ganhar texto entram também na
+    classificação (o passo pula os que continuarem sem texto). ``fontes``: só os itens delas. ``refazer``:
+    todos os elegíveis da etapa."""
+    s = situacao(
+        conn,
+        cfg,
+        conversas=conversas,
+        fontes=fontes,
+        ids=True,
+        por_fonte=False,
+        promocoes=promocoes,
+        atividade=atividade,
+        google_fotos=google_fotos,
+    )
+    itens: set[int] = set()
+    passos: set[str] = set()
+    for e in etapas:
+        if e not in ETAPAS_ITENS:
+            raise ValueError(f"Etapa desconhecida: {e}")
+        itens |= set(s[e]["todos" if refazer else "ids"])
+        passos |= set(ETAPAS_ITENS[e])
+    ordem = ("texto", "descricao", "classificar")
+    return sorted(itens), [x for x in ordem if x in passos]
