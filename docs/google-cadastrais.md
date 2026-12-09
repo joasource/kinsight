@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: proposta, aguardando aprovação. Nada implementado.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Nada implementado; próxima etapa: 1 (leitura).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -45,7 +45,7 @@ Dentro do externo, um zip interno por identificador e produto, só com `ExportSu
 
 O que já funciona: `conta.ler_subscriber` lê o cadastro sem aviso; `aparelhos.ler_ficha` lê a ficha quando há registro.
 
-## 3. Decisões (com recomendação)
+## 3. Decisões (todas aprovadas como recomendado)
 
 1. **Pasta-mãe com vários ofícios.** Recomendo aceitar a pasta-mãe e também a pasta de um ofício só. Cada subpasta é conferida com a **própria** carta; `Dados extraidos/` e qualquer pasta sem externo são ignoradas e listadas na prévia.
 2. **Conta com cadastro = fonte.** Recomendo uma fonte `google_telematico` por ID da conta, marcada `parametros.modalidade = 'cadastral'`, sem itens. Reaproveita a aba Conta, os aparelhos e o cruzamento. Se a quebra telemática chegar depois, ela cai na mesma fonte (mesma chave) e a modalidade passa a `telematica`.
@@ -157,6 +157,8 @@ ANEXO II — Identificadores pedidos sem registro (conforme a carta do Google)
   Ofício OF-001/2026: IMEI 355555550000059; IMEI 356666660000067
   Ofício OF-002/2026: conta inexistente@exemplo.com
 ```
+
+Modelo aprovado como ponto de partida; o texto final pode ser ajustado ao modelo de certidão em uso no órgão (ex.: número do SEI, anexos à parte).
 
 Regras do texto: números por extenso entre parênteses; plural e singular certos ("1 (uma) conta"); campos sem valor não aparecem (conta sem recuperação não ganha "recuperação: —"); hash que **não** confere muda a alínea (a) para "com divergência em N arquivo(s)" e lista quais, sem esconder; marcadores `[ ]` só onde o kinsight não sabe o valor.
 
