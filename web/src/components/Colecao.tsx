@@ -13,6 +13,7 @@ import { useJanela } from "@/lib/janela";
 import { data, diaExtenso, hora, nomeConta, nomeConversa, num, semAcento } from "@/lib/format";
 import { IaBadge } from "@/lib/llm";
 import { useMeta } from "@/components/Layout";
+import { nomeFonte } from "@/lib/fontes";
 import { SeloFonte, corDaFonte } from "@/components/FontesChips";
 import { ChipsMarcadores } from "@/components/Marcadores";
 
@@ -40,7 +41,13 @@ export default function ColecaoView({ chave }: { chave: string }) {
   const c = q.data;
   const { data: meta } = useMeta();
   const fontesMeta = meta?.fontes ?? [];
-  const nomeFonte = c?.fonte != null ? fontesMeta.find((f) => f.id === c.fonte)?.rotulo || `fonte #${c.fonte}` : null;
+  const nomeDaFonte =
+    c?.fonte != null
+      ? nomeFonte(
+          fontesMeta.find((f) => f.id === c.fonte),
+          c.fonte,
+        )
+      : null;
 
   useEffect(() => {
     setOrigem(null);
@@ -127,7 +134,7 @@ export default function ColecaoView({ chave }: { chave: string }) {
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h1 className="truncate text-lg font-semibold">{c.nome}</h1>
-                {fontesMeta.length > 1 && nomeFonte && <SeloFonte nome={nomeFonte} cor={corDaFonte(fontesMeta, c.fonte!)} className="text-xs" />}
+                {fontesMeta.length > 1 && nomeDaFonte && <SeloFonte nome={nomeDaFonte} cor={corDaFonte(fontesMeta, c.fonte!)} className="text-xs" />}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="chip">coleção do aparelho{c.aparelho && ` · ${c.aparelho}`}</span>

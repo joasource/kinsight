@@ -24,7 +24,7 @@ import { emCampo, teclaOcupada, useAtalhos } from "@/lib/atalhos";
 import { useAuth } from "@/lib/auth";
 import { useCaso } from "@/lib/caso";
 import { useFiltros, useLembrarFiltros } from "@/lib/filtros";
-import { useFontes } from "@/lib/fontes";
+import { nomeFonte, useFontes } from "@/lib/fontes";
 import { IaBadge } from "@/lib/llm";
 import { alvoDasAcoes, useMarcadores } from "@/lib/marcadores";
 import { lerPreferencias } from "@/lib/preferencias";
@@ -503,7 +503,7 @@ export default function Explorador() {
           marcados={marcados}
           podeEditar={podeEditar}
           comFonte={variasFontes}
-          nomeFonte={(id) => fontePorId.get(id)?.rotulo || `fonte #${id}`}
+          nomeFonte={(id) => nomeFonte(fontePorId.get(id), id)}
           set={set}
           urlExplorador={urlDoItem}
           urlConversa={(a) => (a.conversa_id != null ? `/conversas/${a.conversa_id}?audio=${a.id}` : null)}

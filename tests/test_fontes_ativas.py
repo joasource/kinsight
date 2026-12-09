@@ -218,3 +218,84 @@ def test_leitor_conversa_so_da_fonte_fora(dois_aparelhos):
     d = lt.conversa(conn, so_da_1)
     TypeAdapter(ConversaLeitorDetalhe).validate_python(d)  # estrito: campo fora do modelo também falha
     assert d["n"] == 0 and d["itens"] == [] and d["ultimo"] is None and d["nome"]
+
+
+# ─── Nome curto da fonte na interface ──
+
+
+def _fonte(conn, tipo, rotulo, caminho, parametros=None, aparelho=None):
+    import json
+
+    fid = conn.execute(
+        "INSERT INTO fontes(tipo, rotulo, caminho, parametros, importado_em) VALUES (?,?,?,?,?)",
+        (tipo, rotulo, caminho, json.dumps(parametros or {}), "2026-01-01T00:00:00Z"),
+    ).lastrowid
+    if aparelho:
+        conn.execute(
+            "INSERT INTO aparelhos(fonte_id, fabricante, modelo, extracao_inicio) VALUES (?,?,?,?)",
+            (fid, *aparelho),
+        )
+    conn.commit()
+    return fid
+
+
+def test_rotulo_curto_poe_primeiro_o_que_distingue(conn):
+    from kinsight.fontes_ativas import rotulos
+
+    proto = "OFICIO 123 PROTOCOLO 4567890"
+    g1 = _fonte(
+        conn, "google_telematico", f"{proto} — Google — conta-a@exemplo.com", "/x/entrega",
+        {"email": "conta-a@exemplo.com", "gaia": "111"},
+    )  # fmt: skip
+    g2 = _fonte(
+        conn, "google_telematico", "Google — conta-b@exemplo.com", "/x/entrega", {"email": "conta-b@exemplo.com"}
+    )
+    ap = _fonte(
+        conn, "apple_telematico", "Pedido 9 — Apple 2 — alvo@exemplo.com", "/x/apple",
+        {"alvo": "2", "apple_id": "alvo@exemplo.com"},
+    )  # fmt: skip
+    uf = _fonte(conn, "ufdr", "Celular 2", "/x/extracao.ufdr", aparelho=("Apple", "iPhone 13", None))
+    ip = _fonte(conn, "iped_csv", None, "/x/lista.csv")
+    r = rotulos(conn)
+    # Google: a conta primeiro, o protocolo (igual em todas as contas da entrega) no detalhe
+    assert r[g1] == {"curto": "Google · conta-a@exemplo.com", "detalhe": f"{proto} · entrega"}
+    assert r[g2] == {"curto": "Google · conta-b@exemplo.com", "detalhe": "entrega"}
+    assert r[ap] == {"curto": "Apple · alvo@exemplo.com", "detalhe": "Pedido 9 · apple"}
+    # UFDR: o rótulo do analista, com o aparelho ao lado
+    assert r[uf] == {"curto": "Celular 2", "detalhe": "Apple iPhone 13 · extracao.ufdr"}
+    assert r[ip] == {"curto": "lista.csv", "detalhe": None}
+
+
+def test_rotulo_curto_desempata_nomes_iguais(conn):
+    from kinsight.fontes_ativas import definir, rotulos
+
+    # a mesma conta em duas entregas (IDs do Google diferentes) e duas extrações do mesmo aparelho sem rótulo
+    g = "google_telematico"
+    a = _fonte(conn, g, "Google — c@exemplo.com (ID 1)", "/x/a", {"email": "c@exemplo.com", "gaia": "1"})
+    b = _fonte(conn, g, "Google — C@exemplo.com (ID 2)", "/x/b", {"email": "C@exemplo.com", "gaia": "2"})
+    u1 = _fonte(conn, "ufdr", None, "/x/1.ufdr", aparelho=("Samsung", "A10", "2026-03-04T10:00:00"))
+    u2 = _fonte(conn, "ufdr", None, "/x/2.ufdr", aparelho=("Samsung", "A10", "2026-05-06T10:00:00"))
+    u3 = _fonte(conn, "ufdr", None, "/x/3.ufdr", aparelho=("Samsung", "A10", "2026-05-06T11:00:00"))
+    r = rotulos(conn)
+    assert r[a]["curto"] == "Google · c@exemplo.com (ID 1)"
+    assert r[b]["curto"] == "Google · C@exemplo.com (ID 2)"
+    assert r[a]["detalhe"] == "a"  # o rótulo era só a parte automática
+    assert r[u1]["curto"] == "Samsung A10 · 04/03/2026"
+    assert r[u2]["curto"] == "Samsung A10 · 06/05/2026 · #4"
+    assert r[u3]["curto"] == "Samsung A10 · 06/05/2026 · #5"
+    # a fonte fora do caso continua contando: o nome das outras não muda quando ela sai
+    definir(conn, u1, False)
+    assert rotulos(conn) == r
+
+
+def test_rotulo_curto_na_central_e_na_api(api, conn):
+    """O mesmo nome em /api/fontes e nas linhas por fonte da Central (validados pelo contrato estrito)."""
+    g = _fonte(conn, "google_telematico", "Google — conta-a@exemplo.com", "/x/e", {"email": "conta-a@exemplo.com"})
+    u = _fonte(conn, "ufdr", "Celular 2", "/x/c.ufdr")
+    fontes = {f["id"]: f for f in api.get("/api/fontes").json()}
+    assert fontes[g]["rotulo_curto"] == "Google · conta-a@exemplo.com"
+    assert (fontes[u]["rotulo_curto"], fontes[u]["rotulo_detalhe"]) == ("Celular 2", "c.ufdr")
+    s = api.get("/api/processamento").json()
+    assert {f["fonte_id"]: f["rotulo_curto"] for f in s["por_fonte"]} == {
+        i: f["rotulo_curto"] for i, f in fontes.items() if not f["fora_em"]
+    }

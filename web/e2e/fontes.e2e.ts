@@ -70,7 +70,7 @@ test("Central: busca, vozes, rostos e identificadores em cartões próprios", as
   const cartao = (titulo: string) => page.locator("section.card").filter({ has: page.getByText(titulo, { exact: true }) });
   for (const t of ["Busca por significado", "Vozes", "Rostos", "Identificadores citados", "Síntese (dossiês das conversas)"])
     await expect(cartao(t)).toHaveCount(1);
-  await expect(cartao("Identificadores citados").getByText("Por fonte")).toBeVisible();
+  await expect(cartao("Identificadores citados").getByRole("button", { name: "ver por fonte" })).toBeVisible();
   await expect(page.getByText("Busca por significado, vozes, rostos e identificadores")).toHaveCount(0);
   await page.getByRole("button", { name: /^Fontes: todas/ }).click();
   await page.getByRole("listbox", { name: "Fontes da lista" }).getByRole("option").nth(1).click();
@@ -79,4 +79,51 @@ test("Central: busca, vozes, rostos e identificadores em cartões próprios", as
   await assentar(page);
   await expect(cartao("Rostos")).toHaveCount(1);
   await expect(page.getByText(/rodam no caso todo/)).toHaveCount(0);
+});
+
+// Por fonte: a tabela fontes × etapas no lugar das linhas por fonte de cada cartão (no celular, uma lista que abre
+// ao tocar). A escolha fica nas preferências; o nome da fonte escolhe só ela e a Central volta aos cartões. Nada é
+// posto na fila (vozes, rostos e busca carregariam modelos).
+test("Central: matriz fontes × etapas", async ({ page }) => {
+  await page.goto("/processamento");
+  await assentar(page);
+  const visao = page.getByRole("group", { name: "Ver a Central" });
+  // o menu lateral também tem uma página "Identificadores citados": o cartão é a seção com esse título
+  const cartao = page.locator("section.card").filter({ has: page.getByText("Identificadores citados", { exact: true }) });
+  // a preferência é gravada 500 ms depois: espera antes de recarregar
+  const gravou = page.waitForResponse((r) => r.url().includes("/api/preferencias/") && r.request().method() === "PUT");
+  await cartao.getByRole("button", { name: "ver por fonte" }).click();
+  await expect(visao.getByRole("button", { name: "Por fonte" })).toHaveAttribute("aria-pressed", "true");
+  const tabela = page.getByRole(celular(page) ? "list" : "table", { name: "Etapas por fonte" });
+  await expect(tabela).toBeVisible();
+  await expect(cartao).toHaveCount(0);
+  if (celular(page)) {
+    const primeira = tabela.getByRole("button", { expanded: false }).first();
+    await primeira.click();
+    await expect(tabela.getByRole("button", { name: "Ver só esta fonte" })).toBeVisible();
+  } else {
+    await expect(tabela.getByRole("columnheader", { name: /Identificadores/ })).toBeVisible();
+    expect(await tabela.getByRole("row").count()).toBeGreaterThan(2);
+  }
+  // lembrada ao voltar à página
+  await gravou;
+  await page.reload();
+  await assentar(page);
+  await expect(page.getByRole("group", { name: "Ver a Central" }).getByRole("button", { name: "Por fonte" })).toHaveAttribute("aria-pressed", "true");
+  if (celular(page)) {
+    await tabela.getByRole("button", { expanded: false }).first().click();
+    await tabela.getByRole("button", { name: "Ver só esta fonte" }).click();
+  } else {
+    await tabela.getByRole("rowheader").first().getByRole("button").click();
+  }
+  await expect(page).toHaveURL(/fontes=\d+$/);
+  await expect(page.getByText(/^Só a fonte /)).toBeVisible();
+  await assentar(page);
+  await expect(cartao).toBeVisible();
+  // volta ao padrão, para os outros testes da mesma sessão
+  await page.goto("/processamento");
+  await assentar(page);
+  const voltou = page.waitForResponse((r) => r.url().includes("/api/preferencias/") && r.request().method() === "PUT");
+  await page.getByRole("group", { name: "Ver a Central" }).getByRole("button", { name: "Por etapa" }).click();
+  await voltou;
 });

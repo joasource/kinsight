@@ -11638,6 +11638,10 @@ export interface components {
             } | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
             /** Sha256 */
             sha256: string | null;
             /** Tamanho */
@@ -11890,6 +11894,10 @@ export interface components {
             itens: number | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
             /** Tipo */
             tipo: string;
         };
@@ -14738,6 +14746,10 @@ export interface components {
             lido_em: string | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
         };
         /** Memoria */
         Memoria: {
@@ -19852,6 +19864,10 @@ export interface components {
             rostos?: components["schemas"]["EtapaRostos"] | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
             sintese: components["schemas"]["EtapaSintese"];
             transcricao: components["schemas"]["EtapaTranscricao"];
             vozes?: components["schemas"]["EtapaVozes"] | null;
