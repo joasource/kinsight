@@ -2,7 +2,11 @@
 
 Camada externa: ``<protocolo>-<AAAAMMDD>-<N>.zip`` (só fatia a entrega). Dentro dela, um zip por conta e produto,
 ``<email>.<id>.<Produto>.<Recurso>_<NNN>[.<NNN>].zip``, e alguns arquivos soltos (``<email>.Waze.pdf``). O ``<id>``
-é o Google Account ID, ou o Android ID do aparelho em AndroidDeviceConfigurationService."""
+é o Google Account ID, ou o Android ID do aparelho em AndroidDeviceConfigurationService.
+
+No pedido de dados cadastrais por IMEI o nome começa pelo IMEI, sem e-mail (``<IMEI>.<Android ID>.<Produto>…``), e o
+que o Google tinha preservado antes do pedido vem com ``Preserved_<NNN>`` antes do produto; os dois casos também
+aparecem com e-mail no começo."""
 
 from __future__ import annotations
 
@@ -43,8 +47,8 @@ ROTULOS = {
 
 _EXTERNO = re.compile(r"^(\d+)-(\d{8})-(\d+)\.zip$", re.IGNORECASE)
 _INTERNO = re.compile(
-    r"^(?P<email>[^@/]+@[^/]+?)\.(?P<id>\d+)\.(?P<produto>[A-Za-z]+)\.(?P<recurso>[A-Za-z]+)"
-    r"_(?P<parte>\d{3})(?:\.(?P<sub>\d{3}))?\.zip$"
+    r"^(?:(?P<email>[^@/]+@[^/]+?)|(?P<imei>\d{14,16}))\.(?P<id>\d+)(?:\.Preserved_(?P<preservado>\d{3}))?"
+    r"\.(?P<produto>[A-Za-z]+)\.(?P<recurso>[A-Za-z]+)_(?P<parte>\d{3})(?:\.(?P<sub>\d{3}))?\.zip$"
 )
 _SOLTO = re.compile(r"^(?P<email>[^@/]+@[^/]+?)\.(?P<produto>Waze)[A-Za-z]*\.[A-Za-z0-9]+$")
 
@@ -56,11 +60,13 @@ class NomeExterno(NamedTuple):
 
 
 class NomeInterno(NamedTuple):
-    email: str  # em minúsculas
+    email: str | None  # em minúsculas; None quando o pedido foi por IMEI
     codigo: str | None  # Google Account ID ou Android ID; None nos arquivos soltos
     produto: str
     recurso: str | None
     parte: int | None
+    imei: str | None = None  # pedido por IMEI: o nome começa por ele
+    preservado: int | None = None  # ``Preserved_<NNN>``: o que o Google preservou antes do pedido
 
     @property
     def aparelho(self) -> bool:
@@ -74,7 +80,15 @@ def analisar_externo(nome: str) -> NomeExterno | None:
 
 def analisar_interno(nome: str) -> NomeInterno | None:
     if m := _INTERNO.match(nome):
-        return NomeInterno(m["email"].lower(), m["id"], m["produto"], m["recurso"], int(m["parte"]))
+        return NomeInterno(
+            m["email"].lower() if m["email"] else None,
+            m["id"],
+            m["produto"],
+            m["recurso"],
+            int(m["parte"]),
+            m["imei"],
+            int(m["preservado"]) if m["preservado"] else None,
+        )
     if m := _SOLTO.match(nome):
         return NomeInterno(m["email"].lower(), None, m["produto"], None, None)
     return None

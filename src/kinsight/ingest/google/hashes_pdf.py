@@ -2,7 +2,10 @@
 
 O texto vem com nomes e hashes quebrados em várias linhas, cabeçalhos de página no meio e, às vezes, sem o hífen de
 ``SHA512-``. Tiradas as linhas de cabeçalho, tudo é juntado sem separador: cada trecho depois de um ``SHA512`` começa
-com os 128 hexadecimais daquele arquivo e segue com o nome do próximo, até os dois-pontos."""
+com os 128 hexadecimais daquele arquivo e segue com o nome do próximo, até os dois-pontos.
+
+O retorno de dados cadastrais traz os hashes na própria **carta** do Google (``Carta <ref>.pdf``), na seção "Valores de
+Hash dos Arquivos Produzidos": ``nome.zip:`` seguido dos 128 hexadecimais, sem a marca ``SHA512``. Ver ``ler_carta``."""
 
 from __future__ import annotations
 
@@ -32,7 +35,13 @@ class HashesPdf:
         alvo = "".join(nome.split())
         if alvo in self.hashes:
             return self.hashes[alvo]
-        return self.primeiro_hash if self.primeiro.endswith(alvo) else None
+        if self.primeiro.endswith(alvo):
+            return self.primeiro_hash
+        # O pdftotext sem -raw apaga o hífen que cai no fim da linha ("fulano-\nde-tal@" vira "fulanode-tal@"): só
+        # aceita a equivalência sem hífen se ela não deixa dúvida entre dois nomes.
+        sem = alvo.replace("-", "")
+        achados = [h for n, h in self.hashes.items() if n.replace("-", "") == sem]
+        return achados[0] if len(achados) == 1 else None
 
     @property
     def total(self) -> int:
@@ -40,7 +49,9 @@ class HashesPdf:
 
     def sem_arquivo(self, nomes: set[str]) -> list[str]:
         """Arquivos que o PDF lista e a entrega não tem."""
-        return sorted(set(self.hashes) - {"".join(n.split()) for n in nomes})
+        tem = {"".join(n.split()) for n in nomes}
+        sem_hifen = {n.replace("-", "") for n in tem}
+        return sorted(n for n in set(self.hashes) - tem if n.replace("-", "") not in sem_hifen)
 
 
 def interpretar(texto: str) -> HashesPdf:
@@ -77,3 +88,86 @@ def ler_pdf(caminho: str | os.PathLike) -> HashesPdf:
     if r.returncode:
         raise RuntimeError(f"Não foi possível ler {os.path.basename(caminho)}: {r.stderr.decode(errors='replace')}")
     return interpretar(r.stdout.decode("utf-8", errors="replace"))
+
+
+# ─── carta do retorno de dados cadastrais ────────────────────────────────────
+
+_SECAO_HASHES = "Valores de Hash dos Arquivos Produzidos"
+# Linhas do cabeçalho que se repete em cada página da carta (no -raw, uma por linha).
+_CABECALHO_CARTA = re.compile(
+    r"^(Google LLC|1600 Amphitheatre Parkway|Mountain View, .*|www\.google\.com|Autos n\..*|Ref\. Interna.*"
+    r"|Valores de Hash dos Arquivos Produzidos|P[áa]gina \d+( (de|of) \d+)?)$",
+    re.IGNORECASE,
+)
+_PAR = re.compile(r"([^:]+?\.[A-Za-z0-9]+):([0-9a-fA-F]{128})")
+_DATA = re.compile(r"Mountain View,\s*(\d{1,2})/(\d{1,2})/(\d{4})\s*\(MM/DD/AAAA\)", re.IGNORECASE)
+_AUTOS = re.compile(r"^Autos n\.?\s*(.+?)\s*$", re.IGNORECASE | re.MULTILINE)
+_REF = re.compile(r"^Ref\. Interna:?\s*(\S+)\s*$", re.IGNORECASE | re.MULTILINE)
+_NAO_LOCALIZADOS = re.compile(
+    r"N[ãa]o pudemos localizar nenhum registro ou atividade para as conta\(s\) Google (.*?),?\s*dentro do per[íi]odo",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+@dataclass
+class Carta:
+    hashes: HashesPdf
+    data: str | None = None  # AAAA-MM-DD (a carta escreve MM/DD/AAAA)
+    autos: str | None = None
+    ref_interna: str | None = None
+    nao_localizados: list[str] = field(default_factory=list)  # pedidos sem registro, como a carta os escreve
+    sem_secao: bool = False  # a carta não tem a seção de hashes
+
+
+def interpretar_carta(texto: str) -> Carta:
+    """Texto do ``pdftotext -raw`` da carta. Na seção de hashes, cada nome e cada hash vêm quebrados em linhas (o nome
+    em qualquer ponto, inclusive depois de um hífen dele mesmo) e o cabeçalho da página aparece no meio: tiradas as
+    linhas de cabeçalho, junta-se tudo sem separador e cada par é ``nome.ext:`` + exatamente 128 hexadecimais."""
+    texto = texto.replace("\f", "\n")
+    antes, achou, depois = texto.partition(_SECAO_HASHES)
+    hashes = HashesPdf()
+    if achou:
+        linhas = (ln.strip() for ln in depois.split("\n"))
+        junto = "".join("".join(ln.split()) for ln in linhas if ln and not _CABECALHO_CARTA.match(ln))
+        fim = 0
+        for m in _PAR.finditer(junto):
+            if junto[fim : m.start()].strip():
+                hashes.ilegiveis += 1
+            hashes.hashes[m[1]] = m[2].lower()
+            fim = m.end()
+        if junto[fim:].strip():
+            hashes.ilegiveis += 1
+    carta = Carta(hashes, sem_secao=not achou)
+    if m := _DATA.search(antes or texto):
+        mes, dia, ano = int(m[1]), int(m[2]), int(m[3])
+        if 1 <= mes <= 12 and 1 <= dia <= 31:
+            carta.data = f"{ano:04d}-{mes:02d}-{dia:02d}"
+    if m := _AUTOS.search(texto):
+        carta.autos = m[1]
+    if m := _REF.search(texto):
+        carta.ref_interna = m[1]
+    if m := _NAO_LOCALIZADOS.search(" ".join(texto.split())):
+        carta.nao_localizados = [x.strip() for x in m[1].split(",") if x.strip()]
+    return carta
+
+
+def achar_carta(pasta: str | os.PathLike) -> str | None:
+    """A carta do Google na pasta do ofício (``Carta <ref>.pdf``)."""
+    nomes = sorted(n for n in os.listdir(pasta) if n.lower().endswith(".pdf") and n.lower().startswith("carta"))
+    return os.path.join(pasta, nomes[0]) if nomes else None
+
+
+def achar_anexo(pasta: str | os.PathLike) -> str | None:
+    """O anexo da carta (``Anexo <ref>.pdf``): texto padrão do Google, guardado só pelo SHA-256."""
+    nomes = sorted(n for n in os.listdir(pasta) if n.lower().endswith(".pdf") and n.lower().startswith("anexo"))
+    return os.path.join(pasta, nomes[0]) if nomes else None
+
+
+def ler_carta(caminho: str | os.PathLike) -> Carta:
+    # -raw: o modo padrão apaga o hífen que cai no fim da linha, e o nome do arquivo deixaria de bater com o do zip
+    if not shutil.which("pdftotext"):
+        raise RuntimeError("Falta o pdftotext (poppler-utils) para ler a carta do Google.")
+    r = subprocess.run(["pdftotext", "-raw", str(caminho), "-"], capture_output=True, timeout=120)
+    if r.returncode:
+        raise RuntimeError(f"Não foi possível ler {os.path.basename(caminho)}: {r.stderr.decode(errors='replace')}")
+    return interpretar_carta(r.stdout.decode("utf-8", errors="replace"))

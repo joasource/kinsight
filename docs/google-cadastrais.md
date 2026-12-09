@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Nada implementado; próxima etapa: 1 (leitura).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapa 1 (leitura) feita; próxima: 2 (telas).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -62,6 +62,7 @@ O que já funciona: `conta.ler_subscriber` lê o cadastro sem aviso; `aparelhos.
 - `nomes.py`: padrão novo para `<IMEI>.<AndroidID>.<Produto>.<Recurso>_<NNN>[.<NNN>].zip` e o segmento opcional `Preserved_<NNN>`. `NomeInterno` ganha `imei` e `preservado`; `email` vira opcional.
 - `hashes_pdf.py`: leitor da carta. Acha o PDF que começa com "Carta"; começa a ler só depois de "Valores de Hash dos Arquivos Produzidos"; junta as linhas, descarta os cabeçalhos (incluídos `1600 Amphitheatre Parkway` e `Mountain View, MM/DD/AAAA`) e separa por `.zip:` seguido de 128 hexadecimais. Da mesma carta: data (MM/DD/AAAA), autos, ref. interna e a lista de não localizados.
 - Conferência **par a par**: cada nome da carta com o SHA-512 calculado do zip interno de mesmo nome; arquivo na carta e não na pasta (ou o contrário) vira aviso, como hoje.
+- A carta é lida com `pdftotext -raw`: o modo padrão apaga o hífen que cai no fim da linha e o nome (`fulano-de-tal@…`) deixaria de bater com o do zip. O PDF "Valores de Hash" da telemática ainda usa o modo padrão; o `HashesPdf.de` aceita a equivalência sem hífen quando não há dúvida entre dois nomes.
 
 ### 4.2 Inventário e importação
 - `varrer` aceita a pasta-mãe: uma `Entrega` por subpasta (externo + carta + anexo), cada uma com seus hashes.
@@ -164,7 +165,7 @@ Regras do texto: números por extenso entre parênteses; plural e singular certo
 
 ## 6. Etapas (um PR cada, merge só com ok)
 
-1. **Leitura**: nomes, leitor da carta, pasta-mãe, inventário, consultas; v46; importação cria fontes cadastrais, retornos e consultas. Testes com `tests/google_sintetico.py` ampliado (ofício só de IMEI, preservado, carta com hashes quebrados, conta reduzida, não localizados).
+1. **Leitura** (feita): nomes, leitor da carta, pasta-mãe, inventário, consultas; v46; importação cria fontes cadastrais, retornos e consultas. Testes com `tests/google_sintetico.py` ampliado (ofício só de IMEI, preservado, carta com hashes quebrados, conta reduzida, não localizados).
 2. **Telas**: prévia, aba Conta cadastral, Aparelhos consultados, Integridade, filtro `imei`. OpenAPI e tipos regenerados; página nova em `paginas.e2e.ts`.
 3. **Certidão e relatório**: gerador único, janela da certidão com os dois "Copiar", seção e anexos no DOCX/XLSX. Testes do texto (singular/plural, divergência, campos ausentes).
 4. **Cruzamentos e Rede**: recuperação nos identificadores, IMEI/Android ID contra UFDR, nó de aparelho com vínculo.

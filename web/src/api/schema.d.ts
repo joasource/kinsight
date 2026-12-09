@@ -8318,6 +8318,24 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * ConsultasRetornoGoogle
+         * @description Identificadores pedidos num ofício do retorno de dados cadastrais.
+         */
+        ConsultasRetornoGoogle: {
+            /** Com Registros */
+            com_registros: number;
+            /** Contas */
+            contas: number;
+            /** Imeis */
+            imeis: number;
+            /** Ligadas */
+            ligadas: number;
+            /** Nao Localizados */
+            nao_localizados: number;
+            /** Sem Registros */
+            sem_registros: number;
+        };
         /** ConsumoIa */
         ConsumoIa: {
             anterior: components["schemas"]["AnteriorConsumo"] | null;
@@ -17180,6 +17198,8 @@ export interface components {
             /** Pasta */
             pasta: string;
             pdf: components["schemas"]["PdfHashesGoogle"] | null;
+            /** Retornos */
+            retornos: components["schemas"]["RetornoPreviaGoogle"][];
             /** Tamanho */
             tamanho: number;
             /** Valido */
@@ -18611,6 +18631,8 @@ export interface components {
             fontes: components["schemas"]["FonteGoogle"][];
             /** Ilegiveis */
             ilegiveis: string[];
+            /** Retornos */
+            retornos: components["schemas"]["RetornoGoogle"][];
             /** Sem Hash */
             sem_hash: string[];
         };
@@ -19453,6 +19475,49 @@ export interface components {
             id: number;
             /** Nome */
             nome: string;
+        };
+        /** RetornoGoogle */
+        RetornoGoogle: {
+            /** Arquivos */
+            arquivos: number;
+            /** Com Hash Google */
+            com_hash_google: number;
+            /** Conferidos */
+            conferidos: number;
+            consultas: components["schemas"]["ConsultasRetornoGoogle"];
+            /** Ref Interna */
+            ref_interna: string;
+            /** Retorno Id */
+            retorno_id: number;
+            /** Rotulo */
+            rotulo: string;
+        };
+        /**
+         * RetornoPreviaGoogle
+         * @description Um ofício (subpasta) do retorno de dados cadastrais.
+         */
+        RetornoPreviaGoogle: {
+            /** Anexo */
+            anexo: string | null;
+            /** Arquivos */
+            arquivos: number;
+            /** Autos */
+            autos: string | null;
+            /** Carta */
+            carta: string | null;
+            consultas: components["schemas"]["ConsultasRetornoGoogle"];
+            /** Data Carta */
+            data_carta: string | null;
+            /** Hashes */
+            hashes: number;
+            /** Nao Entregues */
+            nao_entregues: string[];
+            /** Ref Interna */
+            ref_interna: string;
+            /** Rotulo */
+            rotulo: string;
+            /** Sem Hash */
+            sem_hash: number;
         };
         /**
          * RetratoGrupo

@@ -20,6 +20,8 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Novidades
 
+- **Retorno de dados cadastrais do Google (leitura).** A importação do Google aceita agora a pasta com **uma subpasta por ofício** (zip, `Carta <ref>.pdf` e `Anexo <ref>.pdf` em cada uma) ou a pasta de um ofício só. Cada arquivo é conferido, um a um, com o SHA-512 que o Google escreveu na **carta do próprio ofício** (seção "Valores de Hash dos Arquivos Produzidos"), inclusive quando o mesmo arquivo veio em dois ofícios. O pedido feito **por IMEI**, que antes dava "Nenhum zip do retorno do Google", passa a ser lido: o IMEI não vira fonte, fica registrado no ofício com o aparelho (Android ID) a que o Google chegou, e é ligado à conta quando esse aparelho é de uma conta pedida (no mesmo ofício ou em outro). Os arquivos **preservados** (`Preserved`) também entram. A conta com cadastro vira uma fonte de **dados cadastrais**, sem itens; se a quebra telemática da mesma conta chegar depois, ela cai na mesma fonte. Da carta ficam a data, os autos, a referência interna e a lista de identificadores que o Google diz **não ter localizado**; a cópia `Dados extraidos/` que o analista desempacota é ignorada. Nesta etapa o resultado aparece no registro da tarefa; as telas (prévia, aparelhos consultados, integridade) e a certidão de recebimento vêm nas próximas.
+
 - **Instalar em outro computador com dois cliques**: `docker/empacotar-instalador.sh` gera uma pasta para levar em pendrive; no Windows, `instalar-kinsight.cmd` instala (ou atualiza) sem precisar de conta no GitHub na máquina.
 - **Certificado da instituição automático no WSL**: o instalador procura no próprio Windows o que falta (rede com inspeção HTTPS), mostra a lista e instala; não precisa mais exportar nem informar arquivo.
 - **Instalação no Windows (WSL) com um comando**: `docker/instalar-wsl.sh` prepara o Docker, a GPU, os certificados da instituição, os drives do Windows e o primeiro usuário, perguntando antes de cada etapa. A IA é opcional (Azure, Ollama local, as duas ou nenhuma). **Quem já usa no WSL:** o `docker-compose.override.yml` saiu do repositório e a atualização o apaga; rode `docker/instalar-wsl.sh` para recriá-lo com os seus drives.
@@ -146,6 +148,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Mudanças
 
+- **Últimos acessos da conta Google** (linha "Last Logins" do cadastro) passam a ser guardados como uma lista de datas, para entrar na linha do tempo da conta.
 - **Organização interna do código (nada muda no uso).** A coleta do relatório, os modelos de resposta do Painel, as
   operações de entrega, os comandos de fontes e o gerador do Caso portátil foram divididos em arquivos menores, e o
   que estava repetido (SHA-256, leitura dos zips do Google, listagem e compactação das entregas, partes das páginas de
@@ -262,6 +265,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Banco de dados
 
+- **Versão 46:** tabelas `retornos_google` (um registro por ofício do retorno de dados cadastrais), `retorno_arquivos` (os zips do ofício com SHA-256, SHA-512 e o SHA-512 da carta) e `consultas_google` (cada identificador consultado: IMEI, e-mail, não localizados). O caso é migrado ao abrir (cópia `caso.v45-<data>.bak` antes); nada muda no que já foi importado.
 - **Versão 45:** tabela `emails_corpo` (HTML do corpo dos e-mails do UFDR, compactado, com o SHA-256 do que veio no relatório). O caso é migrado ao abrir (cópia `caso.v44-<data>.bak` antes); nada muda nos e-mails já importados.
 
 - Esquema **v44**: tabela `emails` (índice do leitor de e-mails), preenchida sozinha ao abrir o caso, sem abrir os zips.

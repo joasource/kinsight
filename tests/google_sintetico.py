@@ -929,3 +929,191 @@ def gerar_entrega_fotos(pasta: Path) -> dict[str, bytes]:
     todos = um | dois
     (pasta / "Valores de Hash 108000000.pdf").write_text(texto_pdf(todos), encoding="utf-8")
     return todos
+
+
+# ─── dados cadastrais: um ofício por subpasta, carta com os hashes ────────────
+
+CAD_EMAIL = "fulano-de-tal@exemplo.com"  # o hífen cai no fim da linha da carta
+CAD_GAIA = "100000000001"
+CAD_REDUZIDA = "ciclano@exemplo.com"  # conta antiga: cadastro reduzido
+CAD_GAIA_REDUZIDA = "100000000002"
+CAD_ANDROID = "3000000000000000011"  # aparelho da conta pedida no ofício 2 e alvo do IMEI A no ofício 1
+CAD_ANDROID_DUPLO = "3000000000000000029"  # dual SIM: dois IMEIs chegam a ele
+IMEI_A, IMEI_B, IMEI_C = "351111110000017", "352222220000025", "353333330000033"
+IMEI_SEM, IMEI_SEM_2 = "355555550000059", "356666660000067"
+CAD_SEM_CONTA = "inexistente@exemplo.com"
+OFICIOS = {
+    "imei": ("OF-001-2026 - Google 100000001", "100000001", "200000001"),
+    "conta": ("OF-002-2026 - Google 100000002", "100000002", "200000002"),
+    "repetido": ("OF-003-2026 - Google 100000003", "100000003", "200000003"),
+}
+ANEXO_CARTA = b"%PDF-1.4 anexo padrao sintetico " + bytes(range(256)) * 4
+
+
+def resumo_cadastral(origem: str, tipo: str, caminho: list[tuple[str, str]], servico: str, inicio: str) -> bytes:
+    """ExportSummary como o do retorno de dados cadastrais (rótulos do Google, valores inventados)."""
+    via = " -> ".join(f"{v} [{t}]" for v, t in caminho)
+    resolvido = caminho[-1]
+    extra = (
+        f"Email Address Associated with Google Account ID: {origem}\n"
+        if tipo == "Email Address" and servico == "Google Account"
+        else ""
+    )
+    return (
+        "****All information contained alongside this file within the ZIP container is Google Confidential and "
+        "Proprietary****\n\nExport Summary\n\n"
+        f"Originating Identifier: {origem} [{tipo}]\nResolved Identifier: {resolvido[0]} [{resolvido[1]}]\n"
+        f"Resolution Path: {via}\n{extra}Service: {servico}\nResource: x\n\n"
+        f"Start of date range: {inicio} 03:00:00 UTC\nEnd of date range: 2026-01-01 02:59:59 UTC\n\n" + "-" * 96 + "\n"
+    ).encode()
+
+
+def _sem_registros(resumo: bytes) -> bytes:
+    return zip_bytes(
+        {
+            f"{APARELHO}.ExportSummary.txt": resumo,
+            "NoRecords.txt": b"There are no responsive records.\n",
+        }
+    )
+
+
+def _imei(imei: str, android: str, inicio: str = "2020-01-01") -> bytes:
+    resumo = resumo_cadastral(
+        imei, "IMEI", [(imei, "IMEI"), (android, "Android ID")], "Android Device Configuration Service", inicio
+    )
+    return _sem_registros(resumo)
+
+
+def subscriber_cadastral(*, reduzida: bool = False) -> bytes:
+    """Cadastro sem a tabela de IPs; ``Last Logins`` é uma linha com datas. A conta antiga vem reduzida."""
+    if reduzida:
+        itens = {
+            "Google Account ID": CAD_GAIA_REDUZIDA,
+            "e-Mail": CAD_REDUZIDA,
+            "Created on": "2012-02-03 10:00:00 Z",
+            "Deletion Date": "2025-10-14 12:00:00 Z",
+            "Last Logins": "2025-10-01 08:00:00 Z",
+        }
+    else:
+        itens = {
+            "Google Account ID": CAD_GAIA,
+            "Name": "Fulano de Tal",
+            "e-Mail": CAD_EMAIL,
+            "Created on": "2005-09-14 11:00:00 Z",
+            "Services": "Gmail, Android",
+            "Last Updated Date": "2025-12-01 10:00:00 Z",
+            "Last Logins": "2025-08-07 10:00:00 Z, 2025-08-06 09:00:00 Z, 2025-08-04 08:00:00 Z",
+            "Recovery e-Mail": "beltrano@exemplo.net",
+            "Recovery SMS": "+5527900000001 [BR]",
+        }
+    linhas = "".join(f"<li>{k}: {v}</li>" for k, v in itens.items())
+    return (
+        f'<h2>GOOGLE SUBSCRIBER INFORMATION</h2><div class="section"><ul>{linhas}</ul></div>'
+        "<h4>#### * Google Confidential and Proprietary * ####</h4>"
+    ).encode()
+
+
+def internos_oficios() -> dict[str, dict[str, bytes]]:
+    """Os três ofícios: só IMEI (com preservado e dual SIM), por conta (com IMEI do ofício 1 chegando ao aparelho dela)
+    e um que repete o nome de um zip do ofício 1 com outro conteúdo."""
+    ap = "AndroidDeviceConfigurationService.DeviceAndUserProfile"
+    imei = {
+        f"{IMEI_A}.{CAD_ANDROID}.{ap}_001.zip": _imei(IMEI_A, CAD_ANDROID),
+        f"{IMEI_A}.{CAD_ANDROID}.Preserved_002.{ap}_001.zip": _imei(IMEI_A, CAD_ANDROID, "2019-06-01"),
+        f"{IMEI_B}.{CAD_ANDROID_DUPLO}.{ap}_001.zip": _imei(IMEI_B, CAD_ANDROID_DUPLO),
+        f"{IMEI_C}.{CAD_ANDROID_DUPLO}.{ap}_001.001.zip": _imei(IMEI_C, CAD_ANDROID_DUPLO),
+    }
+    via_conta = [(CAD_EMAIL, "Email Address"), (CAD_GAIA, "Google Account ID"), (CAD_ANDROID, "Android ID")]
+    conta = {
+        f"{CAD_EMAIL}.{CAD_GAIA}.GoogleAccount.SubscriberInfo_001.zip": zip_bytes(
+            {
+                "GoogleAccount.SubscriberInfo.ExportSummary.txt": resumo_cadastral(
+                    CAD_EMAIL,
+                    "Email Address",
+                    [(CAD_EMAIL, "Email Address"), (CAD_GAIA, "Google Account ID")],
+                    "Google Account",
+                    "2020-01-01",
+                ),
+                "Google Account/fulano.SubscriberInfo.html": subscriber_cadastral(),
+            }
+        ),
+        f"{CAD_REDUZIDA}.{CAD_GAIA_REDUZIDA}.GoogleAccount.SubscriberInfo_001.001.zip": zip_bytes(
+            {"Google Account/ciclano.SubscriberInfo.html": subscriber_cadastral(reduzida=True)}
+        ),
+        f"{CAD_EMAIL}.{CAD_ANDROID}.{ap}_001.zip": _sem_registros(
+            resumo_cadastral(
+                CAD_EMAIL, "Email Address", via_conta, "Android Device Configuration Service", "2020-01-01"
+            )
+        ),
+        f"{CAD_EMAIL}.{CAD_ANDROID}.Preserved_001.{ap}_001.zip": _sem_registros(
+            resumo_cadastral(
+                CAD_EMAIL, "Email Address", via_conta, "Android Device Configuration Service", "2019-01-01"
+            )
+        ),
+    }
+    repetido = {f"{IMEI_A}.{CAD_ANDROID}.{ap}_001.zip": _imei(IMEI_A, CAD_ANDROID, "2021-01-01")}
+    return {"imei": imei, "conta": conta, "repetido": repetido}
+
+
+def _quebrar(texto: str, largura: int) -> list[str]:
+    return [texto[i : i + largura] for i in range(0, len(texto), largura)]
+
+
+def texto_carta(
+    ref: str,
+    arquivos: dict[str, bytes],
+    *,
+    nao_localizados: list[str] = (),
+    data: str = "12/25/2026",
+    autos: str = "000/2026",
+) -> str:
+    """Como o ``pdftotext -raw`` entrega a carta: cabeçalho em linhas soltas, a lista dos não localizados quebrada, e na
+    seção de hashes nome e hash cortados em qualquer ponto (o e-mail com hífen, logo depois dele), com o cabeçalho
+    da página no meio."""
+    cab = ["Google LLC", "1600 Amphitheatre Parkway", "Mountain View, California 94043", "www.google.com"]
+    linhas = [*cab, f"Mountain View, {data} (MM/DD/AAAA)", f"Autos n. {autos}", "", "Excelentíssima Autoridade,"]
+    if nao_localizados:
+        linhas += [
+            "Não pudemos localizar nenhum registro ou atividade para as conta(s) Google " + nao_localizados[0] + ",",
+            *(f"{x}," for x in nao_localizados[1:]),
+            "dentro",
+            "do período estabelecido em",
+            "seu pedido.",
+        ]
+    linhas += ["1. Esclarecimentos gerais:", "texto padrão", f"Ref. Interna: {ref}", "\f" + cab[0], *cab[1:]]
+    linhas += [f"Mountain View, {data} (MM/DD/AAAA)", f"Autos n. {autos}", f"Ref. Interna: {ref}"]
+    linhas += ["Valores de Hash dos Arquivos Produzidos", ""]
+    for i, nome in enumerate(sorted(arquivos)):
+        sha = hashlib.sha512(arquivos[nome]).hexdigest()
+        if "-" in nome.split("@")[0]:
+            corte = nome.index("-") + 1
+            partes = [nome[:corte], nome[corte:]]
+        else:
+            partes = _quebrar(nome, 71)
+        partes[-1] += ":"
+        linhas += [*partes, sha[:68], sha[68:]]
+        if i == 1:
+            linhas += ["", "\f" + cab[0], *cab[1:], ""]
+    return "\n".join(linhas) + "\n"
+
+
+def gerar_oficios(
+    pasta_mae: Path, *, errados: set[str] = frozenset(), sem_carta: str | None = None
+) -> dict[str, dict[str, bytes]]:
+    """Pasta-mãe com os três ofícios, cada um com externo, carta (texto), anexo e ``Dados extraidos/`` (cópia do
+    analista, a ignorar). ``errados``: nomes cujo hash na carta não confere."""
+    todos = internos_oficios()
+    nao_loc = {"imei": [IMEI_SEM, IMEI_SEM_2], "conta": [CAD_SEM_CONTA], "repetido": []}
+    for chave, (pasta, ref, protocolo) in OFICIOS.items():
+        d = pasta_mae / pasta
+        (d / "Dados extraidos").mkdir(parents=True, exist_ok=True)
+        (d / "Dados extraidos" / "copia.txt").write_text("desempacotado pelo analista")
+        membros = todos[chave]
+        (d / f"{protocolo}-20261225-1.zip").write_bytes(zip_bytes(membros))
+        (d / f"Anexo {ref}.pdf").write_bytes(ANEXO_CARTA)
+        if chave != sem_carta:
+            na_carta = {n: (b + b"!" if n in errados else b) for n, b in membros.items()}
+            (d / f"Carta {ref}.pdf").write_text(
+                texto_carta(ref, na_carta, nao_localizados=nao_loc[chave]), encoding="utf-8"
+            )
+    return todos
