@@ -51,6 +51,11 @@ class ParamsRostos(BaseModel):
         title="Refazer os que deram erro",
         description="Os exames que deram certo ficam (os rostos podem ter decisões do analista).",
     )
+    so_erros: bool = Field(
+        default=False,
+        title="Só os com erro",
+        description="Com Refazer: percorre só os que deram erro (e os que faltam), não os já examinados com sucesso.",
+    )
     agrupar: bool = Field(
         default=True,
         title="Agrupar no fim",
@@ -94,7 +99,8 @@ class DetectarRostos(Operacao):
             anexos=p.anexos or None,
             itens=p.itens or None,
             limite=p.limite,
-            pendentes=not p.refazer,
+            pendentes=not p.refazer or p.so_erros,
+            com_erro=p.refazer and p.so_erros,
             google_fotos=p.incluir_google_fotos,
             fontes=p.fontes or None,
         )

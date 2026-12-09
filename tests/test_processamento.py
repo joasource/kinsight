@@ -230,7 +230,28 @@ def test_etapas_5_a_8_por_fonte(parado, inst):
     assert pf[2]["rostos"]["pendentes"] == 0
     assert c.post("/api/processamento/lancar", json={"etapas": ["rostos"], "fontes": [2]}).status_code == 400
     r = c.post("/api/processamento/lancar", json={"etapas": ["rostos"], "fontes": [2], "refazer": True})
-    assert {k: r.json()[0]["parametros"][k] for k in ("fontes", "refazer")} == {"fontes": [2], "refazer": True}
+    params = r.json()[0]["parametros"]
+    assert {k: params[k] for k in ("fontes", "refazer", "so_erros")} == {
+        "fontes": [2],
+        "refazer": True,
+        "so_erros": True,
+    }
+    # A tarefa percorre só o que deu erro e o que falta, não os já examinados com sucesso.
+    from kinsight.tarefas.operacoes.rostos import DetectarRostos, ParamsRostos
+
+    ok = conn.execute(
+        "INSERT INTO rosto_arquivos(sha256, motor, tipo, status, criado_em) "
+        "VALUES ('cd', 'm', 'imagem', 'ok', '2026-01-01T00:00:00Z')"
+    ).lastrowid
+    outro = conn.execute(
+        "SELECT x.id FROM anexos x JOIN audios a ON a.id = x.audio_id WHERE a.fonte_id = 1 AND x.tipo = 'imagem'"
+    ).fetchone()[0]
+    conn.execute("INSERT INTO rosto_origens(arquivo_id, anexo_id) VALUES (?, ?)", (ok, outro))
+    fila_refazer = DetectarRostos()._fila(ParamsRostos(**params), conn)
+    assert [i.anexo_id for i in fila_refazer] == [anexo]
+    todos = DetectarRostos()._fila(ParamsRostos(refazer=True), conn)  # o --refazer da linha de comando: tudo
+    assert outro in {i.anexo_id for i in todos} and anexo in {i.anexo_id for i in todos}
+    conn.rollback()
 
     # Busca: com o índice a refazer (parâmetros mudaram), por fonte não; no caso todo, sim.
     from kinsight.db import set_meta

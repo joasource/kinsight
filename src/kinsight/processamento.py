@@ -554,7 +554,9 @@ def tarefas_das_etapas(
                 out.append(
                     (
                         "detectar_rostos",
-                        base | {"refazer": refazer} | ({"incluir_google_fotos": True} if google_fotos else {}),
+                        base
+                        | ({"refazer": True, "so_erros": True} if refazer else {})
+                        | ({"incluir_google_fotos": True} if google_fotos else {}),
                     )
                 )
         elif e == "vozes":

@@ -438,7 +438,7 @@ export default function Processamento() {
                   acoes={
                     <>
                       {!(filtrado && s.busca.parametros_mudaram) && botao("busca", `Indexar ${num(pendentesDe(s).busca)}`, pendentesDe(s).busca)}
-                      {refazerTudo("busca", s.busca.com_transcricao, s.busca.indexados)}
+                      {!(filtrado && s.busca.parametros_mudaram) && refazerTudo("busca", s.busca.com_transcricao, s.busca.indexados)}
                     </>
                   }
                 >
@@ -492,7 +492,7 @@ export default function Processamento() {
                         {s.rostos.erros > 0 && (
                           <button
                             className="btn btn-ghost"
-                            onClick={() => setRefazer({ alvo: "rostos", n: s.rostos!.erros })}
+                            onClick={() => setRefazer({ alvo: "rostos", n: s.rostos!.erros + s.rostos!.pendentes })}
                             title="Examina de novo os que deram erro; os que deram certo ficam"
                           >
                             <RotateCcw className="size-3.5" /> Refazer os {num(s.rostos.erros)} com erro…
