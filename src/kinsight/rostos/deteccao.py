@@ -65,15 +65,17 @@ def fila(
     limite: int | None = None,
     pendentes: bool = True,
     google_fotos: bool = False,
+    fontes: list[int] | None = None,
 ) -> list[Item]:
-    """Arquivos a examinar, na ordem do tempo. ``pendentes``: só os que ainda não têm exame ligado. As fotos de
-    perfil entram só no caso todo (sem filtro de conversa, anexo ou item)."""
+    """Arquivos a examinar, na ordem do tempo. ``pendentes``: só os que ainda não têm exame ligado. ``fontes``: só
+    os delas (o Google Fotos continua fora sem ``google_fotos``, como na contagem por fonte da Central). As fotos de
+    perfil entram só no caso todo ou por fonte (sem filtro de conversa, anexo ou item)."""
     tipos = [t for t, sim in (("imagem", imagens), ("video", videos)) if sim]
     out: list[Item] = []
     cache = pasta_cache(conn)
     if tipos:
         w, p = [f"x.tipo IN ({','.join('?' * len(tipos))})", tem_arquivo_sql("x")], list(tipos)
-        for col, ids in (("a.conversa_id", conversas), ("x.id", anexos), ("x.audio_id", itens)):
+        for col, ids in (("a.conversa_id", conversas), ("x.id", anexos), ("x.audio_id", itens), ("a.fonte_id", fontes)):
             if ids:
                 w.append(f"{col} IN ({','.join('?' * len(ids))})")
                 p += ids
@@ -97,11 +99,14 @@ def fila(
         w = "f.arquivo_local IS NOT NULL" + (
             " AND NOT EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)" if pendentes else ""
         )
+        if fontes:
+            w += f" AND f.fonte_id IN ({','.join('?' * len(fontes))})"
         out += [
             Item("perfil", Origem(arquivo=r["arquivo_local"]), _sha_confiavel(r), foto_id=r["id"])
             for r in conn.execute(
                 "SELECT f.id, f.sha256, f.hash_ok, f.arquivo_local FROM fotos_perfil f "
-                f"WHERE {w} ORDER BY f.titular DESC, f.id"
+                f"WHERE {w} ORDER BY f.titular DESC, f.id",
+                list(fontes or ()),
             )
         ]
     return out[:limite] if limite else out

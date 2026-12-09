@@ -8,19 +8,22 @@ Etapas, na ordem em que dependem umas das outras:
 3. **descricao** das imagens e vídeos pela IA de visão (opcional, lenta);
 4. **classificacao** (triagem por IA): pendentes = itens com texto ainda não classificados; desatualizados = o
    texto mudou depois da classificação (impressão gravada em ``llm_itens.texto_hash``, v17);
-5. **busca** por significado, **vozes**, **rostos** e **identificadores** citados (regras, sem IA; também rodam
-   sozinhos no fim da importação e das tarefas que mudam o texto em uso);
-6. **sintese**: dossiês das conversas com itens relevantes (desatualizado = o material mudou).
+5. **busca** por significado; 6. **vozes**; 7. **rostos**; 8. **identificadores** citados (regras, sem IA; também
+   rodam sozinhos no fim da importação e das tarefas que mudam o texto em uso). Cada uma é uma tarefa própria;
+9. **sintese**: dossiês das conversas com itens relevantes (desatualizado = o material mudou).
 
 As tarefas das etapas 1 a 4 usam a operação ``processar_itens`` com os itens que faltam (o mesmo menu Processar
-das telas); a classificação de itens avulsos leva as mensagens anteriores da conversa como contexto.
+das telas); a classificação de itens avulsos leva as mensagens anteriores da conversa como contexto. As etapas 5 a 8
+viram as operações próprias (``tarefas_das_etapas``), na ordem rostos, vozes, identificadores e busca: as duas
+últimas leem o texto que as etapas 1 a 3 produzem, e as tarefas do caso rodam uma de cada vez, na ordem da fila.
 
 **Refazer** (``itens_da_etapa(..., refazer=True)``): todos os itens elegíveis da etapa, não só os que faltam; o
 resultado novo sobrescreve o anterior. Refazer a classificação é uma análise completa sem reaproveitar respostas.
 
 **Por fonte**: com mais de uma fonte ativa, a situação traz também cada fonte (``por_fonte``), e ``fontes`` restringe
-a situação e as tarefas aos itens das fontes escolhidas (cada conversa é de uma fonte só). Busca, vozes e rostos rodam
-sempre no caso todo; por fonte, só se contam.
+a situação e as tarefas aos itens das fontes escolhidas (cada conversa é de uma fonte só). Nas vozes, a fonte limita
+só o cálculo das impressões: o agrupamento junta sempre o caso todo, porque o mesmo falante aparece em várias fontes
+(idem o agrupamento dos rostos).
 """
 
 from __future__ import annotations
@@ -292,10 +295,45 @@ def _por_fonte(conn: sqlite3.Connection, sql: str) -> dict[int, tuple]:
     return {r[0]: tuple(r[1:]) for r in conn.execute(sql)}
 
 
-def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google_fotos: bool = False) -> Resumo:
-    """Busca, vozes, rostos e identificadores rodam no caso todo; por fonte, só as contagens."""
-    from kinsight import identificadores
+def _vozes_por_fonte(conn: sqlite3.Connection) -> dict[int, tuple]:
+    """Por fonte: (áudios com arquivo numa conversa, com impressão de voz), a conta da Central."""
+    return _por_fonte(
+        conn,
+        "SELECT a.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM voz_vetores v WHERE v.audio_id = a.id)) FROM audios a "
+        f"WHERE a.tipo = 'audio' AND {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL GROUP BY 1",
+    )
+
+
+# o exame ligado deu erro (o Refazer dos rostos examina de novo só esses; os que deram certo ficam)
+_ROSTO_ERRO = (
+    "EXISTS (SELECT 1 FROM rosto_origens o JOIN rosto_arquivos r ON r.id = o.arquivo_id "
+    "WHERE o.{col} = {alias}.id AND r.status = 'erro')"
+)
+
+
+def _rostos_por_fonte(conn: sqlite3.Connection, google_fotos: bool = False) -> dict[int, dict[str, list[int]]]:
+    """Por fonte e tipo (imagem, video, perfil): [com arquivo, examinados, com erro], com a regra da fila."""
     from kinsight.rostos import fora_do_lote
+
+    out: dict[int, dict[str, list[int]]] = {}
+    for sql in (
+        "SELECT a.fonte_id, x.tipo, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id)), "
+        f"sum({_ROSTO_ERRO.format(col='anexo_id', alias='x')}) "
+        "FROM anexos x JOIN audios a ON a.id = x.audio_id "
+        f"WHERE x.tipo IN ('imagem', 'video') AND {tem_arquivo_sql('x')} AND NOT {fora_do_lote(google_fotos)} "
+        "GROUP BY 1, 2",
+        "SELECT f.fonte_id, 'perfil', count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)), "
+        f"sum({_ROSTO_ERRO.format(col='foto_id', alias='f')}) "
+        "FROM fotos_perfil f WHERE f.arquivo_local IS NOT NULL GROUP BY 1",
+    ):
+        for fid, tipo, n, feitos, erros in conn.execute(sql):
+            out.setdefault(fid, {})[tipo] = [n, feitos or 0, erros or 0]
+    return out
+
+
+def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google_fotos: bool = False) -> Resumo:
+    """Busca, vozes, rostos e identificadores: no caso todo e por fonte (cada uma com a sua tarefa)."""
+    from kinsight import identificadores
     from kinsight.rostos import situacao as sit_rostos
     from kinsight.rostos.instalacao import avisos as avisos_rostos
     from kinsight.semantica import situacao as sit_busca
@@ -310,23 +348,8 @@ def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google
         "SELECT count(*) FROM voz_vetores v JOIN audios a ON a.id = v.audio_id "
         f"WHERE {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL"
     ).fetchone()[0]
-    vozes_f = _por_fonte(
-        conn,
-        "SELECT a.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM voz_vetores v WHERE v.audio_id = a.id)) FROM audios a "
-        f"WHERE a.tipo = 'audio' AND {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL GROUP BY 1",
-    )
-    # por fonte e tipo (imagem, video, perfil): [com arquivo, examinados]
-    rostos_f: dict[int, dict[str, list[int]]] = {}
-    for sql in (
-        "SELECT a.fonte_id, x.tipo, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id)) "
-        "FROM anexos x JOIN audios a ON a.id = x.audio_id "
-        f"WHERE x.tipo IN ('imagem', 'video') AND {tem_arquivo_sql('x')} AND NOT {fora_do_lote(google_fotos)} "
-        "GROUP BY 1, 2",
-        "SELECT f.fonte_id, 'perfil', count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)) "
-        "FROM fotos_perfil f WHERE f.arquivo_local IS NOT NULL GROUP BY 1",
-    ):
-        for fid, tipo, n, feitos in conn.execute(sql):
-            rostos_f.setdefault(fid, {})[tipo] = [n, feitos or 0]
+    vozes_f = _vozes_por_fonte(conn)
+    rostos_f = _rostos_por_fonte(conn, google_fotos)
     r = sit_rostos(conn, google_fotos)
     avisos = avisos_rostos(cfg)
     ident = identificadores.situacao(conn)
@@ -340,6 +363,7 @@ def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google
                 "com_arquivo": r["com_arquivo"],
                 "feitos": r["examinados"],
                 "pendentes": r["pendentes"],
+                "erros": sum(x[2] for d in rostos_f.values() for x in d.values()),
                 "por_tipo": {t: d["pendentes"] for t, d in r["por_origem"].items()},
             }
             ids_ = ident
@@ -350,16 +374,16 @@ def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google
             n = sum(vozes_f.get(f, (0, 0))[0] for f in fontes)
             feitos = sum(vozes_f.get(f, (0, 0))[1] or 0 for f in fontes)
             vozes = {"com_arquivo": n, "feitos": feitos, "pendentes": max(n - feitos, 0)}
-            soma = {t: [0, 0] for t in ("imagem", "video", "perfil")}
+            soma = {t: [0, 0, 0] for t in ("imagem", "video", "perfil")}
             for f in fontes:
-                for t, (n, feitos) in rostos_f.get(f, {}).items():
-                    soma[t][0] += n
-                    soma[t][1] += feitos
+                for t, x in rostos_f.get(f, {}).items():
+                    soma[t] = [a + b for a, b in zip(soma[t], x, strict=True)]
             rostos = {
-                "com_arquivo": sum(n for n, _ in soma.values()),
-                "feitos": sum(feitos for _, feitos in soma.values()),
-                "pendentes": sum(n - feitos for n, feitos in soma.values()),
-                "por_tipo": {t: n - feitos for t, (n, feitos) in soma.items()},
+                "com_arquivo": sum(n for n, _, _ in soma.values()),
+                "feitos": sum(feitos for _, feitos, _ in soma.values()),
+                "pendentes": sum(n - feitos for n, feitos, _ in soma.values()),
+                "erros": sum(e for _, _, e in soma.values()),
+                "por_tipo": {t: n - feitos for t, (n, feitos, _) in soma.items()},
             }
             ids_ = {k: sum(ident_f.get(f, {}).get(k, 0) for f in fontes) for k in ("com_texto", "lidos", "pendentes")}
             ids_["ocorrencias"] = None
@@ -493,6 +517,61 @@ def conversas_das_fontes(conn: sqlite3.Connection, fontes: list[int], google_fot
 
 
 ETAPAS_PENDENTES = ("transcricao", "midia", "descricao", "classificacao")
+
+# Etapas 5 a 8, na ordem em que entram na fila (depois do processar_itens e antes da síntese): rostos e vozes leem o
+# arquivo; identificadores e busca, o texto que as etapas 1 a 3 produzem.
+ETAPAS_TAREFA = ("rostos", "vozes", "identificadores", "busca")
+
+
+def tarefas_das_etapas(
+    conn: sqlite3.Connection,
+    cfg,
+    etapas: list[str],
+    *,
+    fontes: list[int] | None = None,
+    refazer: bool = False,
+    google_fotos: bool = False,
+) -> list[tuple[str, dict]]:
+    """(operação, parâmetros) das ``etapas`` 5 a 8 que têm o que fazer no caso todo ou nas ``fontes``, na ordem da
+    fila. A conta é a mesma da Central, para o botão de N nunca pôr na fila uma tarefa vazia. ``refazer``: busca
+    reindexa e vozes recalculam os vetores (dos itens das fontes); identificadores releem tudo; rostos examinam de
+    novo os que deram erro (os que deram certo ficam: os rostos podem ter decisões do analista)."""
+    from kinsight import identificadores
+    from kinsight.semantica import PARAMETROS_MUDARAM
+    from kinsight.semantica import situacao as sit_busca
+
+    fs = sorted(set(fontes or ()))
+    da = (lambda _f: True) if not fs else (lambda f: f in fs)
+    base = {"fontes": fs} if fs else {}
+    out: list[tuple[str, dict]] = []
+    for e in ETAPAS_TAREFA:
+        if e not in etapas:
+            continue
+        if e == "rostos":
+            por = [x for f, d in _rostos_por_fonte(conn, google_fotos).items() if da(f) for x in d.values()]
+            n = sum(t - feitos + (erros if refazer else 0) for t, feitos, erros in por)
+            if n:
+                out.append(
+                    (
+                        "detectar_rostos",
+                        base | {"refazer": refazer} | ({"incluir_google_fotos": True} if google_fotos else {}),
+                    )
+                )
+        elif e == "vozes":
+            por = [x for f, x in _vozes_por_fonte(conn).items() if da(f)]
+            if sum(t if refazer else t - (feitos or 0) for t, feitos in por):
+                out.append(("agrupar_vozes", base | ({"refazer_vetores": True} if refazer else {})))
+        elif e == "identificadores":
+            s = identificadores.situacao(conn, fs or None)
+            if s["com_texto"] if refazer else s["pendentes"]:
+                out.append(("extrair_identificadores", base | ({"refazer": True} if refazer else {})))
+        else:
+            s = sit_busca(conn, cfg.llm.embeddings, fontes=fs or None)
+            if fs and s["parametros_mudaram"]:
+                raise ValueError(PARAMETROS_MUDARAM)
+            if s["com_transcricao"] if refazer else (s["pendentes"] or s["parametros_mudaram"]):
+                out.append(("indexar_busca", base | ({"reindexar": True} if refazer else {})))
+    return out
 
 
 def pendentes(

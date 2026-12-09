@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from kinsight.casos import ler_config
 from kinsight.config import get_config
 from kinsight.db import init_db
@@ -138,3 +140,105 @@ def test_situacao_por_fonte(api_dois):  # noqa: F811
     fa.definir(conn, 1, False, usuario="ana")
     conn.commit()
     assert "por_fonte" not in c.get("/api/processamento").json()
+
+
+@pytest.fixture
+def parado(dois_aparelhos, cfg, inst, caso):  # noqa: F811
+    """As duas fontes pela API, sem o despachante: as tarefas ficam na fila (vozes e busca carregariam modelos)."""
+    from fastapi.testclient import TestClient
+
+    from kinsight.api.app import create_app
+    from kinsight.auth import criar_usuario
+
+    conn = dois_aparelhos[0]
+    conn.commit()
+    criar_usuario(inst, "admin", "senha-forte-123", "admin")
+    with TestClient(create_app(despachar=False)) as c:
+        c.headers.update({"X-Kinsight-Caso": caso.slug, "X-Kinsight": "1"})
+        assert c.post("/api/auth/login", json={"login": "admin", "senha": "senha-forte-123"}).status_code == 200
+        yield c, conn
+
+
+def test_etapas_5_a_8_por_fonte(parado, inst):
+    """Busca, vozes, rostos e identificadores viram tarefas próprias, na ordem da fila, e rodam só nas fontes."""
+    from kinsight import identificadores
+    from kinsight.rostos.deteccao import fila
+    from kinsight.semantica import situacao as sit_busca
+    from kinsight.vozes.extracao import pendentes as voz_pendentes
+
+    c, conn = parado
+    quatro = ["busca", "identificadores", "vozes", "rostos"]
+    r = c.post("/api/processamento/lancar", json={"etapas": quatro, "fontes": [1]})
+    assert r.status_code == 200, r.text
+    ts = r.json()
+    # rostos e vozes leem o arquivo; identificadores e busca, o texto que as etapas 1 a 3 produzem
+    assert [t["operacao"] for t in ts] == [
+        "detectar_rostos",
+        "agrupar_vozes",
+        "extrair_identificadores",
+        "indexar_busca",
+    ]
+    assert all(t["parametros"]["fontes"] == [1] and "fonte #1" in t["titulo"] for t in ts)
+    # Na fonte 2 não há áudio com arquivo: a tarefa das vozes não entra (seria vazia).
+    r = c.post("/api/processamento/lancar", json={"etapas": ["vozes", "rostos"], "fontes": [2]})
+    assert [t["operacao"] for t in r.json()] == ["detectar_rostos"]
+    # Sequência: itens, depois as quatro, a síntese por último (aqui sem dossiê a fazer).
+    r = c.post("/api/processamento/lancar", json={"etapas": ["sintese", "identificadores", "transcricao"]})
+    assert [t["operacao"] for t in r.json()] == ["processar_itens", "extrair_identificadores"]
+    assert r.json()[1]["parametros"]["fontes"] == []  # caso todo
+    # Numa conversa, não (rodariam no caso todo).
+    conv = conn.execute("SELECT conversa_id FROM audios WHERE conversa_id IS NOT NULL LIMIT 1").fetchone()[0]
+    r = c.post("/api/processamento/lancar", json={"etapas": ["identificadores"], "conversa": conv})
+    assert r.status_code == 400
+
+    # As funções que as tarefas usam respeitam as fontes.
+    de = dict(conn.execute("SELECT id, fonte_id FROM audios"))
+    assert {de[i] for i in voz_pendentes(conn, "m", fontes=[1])} == {1}
+    assert {de[i.audio_id] for i in fila(conn, fontes=[2]) if i.audio_id} == {2}
+    assert not [i for i in fila(conn, fontes=[2]) if i.tipo == "perfil"]  # as fotos de perfil são da fonte 1
+    emb = get_config().llm.embeddings
+    assert sit_busca(conn, emb, fontes=[2])["com_transcricao"] == 6 < sit_busca(conn, emb)["com_transcricao"]
+
+    # Identificadores: ler (e refazer) uma fonte não mexe na outra.
+    r1 = identificadores.atualizar(conn, fontes=[1])
+    assert r1["lidos_agora"] == 11 and identificadores.situacao(conn, [2])["pendentes"] == 7
+    identificadores.atualizar(conn, fontes=[2])
+    lidos = "SELECT count(*) FROM identificadores_lidos l JOIN audios a ON a.id = l.audio_id WHERE a.fonte_id = ?"
+    assert conn.execute(lidos, (1,)).fetchone()[0] == 11
+    r2 = identificadores.atualizar(conn, refazer=True, fontes=[2])
+    assert r2["lidos_agora"] == 7 and conn.execute(lidos, (1,)).fetchone()[0] == 11
+    assert identificadores.situacao(conn)["pendentes"] == 0
+    conn.commit()
+    r = c.post("/api/processamento/lancar", json={"etapas": ["identificadores"], "fontes": [2]})
+    assert r.status_code == 400  # nada falta
+    r = c.post("/api/processamento/lancar", json={"etapas": ["identificadores"], "fontes": [2], "refazer": True})
+    assert {k: r.json()[0]["parametros"][k] for k in ("fontes", "refazer")} == {"fontes": [2], "refazer": True}
+
+    # Rostos: o exame com erro aparece na Central e é o que o Refazer examina de novo.
+    anexo = conn.execute(
+        "SELECT x.id FROM anexos x JOIN audios a ON a.id = x.audio_id WHERE a.fonte_id = 2 AND x.tipo = 'imagem'"
+    ).fetchone()[0]
+    arq = conn.execute(
+        "INSERT INTO rosto_arquivos(sha256, motor, tipo, status, erro, criado_em) "
+        "VALUES ('ab', 'm', 'imagem', 'erro', 'falhou', '2026-01-01T00:00:00Z')"
+    ).lastrowid
+    conn.execute("INSERT INTO rosto_origens(arquivo_id, anexo_id) VALUES (?, ?)", (arq, anexo))
+    conn.commit()
+    s = c.get("/api/processamento").json()
+    pf = {f["fonte_id"]: f for f in s["por_fonte"]}
+    assert s["rostos"]["erros"] == pf[2]["rostos"]["erros"] == 1 and pf[1]["rostos"]["erros"] == 0
+    assert pf[2]["rostos"]["pendentes"] == 0
+    assert c.post("/api/processamento/lancar", json={"etapas": ["rostos"], "fontes": [2]}).status_code == 400
+    r = c.post("/api/processamento/lancar", json={"etapas": ["rostos"], "fontes": [2], "refazer": True})
+    assert {k: r.json()[0]["parametros"][k] for k in ("fontes", "refazer")} == {"fontes": [2], "refazer": True}
+
+    # Busca: com o índice a refazer (parâmetros mudaram), por fonte não; no caso todo, sim.
+    from kinsight.db import set_meta
+
+    set_meta(conn, "emb_assinatura", "outra")
+    conn.commit()
+    antes = inst.execute("SELECT count(*) FROM tarefas").fetchone()[0]
+    r = c.post("/api/processamento/lancar", json={"etapas": ["identificadores", "busca"], "fontes": [1]})
+    assert r.status_code == 400 and "caso todo" in r.json()["detail"]
+    assert inst.execute("SELECT count(*) FROM tarefas").fetchone()[0] == antes  # nem a dos identificadores
+    assert c.post("/api/processamento/lancar", json={"etapas": ["busca"]}).status_code == 200

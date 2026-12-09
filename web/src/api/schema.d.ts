@@ -3897,9 +3897,11 @@ export interface paths {
         /**
          * Lancar
          * @description Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa
-         *     tarefa "Processar itens" e, se pedido, os dossiês pendentes/desatualizados numa tarefa de síntese, depois.
-         *     ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar
-         *     respostas (cada conversa lida em ordem) e a síntese redige todos os dossiês.
+         *     tarefa "Processar itens"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,
+         *     os dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da
+         *     fila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem
+         *     reaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de
+         *     novo só os que deram erro.
          */
         post: operations["lancar_api_processamento_lancar_post"];
         delete?: never;
@@ -10648,6 +10650,8 @@ export interface components {
             avisos: components["schemas"]["AvisoRostos"][];
             /** Com Arquivo */
             com_arquivo: number;
+            /** Erros */
+            erros: number;
             /** Feitos */
             feitos: number;
             /** Pendentes */
@@ -13836,7 +13840,7 @@ export interface components {
             /** Conversa */
             conversa?: number | null;
             /** Etapas */
-            etapas: ("transcricao" | "midia" | "descricao" | "classificacao" | "sintese")[];
+            etapas: ("transcricao" | "midia" | "descricao" | "classificacao" | "rostos" | "vozes" | "identificadores" | "busca" | "sintese")[];
             /** Fontes */
             fontes?: number[];
             /**

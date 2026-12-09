@@ -3,9 +3,9 @@ import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Modal } from "@/components/ui";
 import { num } from "@/lib/format";
 import { type Etapa, REFAZER } from "./etapas";
-import { type Escopo, useLancar, useOperacao } from "./comum";
+import { type Escopo, useLancar } from "./comum";
 
-export type Alvo = Etapa | "vozes";
+export type Alvo = Etapa;
 
 const INFO_REFAZER: Record<Alvo, { titulo: string; unidade: string; texto: string }> = {
   transcricao: {
@@ -35,10 +35,27 @@ const INFO_REFAZER: Record<Alvo, { titulo: string; unidade: string; texto: strin
     unidade: "conversas",
     texto: "A IA é chamada de novo para os fatos e os dossiês, mesmo sem mudança no material; os dossiês são substituídos. As decisões sobre os fatos ficam.",
   },
+  rostos: {
+    titulo: "rostos que deram erro",
+    unidade: "imagens, vídeos e fotos de perfil",
+    texto:
+      "Examina de novo os arquivos cujo exame deu erro (e os que ainda faltam, junto). Os exames que deram certo ficam: os rostos deles podem ter decisões do analista.",
+  },
   vozes: {
     titulo: "impressões de voz",
     unidade: "áudios",
-    texto: "Recalcula a impressão de voz de todos os áudios e agrupa de novo.",
+    texto:
+      "Recalcula a impressão de voz dos áudios e agrupa de novo. O agrupamento é sempre do caso todo, porque o mesmo falante aparece em várias fontes; as identidades confirmadas ficam.",
+  },
+  identificadores: {
+    titulo: "identificadores citados",
+    unidade: "itens com texto",
+    texto: "Lê de novo telefones, CPF/CNPJ, chaves PIX e os demais identificadores do texto; as decisões do analista ficam.",
+  },
+  busca: {
+    titulo: "índice da busca por significado",
+    unidade: "itens com texto",
+    texto: "Calcula de novo os vetores de significado dos itens; enquanto a tarefa roda, a busca por significado acha menos.",
   },
 };
 
@@ -54,24 +71,21 @@ export function ConfirmarRefazer({
   onClose,
 }: { alvo: Alvo; n: number; promocoes?: boolean; atividade?: boolean; googleFotos?: boolean; onClose: () => void } & Escopo) {
   const lancar = useLancar();
-  const operacao = useOperacao();
   const info = INFO_REFAZER[alvo];
-  const ocupado = lancar.isPending || operacao.isPending;
+  const ocupado = lancar.isPending;
   const executar = () =>
-    alvo === "vozes"
-      ? operacao.mutate({ operacao: "agrupar_vozes", parametros: { refazer_vetores: true } }, { onSuccess: onClose })
-      : lancar.mutate(
-          {
-            etapas: [alvo],
-            conversa,
-            ...(fontes.length ? { fontes } : {}),
-            refazer: true,
-            ...(alvo === "classificacao" && promocoes ? { promocoes } : {}),
-            ...(alvo === "classificacao" && atividade ? { atividade } : {}),
-            ...(googleFotos ? { google_fotos: true } : {}),
-          },
-          { onSuccess: onClose },
-        );
+    lancar.mutate(
+      {
+        etapas: [alvo],
+        conversa,
+        ...(fontes.length ? { fontes } : {}),
+        refazer: true,
+        ...(alvo === "classificacao" && promocoes ? { promocoes } : {}),
+        ...(alvo === "classificacao" && atividade ? { atividade } : {}),
+        ...(googleFotos ? { google_fotos: true } : {}),
+      },
+      { onSuccess: onClose },
+    );
   return (
     <Modal titulo={`Refazer tudo: ${info.titulo}`} onClose={onClose}>
       <p className="text-sm">
