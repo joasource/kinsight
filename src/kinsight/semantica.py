@@ -144,9 +144,10 @@ _TEXTO = (
 
 
 def textos_indexaveis(
-    conn: sqlite3.Connection, ids: list[int] | None = None, fontes: list[int] | None = None
+    conn: sqlite3.Connection, ids: list[int] | None = None, fontes: list[int] | None = None, memo: dict | None = None
 ) -> Iterable[tuple[int, str]]:
-    """(id, texto indexável) dos itens com texto (``ids``: só estes; ``fontes``: só os itens delas)."""
+    """(id, texto indexável) dos itens com texto (``ids``: só estes; ``fontes``: só os itens delas). ``memo``: os
+    conteúdos já montados (``pipeline.conteudo.conteudos``)."""
     from kinsight.pipeline.conteudo import TIPOS_MIDIA, conteudos, trivial
 
     w, p = "", []
@@ -165,7 +166,7 @@ def textos_indexaveis(
         f"SELECT id, tipo, transcricao, texto, {_TEXTO} AS base FROM audios WHERE tipo IN ({midia}){w}", p
     )
     while lote := rows.fetchmany(900):
-        conts = conteudos(conn, lote)
+        conts = conteudos(conn, lote, memo)
         for r in lote:
             c = conts[r["id"]]
             base = r["base"] or ""
@@ -184,9 +185,11 @@ def situacao(
     reindexar: bool = False,
     com_ids: bool = False,
     fontes: list[int] | None = None,
+    memo: dict | None = None,
 ) -> dict:
     """Quantos áudios têm transcrição, quantos estão indexados e quais faltam (ids). ``com_ids``: também os ids de
-    todos os indexáveis (``ids_indexaveis``; a Central conta por fonte). ``fontes``: só os itens delas."""
+    todos os indexáveis (``ids_indexaveis``; a Central conta por fonte). ``fontes``: só os itens delas. ``memo``:
+    conteúdos já montados por outra conta da mesma consulta (ver ``pipeline.conteudo.conteudos``)."""
     trocou = get_meta(conn, "emb_assinatura") not in (None, _assinatura(cfg))
     feitos = dict(
         conn.execute(
@@ -194,10 +197,11 @@ def situacao(
         ).fetchall()
     )
     com_texto, pendentes, indexaveis = 0, [], []
-    for aid, texto in textos_indexaveis(conn, fontes=fontes):
+    for aid, texto in textos_indexaveis(conn, fontes=fontes, memo=memo):
         com_texto += 1
         indexaveis.append(aid)
-        if reindexar or trocou or feitos.get(aid) != sha_texto(texto):
+        # sem vetor gravado o item já está pendente: o hash do texto só se calcula para comparar com o gravado
+        if reindexar or trocou or aid not in feitos or feitos[aid] != sha_texto(texto):
             pendentes.append(aid)
     return {
         "modelo": cfg.modelo,

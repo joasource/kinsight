@@ -20,6 +20,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass
+from functools import lru_cache
 
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.ufdr import telefone_do_id
@@ -67,9 +68,24 @@ def _norm(texto: str) -> list[str]:
     return normalizar(texto).split()
 
 
+# Mensagens curtas se repetem aos milhares ("ok", "kkk", "bom dia") e a normalização (NFKD + regex) é o custo da conta:
+# só as curtas vão para o cache, para ele não guardar textos longos.
+_MAX_TEXTO_EM_CACHE = 200
+
+
+@lru_cache(maxsize=100_000)
+def _trivial_curto(texto: str) -> bool:
+    return _trivial(texto)
+
+
 def trivial(texto: str | None) -> bool:
     """Mensagem sem conteúdo próprio: vazia/só emoji, saudação, concordância, risada."""
-    palavras = _norm(texto or "")
+    texto = texto or ""
+    return _trivial_curto(texto) if len(texto) <= _MAX_TEXTO_EM_CACHE else _trivial(texto)
+
+
+def _trivial(texto: str) -> bool:
+    palavras = _norm(texto)
     if not palavras:
         return True
     if len(palavras) > MAX_PALAVRAS_TRIVIAL or any(any(c.isdigit() for c in w) for w in palavras):
@@ -124,8 +140,17 @@ def _extracoes(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list[tuple
     return out
 
 
-def conteudos(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict[int, Conteudo]:
-    """``rows``: linhas de ``audios`` com id, tipo, transcricao e texto."""
+def conteudos(
+    conn: sqlite3.Connection, rows: list[sqlite3.Row], memo: dict[int, Conteudo] | None = None
+) -> dict[int, Conteudo]:
+    """``rows``: linhas de ``audios`` com id, tipo, transcricao e texto. ``memo``: conteúdos já montados (e onde os
+    novos ficam) por quem faz várias contas sobre o mesmo banco sem gravar entre elas (a situação da Central):
+    cada item, e a leitura das extrações das mídias, é feito uma vez só."""
+    if memo is not None:
+        falta = [r for r in rows if r["id"] not in memo]
+        if falta:
+            memo.update(conteudos(conn, falta))
+        return {r["id"]: memo[r["id"]] for r in rows}
     midias = [r["id"] for r in rows if r["tipo"] in TIPOS_MIDIA]
     ext = _extracoes(conn, midias) if midias else {}
     out = {}
@@ -172,8 +197,16 @@ def impressao(citavel: str, descricao: str = "") -> str:
     return hashlib.sha256(bruto.encode()).hexdigest()[:16]
 
 
-def impressoes(conn: sqlite3.Connection, ids: list[int] | None = None) -> dict[int, tuple[str, bool]]:
-    """Impressão atual e se o item é classificável, para os ``ids`` (None: todos os itens com conversa)."""
+def impressoes(
+    conn: sqlite3.Connection,
+    ids: list[int] | None = None,
+    *,
+    memo: dict[int, Conteudo] | None = None,
+    so_hash_de: set[int] | None = None,
+) -> dict[int, tuple[str, bool]]:
+    """Impressão atual e se o item é classificável, para os ``ids`` (None: todos os itens com conversa).
+    ``so_hash_de``: calcula a impressão só desses itens (a conta da Central compara a impressão apenas dos já
+    classificados); nos outros ela vem vazia. ``memo``: ver ``conteudos``."""
     sql = "SELECT id, tipo, transcricao, texto FROM audios"
     out: dict[int, tuple[str, bool]] = {}
     lotes = [None] if ids is None else [ids[i : i + 900] for i in range(0, len(ids), 900)]
@@ -184,8 +217,9 @@ def impressoes(conn: sqlite3.Connection, ids: list[int] | None = None) -> dict[i
             else sql + f" WHERE id IN ({','.join('?' * len(lote))})",
             lote or [],
         ).fetchall()
-        for i, c in conteudos(conn, rows).items():
-            out[i] = (impressao(c.citavel, c.descricao), c.classificavel)
+        for i, c in conteudos(conn, rows, memo).items():
+            tem = so_hash_de is None or i in so_hash_de
+            out[i] = (impressao(c.citavel, c.descricao) if tem else "", c.classificavel)
     return out
 
 

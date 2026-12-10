@@ -75,7 +75,19 @@ class Material:
         return hashlib.sha256(bruto.encode()).hexdigest()
 
 
-def material(conn: sqlite3.Connection, conversa_id: int, min_relevancia: int = 2) -> Material | None:
+class Comuns:
+    """O que não depende da conversa e que ``material`` consultaria a cada chamada: quem lista muitas conversas
+    (a Central confere o dossiê de cada uma) monta uma vez e repassa."""
+
+    def __init__(self, conn: sqlite3.Connection):
+        self.com_mensagens = com_mensagens(conn)
+        self.remetentes = Remetentes(conn) if self.com_mensagens else None
+        self.ha_vozes = conn.execute("SELECT 1 FROM vozes WHERE estado = 'confirmada' LIMIT 1").fetchone() is not None
+
+
+def material(
+    conn: sqlite3.Connection, conversa_id: int, min_relevancia: int = 2, comuns: Comuns | None = None
+) -> Material | None:
     conv = conn.execute(
         "SELECT c.*, ct.numero AS conta_numero, ct.rotulo AS conta_rotulo FROM conversas c "
         "LEFT JOIN contas ct ON ct.id = c.conta_id WHERE c.id = ?",
@@ -114,10 +126,12 @@ def material(conn: sqlite3.Connection, conversa_id: int, min_relevancia: int = 2
             )
         )
         linhas[r["id"]] = r
-    if linhas and com_mensagens(conn):
+    if linhas:
+        comuns = comuns or Comuns(conn)
+    if linhas and comuns.com_mensagens:
         # Texto de mensagens e mídias (legenda + texto extraído; nunca a descrição por IA) e quem enviou.
         conts = conteudos(conn, list(linhas.values()))
-        rem = Remetentes(conn)
+        rem = comuns.remetentes
         for i in m.itens:
             r, c = linhas[i.audio_id], conts[i.audio_id]
             i.texto = c.citavel
@@ -127,7 +141,7 @@ def material(conn: sqlite3.Connection, conversa_id: int, min_relevancia: int = 2
                 + (f" · enviado por {de}" if de else "")
                 + (" (encaminhado)" if r["encaminhada"] else "")
             )
-    if m.itens and conn.execute("SELECT 1 FROM vozes WHERE estado = 'confirmada' LIMIT 1").fetchone():
+    if m.itens and comuns.ha_vozes:  # itens só existem com linhas, e aí ``comuns`` já foi montado
         from kinsight.vozes import falantes_confirmados
 
         f = falantes_confirmados(conn, [i.audio_id for i in m.itens])

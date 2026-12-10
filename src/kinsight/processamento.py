@@ -138,30 +138,26 @@ def _midia(
     conn: sqlite3.Connection, conversas: list[int] | None, fonte_de: dict[int, int], google_fotos: bool = False
 ) -> Resumo:
     """``resumo(fontes)`` devolve ``{"midia": ..., "descricao": ...}`` (as duas etapas vêm dos mesmos anexos)."""
-    from kinsight.midia import EXTRACAO_DO_ANEXO, TIPOS_ANEXO, TIPOS_EXTRACAO, VERSAO_ANALISTA, feitos, selecionar
+    from kinsight.midia import EXTRACAO_DO_ANEXO, TIPOS_ANEXO, TIPOS_EXTRACAO, VERSAO_ANALISTA, selecionar
 
     linhas = selecionar(conn, TIPOS_ANEXO, conversas=conversas or None, google_fotos=google_fotos)
     fora = {r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE NOT {ativa()}")}
     if fora:
         linhas = [r for r in linhas if r["audio_id"] not in fora]
-    ja = {t: feitos(conn, t) for t in TIPOS_EXTRACAO}
+    # Uma leitura só de ``extracoes`` (a tabela guarda textos longos de OCR e PDF: ler uma vez por tipo e por
+    # situação percorria tudo outras tantas vezes). Mesmas regras de ``midia.feitos``: já tem o tipo por algum motor
+    # ou pelo analista, falhas são refeitas.
+    ja: dict[str, set[int]] = {t: set() for t in TIPOS_EXTRACAO}
     # Anexos em que um motor já viu que não há o que mostrar ao modelo de visão: só a miniatura da prévia (ou
     # figurinha animada, que o ffmpeg não abre) e arquivo corrompido. A descrição os pula sem gravar nada.
-    sem_imagem = {
-        r[0]
-        for r in conn.execute(
-            "SELECT DISTINCT anexo_id FROM extracoes WHERE status IN ('miniatura', 'ilegivel') AND versao != ?",
-            (VERSAO_ANALISTA,),
-        )
-    }
+    sem_imagem: set[int] = set()
     # Já tentados e com falha (refeitos a cada rodada: continuam pendentes, mas a Central os mostra à parte).
-    com_erro = {
-        t: {
-            r[0]
-            for r in conn.execute("SELECT DISTINCT anexo_id FROM extracoes WHERE tipo = ? AND status = 'erro'", (t,))
-        }
-        for t in TIPOS_EXTRACAO
-    }
+    com_erro: dict[str, set[int]] = {t: set() for t in TIPOS_EXTRACAO}
+    for anexo, tipo, status, versao in conn.execute("SELECT anexo_id, tipo, status, versao FROM extracoes"):
+        if status in ("miniatura", "ilegivel") and versao != VERSAO_ANALISTA:
+            sem_imagem.add(anexo)
+        if tipo in ja:
+            (com_erro if status == "erro" else ja)[tipo].add(anexo)
 
     def resumo(fontes: Fontes) -> dict:
         da = _da(fonte_de, fontes)
@@ -219,10 +215,10 @@ def _classificacao(
     promocoes: bool = False,
     atividade: bool = False,
     google_fotos: bool = False,
+    memo: dict | None = None,
 ) -> Resumo:
     w, p = _filtro(conversas)
     ids = [r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE {w}", p)]
-    imp = impressoes(conn, ids)
     classif = {
         r[0]: (r[1], r[2])
         for r in conn.execute(
@@ -231,6 +227,7 @@ def _classificacao(
             p,
         )
     }
+    imp = impressoes(conn, ids, memo=memo, so_hash_de=set(classif))
     # Promoções e Social do Gmail: fora do que falta, a menos que se peça (o que já foi classificado continua contando)
     gmail_promocoes = {r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE {w} AND {SQL_GMAIL_PROMOCOES}", p)}
     gmail_promocoes = {i for i in gmail_promocoes if imp.get(i, ("", False))[1] and i not in classif}
@@ -332,29 +329,38 @@ def _rostos_por_fonte(conn: sqlite3.Connection, google_fotos: bool = False) -> d
     return out
 
 
-def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google_fotos: bool = False) -> Resumo:
+def _busca_vozes(
+    conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google_fotos: bool = False, memo: dict | None = None
+) -> Resumo:
     """Busca, vozes, rostos e identificadores: no caso todo e por fonte (cada uma com a sua tarefa)."""
     from kinsight import identificadores
-    from kinsight.rostos import situacao as sit_rostos
+    from kinsight.rostos import rostos_por_qualidade
     from kinsight.rostos.instalacao import avisos as avisos_rostos
     from kinsight.semantica import situacao as sit_busca
 
-    b = sit_busca(conn, cfg.llm.embeddings, com_ids=True)
+    b = sit_busca(conn, cfg.llm.embeddings, com_ids=True, memo=memo)
     pend_busca, idx_busca = set(b.pop("ids_pendentes")), b.pop("ids_indexaveis")
-    com_arquivo = conn.execute(
-        f"SELECT count(*) FROM audios a WHERE a.tipo = 'audio' AND {tem_arquivo_sql('a', 'audios')} "
-        "AND a.conversa_id IS NOT NULL"
-    ).fetchone()[0]
     vet = conn.execute(
         "SELECT count(*) FROM voz_vetores v JOIN audios a ON a.id = v.audio_id "
         f"WHERE {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL"
     ).fetchone()[0]
     vozes_f = _vozes_por_fonte(conn)
+    com_arquivo = sum(n for n, _ in vozes_f.values())
     rostos_f = _rostos_por_fonte(conn, google_fotos)
-    r = sit_rostos(conn, google_fotos)
+    # Os totais do caso saem das contas por fonte (uma varredura só dos anexos, não uma por fonte e outra pelo caso)
+    r = {"examinados": 0, "com_arquivo": 0, "por_origem": {}, "rostos": rostos_por_qualidade(conn)}
+    for t in ("imagem", "video", "perfil"):
+        n = sum(d[t][0] for d in rostos_f.values() if t in d)
+        feitos = sum(d[t][1] for d in rostos_f.values() if t in d)
+        r["por_origem"][t] = {"com_arquivo": n, "examinados": feitos, "pendentes": n - feitos}
+        r["com_arquivo"] += n
+        r["examinados"] += feitos
+    r["pendentes"] = r["com_arquivo"] - r["examinados"]
     avisos = avisos_rostos(cfg)
-    ident = identificadores.situacao(conn)
     ident_f = identificadores.situacao_por_fonte(conn)
+    ident = {k: sum(d[k] for d in ident_f.values()) for k in ("com_texto", "lidos", "pendentes")} | {
+        "ocorrencias": identificadores.ocorrencias(conn)
+    }
 
     def resumo(fontes: Fontes) -> dict:
         if fontes is None:
@@ -441,13 +447,14 @@ def situacao(
     cada uma (só contagens)."""
     escolhidas = frozenset(fontes) if fontes else None
     fonte_de = _fontes_dos_itens(conn)
+    memo: dict = {}  # conteúdos dos itens, montados uma vez para a classificação e para a busca
     etapas: dict[str, Resumo] = {
         "transcricao": _transcricao(conn, conversas),
-        "classificacao": _classificacao(conn, conversas, fonte_de, promocoes, atividade, google_fotos),
+        "classificacao": _classificacao(conn, conversas, fonte_de, promocoes, atividade, google_fotos, memo),
         "sintese": _sintese(conn, conversas),
     }
     midia = _midia(conn, conversas, fonte_de, google_fotos)
-    extra = None if conversas else _busca_vozes(conn, cfg, fonte_de, google_fotos)
+    extra = None if conversas else _busca_vozes(conn, cfg, fonte_de, google_fotos, memo)
     minis = None
     if not conversas:  # uma varredura só para o caso e as fontes
         from kinsight.midia.arquivos import situacao_miniaturas

@@ -29,6 +29,14 @@ AVISO = (
 QUALIDADES = ("boa", "media", "ruim")
 
 
+def rostos_por_qualidade(conn: sqlite3.Connection) -> dict[str, int]:
+    """Rostos achados e ainda sem marca do analista, por qualidade (a Central só precisa disto da ``situacao``)."""
+    return {q: 0 for q in QUALIDADES} | {
+        r[0]: r[1]
+        for r in conn.execute("SELECT qualidade, count(*) FROM rostos WHERE marca IS NULL GROUP BY qualidade")
+    }
+
+
 def situacao(conn: sqlite3.Connection, google_fotos: bool = False) -> dict:
     """O que já foi examinado (anexos de imagem e vídeo com arquivo, solto ou dentro de um zip, e fotos de perfil)
     e o que foi achado. ``google_fotos``: o Google Fotos ainda não examinado conta como pendente."""
@@ -56,11 +64,7 @@ def situacao(conn: sqlite3.Connection, google_fotos: bool = False) -> dict:
         "examinados": sum(d["examinados"] or 0 for d in por.values()),
         "pendentes": sum(d["pendentes"] for d in por.values()),
         "conteudos": {r[0]: r[1] for r in conn.execute("SELECT status, count(*) FROM rosto_arquivos GROUP BY status")},
-        "rostos": {q: 0 for q in QUALIDADES}
-        | {
-            r[0]: r[1]
-            for r in conn.execute("SELECT qualidade, count(*) FROM rostos WHERE marca IS NULL GROUP BY qualidade")
-        },
+        "rostos": rostos_por_qualidade(conn),
         "marcados": conn.execute("SELECT count(*) FROM rostos WHERE marca IS NOT NULL").fetchone()[0],
         "motores": [r[0] for r in conn.execute("SELECT DISTINCT motor FROM rosto_arquivos ORDER BY motor")],
         "erros": [

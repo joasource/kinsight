@@ -93,8 +93,16 @@ def situacao(conn: sqlite3.Connection, fontes: list[int] | None = None) -> dict:
     ``fontes``: só os itens delas (as ocorrências são sempre as do caso todo)."""
     com_texto = conn.execute(f"SELECT count(*) FROM audios a WHERE {_COM_TEXTO}{_das_fontes(fontes)}").fetchone()[0]
     pendentes = conn.execute(f"SELECT count(*) {_a_ler(conn, fontes)}").fetchone()[0]
-    total = conn.execute("SELECT count(*) FROM identificadores").fetchone()[0]
-    return {"com_texto": com_texto, "lidos": com_texto - pendentes, "pendentes": pendentes, "ocorrencias": total}
+    return {
+        "com_texto": com_texto,
+        "lidos": com_texto - pendentes,
+        "pendentes": pendentes,
+        "ocorrencias": ocorrencias(conn),
+    }
+
+
+def ocorrencias(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT count(*) FROM identificadores").fetchone()[0]
 
 
 def situacao_por_fonte(conn: sqlite3.Connection) -> dict[int, dict]:

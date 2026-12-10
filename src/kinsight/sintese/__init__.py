@@ -14,7 +14,7 @@ from kinsight.db import audit, now_iso
 from kinsight.entidades import _nome_conversa
 from kinsight.pipeline.analise import normalizar
 from kinsight.query import ativa
-from kinsight.sintese.base import material
+from kinsight.sintese.base import Comuns, material
 
 EstadoFato = Literal["sugerido", "confirmado", "descartado"]
 EstadoFio = Literal["pendente", "acompanhar", "resolvido", "descartado"]
@@ -136,10 +136,11 @@ def listar_dossies(conn: sqlite3.Connection, *, verificar: bool = True) -> list[
         WHERE coalesce(rv.relevancia, l.relevancia) >= 2 AND {ativa()}
         GROUP BY c.id ORDER BY rel3 DESC, relevantes DESC""").fetchall()
     out = []
+    comuns = Comuns(conn) if verificar and any(r["entrada_hash"] for r in rows) else None
     for r in rows:
         desatualizado = None
         if r["entrada_hash"] and verificar:
-            mat = material(conn, r["id"])
+            mat = material(conn, r["id"], comuns=comuns)
             desatualizado = mat is not None and mat.hash() != r["entrada_hash"]
         out.append(
             {
