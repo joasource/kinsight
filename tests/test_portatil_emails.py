@@ -252,3 +252,47 @@ def test_analise_do_pacote_abre_o_mesmo_arquivo_do_anexo(lido, conn, caso, visua
     gravado = "".join(p.read_text(encoding="utf-8") for p in sorted(pasta.glob("dados/conversas/*.js")))
     copias = {a["arquivo"] for m in _mensagens(pasta) for a in m["anexos"] if a["arquivo"]}
     assert copias and all(c in gravado for c in copias)
+
+
+def test_marcadores_levam_os_ids_dos_emails_e_somem_sem_a_camada(importado, visualizador, tmp_path):  # noqa: F811
+    """Quem abre o pacote pode adotar um marcador do analista no navegador: a cópia leva todos os itens dele, e-mails
+    inclusive (o cabeçalho do leitor só conta os das conversas). Sem a camada Marcadores, nada disso existe."""
+    from kinsight import marcadores as mk
+    from kinsight.export.leitor import recorte as rc
+
+    conn, *_ = importado
+    ids = [r[0] for r in conn.execute("SELECT item_id FROM emails ORDER BY item_id")]
+    mk.aplicar(conn, ids[:2], ["tema-a"], False, "ana")
+    mk.aplicar(conn, ids[1:3], ["tema-b"], False, "ana")
+    conn.commit()
+    _, pasta, _ = _gerar(importado, tmp_path / "com", modulos=["conversas", "emails"])
+    esperado = {"tema-a": sorted(ids[:2]), "tema-b": sorted(ids[1:3])}
+    base = _lista_base(pasta)
+    assert base["marcadores_email"] == esperado
+    por = {m["nome"]: m["itens"] for m in _js(pasta, "dados/emails.js")["/portatil/emails/marcadores"]["marcadores"]}
+    assert por == esperado  # os dois leitores copiam o mesmo conjunto
+    # camada desligada: nem o nome nem os ids vão para o pacote
+    sem = [c for c in rc.TODAS if c != "marcadores"]
+    _, pasta2, _ = _gerar(importado, tmp_path / "sem", modulos=["conversas", "emails"], recorte=Recorte(camadas=sem))
+    assert _lista_base(pasta2)["marcadores_email"] == {}
+    assert _js(pasta2, "dados/emails.js")["/portatil/emails/marcadores"]["marcadores"] == []
+
+
+def test_marcadores_do_leitor_e_do_explorador_dao_o_mesmo_conjunto_de_itens(importado, visualizador, tmp_path):  # noqa: F811
+    """Paridade Análise × Leitor: para cada marcador, itens do cabeçalho + e-mails = linhas do Explorador com ele."""
+    from kinsight import marcadores as mk
+    from tests.test_portatil_explorador import _tabela
+
+    conn, *_ = importado
+    ids = [r[0] for r in conn.execute("SELECT item_id FROM emails ORDER BY item_id")]
+    mk.aplicar(conn, ids[:2], ["tema-a"], False, "ana")
+    conn.commit()
+    _, pasta, _ = _gerar(importado, tmp_path, modulos=["conversas", "emails", "explorador"])
+    base = _lista_base(pasta)
+    meta, t = _tabela(pasta)
+    for i, nome in enumerate(meta["marcadores"]):
+        explorador = {id_ for id_, m in zip(t["id"], t["marc"], strict=True) if i in m}
+        leitor = {x for m in base["marcadores"] if m["nome"] == nome for x in m["itens"]} | set(
+            base["marcadores_email"].get(nome, [])
+        )
+        assert leitor == explorador and explorador

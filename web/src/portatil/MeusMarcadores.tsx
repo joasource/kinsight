@@ -46,6 +46,7 @@ export default function MeusMarcadores() {
           <summary className="flex cursor-pointer items-center gap-2 p-3 text-sm">
             <span className="size-3 rounded-full border border-dashed border-border" style={{ background: g.marcador.cor }} aria-hidden />
             <b>{g.marcador.nome}</b>
+            {g.marcador.origem && <span className="text-faint">(era do analista)</span>}
             <span className="text-faint">
               {g.total} {g.total === 1 ? "item" : "itens"}
             </span>

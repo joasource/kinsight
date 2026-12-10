@@ -10,6 +10,10 @@ import { api } from "@/api/client";
 import { facetasDoFiltro, naImagemDoFiltro } from "./facetas";
 import { detalheDoItem, idsDoFiltro, itemDaLinha, paginaDeItens, posicaoNoFiltro } from "./itens";
 import { fontesDoCaso, marcadoresDoCaso, metaDoCaso } from "./metas";
+import { responderEscritaAnalise } from "./index";
+import { esquecerTabela } from "./tabela";
+import { esquecerEstadoLocal } from "./revisaoLocal";
+import { esquecerMarcasEmMemoria } from "../persistencia/marcasArmazenadas";
 
 const META: MetaExplorador = {
   total: 5,
@@ -613,5 +617,24 @@ describe("contrato", () => {
     expect(erros).toContain("id: obrigatório ausente");
     expect(erros).toContain("texto:");
     expect(erros).toContain("item_tipo:");
+  });
+});
+
+describe("servidor emulado: apagar marcador do analista", () => {
+  it("DELETE /marcadores/{nome do analista} responde 200 com o número de itens dele e o some da lista", async () => {
+    window.localStorage.clear();
+    esquecerEstadoLocal();
+    esquecerMarcasEmMemoria();
+    esquecerTabela();
+    vi.spyOn(api, "get").mockImplementation((async (c: string) => (c === "/portatil/explorador" ? META : bloco)) as typeof api.get);
+    const r = await responderEscritaAnalise("DELETE", "/marcadores/Pagamento", {});
+    expect(r).toEqual({ corpo: { ok: true, n: 1 } });
+    expect(marcadoresDoCaso(t, META).marcadores).toEqual([]);
+    expect((await responderEscritaAnalise("DELETE", "/marcadores/Nada", {}))?.status).toBe(404);
+    esquecerEstadoLocal();
+    esquecerMarcasEmMemoria();
+    esquecerTabela();
+    window.localStorage.clear();
+    vi.restoreAllMocks();
   });
 });

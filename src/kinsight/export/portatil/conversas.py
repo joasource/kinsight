@@ -85,6 +85,7 @@ class Passada:
     anexos_email: object
     marcados: object
     so_marcadores: object
+    marcadores_email: object
     omitidas: object
     fatos_fora: object
     itens_n: object
@@ -129,6 +130,9 @@ def escrever_conversas(
     anexos_email: dict[int, str] = {}  # anexo de e-mail → cópia no pacote
     marcados: dict[int, dict] = {}
     so_marcadores: dict[str, dict] = {}  # só o necessário para os marcadores do cabeçalho (id, ts, marcadores)
+    # marcador → ids dos e-mails que o têm: o cabeçalho (so_marcadores) não conta e-mail, mas quem adota um marcador do
+    # analista no navegador precisa de todos os itens dele (os mesmos que a Análise copia)
+    marcadores_email: dict[str, list[int]] = {}
     omitidas = fatos_fora = itens_n = analisados = fatos_n = dossies = blocos_n = 0
     n_so_miniatura = n_fora_tipo = 0  # anexos que ficaram só com a miniatura / fora por o tipo estar desmarcado
     tabela_itens = modulo_explorador.Tabela() if any(m.chave == "explorador" for m in mods) else None
@@ -206,6 +210,9 @@ def escrever_conversas(
             dossies += bool(c["dossie"])
             if r.tem("marcadores"):
                 for it in c["itens"]:
+                    if eh_email:
+                        for nome in it.get("marcadores") or []:
+                            marcadores_email.setdefault(nome, []).append(it["id"])
                     if it.get("marcadores") and not eh_email:
                         marcados[it["id"]] = {
                             "conv": cid,
@@ -245,6 +252,7 @@ def escrever_conversas(
         anexos_email=anexos_email,
         marcados=marcados,
         so_marcadores=so_marcadores,
+        marcadores_email={n: sorted(set(v)) for n, v in sorted(marcadores_email.items())},
         omitidas=omitidas,
         fatos_fora=fatos_fora,
         itens_n=itens_n,

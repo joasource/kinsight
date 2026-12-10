@@ -2,7 +2,7 @@ import { baixar } from "@/lib/baixar";
 import { Download, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { type MarcasLocais, type PreviaImportacao, ler, nomeDoArquivo, previaImportacao, serializar } from "../marcasLocais";
-import { estadoLocal, importarMarcacoes } from "../servidor/revisaoLocal";
+import { estadoLocal, importarMarcacoes, nomesAnalistaVisiveis, restaurarDoAnalista } from "../servidor/revisaoLocal";
 import { carregar } from "../adaptador";
 import { alvoDasMarcas } from "../emails";
 
@@ -34,7 +34,7 @@ export default function MinhasMarcas({ pacote, caso }: { pacote: string; caso: s
       if ("erro" in r) return setMensagem(r.erro);
       const { meta, t } = await alvoDasMarcas({ carregar });
       setMensagem(null);
-      setPendente({ entrada: r.ok, previa: previaImportacao(estadoLocal().marcas, r.ok, meta.marcadores, new Set(t.id)) });
+      setPendente({ entrada: r.ok, previa: previaImportacao(estadoLocal().marcas, r.ok, nomesAnalistaVisiveis(meta), new Set(t.id)) });
     } catch (e) {
       falhou(e);
     }
@@ -48,6 +48,18 @@ export default function MinhasMarcas({ pacote, caso }: { pacote: string; caso: s
     } catch (e) {
       falhou(e);
     }
+  };
+  const adotados = estadoLocal().marcas.adotados?.length ?? 0;
+  const restaurar = () => {
+    if (
+      !window.confirm(
+        "Devolver os marcadores do analista ao que o pacote traz? O que você mudou neles (marcas postas ou tiradas, nome, cor, apagados) será descartado, só neste navegador.",
+      )
+    )
+      return;
+    const r = restaurarDoAnalista();
+    if ("erro" in r) return setMensagem(r.erro);
+    window.location.reload(); // a interface relê as marcas
   };
   const p = pendente?.previa;
   const marcasNovas = p ? [...p.novos, ...p.juntam].reduce((s, x) => s + x.itens, 0) : 0;
@@ -84,6 +96,13 @@ export default function MinhasMarcas({ pacote, caso }: { pacote: string; caso: s
           }}
         />
       </div>
+      {adotados > 0 && (
+        <div className="mt-1">
+          <button className="btn btn-ghost px-2 py-1 text-xs" onClick={restaurar} title="Desfazer as mudanças nos marcadores que vieram do analista">
+            Restaurar marcadores do analista ({adotados})
+          </button>
+        </div>
+      )}
       {pendente && p && (
         <div className="card mt-2 p-2 text-xs" role="dialog" aria-label="Trazer marcas">
           <div className="font-medium">Trazer marcas</div>

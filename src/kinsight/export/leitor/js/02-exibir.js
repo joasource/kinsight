@@ -12,8 +12,8 @@ const VER = [
   ["id", "Número do item", "o #123 ao lado da hora"],
   ["origem", "Referência de origem", "msg_uid, ID na origem (Cellebrite, Google…), decodificador, caminho e offset"],
   ["coment", "Comentário do analista", ""],
-  ["marcadores", "Marcadores do analista", "etiquetas coloridas da página Análise"],
-  ["minhas_marcas", "Minhas marcas", "marcadores seus, só neste navegador (não vão para o Word nem o PDF)"],
+  ["marcadores", "Marcadores do analista", "etiquetas coloridas da página Análise; os que você editar passam para Minhas marcas"],
+  ["minhas_marcas", "Minhas marcas", "marcadores seus (e os do analista que você alterou), só neste navegador (não vão para o Word nem o PDF)"],
   ["md5", "Hash MD5 das mídias", "abaixo de cada mídia"],
   ["sha256", "Hash SHA-256 das mídias", "abaixo de cada mídia"],
 ];

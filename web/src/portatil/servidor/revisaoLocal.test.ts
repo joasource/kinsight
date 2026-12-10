@@ -6,7 +6,17 @@ import { facetasDoFiltro } from "./facetas";
 import { idsDoFiltro, itemDaLinha } from "./itens";
 import { marcadoresDoCaso, metaDoCaso } from "./metas";
 import { esquecerMarcasEmMemoria } from "../persistencia/marcasArmazenadas";
-import { aplicarLote, aplicarMarcadores, apagarMarcadorLocal, criarMarcadorLocal, editarMarcadorLocal, esquecerEstadoLocal, estadoLocal } from "./revisaoLocal";
+import {
+  aplicarLote,
+  aplicarMarcadores,
+  apagarMarcadorLocal,
+  criarMarcadorLocal,
+  editarMarcadorLocal,
+  esquecerEstadoLocal,
+  estadoLocal,
+  restaurarDoAnalista,
+  tagsEfetivas,
+} from "./revisaoLocal";
 
 const META = {
   total: 3,
@@ -90,23 +100,75 @@ describe("revisão local do leitor", () => {
     expect(metaDoCaso(t, META, "X").tags).toEqual(["Pagamento", "Meu"]);
 
     expect(aplicarMarcadores(t, META, { ids: [10], marcadores: ["Meu"], remover: true })).toEqual({ ok: { ok: true, ids: [10] } });
-    expect(editarMarcadorLocal(META, "Meu", { nome: "Meu 2", cor: "#112233" })).toMatchObject({ ok: { nome: "Meu 2", cor: "#112233", n: 1 } });
+    expect(editarMarcadorLocal(t, META, "Meu", { nome: "Meu 2", cor: "#112233" })).toMatchObject({ ok: { nome: "Meu 2", cor: "#112233", n: 1 } });
     expect(itemDaLinha(t, META, 1).tags).toEqual(["Meu 2"]);
-    expect(apagarMarcadorLocal(META, "Meu 2")).toEqual({ ok: { ok: true, n: 1 } });
+    expect(apagarMarcadorLocal(t, META, "Meu 2")).toEqual({ ok: { ok: true, n: 1 } });
     expect(itemDaLinha(t, META, 1).tags).toEqual([]);
   });
 
-  it("o marcador do analista não se mexe, com a explicação; marcador que não existe é 404", () => {
-    expect(aplicarMarcadores(t, META, { ids: [10], marcadores: ["pagamento"], remover: true })).toMatchObject({
-      status: 400,
-      erro: expect.stringContaining("do analista"),
-    });
-    expect(aplicarLote(t, META, { ids: [10], adicionar_tag: "Pagamento" })).toMatchObject({ status: 400 });
-    expect(criarMarcadorLocal(META, { nome: "Pagamento" })).toMatchObject({ status: 400 });
-    expect(editarMarcadorLocal(META, "Pagamento", { cor: "#000000" })).toMatchObject({ status: 400 });
-    expect(apagarMarcadorLocal(META, "Pagamento")).toMatchObject({ status: 400 });
+  it("marcador do analista: pôr ou tirar o adota (cópia com os mesmos itens, original escondido, sem duplicar); marcador que não existe é 404", () => {
+    // tirar da linha 10 (que o analista marcou): a cópia nasce com os itens dele e perde este
+    expect(aplicarMarcadores(t, META, { ids: [10], marcadores: ["pagamento"], remover: true })).toEqual({ ok: { ok: true, ids: [10] } });
+    expect(estadoLocal().marcas.adotados).toEqual(["pagamento"]);
+    expect(estadoLocal().marcas.marcadores).toEqual([{ nome: "Pagamento", cor: "#C80000", origem: "Pagamento" }]);
+    expect(itemDaLinha(t, META, 0).tags).toEqual([]);
+    expect(t.marc[0]).toEqual([0]); // a tabela do pacote não foi mexida
+    // pôr em outra linha: sem duplicar na etiqueta, e a cópia soma
+    expect(aplicarLote(t, META, { ids: [11, 10], adicionar_tag: "Pagamento" })).toEqual({ ok: { ok: true, n: 2 } });
+    expect(itemDaLinha(t, META, 0).tags).toEqual(["Pagamento"]);
+    expect(tagsEfetivas(t, META, 1)).toEqual(["Pagamento"]);
+    expect(ids("tag=Pagamento")).toEqual([10, 11]);
+    const lista = marcadoresDoCaso(t, META);
+    expect(lista.marcadores).toEqual([
+      expect.objectContaining({ nome: "Pagamento", n: 2, comentario: expect.stringContaining("Era do analista"), tecla: "4" }),
+    ]);
+    expect(metaDoCaso(t, META, "X").tags).toEqual(["Pagamento"]);
     expect(aplicarMarcadores(t, META, { ids: [10], marcadores: ["Nada"] })).toMatchObject({ status: 404 });
+    expect(aplicarLote(t, META, { ids: [10], adicionar_tag: "Nada" })).toMatchObject({ status: 404 });
     expect(aplicarLote(t, META, { ids: [] })).toMatchObject({ status: 422 });
+  });
+
+  it("renomear e mudar a cor do marcador do analista adotam e levam os itens; o nome novo não pode ser de outro do analista", () => {
+    expect(editarMarcadorLocal(t, META, "Pagamento", { nome: "Dinheiro vivo", cor: "#112233" })).toMatchObject({
+      ok: { nome: "Dinheiro vivo", cor: "#112233", n: 1, comentario: expect.stringContaining("Pagamento") },
+    });
+    expect(itemDaLinha(t, META, 0).tags).toEqual(["Dinheiro vivo"]);
+    expect(ids("tag=Dinheiro vivo")).toEqual([10]);
+    expect(ids("tag=Pagamento")).toEqual([]);
+    expect(marcadoresDoCaso(t, META).marcadores.map((m) => m.nome)).toEqual(["Dinheiro vivo"]);
+  });
+
+  it("apagar o marcador do analista só o esconde (n = itens do analista); some da etiqueta, do filtro, das facetas e da lista", () => {
+    expect(apagarMarcadorLocal(t, META, "pagamento")).toEqual({ ok: { ok: true, n: 1 } });
+    expect(estadoLocal().marcas.marcadores).toEqual([]);
+    expect(itemDaLinha(t, META, 0).tags).toEqual([]);
+    expect(ids("tag=Pagamento")).toEqual([]);
+    expect(ids("com_tag=false")).toEqual([10, 11, 12]);
+    expect(facetasDoFiltro(t, META, q("campos=tag")).campos.tag).toEqual([]);
+    expect(marcadoresDoCaso(t, META).marcadores).toEqual([]);
+    expect(metaDoCaso(t, META, "X").tags).toEqual([]);
+    expect(aplicarMarcadores(t, META, { ids: [10], marcadores: ["Pagamento"] })).toMatchObject({ status: 404 }); // apagado: não existe mais para o leitor
+  });
+
+  it("criar marcador próprio: recusado com o nome de um do analista visível, aceito com o de um adotado", () => {
+    expect(criarMarcadorLocal(META, { nome: "Pagamento" })).toMatchObject({ status: 400, erro: expect.stringContaining("do analista") });
+    apagarMarcadorLocal(t, META, "Pagamento");
+    expect(criarMarcadorLocal(META, { nome: "Pagamento" })).toMatchObject({ ok: { nome: "Pagamento" } });
+    expect(itemDaLinha(t, META, 0).tags).toEqual([]); // o novo não herda os itens do apagado
+  });
+
+  it("a adoção volta na visita seguinte e restaurarDoAnalista devolve o original e descarta a cópia", () => {
+    aplicarMarcadores(t, META, { ids: [12], marcadores: ["Pagamento"] });
+    esquecerEstadoLocal();
+    esquecerMarcasEmMemoria(); // outra visita: relê do armazém
+    expect(estadoLocal().marcas.adotados).toEqual(["pagamento"]);
+    expect(estadoLocal().marcas.marcadores[0]).toMatchObject({ nome: "Pagamento", origem: "Pagamento" });
+    expect(itemDaLinha(t, META, 2).tags).toEqual(["Pagamento"]);
+    expect(restaurarDoAnalista()).toEqual({ ok: { ok: true } });
+    expect(estadoLocal().marcas.adotados).toBeUndefined();
+    expect(estadoLocal().marcas.marcadores).toEqual([]);
+    expect(itemDaLinha(t, META, 0).tags).toEqual(["Pagamento"]); // o original voltou
+    expect(itemDaLinha(t, META, 2).tags).toEqual([]); // a marca do leitor foi descartada
   });
 
   it("fica guardado no armazém e volta na visita seguinte", () => {

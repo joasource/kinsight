@@ -582,6 +582,81 @@ test("Leitor: filtra pelo marcador próprio e renomeia e apaga pelo Gerenciar ma
   }
 });
 
+// Marcador do analista editável no pacote: pôr, tirar, renomear, cor e apagar ADOTAM o marcador (cópia sua, `origem`, e o original some
+// da leitura via `adotados`), só neste navegador; o pacote não muda e Restaurar devolve os originais.
+const guardadoDe = (page: Page, pacote: string) => async () =>
+  JSON.parse((await page.evaluate((k) => localStorage.getItem(k), `kinsight.marcas.${pacote}`)) ?? "{}");
+const pacoteId = (page: Page) => page.evaluate(() => (window as unknown as { LEITOR: { pacote_id: string } }).LEITOR.pacote_id);
+
+test("Leitor: o × no chip do analista adota o marcador (chip tracejado), o navegador guarda adotados e origem e a Análise concorda", async ({ page }) => {
+  await page.goto(url("conversas.html"));
+  const lista = page.locator("#lista .conv");
+  await expect(lista.first()).toBeVisible({ timeout: 30_000 });
+  await page.locator('#filtroLista [data-k="marcador"]').click();
+  await lista.first().click();
+  const doAnalista = page.locator("#msgs .marca:not(.marca-local)", { hasText: "Marcador E2E" });
+  await expect(doAnalista.first()).toBeVisible();
+  const n0 = await doAnalista.count();
+  const pacote = await pacoteId(page);
+  const guardado = guardadoDe(page, pacote);
+  try {
+    const primeiro = doAnalista.first();
+    await primeiro.hover();
+    await primeiro.locator("[data-tirar-marc], [data-tirar-local]").click();
+    // o original sai da leitura e a cópia (tracejada) fica nas outras mensagens
+    await expect(doAnalista).toHaveCount(0);
+    const copias = page.locator("#msgs .marca-local", { hasText: "Marcador E2E" });
+    await expect(copias).toHaveCount(n0 - 1);
+    if (n0 > 1) await expect(copias.first()).toHaveCSS("border-top-style", "dashed");
+    const g = await guardado();
+    expect(g.adotados).toEqual(["marcador e2e"]);
+    expect(g.marcadores).toContainEqual({ nome: "Marcador E2E", cor: "#C80000", origem: "Marcador E2E" });
+    expect(Object.values(g.itens as Record<string, string[]>).filter((ns) => ns.includes("Marcador E2E"))).toHaveLength(1); // o outro item do caso
+    // a página reabre igual (lê do navegador)
+    await page.reload();
+    await expect(lista.first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("details.painel-marc")).toHaveCount(0); // sem marcador do analista visível
+    // e a Análise do pacote vê a mesma coisa: um item só com o marcador
+    await page.goto(url("index.html") + "#/analise?tag=Marcador%20E2E");
+    await expect(page.getByText("1 itens", { exact: true })).toBeVisible({ timeout: 15000 });
+  } finally {
+    await page.evaluate((k) => localStorage.removeItem(k), `kinsight.marcas.${pacote}`);
+  }
+});
+
+test("Leitor: apagar o marcador do analista no Gerenciar o esconde do painel e do filtro, e Restaurar traz de volta", async ({ page }) => {
+  test.skip(celular(page), "no celular os controles ficam na folha de ajustes; o PC cobre a lógica");
+  await page.goto(url("conversas.html"));
+  const lista = page.locator("#lista .conv");
+  await expect(lista.first()).toBeVisible({ timeout: 30_000 });
+  await lista.first().click();
+  await expect(page.locator("details.painel-marc")).toHaveCount(1);
+  const pacote = await pacoteId(page);
+  const guardado = guardadoDe(page, pacote);
+  try {
+    await filtros(page);
+    await page.locator("#btnFiltroMarc").click();
+    await page.locator("#menuFiltroMarc [data-gerenciar]").click();
+    const linha = page.locator('#gerMarc [data-gm="Marcador E2E"]');
+    await expect(linha).toContainText("do analista");
+    await linha.locator("[data-gm-apagar]").click();
+    await expect(page.locator("#gerMarc")).toContainText("só neste navegador");
+    await page.locator("#gerMarc [data-gm-apagar-ok]").click();
+    await expect(page.locator('#gerMarc [data-gm="Marcador E2E"]')).toHaveCount(0);
+    await expect(page.locator("details.painel-marc")).toHaveCount(0);
+    expect((await guardado()).adotados).toEqual(["marcador e2e"]);
+    expect((await guardado()).marcadores ?? []).toEqual([]); // apagar não cria cópia
+
+    await page.locator("#gerMarc [data-gm-restaurar]").click();
+    await page.locator("#gerMarc [data-gm-restaurar-ok]").click();
+    await expect(page.locator('#gerMarc [data-gm="Marcador E2E"]')).toContainText("do analista");
+    await expect(page.locator("details.painel-marc")).toHaveCount(1);
+    expect((await guardado()).adotados ?? []).toEqual([]);
+  } finally {
+    await page.evaluate((k) => localStorage.removeItem(k), `kinsight.marcas.${pacote}`);
+  }
+});
+
 // Fase 7: a página "Meus marcadores" lista os marcadores próprios com as mensagens, lendo a tabela só quando abre; cada linha leva à mensagem.
 test("Meus marcadores: lista os marcadores próprios com as mensagens e cada linha abre na conversa", async ({ page }) => {
   await page.goto(url("index.html") + "#/marcadores");
@@ -1121,7 +1196,7 @@ test("Servidor emulado × servidor real: detalhe do item", async ({ page }) => {
 });
 
 // Revisão local (etapa 7): o leitor cria marcadores, marca itens, dá a SUA relevância e o SEU verificado na Análise do pacote; tudo fica no
-// navegador, por cima do que o analista deixou, volta na visita seguinte, e o marcador do analista não se mexe.
+// navegador, por cima do que o analista deixou, volta na visita seguinte, e mexer num marcador do analista o adota (cópia só do navegador).
 test("Análise do pacote: marcadores, relevância e verificado do leitor ficam no navegador, por cima do analista", async ({ page }) => {
   test.skip(celular(page), "a Análise ao vivo é só do computador");
   await page.goto(url("index.html") + "#/analise");
@@ -1161,10 +1236,12 @@ test("Análise do pacote: marcadores, relevância e verificado do leitor ficam n
   expect(depois.tags).toContain("Meu marcador");
   expect(depois.tags).toEqual([...antes.tags, "Meu marcador"]); // o do analista continua lá
 
-  // o marcador do analista não se mexe
-  const recusa = await enviar("POST", "/marcadores/aplicar", { ids: [1], marcadores: ["Marcador E2E"], remover: true });
-  expect(recusa.status).toBe(400);
-  expect(JSON.stringify(recusa.corpo)).toContain("do analista");
+  // pôr ou tirar um marcador do analista o ADOTA: vira cópia sua (mesmo nome, só neste navegador) e o pacote não muda
+  const tira = await enviar("POST", "/marcadores/aplicar", { ids: [1], marcadores: ["Marcador E2E"], remover: true });
+  expect(tira.status).toBe(200);
+  expect(tira.corpo).toEqual({ ok: true, ids: [1] });
+  expect((await item(1)).tags).not.toContain("Marcador E2E");
+  expect((await item(2)).tags.filter((t) => t === "Marcador E2E")).toHaveLength(1); // a cópia levou o outro item, sem duplicar
   // escrita que não é do leitor segue recusada
   expect((await enviar("POST", "/tarefas", { operacao: "leitor" })).status).toBe(403);
 

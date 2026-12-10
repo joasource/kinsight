@@ -5,14 +5,16 @@
 import { semAcento } from "@/lib/busca";
 import type { CaixasEmail, FioAbertoEmail, FioEmail, FiosEmail, ListaMarcadores, MensagemEmail, OriginalEmail } from "@/api/types";
 import type { MetaExplorador, TabelaExplorador } from "./listas";
-import { COMENTARIO_LOCAL, estadoLocal, marcadoresLocais, tecla } from "./servidor/revisaoLocal";
+import { adotado } from "./marcasLocais";
+import { comentarioLocal, estadoLocal, marcadoresLocais, tecla } from "./servidor/revisaoLocal";
 import { carregarTabela } from "./servidor/tabela";
 
 /** Uma linha da lista como o pacote a grava: o resumo do fio mais o bloco em que as mensagens estão, as categorias (""= sem
  * categoria) e as conversas de origem. */
 export type FioDoPacote = FioEmail & { b: number; h: number; cats: string[]; convs: number[] };
 type Bloco = Record<string, FioAbertoEmail>;
-type DoAnalista = { marcadores: { nome: string; cor: string; comentario: string | null }[]; paleta: string[] };
+/** `itens` (ids dos e-mails de cada marcador) só vem em pacote gerado depois da edição dos marcadores do analista; o antigo não o traz. */
+type DoAnalista = { marcadores: { nome: string; cor: string; comentario: string | null; itens?: number[] }[]; paleta: string[] };
 
 export interface Busca {
   de: string[];
@@ -143,10 +145,18 @@ export async function localizar(
 /** Há a tabela dos itens (módulo Explorador)? Com ela, quem guarda e lista os marcadores é o servidor emulado da Análise. */
 const temTabela = () => "/portatil/explorador" in dados();
 
+/** Os marcadores do analista que o leitor ainda vê: os que ele adotou, editou ou apagou saem (a cópia, se há, vem entre os dele). */
+const visiveisDoAnalista = <T extends { nome: string }>(lista: T[]): T[] => {
+  const { marcas } = estadoLocal();
+  return marcas.adotados?.length ? lista.filter((m) => !adotado(marcas, m.nome)) : lista;
+};
+
 const comMarcas = (doAnalista: string[], ids: number[]): string[] => {
   const minhas = estadoLocal().marcas.itens;
   const dele = ids.flatMap((id) => minhas[String(id)] ?? []);
-  return dele.length ? [...new Set([...doAnalista, ...dele])] : doAnalista;
+  const { marcas } = estadoLocal();
+  const dosAnalista = marcas.adotados?.length ? doAnalista.filter((n) => !adotado(marcas, n)) : doAnalista;
+  return dele.length ? [...new Set([...dosAnalista, ...dele])] : dosAnalista;
 };
 
 const fioComMarcas = (f: FioAbertoEmail): FioAbertoEmail => ({
@@ -174,7 +184,7 @@ async function minhasContagens(c: Contexto, conta: string | null): Promise<Map<s
 async function caixasComMarcas(c: Contexto, caixas: CaixasEmail, conta: string | null): Promise<CaixasEmail> {
   const n = await minhasContagens(c, conta);
   const meus = marcadoresLocais().flatMap((m) => (n.get(m.nome) ? [{ nome: m.nome, cor: m.cor, n: n.get(m.nome)! }] : []));
-  return { ...caixas, marcadores: [...caixas.marcadores, ...meus] };
+  return { ...caixas, marcadores: [...visiveisDoAnalista(caixas.marcadores), ...meus] };
 }
 
 async function marcadoresDoPacote(c: Contexto): Promise<ListaMarcadores> {
@@ -183,9 +193,9 @@ async function marcadoresDoPacote(c: Contexto): Promise<ListaMarcadores> {
   const n = await minhasContagens(c, null);
   return {
     marcadores: [
-      ...(doAnalista?.marcadores ?? []).map((m) => ({ ...m, tecla: null, n: caixas?.marcadores.find((x) => x.nome === m.nome)?.n ?? 0 })),
+      ...visiveisDoAnalista(doAnalista?.marcadores ?? []).map((m) => ({ ...m, tecla: null, n: caixas?.marcadores.find((x) => x.nome === m.nome)?.n ?? 0 })),
       // Os de quem lê, depois dos do analista, com a tecla pela ordem entre eles (como na Análise do pacote).
-      ...marcadoresLocais().map((m) => ({ nome: m.nome, cor: m.cor, comentario: COMENTARIO_LOCAL, tecla: tecla(m.nome), n: n.get(m.nome) ?? 0 })),
+      ...marcadoresLocais().map((m) => ({ nome: m.nome, cor: m.cor, comentario: comentarioLocal(m), tecla: tecla(m.nome), n: n.get(m.nome) ?? 0 })),
     ],
     paleta: doAnalista?.paleta ?? [],
   };
@@ -195,11 +205,24 @@ async function marcadoresDoPacote(c: Contexto): Promise<ListaMarcadores> {
  * no pacote só de e-mails, os itens da lista e os marcadores gravados pelo módulo (as escritas só usam isto). */
 export async function alvoDasMarcas(c: Contexto): Promise<{ t: TabelaExplorador; meta: MetaExplorador }> {
   if (temTabela() || !window.K?.carga?.[CHAVE_LISTA]) return carregarTabela();
-  const id = (await lista(c)).flatMap((f) => f.ids);
+  const id = [...new Set((await lista(c)).flatMap((f) => f.ids))];
   const doAnalista = dados()["/portatil/emails/marcadores"] as DoAnalista | undefined;
+  // Adotar um marcador do analista copia os itens dele (`marc` = índices em `marcadores`): vêm da lista de ids que o pacote grava em cada um.
+  const linha = new Map(id.map((x, i) => [x, i]));
+  const marc: number[][] = id.map(() => []);
+  (doAnalista?.marcadores ?? []).forEach((m, k) => {
+    for (const x of m.itens ?? []) {
+      const i = linha.get(x);
+      if (i !== undefined) marc[i].push(k);
+    }
+  });
   return {
-    t: { n: id.length, id } as unknown as TabelaExplorador,
-    meta: { marcadores: (doAnalista?.marcadores ?? []).map((m) => m.nome), marcadores_paleta: doAnalista?.paleta ?? [] } as unknown as MetaExplorador,
+    t: { n: id.length, id, marc } as unknown as TabelaExplorador,
+    meta: {
+      marcadores: (doAnalista?.marcadores ?? []).map((m) => m.nome),
+      marcadores_info: (doAnalista?.marcadores ?? []).map((m) => ({ cor: m.cor, comentario: m.comentario })),
+      marcadores_paleta: doAnalista?.paleta ?? [],
+    } as unknown as MetaExplorador,
   };
 }
 

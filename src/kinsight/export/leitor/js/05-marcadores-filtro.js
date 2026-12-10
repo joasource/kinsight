@@ -4,7 +4,7 @@
 // S.marcF = { modo: "todos" | "qualquer" | "sem" | "nomes", nomes: [...] } e só vale nesta sessão (o nível de relevância é que fica guardado).
 const filtroMarcAtivo = () => S.marcF.modo !== "todos";
 // Marcadores do analista (que o recorte pode ter tirado do pacote) e os do próprio navegador, num só conjunto de nomes.
-const marcadoresDoItem = (it) => [...(TEM("marcadores") ? it.marcadores || [] : []), ...marcasLocaisDe(it).map((m) => m.nome)];
+const marcadoresDoItem = (it) => [...(TEM("marcadores") ? analistaDe(it) : []), ...marcasLocaisDe(it).map((m) => m.nome)];
 function passaMarcador(it) {
   const f = S.marcF;
   if (f.modo === "todos") return true;
@@ -15,7 +15,7 @@ function passaMarcador(it) {
 }
 // Os que se pode escolher: ao vivo, os do caso; no pacote, os do analista (se a camada foi) e os seus.
 function marcadoresParaFiltro() {
-  const analista = (TEM("marcadores") ? INFO?.marcadores || [] : []).map((m) => ({ nome: m.nome, cor: m.cor, local: false }));
+  const analista = (TEM("marcadores") ? infoAnalista() : []).map((m) => ({ nome: m.nome, cor: m.cor, local: false }));
   const locais = VIVO ? [] : marcadoresLocais().map((m) => ({ nome: m.nome, cor: m.cor, local: true }));
   return [...analista, ...locais];
 }
