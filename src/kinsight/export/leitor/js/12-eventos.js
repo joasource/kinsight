@@ -15,6 +15,11 @@ document.addEventListener("click", (e) => {
     t.closest(".copia-manual").remove();
     return;
   }
+  if (S.menuVer && !t.closest(".menu-ver, [data-menuver]")) {
+    // um só painel aberto: abrir Filtros ou Mais fecha o Exibir (antes ficavam um sobre o outro)
+    S.menuVer = false;
+    renderMenuVer();
+  }
   if (t.closest("[data-menufiltros]")) {
     const m = $("#menuFiltros");
     if (m) abrirMenuFiltros(m.hidden);

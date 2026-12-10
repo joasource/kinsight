@@ -218,6 +218,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Leitor: Exibir e Filtros não ficam mais abertos ao mesmo tempo.** Abrir Filtros (ou Mais) com o painel Exibir aberto agora fecha o Exibir, em vez de deixar um painel sobre o outro.
 - **Central: rostos do Google Fotos e de arquivos dentro de zip.** A contagem de rostos deixava de fora as imagens e os vídeos guardados dentro de zip (retornos do Google e da Apple mostravam 0 de 0). Agora eles contam, e a caixa **Incluir … mídias do Google Fotos** do topo passa a valer também para os rostos: marcada, o Google Fotos ainda não examinado entra na contagem e no botão. O vídeo das Live Photos continua fora (a foto já é examinada).
 - **Pacote do instalador sem histórico**: o `docker/empacotar-instalador.sh` passa a levar só o código que a instalação usa, num commit único (o histórico do git guarda o que já foi removido). Quem já instalou por um pacote antigo atualiza normalmente com o pacote novo.
 - **Instalador WSL: Ollama num Ubuntu novo**: a instalação falhava por falta do `zstd` e o instalador seguia como se tivesse dado certo; agora ele instala o `zstd` antes e avisa se o Ollama falhar.

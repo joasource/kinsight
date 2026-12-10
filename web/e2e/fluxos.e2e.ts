@@ -266,6 +266,22 @@ test("Leitor: Exibir separa transcrição, OCR, texto do documento e fala do ví
   ).toBe("[false,true,true,true]");
 });
 
+test("Leitor: Exibir e Filtros não ficam abertos ao mesmo tempo", async ({ page }) => {
+  test.skip(celular(page), "no celular os ajustes abrem numa folha");
+  await page.goto("/leitor?caso=caso-e2e");
+  await assentar(page);
+  await page.getByText("Grupo da obra").first().click();
+  await expect(page.getByText("reunião no galpão", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Exibir/ }).click();
+  await expect(page.locator("#menuVer")).toBeVisible();
+  await page.getByRole("button", { name: /Filtros/ }).click();
+  await expect(page.locator("#menuFiltros")).toBeVisible();
+  await expect(page.locator("#menuVer")).toBeHidden();
+  await page.getByRole("button", { name: /Exibir/ }).click();
+  await expect(page.locator("#menuVer")).toBeVisible();
+  await expect(page.locator("#menuFiltros")).toBeHidden();
+});
+
 test("Leitor: a citação de uma resposta a foto mostra a miniatura à direita", async ({ page }) => {
   await page.goto("/leitor?caso=caso-e2e");
   await assentar(page);
