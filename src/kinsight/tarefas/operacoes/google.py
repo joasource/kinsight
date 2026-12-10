@@ -1,8 +1,12 @@
-"""Retorno telemático do Google: cadastro das duas camadas de zip, SHA-256/SHA-512 e índice de acesso.
+"""Retorno do Google: cadastro das duas camadas de zip, SHA-256/SHA-512 e índice de acesso.
 
-Uma fonte por conta Google. Os zips ficam onde estão; cada externo é lido **uma vez**, e a mesma passada dá o SHA-256
-dele, o SHA-256 e o SHA-512 de cada zip interno (conferido com o PDF do Google) e o índice que depois abre um arquivo
-no meio sem descomprimir o resto. Os itens (e-mail, fotos, Drive…) vêm nas etapas seguintes."""
+Uma fonte por conta Google. O retorno de dados cadastrais (um ofício por subpasta, com a carta que traz os hashes) é
+registrado também por ofício (``retornos_google``): os arquivos, conferidos com a carta do próprio ofício, e cada
+identificador consultado, inclusive o IMEI, que não tem conta e por isso não vira fonte (docs/google-cadastrais.md).
+
+Os zips ficam onde estão; cada externo é lido **uma vez**, e a mesma passada dá o SHA-256 dele, o SHA-256 e o SHA-512
+de cada zip interno (conferido com o PDF do Google) e o índice que depois abre um arquivo no meio sem descomprimir o
+resto. Os itens (e-mail, fotos, Drive…) vêm nas etapas seguintes."""
 
 from __future__ import annotations
 
@@ -21,14 +25,15 @@ from kinsight.api.respostas.operacoes import google as resp
 from kinsight.casos import ConfigCaso
 from kinsight.db import audit, now_iso
 from kinsight.ingest.apple import sha256_manifesto
-from kinsight.ingest.google import ContaGoogle, Externo, Inventario, acesso, varrer
+from kinsight.ingest.google import ContaGoogle, Entrega, Externo, Inventario, acesso, varrer
 from kinsight.ingest.google.backup import ler_backup
 from kinsight.ingest.google.dados import ler_dados
 from kinsight.ingest.google.drive import ler_drive
 from kinsight.ingest.google.fotos import ler_fotos
 from kinsight.ingest.google.gmail import ler_gmail
 from kinsight.ingest.google.minha_atividade import ler_atividade
-from kinsight.ingest.google.nomes import CADASTRO, GRUPOS
+from kinsight.ingest.google.nomes import CADASTRO, GRUPOS, PRODUTO_APARELHO
+from kinsight.ingest.google.retornos import indicios
 from kinsight.tarefas.base import Contexto, Operacao
 from kinsight.tarefas.base import registrar as registrar_operacao
 from kinsight.tarefas.operacoes.apple import _medir_vazao
@@ -45,8 +50,8 @@ _VAZAO_MAXIMA = 75_000_000  # a passada descomprime e calcula três hashes: não
 class ParamsGoogle(BaseModel):
     pasta: Diretorio = Field(
         title="Pasta do retorno do Google",
-        description="Pasta com os zips (<protocolo>-<data>-<N>.zip) e o PDF 'Valores de Hash'. Precisa estar visível "
-        "para o servidor (no Docker, montada no contêiner).",
+        description="Pasta com os zips (<protocolo>-<data>-<N>.zip) e o PDF 'Valores de Hash' (ou a carta), ou a pasta "
+        "com uma subpasta por ofício. Precisa estar visível para o servidor (no Docker, montada no contêiner).",
     )
     contas: list[str] = Field(
         default_factory=list,
@@ -118,8 +123,34 @@ def _escolhidos(inv: Inventario, e: Externo, agora: set[str]) -> dict[str, str]:
     }
 
 
+def _do_retorno(inv: Inventario, e: Externo, agora: set[str]) -> set[str]:
+    """Zips internos do externo que entram no registro do ofício (``retorno_arquivos``), com conta ou sem (IMEI)."""
+    g = inv.entrega_de(e.nome)
+    return {i.nome for i in e.internos if i.grupo in agora} if g and g.registrar else set()
+
+
+def _retorno(conn: sqlite3.Connection, g: Entrega) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM retornos_google WHERE ref_interna = ?", (g.ref,)).fetchone()
+
+
+def _feito_retorno(conn: sqlite3.Connection, inv: Inventario, e: Externo, nomes: set[str]) -> bool:
+    if not nomes:
+        return True
+    g = inv.entrega_de(e.nome)
+    r = _retorno(conn, g) if g else None
+    if not r:
+        return False
+    linhas = {x["nome"]: x for x in conn.execute("SELECT * FROM retorno_arquivos WHERE retorno_id = ?", (r["id"],))}
+    ext = linhas.get(e.nome)
+    if not ext or not ext["sha256"] or ext["tamanho"] != e.tamanho:
+        return False
+    return all(linhas.get(n) and linhas[n]["sha512"] for n in nomes)
+
+
 def _feito(conn: sqlite3.Connection, caso_pasta: Path | None, inv: Inventario, e: Externo, agora: set[str]) -> bool:
-    """O que foi escolhido deste externo já foi lido, para todas as contas (retomada)."""
+    """O que foi escolhido deste externo já foi lido, para todas as contas e para o ofício (retomada)."""
+    if not _feito_retorno(conn, inv, e, _do_retorno(inv, e, agora)):
+        return False
     por_conta: dict[str, list[str]] = {}
     for nome, chave in _escolhidos(inv, e, agora).items():
         por_conta.setdefault(chave, []).append(nome)
@@ -147,7 +178,8 @@ def _a_ler(conn: sqlite3.Connection, caso_pasta: Path | None, inv: Inventario, p
     return [
         e
         for e in inv.externos
-        if _escolhidos(inv, e, agora) and (p.reconferir or not _feito(conn, caso_pasta, inv, e, agora))
+        if (_escolhidos(inv, e, agora) or _do_retorno(inv, e, agora))
+        and (p.reconferir or not _feito(conn, caso_pasta, inv, e, agora))
     ]
 
 
@@ -175,11 +207,16 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
     protocolos = sorted({externos[i.externo].protocolo for i in conta.internos})
     antes = json.loads(f["parametros"] or "{}") if f else {}
     pdf = None
-    if inv.pdf and inv.hashes:
-        with open(inv.pdf, "rb") as arq:
-            sha_pdf = hashlib.file_digest(arq, "sha256").hexdigest()
-        pdf = {"nome": os.path.basename(inv.pdf), "sha256": sha_pdf, "hashes": inv.hashes.total}
+    # com uma subpasta por ofício, o PDF que vale é o do ofício em que a conta veio (o primeiro, se em mais de um)
+    g = next((inv.entrega_de(i.externo) for i in conta.internos), None)
+    if g and g.pdf and g.hashes:
+        pdf = {"nome": os.path.basename(g.pdf), "sha256": _sha256_arquivo(g.pdf), "hashes": g.hashes.total}
+    # só cadastro e aparelhos: fonte de dados cadastrais, sem itens; a quebra telemática que chegar depois cai na mesma
+    # fonte (mesma chave) e ela passa a telemática, sem voltar
+    so_cadastro = all(i.dados.produto in ("GoogleAccount", PRODUTO_APARELHO) for i in conta.internos)
+    modalidade = "telematica" if antes.get("modalidade") == "telematica" or not so_cadastro else "cadastral"
     parametros = antes | {
+        "modalidade": modalidade,
         "chave": conta.chave,
         "email": conta.email,
         "gaia": conta.gaia,
@@ -221,6 +258,139 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
                 contentor_pai_id=r["id"], sha512_google=i.sha512_google,
             )  # fmt: skip
     return {"fonte_id": fonte_id, "chave": conta.chave, "email": conta.email, "gaia": conta.gaia, "criada": f is None}
+
+
+def _sha256_arquivo(caminho: str) -> str:
+    with open(caminho, "rb") as arq:
+        return hashlib.file_digest(arq, "sha256").hexdigest()
+
+
+def retornos_indicios(inv: Inventario) -> list[str]:
+    """Os indícios dos IMEIs pedidos, com a conta pelo e-mail (a chave é o ID quando o e-mail se repete). Entram
+    também os que a carta diz não ter localizado, como na página Retornos do Google: o mesmo IMEI pedido em dois
+    ofícios é indício mesmo quando o Google não achou nada."""
+    return indicios(
+        (c.entrega, c.tipo, c.valor, c.android_id, inv.contas[c.conta].email if c.conta else None)
+        for c in inv.consultas
+    )
+
+
+def _tipo_contagem(consultas: list) -> dict:
+    return {
+        "imeis": sum(c.interno is not None and c.tipo == "imei" for c in consultas),
+        "contas": sum(c.interno is not None and c.tipo != "imei" for c in consultas),
+        "com_registros": sum(c.resultado == "com_registros" for c in consultas),
+        "sem_registros": sum(c.resultado == "sem_registros" for c in consultas),
+        "nao_localizados": sum(c.resultado == "nao_localizado" for c in consultas),
+        "ligadas": sum(c.conta is not None for c in consultas),
+    }
+
+
+def _fonte_do_aparelho(conn: sqlite3.Connection, android_id: str) -> int | None:
+    """Fonte do Google já no caso que tem o aparelho (de outra importação)."""
+    r = conn.execute(
+        "SELECT f.id FROM fontes f, json_each(f.parametros, '$.android_ids') a "
+        "WHERE f.tipo = 'google_telematico' AND a.value = ? ORDER BY f.id",
+        (android_id,),
+    ).fetchone()
+    return r[0] if r else None
+
+
+def _registrar_retorno(ctx: Contexto, inv: Inventario, g: Entrega, ids: dict[str, int]) -> int:
+    """Linha do ofício, cadastro dos arquivos (hash da carta; o calculado vem na passada) e as consultas, refeitas a
+    cada importação (derivam só da pasta). Hash já calculado não é tocado."""
+    conn = ctx.conn
+    consultas = [c for c in inv.consultas if c.entrega == g.rotulo]
+    inicios = sorted(c.inicio for c in consultas if c.inicio)
+    fins = sorted(c.fim for c in consultas if c.fim)
+    carta = g.carta
+    campos = {
+        "rotulo": g.rotulo,
+        "autos": carta.autos if carta else None,
+        "data_carta": carta.data if carta else None,
+        "inicio": inicios[0] if inicios else None,
+        "fim": fins[-1] if fins else None,
+        "pasta": g.pasta,
+        "carta_nome": os.path.basename(g.pdf) if g.pdf else None,
+        "carta_sha256": _sha256_arquivo(g.pdf) if g.pdf else None,
+        "anexo_nome": os.path.basename(g.anexo) if g.anexo else None,
+        "anexo_sha256": _sha256_arquivo(g.anexo) if g.anexo else None,
+        "hashes_carta": len(g.hashes.hashes) if g.hashes else None,
+        "nao_localizados": json.dumps(carta.nao_localizados if carta else [], ensure_ascii=False),
+        "atualizado_em": now_iso(),
+    }
+    r = _retorno(conn, g)
+    if r:
+        retorno_id = r["id"]
+        # o rótulo é editável: o da pasta só entra se ninguém mudou
+        campos["rotulo"] = r["rotulo"] or g.rotulo
+        conn.execute(
+            f"UPDATE retornos_google SET {', '.join(f'{k} = ?' for k in campos)} WHERE id = ?",
+            (*campos.values(), retorno_id),
+        )
+    else:
+        campos |= {"ref_interna": g.ref, "importado_em": now_iso(), "importado_por": ctx.usuario}
+        retorno_id = conn.execute(
+            f"INSERT INTO retornos_google({', '.join(campos)}) VALUES ({', '.join('?' * len(campos))})",
+            list(campos.values()),
+        ).lastrowid
+    dono = {(i.externo, i.nome): c.chave for c in inv.contas.values() for i in c.internos}
+    arquivo_id: dict[str, int] = {}
+    for e in g.externos:
+        pai = _arquivo_retorno(conn, retorno_id, e.nome, e.caminho, tamanho=e.tamanho)
+        arquivo_id[e.nome] = pai
+        for i in e.internos:
+            chave = dono.get((e.nome, i.nome))
+            fa = None
+            if chave and chave in ids:
+                x = conn.execute(
+                    "SELECT id FROM fonte_arquivos WHERE fonte_id = ? AND zip_nome = ?", (ids[chave], i.nome)
+                ).fetchone()
+                fa = x[0] if x else None
+            arquivo_id[i.nome] = _arquivo_retorno(
+                conn, retorno_id, i.nome, e.caminho,
+                tamanho=i.tamanho, contentor_pai_id=pai, sha512_google=i.sha512_google, fonte_arquivo_id=fa,
+            )  # fmt: skip
+    conn.execute("DELETE FROM consultas_google WHERE retorno_id = ?", (retorno_id,))
+    for c in consultas:
+        fonte_id = ids.get(c.conta) if c.conta else None
+        if fonte_id is None and c.android_id:
+            fonte_id = _fonte_do_aparelho(conn, c.android_id)
+        conn.execute(
+            "INSERT INTO consultas_google(retorno_id, arquivo_id, tipo, valor, android_id, gaia, caminho, resultado, "
+            "preservado, fonte_id, inicio, fim) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                retorno_id,
+                arquivo_id.get(c.interno.nome) if c.interno else None,
+                c.tipo,
+                c.valor,
+                c.android_id,
+                c.gaia,
+                json.dumps([list(x) for x in c.caminho], ensure_ascii=False) if c.caminho else None,
+                c.resultado,
+                c.preservado,
+                fonte_id,
+                c.inicio,
+                c.fim,
+            ),
+        )
+    return retorno_id
+
+
+def _arquivo_retorno(conn: sqlite3.Connection, retorno_id: int, nome: str, caminho: str, **campos) -> int:
+    r = conn.execute("SELECT * FROM retorno_arquivos WHERE retorno_id = ? AND nome = ?", (retorno_id, nome)).fetchone()
+    if not r:
+        cols = {"retorno_id": retorno_id, "nome": nome, "caminho": caminho} | campos
+        return conn.execute(
+            f"INSERT INTO retorno_arquivos({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+            list(cols.values()),
+        ).lastrowid
+    if r["caminho"] != caminho and not os.path.isfile(r["caminho"]):
+        conn.execute("UPDATE retorno_arquivos SET caminho = ? WHERE id = ?", (caminho, r["id"]))
+    for k in ("sha512_google", "fonte_arquivo_id"):
+        if campos.get(k) and not r[k]:
+            conn.execute(f"UPDATE retorno_arquivos SET {k} = ? WHERE id = ?", (campos[k], r["id"]))
+    return r["id"]
 
 
 def _passada(ctx: Contexto, e: Externo, membros: set[str], antes: int, total: int):
@@ -413,10 +583,10 @@ class ImportarGoogle(Operacao):
         if not os.access(p.pasta, os.R_OK | os.X_OK):
             raise ValueError(f"Sem permissão para ler a pasta {p.pasta}.")
         inv = varrer(p.pasta, p.contas)
-        if not inv.contas:
+        if not inv.contas and not any(c.interno for c in inv.consultas):
             raise ValueError(
                 f"Nenhum zip do retorno do Google em {p.pasta} (nome esperado: <protocolo>-<AAAAMMDD>-<N>.zip, com "
-                "os zips das contas dentro)."
+                "os zips das contas dentro, na pasta ou numa subpasta por ofício)."
             )
         conhecidas = {x for c in inv.contas.values() for x in (c.chave, c.email)}
         faltam = [c for c in p.contas if c not in conhecidas]
@@ -426,6 +596,8 @@ class ImportarGoogle(Operacao):
     def prever(self, p: ParamsGoogle, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         inv = varrer(p.pasta, p.contas)
         com = {i.externo for c in inv.contas.values() for i in c.internos}
+        # o ofício só de IMEI não tem conta: os zips dele contam do mesmo jeito
+        com |= {e.nome for g in inv.entregas if g.registrar for e in g.externos}
         externos = [e for e in inv.externos if e.nome in com]
         ler = _a_ler(conn, None, inv, p)
         a_ler = sum(e.tamanho for e in ler)
@@ -465,11 +637,30 @@ class ImportarGoogle(Operacao):
                 if achados
                 else None
             )
+        retornos = [
+            {
+                "rotulo": g.rotulo,
+                "ref_interna": g.ref,
+                "data_carta": g.carta.data if g.carta else None,
+                "autos": g.carta.autos if g.carta else None,
+                "carta": os.path.basename(g.pdf) if g.pdf else None,
+                "anexo": os.path.basename(g.anexo) if g.anexo else None,
+                "hashes": len(g.hashes.hashes) if g.hashes else 0,
+                "arquivos": len(g.internos),
+                "sem_hash": len(g.sem_hash),
+                "nao_entregues": g.nao_entregues,
+                "consultas": _tipo_contagem([c for c in inv.consultas if c.entrega == g.rotulo]),
+            }
+            for g in inv.entregas
+            if g.registrar
+        ]
         return {
             **produtos,
             "gmail": gmail if emails else None,
             "pasta": inv.pasta,
-            "valido": bool(contas),
+            "valido": bool(contas) or any(c.interno for c in inv.consultas),
+            "retornos": retornos,
+            "indicios": retornos_indicios(inv),
             "contas": contas,
             "externos": len(externos),
             "tamanho": sum(e.tamanho for e in externos),
@@ -510,13 +701,14 @@ class ImportarGoogle(Operacao):
         conn = ctx.conn
         ctx.etapa("Listando os zips e lendo o PDF de hashes")
         inv = varrer(p.pasta, p.contas)
-        if not inv.contas:
+        if not inv.contas and not any(c.interno for c in inv.consultas):
             raise ValueError("Nenhum zip do retorno do Google na pasta.")
         divergentes: list[str] = []
         ilegiveis = [f"{e.nome}: {e.erro}" for e in inv.externos if e.erro]
         fontes = [_cadastrar(ctx, p, inv, c, divergentes) for c in inv.contas.values()]
-        conn.commit()
         ids = {f["chave"]: f["fonte_id"] for f in fontes}
+        retornos = {g.rotulo: _registrar_retorno(ctx, inv, g, ids) for g in inv.entregas if g.registrar}
+        conn.commit()
 
         ler = _a_ler(conn, ctx.caso.pasta, inv, p)
         total = sum(e.tamanho for e in ler)
@@ -524,6 +716,17 @@ class ImportarGoogle(Operacao):
         lido = lidos = 0
         for e in ler:
             donos = {nome: ids[chave] for nome, chave in _escolhidos(inv, e, p.lidos()).items()}
+            do_retorno = _do_retorno(inv, e, p.lidos())
+            g = inv.entrega_de(e.nome)
+            retorno_id = retornos.get(g.rotulo) if g else None
+            arq_retorno = (
+                {
+                    x["nome"]: x
+                    for x in conn.execute("SELECT * FROM retorno_arquivos WHERE retorno_id = ?", (retorno_id,))
+                }
+                if retorno_id
+                else {}
+            )
             # o SHA-256 do externo vale para toda conta que tem algo nele, escolhido ou não
             todas = sorted({ids[c.chave] for c in inv.contas.values() if any(i.externo == e.nome for i in c.internos)})
             marcas = ",".join("?" * len(todas))
@@ -533,8 +736,11 @@ class ImportarGoogle(Operacao):
             ).fetchall()
             if any(r["tamanho"] != e.tamanho for r in cad):
                 continue  # já registrado como divergente no cadastro
+            if (x := arq_retorno.get(e.nome)) and x["tamanho"] != e.tamanho:
+                divergentes.append(f"{e.nome}: tamanho {e.tamanho} ≠ cadastrado {x['tamanho']}")
+                continue
             try:
-                sha, indices, ruins = _passada(ctx, e, set(donos), lido, total)
+                sha, indices, ruins = _passada(ctx, e, set(donos) | do_retorno, lido, total)
             except (OSError, zipfile.BadZipFile, acesso.FluxoCorrompido) as erro:
                 ilegiveis.append(f"{e.nome}: {erro}")
                 lido += e.tamanho
@@ -552,7 +758,23 @@ class ImportarGoogle(Operacao):
             ilegiveis += [f"{n} (em {e.nome}): {m}" for n, m in sorted(ruins.items())]
             for r in cad:
                 conn.execute("UPDATE fonte_arquivos SET sha256 = ? WHERE id = ?", (sha, r["id"]))
+            if x := arq_retorno.get(e.nome):
+                conn.execute("UPDATE retorno_arquivos SET sha256 = ? WHERE id = ?", (sha, x["id"]))
+            for nome in sorted(do_retorno):
+                ix, x = indices.get(nome), arq_retorno.get(nome)
+                if not ix or not x:
+                    continue
+                if x["sha512"] and x["sha512"] != ix.sha512:
+                    divergentes.append(f"{nome} ({g.rotulo}): SHA-512 mudou desde o cadastro")
+                    continue
+                conn.execute(
+                    "UPDATE retorno_arquivos SET sha256 = ?, sha512 = ? WHERE id = ?", (ix.sha256, ix.sha512, x["id"])
+                )
+                if nome not in donos and (not x["sha512_google"] or x["sha512_google"] == ix.sha512):
+                    acesso.gravar_indice(acesso.caminho_indice(ctx.caso.pasta, ix.sha512), ix)
             for nome, ix in sorted(indices.items()):
+                if nome not in donos:
+                    continue
                 r = conn.execute(
                     "SELECT * FROM fonte_arquivos WHERE fonte_id = ? AND zip_nome = ?", (donos[nome], nome)
                 ).fetchone()
@@ -568,7 +790,8 @@ class ImportarGoogle(Operacao):
                     acesso.gravar_indice(acesso.caminho_indice(ctx.caso.pasta, ix.sha512), ix)
             conn.commit()  # um zip pronto não se perde se a tarefa for cancelada: rodar de novo continua daí
 
-        ausentes = list(inv.nao_entregues)
+        # os do ofício registrado entram com o nome dele, no resumo dos retornos
+        ausentes = [n for g in inv.entregas if not g.registrar for n in g.nao_entregues]
         presentes = {e.nome for e in inv.externos} | {i.nome for e in inv.externos for i in e.internos}
         resultado = []
         for f in fontes:
@@ -624,6 +847,50 @@ class ImportarGoogle(Operacao):
                 f"{f['email']}: fonte #{f['fonte_id']}, {r['arquivos']} arquivos · {r['conferidos']} conferidos, "
                 f"{r['com_hash_google']} iguais ao PDF do Google" + (f", {adiados} para depois" if adiados else "")
             )
+        resumo_retornos = []
+        for g in inv.entregas:
+            if g.rotulo not in retornos:
+                continue
+            rid = retornos[g.rotulo]
+            internas = conn.execute(
+                "SELECT * FROM retorno_arquivos WHERE retorno_id = ? AND contentor_pai_id IS NOT NULL ORDER BY nome",
+                (rid,),
+            ).fetchall()
+            div = [
+                f"{x['nome']} ({g.rotulo}): SHA-512 diferente da carta do Google"
+                for x in internas
+                if x["sha512"]
+                and x["sha512_google"]
+                and x["sha512"] != x["sha512_google"]
+                and not x["fonte_arquivo_id"]  # o da conta já é listado pela fonte
+            ]
+            divergentes += div
+            ausentes += [f"{n} ({g.rotulo})" for n in g.nao_entregues]
+            item = {
+                "retorno_id": rid,
+                "ref_interna": g.ref,
+                "rotulo": conn.execute("SELECT rotulo FROM retornos_google WHERE id = ?", (rid,)).fetchone()[0],
+                "arquivos": len(internas),
+                "conferidos": sum(bool(x["sha512"]) for x in internas),
+                "com_hash_google": sum(bool(x["sha512"]) and x["sha512"] == x["sha512_google"] for x in internas),
+                "consultas": _tipo_contagem([c for c in inv.consultas if c.entrega == g.rotulo]),
+            }
+            resumo_retornos.append(item)
+            audit(
+                conn,
+                ctx.usuario,
+                "importar_retorno_google",
+                str(rid),
+                json.dumps(
+                    {k: item[k] for k in ("ref_interna", "arquivos", "conferidos", "com_hash_google", "consultas")}
+                    | {"divergentes": div},
+                    ensure_ascii=False,
+                ),
+            )
+            ctx.log(
+                f"{item['rotulo']}: {item['arquivos']} arquivos · {item['conferidos']} conferidos, "
+                f"{item['com_hash_google']} iguais à carta do Google"
+            )
         conn.commit()
         for r in resultado:
             r["dados"] = _ler_dados(ctx, r["fonte_id"])
@@ -640,6 +907,7 @@ class ImportarGoogle(Operacao):
             ctx.log(x, "aviso")
         return {
             "fontes": resultado,
+            "retornos": resumo_retornos,
             "divergentes": divergentes,
             "ausentes": sorted(set(ausentes)),
             "sem_hash": inv.sem_hash,

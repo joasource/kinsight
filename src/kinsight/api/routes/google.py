@@ -14,8 +14,8 @@ from starlette.background import BackgroundTask
 
 from kinsight.api.deps import Audit, CfgCaso, Conn, User
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.google import Acessos, IpsComuns
-from kinsight.ingest.google import acessos, cruzar
+from kinsight.api.respostas.google import Acessos, IpsComuns, RetornosGoogle
+from kinsight.ingest.google import acessos, cruzar, retornos
 
 router = APIRouter(prefix="/api/google", tags=["google"])
 
@@ -57,6 +57,12 @@ def listar(
 @router.get("/acessos/ips-comuns", **contrato(IpsComuns))
 def ips_comuns(conn: Conn, _u: User) -> dict:
     return {"itens": cruzar.ips_comuns(conn), "aviso": acessos.AVISO}
+
+
+@router.get("/retornos", **contrato(RetornosGoogle))
+def listar_retornos(conn: Conn, _u: User) -> dict:
+    """Ofícios do retorno de dados cadastrais e os identificadores consultados (aparelhos por IMEI, contas)."""
+    return retornos.listar(conn)
 
 
 @router.get("/acessos.xlsx")

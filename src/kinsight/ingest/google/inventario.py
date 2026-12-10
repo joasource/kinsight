@@ -1,6 +1,12 @@
 """Inventário da entrega: as duas camadas de zip, agrupadas por conta e produto, só pelos diretórios centrais.
 
-Os zips internos pequenos são abertos para saber se têm registros ou só ``NoRecords.txt``; os grandes têm."""
+Os zips internos pequenos são abertos para saber se têm registros ou só ``NoRecords.txt`` (e, pelo ExportSummary, o
+que foi pedido e a que o Google chegou); os grandes têm.
+
+O retorno de dados cadastrais vem com **um ofício por pasta** (zip externo, carta com os hashes e anexo), e o analista
+costuma juntar vários numa pasta-mãe: cada subpasta com zip externo vira uma ``Entrega``, conferida com a própria
+carta (o mesmo nome de zip interno pode aparecer em dois ofícios). O pedido por IMEI não tem conta: vira uma
+``Consulta`` do retorno, ligada à conta quando o Android ID a que o IMEI chegou é um aparelho dela."""
 
 from __future__ import annotations
 
@@ -10,8 +16,10 @@ import zipfile
 import zlib
 from dataclasses import dataclass, field
 
-from kinsight.ingest.google.hashes_pdf import HashesPdf, achar_pdf, ler_pdf
+from kinsight.ingest.google import resumo
+from kinsight.ingest.google.hashes_pdf import Carta, HashesPdf, achar_anexo, achar_carta, achar_pdf, ler_carta, ler_pdf
 from kinsight.ingest.google.nomes import (
+    PRODUTO_APARELHO,
     PRODUTO_FOTOS,
     ROTULOS,
     NomeInterno,
@@ -32,6 +40,7 @@ class Interno:
     comprimido: int
     vazio: bool
     sha512_google: str | None
+    resolucao: dict | None = None  # do ExportSummary (zips pequenos): ver ``resumo.ler_resolucao``
 
     @property
     def grupo(self) -> str:
@@ -81,55 +90,176 @@ class ContaGoogle:
 
 
 @dataclass
+class Entrega:
+    """Uma pasta com zips externos: a do retorno telemático, ou a de um ofício do retorno de dados cadastrais."""
+
+    pasta: str
+    rotulo: str  # nome da pasta (no cadastral, o do ofício)
+    externos: list[Externo]
+    pdf: str | None = None  # o PDF "Valores de Hash" ou, sem ele, a carta
+    hashes: HashesPdf | None = None
+    carta: Carta | None = None
+    anexo: str | None = None
+    sem_hash: list[str] = field(default_factory=list)  # arquivos da entrega que o PDF não lista
+    nao_entregues: list[str] = field(default_factory=list)  # arquivos do PDF que não estão na entrega
+
+    @property
+    def internos(self) -> list[Interno]:
+        return [i for e in self.externos for i in e.internos]
+
+    @property
+    def ref(self) -> str:
+        """Ref. interna do Google (a da carta; sem carta, o protocolo do externo): identifica o retorno no caso."""
+        if self.carta and self.carta.ref_interna:
+            return self.carta.ref_interna
+        return self.externos[0].protocolo if self.externos else self.rotulo
+
+    @property
+    def registrar(self) -> bool:
+        """Vira um retorno do caso (``retornos_google``): veio com carta ou tem pedido sem conta (IMEI)."""
+        return self.carta is not None or any(i.dados.email is None for i in self.internos)
+
+
+@dataclass(frozen=True)
+class Consulta:
+    """Um identificador pedido ao Google: um por zip interno de aparelho ou cadastro, mais um por identificador que a
+    carta diz não ter localizado (``interno`` None)."""
+
+    entrega: str  # rótulo da entrega
+    tipo: str  # imei | email | android_id | conta | outro
+    valor: str
+    resultado: str  # com_registros | sem_registros | nao_localizado
+    interno: Interno | None = None
+    android_id: str | None = None
+    gaia: str | None = None
+    caminho: tuple = ()  # ((valor, tipo), ...) do Resolution Path
+    preservado: int | None = None
+    conta: str | None = None  # chave da conta desta importação a que se liga
+    inicio: str | None = None
+    fim: str | None = None
+
+
+@dataclass
 class Inventario:
     pasta: str
     externos: list[Externo]
     contas: dict[str, ContaGoogle]
-    pdf: str | None
+    pdf: str | None  # o da entrega única; com várias, cada uma tem o seu (``entregas``)
     hashes: HashesPdf | None
-    sem_hash: list[str]  # arquivos da entrega que o PDF não lista
-    nao_entregues: list[str]  # arquivos do PDF que não estão na entrega
+    sem_hash: list[str]  # arquivos da entrega que o PDF não lista (de todas)
+    nao_entregues: list[str]  # arquivos do PDF que não estão na entrega (de todas)
     ignorados: list[str]
     avisos: list[str]
+    entregas: list[Entrega] = field(default_factory=list)
+    consultas: list[Consulta] = field(default_factory=list)
+
+    def entrega_de(self, externo: str) -> Entrega | None:
+        return next((g for g in self.entregas if any(e.nome == externo for e in g.externos)), None)
 
 
-def _vazio(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
+def _abrir(z: zipfile.ZipFile, info: zipfile.ZipInfo) -> tuple[bool, dict | None]:
+    """(só ``NoRecords.txt``?, resolução do ExportSummary) do zip interno pequeno."""
     if info.file_size > _PEQUENO or not info.filename.lower().endswith(".zip"):
-        return False
+        return False, None
+    vazio, resolucao = False, None
     with zipfile.ZipFile(io.BytesIO(z.read(info))) as dentro:
-        return any(n.rsplit("/", 1)[-1].endswith("NoRecords.txt") for n in dentro.namelist())
+        for n in sorted(dentro.namelist()):
+            base = n.rsplit("/", 1)[-1]
+            if base.endswith("NoRecords.txt"):
+                vazio = True
+            elif base.lower().endswith(".exportsummary.txt") and resolucao is None:
+                resolucao = resumo.ler_resolucao(dentro.read(n))
+    return vazio, resolucao
+
+
+def _externos(pasta: str, ignorados: list[str], prefixo: str = "") -> list[Externo]:
+    externos = []
+    for nome in sorted(os.listdir(pasta)):
+        caminho = os.path.join(pasta, nome)
+        n = analisar_externo(nome)
+        if not n or not os.path.isfile(caminho):
+            if nome.lower().endswith(".zip") or (prefixo and os.path.isdir(caminho)):
+                ignorados.append(prefixo + nome + ("/" if os.path.isdir(caminho) else ""))
+            continue
+        externos.append(Externo(nome, caminho, os.path.getsize(caminho), n.numero, n.protocolo))
+    return sorted(externos, key=lambda e: (e.protocolo, e.numero, e.nome))
+
+
+def _entregas(pasta: str, ignorados: list[str]) -> list[Entrega]:
+    """A própria pasta, se tem zip externo; senão, cada subpasta que tem (pasta-mãe com um ofício por subpasta)."""
+    if externos := _externos(pasta, ignorados):
+        return [Entrega(pasta, os.path.basename(pasta.rstrip(os.sep)) or pasta, externos)]
+    entregas = []
+    for nome in sorted(os.listdir(pasta)):
+        sub = os.path.join(pasta, nome)
+        if not os.path.isdir(sub):
+            continue
+        dentro: list[str] = []
+        if externos := _externos(sub, dentro, f"{nome}/"):
+            entregas.append(Entrega(sub, nome, externos))
+            ignorados += dentro
+        else:
+            ignorados.append(f"{nome}/")
+    return entregas
+
+
+def _ler_hashes(g: Entrega, avisos: list[str], rotulo: str) -> None:
+    """O PDF "Valores de Hash" (telemático) vale; sem ele, a carta do ofício (cadastral)."""
+    if pdf := achar_pdf(g.pasta):
+        g.pdf = pdf
+        try:
+            g.hashes = ler_pdf(pdf)
+        except (OSError, RuntimeError) as e:
+            avisos.append(rotulo + str(e))
+    elif carta := achar_carta(g.pasta):
+        g.pdf = carta
+        try:
+            g.carta = ler_carta(carta)
+            g.hashes = g.carta.hashes
+            if g.carta.sem_secao:
+                avisos.append(f"{rotulo}a carta não tem a seção de hashes: os zips internos não serão conferidos.")
+        except (OSError, RuntimeError) as e:
+            avisos.append(rotulo + str(e))
+    else:
+        avisos.append(f"{rotulo}sem o PDF de hashes na pasta: os zips internos não serão conferidos com o Google.")
+    g.anexo = achar_anexo(g.pasta)
 
 
 def varrer(pasta: str | os.PathLike, contas: list[str] | None = None) -> Inventario:
     """``contas``: e-mails a considerar (vazio: todas). A ordem de tudo é determinística."""
     pasta = os.fspath(pasta)
     quer = {c.lower() for c in contas or []}
-    externos: list[Externo] = []
     ignorados: list[str] = []
     avisos: list[str] = []
-    for nome in sorted(os.listdir(pasta)):
-        caminho = os.path.join(pasta, nome)
-        n = analisar_externo(nome)
-        if not n or not os.path.isfile(caminho):
-            if nome.lower().endswith(".zip"):
-                ignorados.append(nome)
-            continue
-        externos.append(Externo(nome, caminho, os.path.getsize(caminho), n.numero, n.protocolo))
-    externos.sort(key=lambda e: (e.protocolo, e.numero, e.nome))
+    entregas = _entregas(pasta, ignorados)
+    varias = len(entregas) > 1
+    for g in entregas:
+        rotulo = f"{g.rotulo}: " if varias else ""
+        _ler_hashes(g, avisos, rotulo)
+        _ler_internos(g, ignorados, avisos, rotulo)
+    externos = [e for g in entregas for e in g.externos]
+    resultado = _contas(externos, quer, avisos)
+    unica = entregas[0] if len(entregas) == 1 else None
+    return Inventario(
+        pasta,
+        externos,
+        resultado,
+        unica.pdf if unica else None,
+        unica.hashes if unica else None,
+        sorted(n for g in entregas for n in g.sem_hash),
+        [n for g in entregas for n in g.nao_entregues],
+        ignorados,
+        avisos,
+        entregas,
+        _consultas(entregas, resultado),
+    )
 
-    pdf = achar_pdf(pasta) if externos else None
-    hashes = None
-    if pdf:
-        try:
-            hashes = ler_pdf(pdf)
-        except (OSError, RuntimeError) as e:
-            avisos.append(str(e))
-    elif externos:
-        avisos.append("Sem o PDF de hashes na pasta: os zips internos não serão conferidos com o Google.")
 
+def _ler_internos(g: Entrega, ignorados: list[str], avisos: list[str], rotulo: str) -> None:
+    hashes = g.hashes
     todos: set[str] = set()
     sem_hash: list[str] = []
-    for e in externos:
+    for e in g.externos:
         try:
             with zipfile.ZipFile(e.caminho) as z:
                 for info in sorted(z.infolist(), key=lambda i: i.filename):
@@ -143,27 +273,25 @@ def varrer(pasta: str | os.PathLike, contas: list[str] | None = None) -> Inventa
                     sha = hashes.de(info.filename) if hashes else None
                     if hashes and not sha:
                         sem_hash.append(info.filename)
+                    vazio, resolucao = _abrir(z, info)
                     e.internos.append(
-                        Interno(info.filename, d, e.nome, info.file_size, info.compress_size, _vazio(z, info), sha)
+                        Interno(info.filename, d, e.nome, info.file_size, info.compress_size, vazio, sha, resolucao)
                     )
         except (zipfile.BadZipFile, OSError, EOFError, ValueError, NotImplementedError, zlib.error) as erro:
             e.erro = str(erro)
             e.internos = []
-            avisos.append(f"{e.nome}: zip ilegível ({erro})")
+            avisos.append(f"{rotulo}{e.nome}: zip ilegível ({erro})")
         e.so_fotos = bool(e.internos) and all(i.dados.produto == PRODUTO_FOTOS for i in e.internos)
 
-    nao_entregues = []
+    g.sem_hash = sorted(sem_hash)
     if hashes:
-        nao_entregues = [n for n in hashes.sem_arquivo(todos) if analisar_interno(n)]
+        g.nao_entregues = [n for n in hashes.sem_arquivo(todos) if analisar_interno(n)]
         if hashes.ilegiveis:
-            avisos.append(f"{hashes.ilegiveis} hashes do PDF não puderam ser lidos.")
-        if nao_entregues:
-            avisos.append(f"O PDF de hashes lista {len(nao_entregues)} arquivos que não estão na pasta.")
+            avisos.append(f"{rotulo}{hashes.ilegiveis} hashes do PDF não puderam ser lidos.")
+        if g.nao_entregues:
+            avisos.append(f"{rotulo}o PDF de hashes lista {len(g.nao_entregues)} arquivos que não estão na pasta.")
         if sem_hash:
-            avisos.append(f"{len(sem_hash)} arquivos da entrega não estão no PDF de hashes.")
-
-    resultado = _contas(externos, quer, avisos)
-    return Inventario(pasta, externos, resultado, pdf, hashes, sorted(sem_hash), nao_entregues, ignorados, avisos)
+            avisos.append(f"{rotulo}{len(sem_hash)} arquivos da entrega não estão no PDF de hashes.")
 
 
 def _contas(externos: list[Externo], quer: set[str], avisos: list[str]) -> dict[str, ContaGoogle]:
@@ -172,7 +300,8 @@ def _contas(externos: list[Externo], quer: set[str], avisos: list[str]) -> dict[
     por_email: dict[str, list[Interno]] = {}
     for e in externos:
         for i in e.internos:
-            por_email.setdefault(i.dados.email, []).append(i)
+            if i.dados.email:  # o pedido por IMEI não tem conta: é uma consulta do retorno
+                por_email.setdefault(i.dados.email, []).append(i)
     resultado: dict[str, ContaGoogle] = {}
     for email, todos in sorted(por_email.items()):
         por_gaia: dict[str, list[Interno]] = {}
@@ -202,3 +331,62 @@ def _contas(externos: list[Externo], quer: set[str], avisos: list[str]) -> dict[
                     vistos.add(i.sha512_google)
             resultado[chave] = ContaGoogle(chave, email, gaia, androids, internos, duplicados)
     return resultado
+
+
+_TIPOS = {"imei": "imei", "email address": "email", "android id": "android_id", "google account id": "conta"}
+_CONSULTADOS = frozenset({"GoogleAccount", PRODUTO_APARELHO})
+
+
+def _tipo_identificador(valor: str) -> str:
+    if "@" in valor:
+        return "email"
+    if valor.isdigit() and 14 <= len(valor) <= 16:
+        return "imei"
+    return "outro"
+
+
+def _consultas(entregas: list[Entrega], contas: dict[str, ContaGoogle]) -> list[Consulta]:
+    """O que cada ofício registrado pediu e o que voltou. A ligação com a conta olha a pasta-mãe inteira: o IMEI de
+    um ofício pode chegar ao Android ID de um aparelho de conta pedida em outro."""
+    dono = {(i.externo, i.nome): c.chave for c in contas.values() for i in c.internos}
+    aparelho: dict[str, str] = {}
+    for c in contas.values():
+        for a in c.android_ids:
+            aparelho.setdefault(a, c.chave)
+    saida: list[Consulta] = []
+    for g in entregas:
+        if not g.registrar:
+            continue
+        for i in g.internos:
+            if i.dados.produto not in _CONSULTADOS:
+                continue
+            r = i.resolucao or {}
+            caminho = tuple(tuple(x) for x in r.get("caminho") or ())
+            pelo_tipo = {(t or "").lower(): v for v, t in caminho}
+            tipo = _TIPOS.get((r.get("tipo_origem") or "").lower())
+            valor = r.get("origem") or i.dados.imei or i.dados.email or ""
+            tipo = tipo or ("imei" if i.dados.imei else "email" if i.dados.email else _tipo_identificador(valor))
+            android = i.dados.codigo if i.dados.aparelho else pelo_tipo.get("android id")
+            gaia = pelo_tipo.get("google account id")
+            if not gaia and i.dados.produto == "GoogleAccount":
+                gaia = i.dados.codigo
+            conta = dono.get((i.externo, i.nome)) or (aparelho.get(android) if android else None)
+            saida.append(
+                Consulta(
+                    g.rotulo,
+                    tipo,
+                    valor,
+                    "sem_registros" if i.vazio else "com_registros",
+                    i,
+                    android,
+                    gaia,
+                    caminho,
+                    i.dados.preservado,
+                    conta,
+                    r.get("inicio"),
+                    r.get("fim"),
+                )
+            )
+        for valor in g.carta.nao_localizados if g.carta else []:
+            saida.append(Consulta(g.rotulo, _tipo_identificador(valor), valor, "nao_localizado"))
+    return saida

@@ -108,3 +108,50 @@ class IpComum(Resposta):
 class IpsComuns(Resposta):
     itens: list[IpComum]
     aviso: str
+
+
+class OficioGoogle(Resposta):
+    """Um ofício do retorno de dados cadastrais."""
+
+    id: int
+    ref_interna: str
+    rotulo: str
+    autos: str | None
+    data_carta: str | None  # AAAA-MM-DD
+    inicio: str | None  # período pedido (UTC)
+    fim: str | None
+    carta_nome: str | None
+    anexo_nome: str | None
+    hashes_carta: int | None
+    nao_localizados: list[str]  # pedidos sem registro, como a carta os escreve
+    arquivos: int  # zips internos
+    consultas: int
+
+
+class ConsultaGoogle(Resposta):
+    """Um identificador consultado: o aparelho por IMEI, a conta por e-mail ou o que a carta diz não ter localizado."""
+
+    id: int
+    retorno_id: int
+    oficio: str
+    ref_interna: str
+    tipo: str  # imei | email | android_id | conta | outro
+    valor: str
+    android_id: str | None
+    gaia: str | None
+    caminho: list[list[str]]  # Resolution Path: [[valor, tipo], ...]
+    resultado: Literal["com_registros", "sem_registros", "nao_localizado"]
+    preservado: int | None
+    arquivo: str | None  # zip interno
+    fonte_id: int | None  # conta (fonte) a que se liga
+    fonte_rotulo: str | None
+    email: str | None
+    citado: ImeiCitado | None  # itens do caso que citam o IMEI (filtro identificador=imei:<valor>)
+    inicio: str | None
+    fim: str | None
+
+
+class RetornosGoogle(Resposta):
+    retornos: list[OficioGoogle]
+    consultas: list[ConsultaGoogle]
+    indicios: list[str]

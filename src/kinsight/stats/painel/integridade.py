@@ -11,6 +11,7 @@ from kinsight.anexos_io import tem_arquivo_sql
 from kinsight.ingest.apple import grupos
 from kinsight.ingest.google import backup, drive, fotos, minha_atividade
 from kinsight.ingest.google import grupos as grupos_google
+from kinsight.ingest.google import retornos as retornos_google
 from kinsight.ingest.google.citacao import contagens_atividade, contagens_internos
 
 from .base import _rows
@@ -263,6 +264,7 @@ def custodia(conn: sqlite3.Connection, relatorios: list[dict], admin: bool) -> d
         "fontes": fontes,
         "zips": zips_apple(conn),
         "google": google(conn),
+        "retornos_google": retornos_google.custodia(conn),
         "divergentes": divergentes,
         "relatorios": [
             {

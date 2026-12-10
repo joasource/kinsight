@@ -27,6 +27,40 @@ def ler_export_summary(dados: bytes) -> dict | None:
     return {k: v for k, v in r.items() if v}
 
 
+def _identificador(texto: str) -> tuple[str, str | None]:
+    """``"351111110000017 [IMEI]"`` → ``("351111110000017", "IMEI")``."""
+    valor, _, tipo = texto.partition("[")
+    return valor.strip(), tipo.strip("] ") or None
+
+
+def ler_resolucao(dados: bytes) -> dict | None:
+    """O que o pedido pediu e onde o Google chegou: ``{origem, tipo_origem, resolvido, tipo_resolvido, caminho,
+    email_conta, inicio, fim}``; ``caminho`` é a lista ``[[valor, tipo], ...]`` de "Resolution Path" (IMEI → Android
+    ID; e-mail → ID da conta → Android ID). Vale mesmo quando o zip só tem ``NoRecords.txt``: é o resumo que diz a que
+    aparelho o IMEI pedido chegou."""
+    campos: dict[str, str] = {}
+    for ln in dados.decode("utf-8-sig", errors="replace").splitlines():
+        k, dois_pontos, v = ln.partition(":")
+        if dois_pontos and v.strip():
+            campos.setdefault(k.strip().lower(), v.strip())
+    if "originating identifier" not in campos and "resolved identifier" not in campos:
+        return None
+    origem, tipo_origem = _identificador(campos.get("originating identifier", ""))
+    resolvido, tipo_resolvido = _identificador(campos.get("resolved identifier", ""))
+    caminho = [list(_identificador(p)) for p in campos.get("resolution path", "").split("->") if p.strip()]
+    r = {
+        "origem": origem,
+        "tipo_origem": tipo_origem,
+        "resolvido": resolvido,
+        "tipo_resolvido": tipo_resolvido,
+        "caminho": caminho,
+        "email_conta": campos.get("email address associated with google account id"),
+        "inicio": datas.iso(campos.get("start of date range")),
+        "fim": datas.iso(campos.get("end of date range")),
+    }
+    return {k: v for k, v in r.items() if v}
+
+
 _WAZE = {
     "email": "email",
     "entry date": "cadastro",
