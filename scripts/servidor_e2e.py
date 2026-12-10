@@ -470,7 +470,9 @@ def _caso_cadastral(cfg, inst, pasta: Path) -> None:
     from kinsight.ingest.google import inventario
     from kinsight.ingest.google.hashes_pdf import interpretar_carta
 
-    caso = criar_caso(cfg, inst, "Caso Cadastral")
+    caso = criar_caso(
+        cfg, inst, "Retorno Google cadastral"
+    )  # depois de "Caso E2E" na ordem: o padrão segue sendo o dele
     gerar_oficios(pasta / "cadastral")
     conn = abrir_caso(caso)
     try:

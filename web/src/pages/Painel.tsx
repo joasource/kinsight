@@ -269,7 +269,8 @@ export default function Painel() {
       />
       <FilterBar filtros={filtros} set={set} limpar={limpar} />
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
-        {meta && meta.total === 0 ? (
+        {/* a Integridade tem o que mostrar sem itens (retorno só de dados cadastrais) */}
+        {meta && meta.total === 0 && atual.id !== "custodia" ? (
           <div className="card mx-auto mt-6 flex max-w-lg flex-col items-center p-10 text-center fade-in">
             <div className="rounded-2xl bg-accent-soft p-4 text-accent">
               <Database className="size-7" />

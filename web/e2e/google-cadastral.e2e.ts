@@ -2,7 +2,7 @@ import { assentar, expect, test } from "./apoio";
 
 // Caso à parte (``_caso_cadastral`` no servidor de teste): três ofícios, um deles só de IMEI.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "caso-cadastral"));
+  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "retorno-google-cadastral"));
 });
 
 const semSobra = async (page: import("@playwright/test").Page) => {
@@ -37,9 +37,8 @@ test("fonte cadastral: selo, últimos acessos e pedidos que chegaram à conta", 
 });
 
 test("Integridade: carta, anexo e zip de cada ofício", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?aba=custodia");
   await assentar(page);
-  await page.getByRole("tab", { name: "Integridade e custódia" }).click();
   const oficios = page.getByTestId("custodia-oficio");
   await expect(oficios).toHaveCount(3);
   await expect(
