@@ -348,7 +348,7 @@ function renderMensagens() {
     const prox = ln.nextElementSibling;
     if (!prox || !prox.classList.contains("linha") || prox.classList.contains("primeira")) ln.classList.add("ultima");
   }
-  if (celular()) iosAudios(el);
+  waAudios(el);
   observarPontas(el);
   marcarPessoa();
   marcarAcertos();

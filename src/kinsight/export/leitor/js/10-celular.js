@@ -86,65 +86,6 @@ async function copiarTexto(id) {
   }
   toast(ok ? "Texto copiado." : "Não foi possível copiar.", !ok);
 }
-// O <audio> do navegador fica escondido; no lugar, o player redondo do WhatsApp (tocar, posição, tempo, velocidade).
-function iosAudios(root) {
-  for (const a of root.querySelectorAll(".bolha audio")) {
-    if (a.dataset.ios) continue;
-    a.dataset.ios = "1";
-    const total = achar(+a.closest(".bolha").id.slice(1))?.it.duracao || 0;
-    const ui = document.createElement("div");
-    ui.className = "ios-audio";
-    ui.innerHTML = `<button class="play" aria-label="Tocar">${ICON.play}</button><input type="range" min="0" max="1000" value="0" aria-label="Posição do áudio"><span class="tempo">${mmss(total)}</span><button class="vel" aria-label="Velocidade">1×</button>`;
-    a.after(ui);
-    const bt = ui.querySelector(".play"),
-      rg = ui.querySelector("input"),
-      tp = ui.querySelector(".tempo"),
-      vel = ui.querySelector(".vel");
-    const d = () => (isFinite(a.duration) && a.duration > 0 ? a.duration : total);
-    const pos = () => {
-      const t = d();
-      const v = t ? Math.min(1000, Math.round((a.currentTime / t) * 1000)) : 0;
-      rg.value = v;
-      rg.style.setProperty("--p", v / 10 + "%");
-    };
-    bt.onclick = () => {
-      if (a.paused) {
-        document.querySelectorAll("#msgs audio").forEach((o) => o !== a && o.pause());
-        a.play().catch(() => toast("Não foi possível tocar o áudio.", true));
-      } else a.pause();
-    };
-    a.addEventListener("play", () => {
-      bt.innerHTML = ICON.pausa;
-      ui.classList.add("tocando");
-    });
-    a.addEventListener("pause", () => {
-      bt.innerHTML = ICON.play;
-      ui.classList.remove("tocando");
-    });
-    a.addEventListener("timeupdate", () => {
-      pos();
-      tp.textContent = mmss(a.currentTime > 0 ? a.currentTime : d());
-    });
-    a.addEventListener("loadedmetadata", () => {
-      if (!a.currentTime) tp.textContent = mmss(d());
-    });
-    a.addEventListener("ended", () => {
-      a.currentTime = 0;
-      pos();
-      tp.textContent = mmss(d());
-    });
-    rg.oninput = () => {
-      const t = d();
-      rg.style.setProperty("--p", rg.value / 10 + "%");
-      if (t) a.currentTime = (rg.value / 1000) * t;
-    };
-    vel.onclick = () => {
-      const v = { 1: 1.5, 1.5: 2, 2: 1 }[a.playbackRate] || 1;
-      a.playbackRate = v;
-      vel.textContent = String(v).replace(".", ",") + "×";
-    };
-  }
-}
 // Segurar o dedo na mensagem abre o menu dela (como no iPhone); ao soltar, o toque não vira clique.
 let lp = null;
 document.addEventListener(
@@ -152,7 +93,7 @@ document.addEventListener(
   (e) => {
     if (!celular() || S.selecionando || e.touches.length > 1) return;
     const alvo = e.target.closest("#msgs [data-sel]");
-    if (!alvo || e.target.closest("audio, video, a, button, input, textarea, summary, .ios-audio")) return;
+    if (!alvo || e.target.closest("audio, video, a, button, input, textarea, summary, .wa-audio")) return;
     const t0 = e.touches[0];
     const id = +alvo.dataset.sel;
     lp = {

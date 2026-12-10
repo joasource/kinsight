@@ -173,7 +173,7 @@ const MOTIVO_FORA = {
   tamanho: "",
 };
 
-function anexosHtml(it) {
+function anexosHtml(it, c) {
   let h = "";
   const lista = it.anexos || [];
   if (it.tipo === "audio" && !lista.length) {
@@ -181,7 +181,7 @@ function anexosHtml(it) {
     h += it.fora
       ? `<div class="nota-mini">🎤 Áudio${it.duracao ? " · " + dur(it.duracao) : ""} — ${esc(MOTIVO_FORA[it.fora] || "mídia não incluída neste pacote")}</div>`
       : src
-        ? `<audio controls preload="none" src="${esc(src)}"></audio>`
+        ? playerAudioHtml(it, src, c)
         : V("avisos")
           ? aviso("Arquivo de áudio não disponível.")
           : `<div class="nota-mini">🎤 Áudio${it.duracao ? " · " + dur(it.duracao) : ""}</div>`;
@@ -212,7 +212,7 @@ function anexosHtml(it) {
         `<div class="nota-mini selo-mini">só miniatura, o original está no caso${a.fora === "tamanho" ? " (vídeo acima do limite de tamanho)" : ""}</div>`;
     } else if (it.tipo === "audio" || a.tipo === "audio") {
       h += src
-        ? `<audio controls preload="none" src="${esc(src)}"></audio>`
+        ? playerAudioHtml(it, src, c)
         : V("avisos")
           ? aviso("Arquivo de áudio não disponível na extração.")
           : `<div class="nota-mini">🎤 Áudio${it.duracao ? " · " + dur(it.duracao) : ""}</div>`;
@@ -349,7 +349,7 @@ function itemHtml(it, c, primeira) {
   } else if (it.resposta_sem_alvo) {
     h += `<div class="citacao fora"><span>Responde a uma mensagem (não identificada no relatório)</span></div>`;
   }
-  h += anexosHtml(it);
+  h += anexosHtml(it, c);
   const tr = trechosVisiveis(it);
   if (it.tipo === "audio") {
     if (!V("extr_audio")) {
