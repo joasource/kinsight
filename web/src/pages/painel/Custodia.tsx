@@ -15,6 +15,10 @@ const TIPO_FONTE: Record<string, string> = {
   iphone: "iPhone",
 };
 
+// O Google costuma nomear os PDFs "Carta <ref>.pdf" e "Anexo <ref>.pdf": o rótulo só entra quando o nome não o traz
+// (senão a linha dizia "Carta Carta <ref>.pdf").
+const comRotulo = (rotulo: string, nome: string) => (nome.toLowerCase().startsWith(rotulo.toLowerCase()) ? nome : `${rotulo} ${nome}`);
+
 function CartaoHash({ titulo, h }: { titulo: string; h: Hashes }) {
   const partes = [
     { n: h.conferem, c: cor("ok"), r: "conferem" },
@@ -449,12 +453,12 @@ function OficiosDoGoogle({ d }: { d: PainelCustodia }) {
             </div>
             {o.carta && (
               <div className="text-xs break-all">
-                Carta {o.carta.nome} · SHA-256 <span className="font-mono">{o.carta.sha256 ?? "—"}</span>
+                {comRotulo("Carta", o.carta.nome)} · SHA-256 <span className="font-mono">{o.carta.sha256 ?? "—"}</span>
               </div>
             )}
             {o.anexo && (
               <div className="text-xs break-all">
-                Anexo {o.anexo.nome} · SHA-256 <span className="font-mono">{o.anexo.sha256 ?? "—"}</span>
+                {comRotulo("Anexo", o.anexo.nome)} · SHA-256 <span className="font-mono">{o.anexo.sha256 ?? "—"}</span>
               </div>
             )}
             {o.externos.map((e) => (

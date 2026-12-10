@@ -167,6 +167,7 @@ def test_consultas_ligam_imei_de_outro_oficio_a_conta(tmp_path):
         (_pasta("imei"), "imei", IMEI_SEM),
         (_pasta("imei"), "imei", IMEI_SEM_2),
         (_pasta("conta"), "email", CAD_SEM_CONTA),
+        (_pasta("repetido"), "imei", IMEI_SEM),
     ]
 
 
@@ -245,7 +246,7 @@ def test_importar_registra_oficios_consultas_e_fontes_cadastrais(cfg, inst, caso
     q = conn.execute(
         "SELECT c.*, r.ref_interna FROM consultas_google c JOIN retornos_google r ON r.id = c.retorno_id"
     ).fetchall()
-    assert len(q) == 12  # 4 IMEIs + 2 não localizados; 4 da conta + 1; 1 repetido
+    assert len(q) == 13  # 4 IMEIs + 2 não localizados; 4 da conta + 1; 1 repetido + 1 não localizado
     a = [x for x in q if x["valor"] == IMEI_A and x["ref_interna"] == "100000001"]
     assert sorted(x["preservado"] or 0 for x in a) == [0, 2] and {x["fonte_id"] for x in a} == {fonte_conta}
     assert json.loads(a[0]["caminho"]) == [[IMEI_A, "IMEI"], [CAD_ANDROID, "Android ID"]]
@@ -253,7 +254,7 @@ def test_importar_registra_oficios_consultas_e_fontes_cadastrais(cfg, inst, caso
     duplo = [x for x in q if x["android_id"] == CAD_ANDROID_DUPLO]
     assert len(duplo) == 2 and all(x["fonte_id"] is None for x in duplo)
     nao = [x for x in q if x["resultado"] == "nao_localizado"]
-    assert len(nao) == 3 and all(x["arquivo_id"] is None for x in nao)
+    assert len(nao) == 4 and all(x["arquivo_id"] is None for x in nao)
 
     # o cadastro foi lido: últimos logins como lista na conta
     dados = next(f["dados"] for f in r["fontes"] if f["chave"] == CAD_GAIA)
@@ -347,6 +348,18 @@ def test_previa_indicios_da_pasta_mae(api, tmp_path):
         "/api/operacoes/previa", json={"operacao": "importar_google", "parametros": {"pasta": str(tmp_path)}}
     ).json()
     assert outra["indicios"] == p["indicios"]
+    # o IMEI que a carta diz não ter localizado em dois ofícios também é indício
+    assert f"O IMEI {IMEI_SEM} foi pedido em 2 ofícios" in texto
+
+
+def test_previa_e_pagina_retornos_dao_os_mesmos_indicios(api, cfg, inst, caso, conn, tmp_path):
+    """A prévia lê o inventário; a página, o banco. Os dois têm de avisar o mesmo (os não localizados inclusive)."""
+    gerar_oficios(tmp_path)
+    p = api.post(
+        "/api/operacoes/previa", json={"operacao": "importar_google", "parametros": {"pasta": str(tmp_path)}}
+    ).json()
+    rodar(cfg, inst, caso, conn, pasta=str(tmp_path))
+    assert api.get("/api/google/retornos").json()["indicios"] == p["indicios"]
 
 
 def test_so_imei_importa_sem_marcar_conta(cfg, inst, caso, conn, tmp_path):
@@ -377,7 +390,7 @@ def test_api_retornos_lista_oficios_consultas_e_citacoes(api, cfg, inst, caso, c
     assert a[0]["caminho"] == [[IMEI_A, "IMEI"], [CAD_ANDROID, "Android ID"]]
     assert a[0]["citado"] == {"valor": IMEI_A, "itens": 1}
     assert all(c["citado"] is None for c in imeis if c["valor"] != IMEI_A)
-    assert sum(c["resultado"] == "nao_localizado" for c in d["consultas"]) == 3
+    assert sum(c["resultado"] == "nao_localizado" for c in d["consultas"]) == 4
     assert d["indicios"]
     # o link da tela (identificador=imei:<valor>) acha o item que cita o IMEI
     achados = api.get("/api/audios", params={"identificador": f"imei:{a[0]['citado']['valor']}"}).json()

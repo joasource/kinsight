@@ -73,10 +73,10 @@ function Tabela({ itens }: { itens: ConsultaGoogle[] }) {
               <td className="p-2 break-all">
                 <span className="chip mr-1.5">{TIPO[c.tipo] ?? c.tipo}</span>
                 <span className="font-mono text-xs">{c.valor}</span>
-                {c.preservado != null && <span className="ml-1.5 text-xs text-muted">preservado {c.preservado}</span>}
+                {c.preservado != null && <span className="ml-1.5 inline-block text-xs whitespace-nowrap text-muted">preservado {c.preservado}</span>}
               </td>
               <td className="p-2 font-mono text-xs break-all">{c.android_id ?? "—"}</td>
-              <td className="p-2 text-xs break-all">{c.oficio}</td>
+              <td className="p-2 text-xs break-words">{c.oficio}</td>
               <td className="p-2">
                 <span className={c.resultado === "com_registros" ? "chip text-ok" : c.resultado === "nao_localizado" ? "chip text-warn" : "chip text-faint"}>
                   {RESULTADO[c.resultado]}

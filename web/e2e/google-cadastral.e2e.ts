@@ -23,7 +23,7 @@ test("Retornos do Google: ofícios, indícios e aparelhos consultados com filtro
   await expect(tabela.getByText("351111110000017")).toHaveCount(0);
   await page.getByLabel("Tipo").selectOption("");
   await page.getByLabel("Resultado").selectOption("nao_localizado");
-  await expect(tabela.locator("tbody tr")).toHaveCount(3);
+  await expect(tabela.locator("tbody tr")).toHaveCount(4);
   await semSobra(page);
 });
 

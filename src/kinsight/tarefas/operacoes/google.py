@@ -266,11 +266,12 @@ def _sha256_arquivo(caminho: str) -> str:
 
 
 def retornos_indicios(inv: Inventario) -> list[str]:
-    """Os indícios dos IMEIs pedidos, com a conta pelo e-mail (a chave é o ID quando o e-mail se repete)."""
+    """Os indícios dos IMEIs pedidos, com a conta pelo e-mail (a chave é o ID quando o e-mail se repete). Entram
+    também os que a carta diz não ter localizado, como na página Retornos do Google: o mesmo IMEI pedido em dois
+    ofícios é indício mesmo quando o Google não achou nada."""
     return indicios(
         (c.entrega, c.tipo, c.valor, c.android_id, inv.contas[c.conta].email if c.conta else None)
         for c in inv.consultas
-        if c.interno is not None
     )
 
 
