@@ -6,47 +6,21 @@ import { Check, Fingerprint, Link2, ListFilter, Smartphone, X } from "lucide-rea
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
-import type { IdentificadorCitado, LigacaoIdentificador, ListaIdentificadores, Tarefa } from "@/api/types";
+import type { IdentificadorCitado, ListaIdentificadores, Tarefa } from "@/api/types";
 import { Cabecalho } from "@/components/Layout";
+import { Ligacoes } from "@/components/LigacoesIdentificador";
 import { useTarefasAtivas } from "@/components/Tarefas";
 import { Carregando, Segmentado, useToast, Vazio } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { data, num } from "@/lib/format";
 import { nomeFonte, useFontes } from "@/lib/fontes";
-import { filtroIdentificador, ROTULO_TIPO } from "@/lib/identificadores";
-import { APARELHO } from "@/lib/preferencias";
+import { ROTULO_TIPO, urlItens } from "@/lib/identificadores";
 
 const TIPOS = Object.keys(ROTULO_TIPO);
 type Onde = "todos" | "conversas" | "fontes";
 type Decisao = "todos" | "pendente" | "confirmado" | "descartado";
 
-/** Onde os itens que citam o identificador abrem: a Análise no PC, o Explorador no celular. */
-export const urlItens = (i: { tipo: string; valor_norm: string }) =>
-  `${APARELHO === "celular" ? "/explorar" : "/analise"}?identificador=${encodeURIComponent(filtroIdentificador(i.tipo, i.valor_norm))}`;
-
-function Ligacoes({ lista, total }: { lista: LigacaoIdentificador[]; total: number }) {
-  if (!lista.length) return <span className="text-xs text-faint">—</span>;
-  return (
-    <ul className="space-y-0.5 text-xs">
-      {lista.map((l, k) => (
-        <li key={k} className="truncate">
-          {l.conversa_id != null ? (
-            <Link className="text-accent hover:underline" to={`/conversas/${l.conversa_id}`}>
-              {l.rotulo}
-            </Link>
-          ) : l.entidade_id != null ? (
-            <Link className="text-accent hover:underline" to={`/pessoas?id=${l.entidade_id}`}>
-              Pessoa: {l.rotulo}
-            </Link>
-          ) : (
-            l.rotulo
-          )}
-        </li>
-      ))}
-      {total > lista.length && <li className="text-muted">e mais {num(total - lista.length)}</li>}
-    </ul>
-  );
-}
+export { urlItens };
 
 export function Linha({
   i,
@@ -111,7 +85,7 @@ export function Linha({
       </div>
       <div className="min-w-0">
         <div className="mb-0.5 text-xs text-muted">Ligado a</div>
-        <Ligacoes lista={i.ligacoes} total={i.ligacoes_total} />
+        <Ligacoes lista={i.ligacoes} total={i.ligacoes_total} tipo={i.tipo} />
       </div>
       <div className="flex flex-wrap items-start gap-1 md:flex-col md:items-end">
         <Link className="btn btn-ghost px-2 text-xs text-accent" to={urlItens(i)} title="Abre os itens que citam este identificador">
@@ -230,7 +204,7 @@ export default function Identificadores() {
               />
               <label
                 className="flex items-center gap-1.5 text-xs text-muted"
-                title="Só os que são conta, interlocutor, membro, contato da agenda, chave PIX ou pessoa do caso"
+                title="Só os que são conta, aparelho extraído, interlocutor, membro, contato da agenda, chave PIX, conta Google ou pessoa do caso"
               >
                 <input type="checkbox" checked={ligados} onChange={(e) => setLigados(e.target.checked)} />
                 <Link2 className="size-3.5" /> Ligados a alguém do caso

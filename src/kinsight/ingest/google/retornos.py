@@ -10,16 +10,16 @@ import sqlite3
 from collections import defaultdict
 from collections.abc import Iterable
 
-from kinsight.ingest.google.cruzar import citacoes_imei, imei14
+from kinsight.ingest.google.cruzar import citacoes_imei, imei14, imeis_ufdr
 
 # (ofício, tipo, valor, Android ID, conta a que se liga): o que os indícios precisam saber de cada consulta
 Linha = tuple[str, str, str, str | None, str | None]
 
 
-def indicios(linhas: Iterable[Linha]) -> list[str]:
+def indicios(linhas: Iterable[Linha], ufdr: dict[str, list[dict]] | None = None) -> list[str]:
     """Avisos para o analista sobre os IMEIs pedidos: dois IMEIs num mesmo Android ID (aparelho com dois chips), o
-    mesmo IMEI pedido em dois ofícios e IMEI que chega ao aparelho de uma conta. Ordem determinística; nada é
-    juntado."""
+    mesmo IMEI pedido em dois ofícios, IMEI que chega ao aparelho de uma conta e IMEI de aparelho extraído no caso
+    (``ufdr``: ``cruzar.imeis_ufdr``, IMEI de 14 dígitos → fontes). Ordem determinística; nada é juntado."""
     imeis = sorted({x for x in linhas if x[1] == "imei"}, key=lambda x: (x[2], x[0], x[3] or "", x[4] or ""))
     por_android: dict[str, set[str]] = defaultdict(set)
     oficios: dict[str, set[str]] = defaultdict(set)
@@ -42,6 +42,10 @@ def indicios(linhas: Iterable[Linha]) -> list[str]:
             saida.append(f"O IMEI {valor} foi pedido em {len(nomes)} ofícios ({'; '.join(sorted(nomes))}).")
     for valor, quem in sorted(contas.items()):
         saida.append(f"O IMEI {valor} chega ao aparelho da conta {', '.join(sorted(quem))}.")
+    for valor in sorted(oficios):
+        if fontes := (ufdr or {}).get(imei14(valor) or ""):
+            onde = ", ".join(x["rotulo"] or f"Fonte {x['fonte_id']}" for x in fontes)
+            saida.append(f"O IMEI {valor} é do aparelho extraído em {onde}.")
     return saida
 
 
@@ -78,6 +82,7 @@ def listar(conn: sqlite3.Connection) -> dict:
                 "consultas": r["consultas"],
             }
         )
+    ufdr = imeis_ufdr(conn)
     consultas = []
     for c in conn.execute(
         "SELECT c.*, r.ref_interna, coalesce(r.rotulo, r.ref_interna) AS oficio, a.nome AS arquivo, "
@@ -106,6 +111,7 @@ def listar(conn: sqlite3.Connection) -> dict:
                 "fonte_rotulo": c["fonte_rotulo"],
                 "email": c["email"],
                 "citado": {"valor": valor, "itens": n} if n and valor else None,
+                "ufdr": ufdr.get(chave, []) if chave else [],
                 "inicio": c["inicio"],
                 "fim": c["fim"],
             }
@@ -113,7 +119,9 @@ def listar(conn: sqlite3.Connection) -> dict:
     return {
         "retornos": oficios,
         "consultas": consultas,
-        "indicios": indicios((c["oficio"], c["tipo"], c["valor"], c["android_id"], c["email"]) for c in consultas),
+        "indicios": indicios(
+            ((c["oficio"], c["tipo"], c["valor"], c["android_id"], c["email"]) for c in consultas), ufdr
+        ),
     }
 
 

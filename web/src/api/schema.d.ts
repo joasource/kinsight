@@ -2800,6 +2800,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/google/no-caso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * No Caso
+         * @description O que bate no caso, para a aba Conta: cada telefone e e-mail das contas Google com as ligações e os itens que o
+         *     citam. À parte de ``/api/fontes`` (que toda página pede): as ligações percorrem os itens do caso.
+         */
+        get: operations["no_caso_api_google_no_caso_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/google/retornos": {
         parameters: {
             query?: never;
@@ -8524,6 +8545,28 @@ export interface components {
             retorno_id: number;
             /** Tipo */
             tipo: string;
+            /** Ufdr */
+            ufdr: components["schemas"]["FonteUfdr"][];
+            /** Valor */
+            valor: string;
+        };
+        /** ConsultaImei */
+        ConsultaImei: {
+            /** Android Id */
+            android_id: string | null;
+            /** Email */
+            email: string | null;
+            /** Fonte Id */
+            fonte_id: number | null;
+            /** Oficio */
+            oficio: string;
+            /** Ref Interna */
+            ref_interna: string;
+            /**
+             * Resultado
+             * @enum {string}
+             */
+            resultado: "com_registros" | "sem_registros" | "nao_localizado";
             /** Valor */
             valor: string;
         };
@@ -8610,6 +8653,20 @@ export interface components {
             telefones: string[];
             /** Tipo */
             tipo: string | null;
+        };
+        /** ContaComValor */
+        ContaComValor: {
+            /** Conta */
+            conta: string;
+            /** Fonte Id */
+            fonte_id: number;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "email_conta" | "email_recuperacao" | "email_contato" | "email_alternativo" | "sms_recuperacao" | "telefone";
+            /** Rotulo */
+            rotulo: string;
         };
         /** ContaDoEmail */
         ContaDoEmail: {
@@ -9538,6 +9595,7 @@ export interface components {
             arquivos?: components["schemas"]["ArquivoCruzado"][] | null;
             /** Arquivos Total */
             arquivos_total?: number | null;
+            dados_google?: components["schemas"]["DadosGoogle"] | null;
             /** Duplicatas */
             duplicatas?: {
                 [key: string]: number;
@@ -9690,6 +9748,13 @@ export interface components {
             modificado_em: string | null;
             /** Titular */
             titular: boolean;
+        };
+        /** DadosGoogle */
+        DadosGoogle: {
+            /** Imeis Ufdr */
+            imeis_ufdr: components["schemas"]["ImeiNoUfdr"][];
+            /** Recuperacao */
+            recuperacao: components["schemas"]["RecuperacaoComum"][];
         };
         /**
          * DadosLidosGoogle
@@ -12179,6 +12244,18 @@ export interface components {
             /** Tipo */
             tipo: string;
         };
+        /**
+         * FonteUfdr
+         * @description Fonte de extração de aparelho (UFDR) com o IMEI (14 primeiros dígitos).
+         */
+        FonteUfdr: {
+            /** Fonte Id */
+            fonte_id: number;
+            /** Modelo */
+            modelo: string | null;
+            /** Rotulo */
+            rotulo: string | null;
+        };
         /** FortesAceitas */
         FortesAceitas: {
             /** Aceitas */
@@ -13043,6 +13120,18 @@ export interface components {
             itens: number;
             /** Valor */
             valor: string;
+        };
+        /**
+         * ImeiNoUfdr
+         * @description IMEI consultado num ofício que é de um aparelho extraído por UFDR no caso.
+         */
+        ImeiNoUfdr: {
+            /** Consultas */
+            consultas: components["schemas"]["ConsultaImei"][];
+            /** Imei */
+            imei: string;
+            /** Ufdr */
+            ufdr: components["schemas"]["FonteUfdr"][];
         };
         /** Importar */
         Importar: {
@@ -14186,7 +14275,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "conta" | "conversa" | "membro" | "agenda" | "pix" | "pessoa";
+            tipo: "conta" | "aparelho" | "conversa" | "membro" | "agenda" | "pix" | "google" | "pessoa";
         };
         /** LigacaoItem */
         LigacaoItem: {
@@ -14494,6 +14583,20 @@ export interface components {
         LoginApagado: {
             /** Apagado */
             apagado: boolean;
+        };
+        /**
+         * LoginGoogle
+         * @description Último acesso informado no cadastro da conta (``Last Logins``): só o instante, sem IP nem aparelho.
+         */
+        LoginGoogle: {
+            /** Conta */
+            conta: string;
+            /** Fonte Id */
+            fonte_id: number;
+            /** Ts Local */
+            ts_local: string;
+            /** Ts Utc */
+            ts_utc: string;
         };
         /** LoteNomes */
         LoteNomes: {
@@ -15388,6 +15491,8 @@ export interface components {
             depois: number;
             /** Itens */
             itens: components["schemas"]["ItemMomento"][];
+            /** Logins Google */
+            logins_google?: components["schemas"]["LoginGoogle"][] | null;
             resumo: components["schemas"]["ResumoMomento"];
             /** Total */
             total: number;
@@ -15620,6 +15725,18 @@ export interface components {
         NoCaso: {
             /** Ativa */
             ativa: boolean;
+        };
+        /** NoCasoConta */
+        NoCasoConta: {
+            /** Fonte Id */
+            fonte_id: number;
+            /** Itens */
+            itens: components["schemas"]["ValorNoCaso"][];
+        };
+        /** NoCasoGoogle */
+        NoCasoGoogle: {
+            /** Contas */
+            contas: components["schemas"]["NoCasoConta"][];
         };
         /** NoMiniRede */
         NoMiniRede: {
@@ -18263,6 +18380,25 @@ export interface components {
         RecorteParametros: {
             /** Modelo */
             modelo?: string | null;
+        };
+        /**
+         * RecuperacaoComum
+         * @description O mesmo telefone ou e-mail em duas contas Google ou mais; ``e_conta``: numa delas é o próprio e-mail da conta.
+         */
+        RecuperacaoComum: {
+            /** Chave */
+            chave: string;
+            /** Contas */
+            contas: components["schemas"]["ContaComValor"][];
+            /** E Conta */
+            e_conta: boolean;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "telefone" | "email";
+            /** Valor */
+            valor: string;
         };
         /** Rede */
         Rede: {
@@ -21388,6 +21524,34 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValorNoCaso
+         * @description Telefone ou e-mail da conta Google e onde mais ele aparece no caso (aba Conta).
+         */
+        ValorNoCaso: {
+            /** Exibir */
+            exibir: string;
+            /** Itens */
+            itens: number;
+            /** Ligacoes */
+            ligacoes: components["schemas"]["LigacaoIdentificador"][];
+            /** Ligacoes Total */
+            ligacoes_total: number;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "email_conta" | "email_recuperacao" | "email_contato" | "email_alternativo" | "sms_recuperacao" | "telefone";
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "telefone" | "email";
+            /** Valor */
+            valor: string;
+            /** Valor Norm */
+            valor_norm: string;
         };
         /** ValoresJanela */
         ValoresJanela: {
@@ -28830,6 +28994,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IpsComuns"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    no_caso_api_google_no_caso_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoCasoGoogle"];
                 };
             };
             /** @description Validation Error */

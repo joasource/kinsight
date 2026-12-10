@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) feita em 10/12/2026; etapa 4 (cruzamentos e Rede) planejada no item 4.6, aguardando aprovação.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) feita em 10/12/2026; etapa 4 (cruzamentos e Rede) aprovada em 10/12/2026 (item 4.6): 4a (A, B, C, E, F) feita em 10/12/2026; 4b (Rede) a fazer.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -103,6 +103,12 @@ A tabela `identificadores` só guarda trechos de itens (`audio_id NOT NULL`); a 
 
 #### B. "O que bate no caso" na aba Conta
 O caminho inverso, prometido no item 4.4: para cada telefone e e-mail de recuperação da conta, onde ele aparece — conta de aparelho do UFDR, conversa individual, membro de grupo, agenda, Pix, pessoa confirmada, outra conta Google — e quantos itens o citam, com link para `/explorar?identificador=…`. Reaproveita a mesma função de A (`ligacoes` + contagem de citações). Campo novo na resposta da fonte Google; linha "No caso:" sob cada valor; sem nada que bata, nada aparece.
+
+#### B1. O que mudou na implementação (4a)
+- "No caso" é um bloco próprio da aba Conta (uma linha por telefone ou e-mail, com as ligações), lido de `GET /api/google/no-caso` (todas as contas de uma vez), e não um campo de `/api/fontes`: toda página pede `/api/fontes`, e as ligações percorrem os itens do caso.
+- Também contam o e-mail de contato e os telefones da conta; o mesmo valor em dois papéis da mesma conta aparece uma vez, pelo mais específico (`cruzar.PAPEIS`).
+- Os avisos do Google no Cruzamento aparecem também quando o caso tem uma fonte só.
+- A linha do tempo da conta já mostrava os últimos acessos no fuso do caso (aba Conta); E ficou no "No mesmo momento" (`logins_google`, à parte dos acessos com IP).
 
 #### C. Cruzamento de fontes e Retornos do Google
 - Cruzamento ganha o quadro **"Dados do Google"** com três avisos: IMEI consultado que é de aparelho extraído por UFDR no caso (`imeis_ufdr`); duas contas com o mesmo telefone ou e-mail de recuperação; recuperação de uma conta que é o e-mail de outra conta do caso. Aparece também com uma só fonte de aparelho (como `aparelhos_google` hoje).

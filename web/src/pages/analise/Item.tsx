@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CornerUpLeft, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, urlAnexo } from "@/api/client";
-import type { Acesso, Anexo, AudioDetalhe, AudioItem, IdentificadoresDoItem, Momento } from "@/api/types";
+import type { Acesso, Anexo, AudioDetalhe, AudioItem, IdentificadoresDoItem, LoginGoogle, Momento } from "@/api/types";
 import AudioDrawer from "@/components/AudioDrawer";
 import { ehAudio, ItemDrawer, nomeTipo } from "@/components/ItemConversa";
 import { Carregando, RelBadge, Segmentado, Vazio } from "@/components/ui";
@@ -158,6 +158,24 @@ function AcessosNoMomento({ lista, total }: { lista: Acesso[]; total: number }) 
           <span className={a.tipo === "falha" ? "text-danger" : ""}>{a.tipo_original ?? a.tipo}</span>
           <span className="font-mono break-all">{a.ip}</span>
           <span className="text-muted">{[a.conta, a.aparelho, a.agente].filter(Boolean).join(" · ")}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Últimos acessos que o cadastro da conta Google informa (só o instante, sem IP nem aparelho): à parte dos acessos. */
+function LoginsNoMomento({ lista }: { lista: LoginGoogle[] }) {
+  return (
+    <div className="border-t border-border px-2 py-2 text-xs" data-testid="logins-google">
+      <div className="mb-1 font-medium" title="O retorno de dados cadastrais traz só a data e a hora dos últimos acessos: sem IP nem aparelho">
+        Acessos às contas Google informados no cadastro ({num(lista.length)})
+      </div>
+      {lista.map((a) => (
+        <div key={`${a.fonte_id}-${a.ts_utc}`} className="flex flex-wrap gap-x-3 border-b border-border/50 py-1">
+          <span className="tabular-nums">{dataHora(a.ts_local)}</span>
+          <span>acesso à conta</span>
+          <span className="text-muted">{a.conta} · sem IP</span>
         </div>
       ))}
     </div>
@@ -436,7 +454,7 @@ export function Relacionamentos({
         ) : m.centro_ts == null ? (
           vazio("Item sem horário", "Sem a data e hora da mensagem, não há como saber o que aconteceu em volta.")
         ) : lista.length <= 1 ? (
-          !m.total_acessos && vazio()
+          !m.total_acessos && !m.logins_google?.length && vazio()
         ) : (
           <Navegavel {...teclado} n={lista.length} onAtivar={(k) => onAbrir(lista[k].id)} onMenu={(k, e) => onMenu(e, lista[k], lista)}>
             <tbody>
@@ -495,6 +513,7 @@ export function Relacionamentos({
           </Navegavel>
         )}
         {m && m.centro_id === detalhe.id && m.total_acessos > 0 && <AcessosNoMomento lista={m.acessos} total={m.total_acessos} />}
+        {m && m.centro_id === detalhe.id && !!m.logins_google?.length && <LoginsNoMomento lista={m.logins_google} />}
       </div>
     );
   }

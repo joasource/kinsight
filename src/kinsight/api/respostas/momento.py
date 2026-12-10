@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 from kinsight.api.respostas import Resposta
-from kinsight.api.respostas.google import Acesso
+from kinsight.api.respostas.google import Acesso, LoginGoogle
 from kinsight.api.respostas.itens import AudioItem
 
 
@@ -38,6 +38,8 @@ class Momento(Resposta):
     itens: list[ItemMomento]
     acessos: list[Acesso]  # acessos às contas Google no intervalo (à parte dos itens)
     total_acessos: int
+    # últimos acessos do cadastro da conta Google no intervalo (sem IP: fora de ``acessos``); o portátil não tem
+    logins_google: list[LoginGoogle] | None = None
 
 
 class UnidadeMomento(Resposta):

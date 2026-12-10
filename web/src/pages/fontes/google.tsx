@@ -1,12 +1,14 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { KeyRound, RefreshCw, Smartphone, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
-import type { AparelhoGoogle, AtividadeFonte, BackupFonte, DriveFonte, Fonte, FotosFonte, Tarefa } from "@/api/types";
+import type { AparelhoGoogle, AtividadeFonte, BackupFonte, DriveFonte, Fonte, FotosFonte, NoCasoGoogle, Tarefa, ValorNoCaso } from "@/api/types";
+import { Ligacoes } from "@/components/LigacoesIdentificador";
 import { useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { dataHora, num, tamanho } from "@/lib/format";
+import { urlItens } from "@/lib/identificadores";
 import { AcessosGoogle } from "./acessos";
 import { CopiarHash } from "./comum";
 import { GruposDaFonte } from "./grupos";
@@ -275,6 +277,51 @@ function ResumoBackup({ b }: { b: BackupFonte }) {
   );
 }
 
+const PAPEL: Record<ValorNoCaso["papel"], string> = {
+  email_conta: "e-mail da conta",
+  email_recuperacao: "e-mail de recuperação",
+  email_contato: "e-mail de contato",
+  email_alternativo: "e-mail alternativo",
+  sms_recuperacao: "telefone de recuperação",
+  telefone: "telefone da conta",
+};
+
+/** O que bate no caso: telefone e e-mail da conta (o dela, os de recuperação) que aparecem no resto do caso. Uma
+ * consulta para todas as contas (a página Fontes mostra todas de uma vez); sem nada que bata, nada aparece. */
+function NoCaso({ fonte }: { fonte: number }) {
+  const { data } = useQuery({ queryKey: ["google-no-caso"], queryFn: () => api.get<NoCasoGoogle>("/google/no-caso"), staleTime: 60_000 });
+  const itens = data?.contas?.find((c) => c.fonte_id === fonte)?.itens ?? [];
+  if (!itens.length) return null;
+  return (
+    <div className="border-t border-border pt-3">
+      <div className="label mb-1" title="Telefones e e-mails desta conta que aparecem no resto do caso. Só aviso: nada é juntado.">
+        No caso
+      </div>
+      <div className="space-y-2">
+        {itens.map((v) => (
+          <div key={`${v.tipo}:${v.valor_norm}`} className="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+            <div className="min-w-0">
+              <div className="break-all">{v.valor}</div>
+              <div className="text-xs text-muted">
+                {PAPEL[v.papel]}
+                {v.itens > 0 && (
+                  <>
+                    {" · "}
+                    <Link className="text-accent hover:underline" to={urlItens(v)} title="Abre os itens que citam este valor">
+                      citado em {num(v.itens)} {v.itens === 1 ? "item" : "itens"}
+                    </Link>
+                  </>
+                )}
+              </div>
+            </div>
+            <Ligacoes lista={v.ligacoes} total={v.ligacoes_total} tipo={v.tipo} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Fonte do retorno do Google: uma conta, com os zips conferidos com o PDF de hashes e os dados cadastrais. */
 export function DetalheGoogle({ f }: { f: Fonte }) {
   const { podeEditar } = useAuth();
@@ -430,6 +477,8 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
           )}
         </div>
       )}
+
+      {c && <NoCaso fonte={f.id} />}
 
       {!!g?.consultas.length && <PedidosDaConta consultas={g.consultas} />}
 

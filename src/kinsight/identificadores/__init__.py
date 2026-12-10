@@ -23,6 +23,14 @@ from collections.abc import Callable
 
 from kinsight.db import now_iso
 from kinsight.identificadores.extrair import ROTULOS, TIPOS, VERSAO, Achado, exibir, extrair
+from kinsight.ingest.google.cruzar import (
+    imei14,
+    imeis_consultados,
+    imeis_ufdr,
+    rotulo_consulta,
+    rotulo_ufdr,
+    valores_contas,
+)
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
 from kinsight.query import ativa, principal
 
@@ -32,6 +40,7 @@ __all__ = [
     "VERSAO",
     "Achado",
     "atualizar",
+    "contas_google",
     "decidir",
     "do_item",
     "exibir",
@@ -48,6 +57,7 @@ LOTE = 2000
 LIMITE_LISTA = 500
 LIMITE_ITENS_DO_ITEM = 100
 LIMITE_LIGACOES = 12  # o número do titular é membro de centenas de grupos: o resto vai em ligacoes_total
+ORDEM_LIGACOES = ("conta", "aparelho", "conversa", "membro", "agenda", "pix", "google", "pessoa")
 
 # Mensagens de sistema ficam de fora: o texto é do aplicativo ("Missed call from X (5527…@s.whatsapp.net)", "X added
 # Y"), não de quem conversa — e, sem este corte, eram a grande maioria das ocorrências.
@@ -150,8 +160,9 @@ def _rotulos_fontes(conn: sqlite3.Connection) -> dict[int, str]:
 
 
 def ligacoes(conn: sqlite3.Connection, chaves: list[tuple[str, str]]) -> dict[tuple[str, str], list[dict]]:
-    """A que cada identificador ``(tipo, valor_norm)`` se liga no caso: conta de um aparelho, conversa individual,
-    membro de grupo, nome na agenda, chave PIX consultada, pessoa (entidade) com esse identificador."""
+    """A que cada identificador ``(tipo, valor_norm)`` se liga no caso: conta de um aparelho, aparelho extraído (pelo
+    IMEI), conversa individual, membro de grupo, nome na agenda, chave PIX consultada, conta Google (telefone ou e-mail
+    de recuperação, o e-mail da conta, IMEI consultado num ofício), pessoa (entidade) com esse identificador."""
     out: dict[tuple[str, str], list[dict]] = defaultdict(list)
     if not chaves:
         return out
@@ -159,6 +170,12 @@ def ligacoes(conn: sqlite3.Connection, chaves: list[tuple[str, str]]) -> dict[tu
     tels = {v for t, v in chaves if t == "telefone"}
     docs = {v for t, v in chaves if t in ("cpf", "cnpj")}
     outros = {v for t, v in chaves if t in ("email", "chave_aleatoria", "placa", "imei")}
+    emails = {v for t, v in chaves if t == "email"}
+    # o IMEI citado com 15 dígitos e o registrado com 14 (sem o verificador, ou com ele recalculado) são o mesmo
+    imeis: dict[str, list[str]] = defaultdict(list)
+    for t, v in chaves:
+        if t == "imei" and (c := imei14(v)) and v not in imeis[c]:
+            imeis[c].append(v)
 
     def pos(tipo: str, valor: str, d: dict) -> None:
         if d not in out[(tipo, valor)]:
@@ -249,6 +266,24 @@ def ligacoes(conn: sqlite3.Connection, chaves: list[tuple[str, str]]) -> dict[tu
         cd = "".join(x for x in c if x.isdigit())
         if cd in docs and len(c) == len(cd):
             pos("cpf" if len(cd) == 11 else "cnpj", cd, d)
+    # contas Google do caso: o telefone e o e-mail de recuperação, os da conta e o próprio e-mail dela
+    if tels or emails:
+        for v in valores_contas(conn):
+            if v.chave in (tels if v.tipo == "telefone" else emails):
+                d = {"tipo": "google", "rotulo": v.rotulo, "fonte_id": v.fonte_id, "conversa_id": None}
+                pos(v.tipo, v.chave, d | {"entidade_id": None})
+    # IMEI: aparelho extraído (UFDR) e IMEI consultado num ofício do Google
+    if imeis:
+        for chave, lista in imeis_ufdr(conn).items():
+            for x in lista if chave in imeis else []:
+                d = {"tipo": "aparelho", "rotulo": rotulo_ufdr(x), "fonte_id": x["fonte_id"], "conversa_id": None}
+                for vn in imeis[chave]:
+                    pos("imei", vn, d | {"entidade_id": None})
+        for chave, consultas in imeis_consultados(conn).items():
+            for q in consultas if chave in imeis else []:
+                d = {"tipo": "google", "rotulo": rotulo_consulta(q), "fonte_id": q["fonte_id"], "conversa_id": None}
+                for vn in imeis[chave]:
+                    pos("imei", vn, d | {"entidade_id": None})
     # pessoas (entidades ativas) com o identificador
     for tipo_e, vn, eid, nome in conn.execute(
         "SELECT i.tipo, i.valor_norm, e.id, e.nome FROM entidade_ids i JOIN entidades e ON e.id = i.entidade_id "
@@ -262,10 +297,45 @@ def ligacoes(conn: sqlite3.Connection, chaves: list[tuple[str, str]]) -> dict[tu
         elif tipo_e in ("email", "placa") and (v := vn.upper() if tipo_e == "placa" else vn) in outros:
             pos(tipo_e, v, d)
     for lista in out.values():
-        lista.sort(
-            key=lambda d: (["conta", "conversa", "membro", "agenda", "pix", "pessoa"].index(d["tipo"]), d["rotulo"])
-        )
+        lista.sort(key=lambda d: (ORDEM_LIGACOES.index(d["tipo"]), d["rotulo"], d["fonte_id"] or 0))
     return out
+
+
+def contas_google(conn: sqlite3.Connection) -> dict[int, list[dict]]:
+    """O que bate no caso, para a aba Conta das fontes Google (fonte → valores): cada telefone e e-mail da conta (o
+    dela, os de recuperação, de contato e alternativos), com as ligações (sem a da própria conta: o "telefone de
+    recuperação da conta" dela mesma não diz nada) e quantos itens o citam. Só os que batem com algo; ordem de
+    ``valores_contas``. Todas as contas de uma vez: a página Fontes mostra todas, e as ligações percorrem os itens."""
+    valores = valores_contas(conn)
+    if not valores:
+        return {}
+    chaves = sorted({(v.tipo, v.chave) for v in valores})
+    lig = ligacoes(conn, chaves)
+    cond = " OR ".join("(i.tipo = ? AND i.valor_norm = ?)" for _ in chaves)
+    citados = {
+        (r["tipo"], r["valor_norm"]): r["itens"]
+        for r in _agregado(conn, f"AND ({cond})", tuple(x for c in chaves for x in c))
+    }
+    saida: dict[int, list[dict]] = {}
+    for v in valores:
+        todas = [
+            d for d in lig.get((v.tipo, v.chave), []) if not (d["tipo"] == "google" and d["fonte_id"] == v.fonte_id)
+        ]
+        itens = citados.get((v.tipo, v.chave), 0)
+        if todas or itens:
+            saida.setdefault(v.fonte_id, []).append(
+                {
+                    "tipo": v.tipo,
+                    "valor": v.valor,
+                    "valor_norm": v.chave,
+                    "exibir": exibir(v.tipo, v.chave),
+                    "papel": v.papel,
+                    "itens": itens,
+                    "ligacoes": todas[:LIMITE_LIGACOES],
+                    "ligacoes_total": len(todas),
+                }
+            )
+    return saida
 
 
 # ─── Lista e item ─────────────────────────────────────────────────────────────

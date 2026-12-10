@@ -133,6 +133,41 @@ describe("no mesmo momento", () => {
     expect(onMarcar).toHaveBeenCalledWith("momento 01/01/2026 10h00", [1, 2, 9]);
   });
 
+  it("item sozinho no intervalo mostra os últimos acessos do cadastro da conta Google, sem IP", () => {
+    const so = {
+      ...dados,
+      total: 1,
+      resumo: { itens: 1, fontes: 1, conversas: 1, ligacoes: 0, apagados: 0 },
+      itens: [item(2, 7, 0)],
+      acessos: [],
+      total_acessos: 0,
+      logins_google: [{ fonte_id: 3, conta: "fulano@exemplo.com", ts_utc: "2026-01-01T13:05:00Z", ts_local: "2026-01-01 10:05:00" }],
+    } as unknown as Momento;
+    render(
+      <Relacionamentos
+        detalhe={detalhe}
+        aba="momento"
+        vendo={2}
+        termos={[]}
+        ocorrencias={[]}
+        ocorrenciaAtual={-1}
+        parecidos={undefined}
+        momento={{ dados: so, minutos: 15, aproximados: false, onMinutos: vi.fn(), onAproximados: vi.fn() }}
+        nomeFonte={(id) => `Fonte ${id}`}
+        onAbrir={vi.fn()}
+        onMenu={vi.fn()}
+        onOcorrencia={vi.fn()}
+        onAnexo={vi.fn()}
+        onMenuAnexo={vi.fn()}
+        onMenuOcorrencia={vi.fn()}
+      />,
+      { wrapper: Envoltorio },
+    );
+    expect(screen.getByText(/Acessos às contas Google informados no cadastro \(1\)/)).toBeTruthy();
+    expect(screen.getByText("fulano@exemplo.com · sem IP")).toBeTruthy();
+    expect(screen.getByText("01/01/2026 10:05")).toBeTruthy();
+  });
+
   it("nome sugerido do marcador", () => {
     expect(nomeDoMomento("2024-03-12 14:02:33")).toBe("momento 12/03/2024 14h02");
     expect(nomeDoMomento(null)).toBe("momento");
