@@ -1,13 +1,18 @@
 import clsx from "clsx";
 import { Check, ChevronDown, Smartphone, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { semAcento } from "@/lib/format";
+import { cortarNoMeio, semAcento } from "@/lib/format";
 import { PALETA } from "@/lib/theme";
 
 export interface FonteChip {
   id: number;
   nome: string;
+  /** Em segundo plano, cortado no meio: o resto do rótulo (o protocolo da entrega) e o arquivo. */
+  detalhe?: string | null;
 }
+
+/** O nome com o detalhe, para a dica (title). */
+const dica = (f: FonteChip) => (f.detalhe ? `${f.nome}\n${f.detalhe}` : f.nome);
 
 /** Cor fixa de cada fonte: a posição dela entre as fontes ativas do caso (a mesma nos chips e nos selos). */
 export const corDaFonte = (fontes: { id: number }[], id: number) => {
@@ -74,7 +79,7 @@ export function FontesChips({ fontes, valor, onChange, suspensoAcima }: PropsFon
             aria-pressed={on}
             className={clsx(base, on ? "text-text" : "border-border bg-surface-2 text-muted hover:text-text")}
             style={on ? { borderColor: cor, background: `${cor}26` } : undefined}
-            title={`${f.nome} — clique para ${on ? "tirar" : "incluir"} (dá para escolher várias)`}
+            title={`${dica(f)}\nClique para ${on ? "tirar" : "incluir"} (dá para escolher várias)`}
           >
             <span className="grid size-3 shrink-0 place-items-center rounded-full" style={{ background: cor }}>
               {on && <Check className="size-2.5 text-black/70" strokeWidth={3.5} />}
@@ -124,7 +129,7 @@ export function FontesSuspenso({ fontes, valor, onChange, embutido, aberto: aber
     };
   }, [aberto, setAberto]);
   const t = semAcento(busca);
-  const visiveis = fontes.filter((f) => !t || semAcento(f.nome).includes(t));
+  const visiveis = fontes.filter((f) => !t || semAcento(`${f.nome} ${f.detalhe ?? ""}`).includes(t));
   const escolhidas = fontes.filter((f) => valor.includes(f.id));
   return (
     <div ref={ref} className={clsx("relative", embutido ? "k-fb-fontes" : "space-y-1.5")}>
@@ -228,7 +233,7 @@ export function FontesSuspenso({ fontes, valor, onChange, embutido, aberto: aber
                     aria-selected={on}
                     className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-sm"
                     onClick={() => onChange(alternarFonte(fontes, valor, f.id))}
-                    title={f.nome}
+                    title={dica(f)}
                   >
                     <span
                       className={clsx("grid size-3.5 shrink-0 place-items-center rounded border", !on && "border-border")}
@@ -238,7 +243,10 @@ export function FontesSuspenso({ fontes, valor, onChange, embutido, aberto: aber
                     </span>
                     <span className="size-2 shrink-0 rounded-full" style={{ background: cor }} />
                     {/* Na lista embutida o nome vai inteiro: contas parecidas só se distinguem pelo fim. */}
-                    <span className={clsx("min-w-0 flex-1", embutido ? "wrap-anywhere" : "truncate")}>{f.nome}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className={clsx("block", embutido ? "wrap-anywhere" : "truncate")}>{f.nome}</span>
+                      {f.detalhe && <span className="block truncate text-[0.6875rem] text-faint">{cortarNoMeio(f.detalhe, 48)}</span>}
+                    </span>
                   </button>
                   {embutido && (
                     <button

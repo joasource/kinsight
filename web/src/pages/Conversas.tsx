@@ -62,6 +62,7 @@ import { ChipsMarcadores } from "@/components/Marcadores";
 import { useAuth } from "@/lib/auth";
 import { useJanela } from "@/lib/janela";
 import { usePreferencia, type OrdemConversas } from "@/lib/preferencias";
+import { nomeFonte } from "@/lib/fontes";
 import { usePC, VoltarCelular } from "@/lib/celular";
 import { analisar, casaConsulta, termosBusca } from "@/lib/busca";
 import { useAtraso } from "@/lib/atraso";
@@ -102,7 +103,7 @@ export default function Conversas() {
   const fontesSel = useMemo(() => lerFontes(fonte), [fonte]);
   const variasFontes = (meta?.fontes.length ?? 0) > 1;
   const fontePorId = useMemo(() => new Map((meta?.fontes ?? []).map((f) => [f.id, f])), [meta?.fontes]);
-  const nomeDaFonte = (fid: number) => fontePorId.get(fid)?.rotulo || `fonte #${fid}`;
+  const nomeDaFonte = (fid: number) => nomeFonte(fontePorId.get(fid), fid);
   const corFonte = (fid: number) => corDaFonte(meta?.fontes ?? [], fid);
   const escolherFonte = (ids: number[]) => {
     setSp(

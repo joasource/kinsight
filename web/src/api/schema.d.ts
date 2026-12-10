@@ -3917,11 +3917,34 @@ export interface paths {
         /**
          * Lancar
          * @description Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa
-         *     tarefa "Processar itens" e, se pedido, os dossiês pendentes/desatualizados numa tarefa de síntese, depois.
-         *     ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar
-         *     respostas (cada conversa lida em ordem) e a síntese redige todos os dossiês.
+         *     tarefa "Processar itens"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,
+         *     os dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da
+         *     fila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem
+         *     reaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de
+         *     novo só os que deram erro.
          */
         post: operations["lancar_api_processamento_lancar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/processamento/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Requisitos
+         * @description Ollama, modelo da busca, Whisper, rostos e GPU: o que falta na máquina e o comando que resolve. Só lista os
+         *     modelos do Ollama (não carrega nenhum); o perfil remoto do caso não é consultado.
+         */
+        get: operations["requisitos_api_processamento_requisitos_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -10787,10 +10810,13 @@ export interface components {
             avisos: components["schemas"]["AvisoRostos"][];
             /** Com Arquivo */
             com_arquivo: number;
+            /** Erros */
+            erros: number;
             /** Feitos */
             feitos: number;
             /** Pendentes */
             pendentes: number;
+            por_tipo: components["schemas"]["PendentesRostos"];
             /** Rostos */
             rostos: number;
         };
@@ -11786,6 +11812,10 @@ export interface components {
             } | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
             /** Sha256 */
             sha256: string | null;
             /** Tamanho */
@@ -12038,6 +12068,10 @@ export interface components {
             itens: number | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
             /** Tipo */
             tipo: string;
         };
@@ -13990,7 +14024,7 @@ export interface components {
             /** Conversa */
             conversa?: number | null;
             /** Etapas */
-            etapas: ("transcricao" | "midia" | "descricao" | "classificacao" | "sintese")[];
+            etapas: ("transcricao" | "midia" | "descricao" | "classificacao" | "rostos" | "vozes" | "identificadores" | "busca" | "sintese")[];
             /** Fontes */
             fontes?: number[];
             /**
@@ -14888,6 +14922,10 @@ export interface components {
             lido_em: string | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
         };
         /** Memoria */
         Memoria: {
@@ -16653,6 +16691,15 @@ export interface components {
             /** Tipo */
             tipo: string;
         };
+        /** PendentesRostos */
+        PendentesRostos: {
+            /** Imagem */
+            imagem: number;
+            /** Perfil */
+            perfil: number;
+            /** Video */
+            video: number;
+        };
         /** PerfilCriado */
         PerfilCriado: {
             /** Copia */
@@ -18340,6 +18387,25 @@ export interface components {
             grupos: components["schemas"]["GrupoRepetido"][];
             /** Total */
             total: number;
+        };
+        /**
+         * Requisito
+         * @description O que uma etapa precisa na máquina (``kinsight.requisitos``), com o comando que resolve o que falta.
+         */
+        Requisito: {
+            /**
+             * Chave
+             * @enum {string}
+             */
+            chave: "ollama" | "busca" | "whisper" | "rostos" | "gpu";
+            /** Comando */
+            comando: string | null;
+            /** Mensagem */
+            mensagem: string;
+            /** Ok */
+            ok: boolean;
+            /** Titulo */
+            titulo: string;
         };
         /** Resolucao */
         Resolucao: {
@@ -20085,6 +20151,10 @@ export interface components {
             rostos?: components["schemas"]["EtapaRostos"] | null;
             /** Rotulo */
             rotulo: string | null;
+            /** Rotulo Curto */
+            rotulo_curto: string;
+            /** Rotulo Detalhe */
+            rotulo_detalhe: string | null;
             sintese: components["schemas"]["EtapaSintese"];
             transcricao: components["schemas"]["EtapaTranscricao"];
             vozes?: components["schemas"]["EtapaVozes"] | null;
@@ -30731,6 +30801,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Tarefa"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requisitos_api_processamento_requisitos_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisito"][];
                 };
             };
             /** @description Validation Error */

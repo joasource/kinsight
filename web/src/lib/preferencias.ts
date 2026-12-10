@@ -29,6 +29,8 @@ export const ORDENS_CONVERSAS = ["itens", "recentes", "nome"] as const;
 /** Coleções do aparelho no topo da lista de Conversas: "auto" recolhe quando o caso tem mais de uma fonte
  * (cada fonte traz as suas, e com muitas a primeira conversa ficava telas abaixo). */
 export const COLECOES_CONVERSAS = ["auto", "abertas", "recolhidas"] as const;
+/** Central de processamento com várias fontes: um cartão por etapa ou a tabela fontes × etapas. */
+export const VISOES_CENTRAL = ["etapa", "fonte"] as const;
 
 export type Tema = (typeof TEMAS)[number];
 export type Destaque = (typeof DESTAQUES)[number];
@@ -38,6 +40,7 @@ export type EstadoMenu = (typeof MENUS)[number];
 export type ModoLayout = (typeof LAYOUTS)[number];
 export type OrdemConversas = (typeof ORDENS_CONVERSAS)[number];
 export type ColecoesConversas = (typeof COLECOES_CONVERSAS)[number];
+export type VisaoCentral = (typeof VISOES_CENTRAL)[number];
 
 const umDe = (opcoes: readonly unknown[]) => (v: unknown) => opcoes.includes(v);
 /** Lista de ids de página (sem repetir). */
@@ -110,6 +113,8 @@ const CHAVES = {
     valido: (v: unknown) => typeof v === "string" && v.trim().length > 0 && v.length <= 30 && !/[<>]/.test(v),
     onde: "usuario",
   },
+  // Central de processamento: "Por etapa" ou "Por fonte" (só aparece com mais de uma fonte).
+  "processamento.visao": { padrao: "etapa" as VisaoCentral, valido: umDe(VISOES_CENTRAL), onde: "aparelho" },
   // Conversas: coluna "Quem fala" (vozes) à esquerda das mensagens, aberta ou fechada.
   "conversas.vozes.painel": { padrao: false as boolean, valido: (v: unknown) => typeof v === "boolean", onde: "aparelho" },
   // Página Análise (lib/analise.ts): disposição padrão e o arranjo dos painéis (vazio = o padrão), por aparelho

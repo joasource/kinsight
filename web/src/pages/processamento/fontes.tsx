@@ -6,10 +6,10 @@ import { num } from "@/lib/format";
 import type { Etapa } from "./etapas";
 import { Contador, type Etapas, NaFila } from "./comum";
 
-export type EtapaLinha = Etapa | "busca" | "miniaturas";
+export type EtapaLinha = Etapa | "miniaturas";
 
 /** Feito, total, pendentes e desatualizados de uma etapa (os mesmos números do cartão dela). */
-function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend: number; desat: number; senha?: number } {
+export function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend: number; desat: number; senha?: number; erros?: number } {
   switch (e) {
     case "transcricao":
       return { feito: s.transcricao.com_texto, total: s.transcricao.com_texto + s.transcricao.pendentes, pend: s.transcricao.pendentes, desat: 0 };
@@ -21,15 +21,15 @@ function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend
       const c = s.classificacao;
       return { feito: c.classificados - c.desatualizados, total: c.classificaveis, pend: c.pendentes, desat: c.desatualizados };
     }
-    case "busca": {
-      const r = s.rostos;
+    case "busca":
+      return { feito: s.busca?.indexados ?? 0, total: s.busca?.com_transcricao ?? 0, pend: s.busca?.pendentes ?? 0, desat: 0 };
+    case "vozes":
+      return { feito: s.vozes?.feitos ?? 0, total: s.vozes?.com_arquivo ?? 0, pend: s.vozes?.pendentes ?? 0, desat: 0 };
+    case "rostos":
+      return { feito: s.rostos?.feitos ?? 0, total: s.rostos?.com_arquivo ?? 0, pend: s.rostos?.pendentes ?? 0, desat: 0, erros: s.rostos?.erros ?? 0 };
+    case "identificadores": {
       const i = s.identificadores;
-      return {
-        feito: (s.busca?.indexados ?? 0) + (s.vozes?.feitos ?? 0) + (r?.feitos ?? 0) + (i?.lidos ?? 0),
-        total: (s.busca?.com_transcricao ?? 0) + (s.vozes?.com_arquivo ?? 0) + (r?.com_arquivo ?? 0) + (i?.com_texto ?? 0),
-        pend: (s.busca?.pendentes ?? 0) + (s.vozes?.pendentes ?? 0) + (r?.pendentes ?? 0) + (i?.pendentes ?? 0),
-        desat: 0,
-      };
+      return { feito: i?.lidos ?? 0, total: i?.com_texto ?? 0, pend: i?.pendentes ?? 0, desat: 0 };
     }
     case "miniaturas": {
       const m = s.miniaturas;
@@ -41,17 +41,45 @@ function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend
   }
 }
 
-const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
+export const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
   transcricao: { pend: "sem texto", verbo: "Transcrever" },
   midia: { pend: "sem texto", verbo: "Processar" },
   descricao: { pend: "sem descrição", verbo: "Descrever" },
   classificacao: { pend: "a classificar", verbo: "Classificar" },
-  busca: { pend: "pendentes" }, // rodam no caso todo: sem botão por fonte
+  rostos: { pend: "a examinar", verbo: "Examinar" },
+  vozes: { pend: "sem impressão de voz", verbo: "Calcular" },
+  identificadores: { pend: "a ler", verbo: "Ler" },
+  busca: { pend: "a indexar", verbo: "Indexar" },
   sintese: { pend: "sem dossiê", verbo: "Redigir" },
   miniaturas: { pend: "a fazer", verbo: "Preparar" },
 };
 
-type PorFonte = NonNullable<SituacaoEtapas["por_fonte"]>;
+export type PorFonte = NonNullable<SituacaoEtapas["por_fonte"]>;
+
+/** No cartão da etapa, no lugar de uma linha por fonte: quantas têm pendência, com o atalho para a tabela. */
+export function ResumoFontes({ etapa, fontes, verPorFonte }: { etapa: EtapaLinha; fontes: PorFonte; verPorFonte: () => void }) {
+  const com = fontes.filter((f) => {
+    const x = numeros(f, etapa);
+    return x.pend + x.desat > 0;
+  }).length;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dashed border-border pt-2.5 text-xs text-muted">
+      {com ? (
+        <span>
+          <b className="tabular-nums text-text">{com}</b> {com === 1 ? "fonte com pendência" : "fontes com pendência"} de {fontes.length}
+        </span>
+      ) : (
+        <span className="flex items-center gap-1 text-ok">
+          <Check className="size-3" /> nada pendente em nenhuma das {fontes.length} fontes
+        </span>
+      )}
+      <span aria-hidden>·</span>
+      <button type="button" className="text-accent hover:underline" onClick={verPorFonte}>
+        ver por fonte
+      </button>
+    </div>
+  );
+}
 
 /** Uma linha por fonte dentro do cartão da etapa (caso todo, com mais de uma fonte). */
 export function LinhasFonte({
@@ -64,6 +92,7 @@ export function LinhasFonte({
   ocupado,
   naFila,
   prepararMiniaturas,
+  semBotao,
 }: {
   etapa: EtapaLinha;
   fontes: PorFonte;
@@ -74,6 +103,8 @@ export function LinhasFonte({
   /** Miniaturas não são etapa da sequência: o botão da linha abre a prévia. */
   prepararMiniaturas?: (fonte: number) => void;
   podeLancar: boolean;
+  /** A etapa não roda por fonte agora (busca com o índice a refazer): só as contagens. */
+  semBotao?: boolean;
   ocupado: boolean;
   naFila: (etapa: Etapa, fonte: number) => number | undefined;
 }) {
@@ -84,8 +115,8 @@ export function LinhasFonte({
       {fontes.map((f) => {
         const x = numeros(f, etapa);
         const falta = x.pend + x.desat;
-        const nome = f.rotulo || `fonte #${f.fonte_id}`;
-        const fila = etapa !== "busca" && etapa !== "miniaturas" ? naFila(etapa, f.fonte_id) : undefined;
+        const nome = f.rotulo_curto;
+        const fila = etapa !== "miniaturas" ? naFila(etapa, f.fonte_id) : undefined;
         return (
           <div
             key={f.fonte_id}
@@ -108,6 +139,7 @@ export function LinhasFonte({
               {x.pend > 0 && <Contador n={x.pend} rotulo={info.pend} cor="accent" />}
               {x.desat > 0 && <Contador n={x.desat} rotulo="desatualizados" cor="warn" />}
               {!!x.senha && <Contador n={x.senha} rotulo="PDF com senha" />}
+              {!!x.erros && <Contador n={x.erros} rotulo="com erro" cor="warn" />}
               {x.total > 0 && !falta && (
                 <span className="flex items-center gap-1 text-ok">
                   <Check className="size-3" /> em dia
@@ -119,9 +151,9 @@ export function LinhasFonte({
                 <NaFila id={fila} pequeno />
               ) : (
                 podeLancar &&
+                !semBotao &&
                 info.verbo &&
-                falta > 0 &&
-                etapa !== "busca" && (
+                falta > 0 && (
                   <button
                     type="button"
                     className="btn px-2 py-0.5 text-xs"

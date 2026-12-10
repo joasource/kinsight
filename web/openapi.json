@@ -18877,6 +18877,10 @@
             "title": "Com Arquivo",
             "type": "integer"
           },
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
           "feitos": {
             "title": "Feitos",
             "type": "integer"
@@ -18884,6 +18888,9 @@
           "pendentes": {
             "title": "Pendentes",
             "type": "integer"
+          },
+          "por_tipo": {
+            "$ref": "#/components/schemas/PendentesRostos"
           },
           "rostos": {
             "title": "Rostos",
@@ -18894,6 +18901,8 @@
           "com_arquivo",
           "feitos",
           "pendentes",
+          "erros",
+          "por_tipo",
           "rostos",
           "avisos"
         ],
@@ -22432,6 +22441,21 @@
             ],
             "title": "Rotulo"
           },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
+          },
           "sha256": {
             "anyOf": [
               {
@@ -22477,6 +22501,8 @@
           "id",
           "tipo",
           "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe",
           "caminho",
           "sha256",
           "tamanho",
@@ -23477,6 +23503,21 @@
             ],
             "title": "Rotulo"
           },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
+          },
           "tipo": {
             "title": "Tipo",
             "type": "string"
@@ -23486,6 +23527,8 @@
           "id",
           "tipo",
           "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe",
           "caminho",
           "itens",
           "fora_em"
@@ -30609,6 +30652,10 @@
                 "midia",
                 "descricao",
                 "classificacao",
+                "rostos",
+                "vozes",
+                "identificadores",
+                "busca",
                 "sintese"
               ],
               "type": "string"
@@ -33557,11 +33604,28 @@
               }
             ],
             "title": "Rotulo"
+          },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
           }
         },
         "required": [
           "fonte_id",
           "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe",
           "lido_em",
           "ex_membros"
         ],
@@ -39597,6 +39661,29 @@
         "title": "Pendencia",
         "type": "object"
       },
+      "PendentesRostos": {
+        "properties": {
+          "imagem": {
+            "title": "Imagem",
+            "type": "integer"
+          },
+          "perfil": {
+            "title": "Perfil",
+            "type": "integer"
+          },
+          "video": {
+            "title": "Video",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imagem",
+          "video",
+          "perfil"
+        ],
+        "title": "PendentesRostos",
+        "type": "object"
+      },
       "PerfilCriado": {
         "properties": {
           "copia": {
@@ -45210,6 +45297,54 @@
         "title": "Repetidos",
         "type": "object"
       },
+      "Requisito": {
+        "description": "O que uma etapa precisa na máquina (``kinsight.requisitos``), com o comando que resolve o que falta.",
+        "properties": {
+          "chave": {
+            "enum": [
+              "ollama",
+              "busca",
+              "whisper",
+              "rostos",
+              "gpu"
+            ],
+            "title": "Chave",
+            "type": "string"
+          },
+          "comando": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comando"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "titulo",
+          "ok",
+          "mensagem",
+          "comando"
+        ],
+        "title": "Requisito",
+        "type": "object"
+      },
       "Resolucao": {
         "properties": {
           "conversa_id": {
@@ -50744,6 +50879,21 @@
             ],
             "title": "Rotulo"
           },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
+          },
           "sintese": {
             "$ref": "#/components/schemas/EtapaSintese"
           },
@@ -50768,7 +50918,9 @@
           "classificacao",
           "sintese",
           "fonte_id",
-          "rotulo"
+          "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe"
         ],
         "title": "SituacaoDaFonte",
         "type": "object"
@@ -81754,7 +81906,7 @@
     },
     "/api/processamento/lancar": {
       "post": {
-        "description": "Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa\ntarefa \"Processar itens\" e, se pedido, os dossiês pendentes/desatualizados numa tarefa de síntese, depois.\n``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar\nrespostas (cada conversa lida em ordem) e a síntese redige todos os dossiês.",
+        "description": "Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa\ntarefa \"Processar itens\"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,\nos dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da\nfila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem\nreaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de\nnovo só os que deram erro.",
         "operationId": "lancar_api_processamento_lancar_post",
         "parameters": [
           {
@@ -81812,6 +81964,61 @@
           }
         },
         "summary": "Lancar",
+        "tags": [
+          "processamento"
+        ]
+      }
+    },
+    "/api/processamento/requisitos": {
+      "get": {
+        "description": "Ollama, modelo da busca, Whisper, rostos e GPU: o que falta na máquina e o comando que resolve. Só lista os\nmodelos do Ollama (não carrega nenhum); o perfil remoto do caso não é consultado.",
+        "operationId": "requisitos_api_processamento_requisitos_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Requisito"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Requisitos",
         "tags": [
           "processamento"
         ]

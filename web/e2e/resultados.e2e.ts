@@ -24,7 +24,8 @@ async function emCaixa(page: import("@playwright/test").Page, alvo: import("@pla
 test("Central: a base do IPED abre pela etapa de transcrição", async ({ page }) => {
   await page.goto("/processamento");
   await assentar(page);
-  await page.getByRole("button", { name: "Base do IPED…" }).click();
+  await page.getByRole("button", { name: "Mais ações: Transcrição dos áudios" }).click();
+  await page.getByRole("menuitem", { name: "Base do IPED…" }).click();
   await emCaixa(page, page.getByTestId("campo-base-iped"));
   await expect(page.getByTestId("previa-base-iped")).toContainText("Escolha o arquivo");
 });

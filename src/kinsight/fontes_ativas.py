@@ -17,7 +17,9 @@ banco, e trazê-la de volta deixa tudo como era. Enquanto ela está fora:
 
 from __future__ import annotations
 
+import json
 import sqlite3
+from pathlib import PurePath
 
 from kinsight.db import now_iso, transaction
 
@@ -33,6 +35,79 @@ def fora(conn: sqlite3.Connection) -> list[int]:
 
 def situacao(conn: sqlite3.Connection) -> list[dict]:
     return [dict(r) for r in conn.execute("SELECT id, tipo, rotulo, fora_em FROM fontes ORDER BY id")]
+
+
+def _sem(texto: str | None, parte: str) -> str | None:
+    """O rótulo sem a parte automática (o que sobra é o prefixo que o analista deu na importação)."""
+    if not texto:
+        return None
+    resto = texto.replace(parte, "").strip(" —-·") if parte and parte in texto else texto.strip()
+    return resto or None
+
+
+def rotulos(conn: sqlite3.Connection) -> dict[int, dict[str, str | None]]:
+    """Nome curto de cada fonte para a interface (``curto``) e o que fica em segundo plano (``detalhe``).
+
+    O rótulo gravado começa pelo que o analista digitou na importação (muitas vezes o protocolo do ofício, igual em
+    todas as contas da mesma entrega) e termina no que distingue: na tela, cortado no fim, as fontes ficavam todas
+    iguais. Aqui vem primeiro o que distingue: Google, a conta; Apple, o Apple ID; UFDR, o rótulo do analista (a
+    importação exige um quando o caso tem outra fonte) ou o aparelho. O resto do rótulo, ou o nome do arquivo, vai
+    no ``detalhe``. Vale para todas as fontes, inclusive as fora do caso, para o nome de uma não mudar quando outra
+    sai ou volta. Só a interface usa: relatório, leitor e pacotes continuam com o rótulo gravado.
+    """
+    linhas = conn.execute(
+        "SELECT f.id, f.tipo, f.rotulo, f.caminho, f.parametros, ap.fabricante, ap.modelo, ap.nome AS aparelho, "
+        "ap.extracao_inicio FROM fontes f LEFT JOIN aparelhos ap ON ap.fonte_id = f.id ORDER BY f.id"
+    ).fetchall()
+    emails: dict[str, int] = {}
+    for r in linhas:
+        if r["tipo"] == "google_telematico":
+            e = (json.loads(r["parametros"] or "{}").get("email") or "").lower()
+            emails[e] = emails.get(e, 0) + 1
+    out: dict[int, dict[str, str | None]] = {}
+    extracao: dict[int, str | None] = {}
+    for r in linhas:
+        p = json.loads(r["parametros"] or "{}")
+        arquivo = PurePath(r["caminho"]).name if r["caminho"] else None
+        modelo = " ".join(x for x in (r["fabricante"], r["modelo"]) if x) or r["aparelho"]
+        curto: str | None = None
+        detalhe: str | None = None
+        if r["tipo"] == "google_telematico" and p.get("email"):
+            curto = f"Google · {p['email']}"
+            if emails.get(p["email"].lower(), 0) > 1 and p.get("gaia"):
+                curto += f" (ID {p['gaia']})"
+            detalhe = _sem(_sem(r["rotulo"], f" (ID {p.get('gaia')})"), f"Google — {p['email']}")
+        elif r["tipo"] == "apple_telematico" and (p.get("apple_id") or p.get("alvo")):
+            conta = p.get("apple_id") or p["alvo"]
+            curto = f"Apple · {conta}"
+            auto = f"Apple {p.get('alvo')}" + (f" — {p['apple_id']}" if p.get("apple_id") else "")
+            detalhe = _sem(r["rotulo"], auto)
+        elif r["tipo"] == "ufdr":
+            curto = (r["rotulo"] or "").strip() or modelo
+            # o aparelho ao lado do rótulo, se o analista não o escreveu
+            if r["rotulo"] and modelo and r["modelo"] and r["modelo"].lower() not in r["rotulo"].lower():
+                detalhe = modelo
+            extracao[r["id"]] = r["extracao_inicio"]
+        if not curto:
+            curto = (r["rotulo"] or "").strip() or arquivo or f"fonte #{r['id']}"
+        partes = [x for x in (detalhe, arquivo) if x and x != curto]
+        out[r["id"]] = {"curto": curto, "detalhe": " · ".join(partes) or None}
+    # Nomes iguais (ex.: duas extrações do mesmo aparelho sem rótulo): a data da extração e, se ainda igual, o id.
+    # Desempate na ordem do id, para o nome não mudar de uma consulta para outra.
+    for passo in ("extracao", "id"):
+        vistos: dict[str, list[int]] = {}
+        for i in sorted(out):
+            vistos.setdefault(out[i]["curto"] or "", []).append(i)
+        for ids in vistos.values():
+            if len(ids) < 2:
+                continue
+            for i in ids:
+                if passo == "extracao" and extracao.get(i):
+                    a, m, d = [*extracao[i][:10].split("-"), "", ""][:3]
+                    out[i]["curto"] = f"{out[i]['curto']} · " + (f"{d}/{m}/{a}" if d else extracao[i][:10])
+                elif passo == "id":
+                    out[i]["curto"] = f"{out[i]['curto']} · #{i}"
+    return out
 
 
 def recalcular(conn: sqlite3.Connection) -> dict:

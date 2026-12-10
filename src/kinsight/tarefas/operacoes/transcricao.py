@@ -332,6 +332,13 @@ class ParamsVozes(BaseModel):
         title="Recalcular os vetores",
         description="Calcula de novo a impressão de voz de todos os áudios.",
     )
+    fontes: list[int] = Field(
+        default_factory=list,
+        max_length=500,
+        title="Só estas fontes",
+        description="Calcula as impressões só dos áudios delas; o agrupamento é sempre do caso todo (o mesmo falante "
+        "aparece em várias fontes).",
+    )
 
 
 def _cfg_vozes(p: ParamsVozes | None = None):
@@ -359,11 +366,16 @@ class AgruparVozes(Operacao):
     tem_previa = True
     exclusiva = False  # grava só nas próprias tabelas
 
+    def rotulo(self, p: ParamsVozes) -> str:
+        from kinsight.tarefas.operacoes.analise.busca import nas_fontes
+
+        return nas_fontes(self.titulo, p.fontes)
+
     def prever(self, p: ParamsVozes, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         from kinsight.vozes.extracao import pendentes
 
         _, v = _cfg_vozes(p)
-        ids = [] if p.so_agrupar else pendentes(conn, v.modelo, p.refazer_vetores)
+        ids = [] if p.so_agrupar else pendentes(conn, v.modelo, p.refazer_vetores, p.fontes or None)
         dur = 0.0
         for i in range(0, len(ids), 900):
             parte = ids[i : i + 900]
@@ -385,7 +397,7 @@ class AgruparVozes(Operacao):
         cfg, v = _cfg_vozes(p)
         out: dict = {"limiar": v.limiar}
         if not p.so_agrupar:
-            ids = pendentes(ctx.conn, v.modelo, p.refazer_vetores)
+            ids = pendentes(ctx.conn, v.modelo, p.refazer_vetores, p.fontes or None)
             if ids:
                 ctx.etapa("Carregando o modelo de voz")
                 ext = Extrator(v, cfg.resolve(cfg.transcricao.dir_modelos))

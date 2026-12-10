@@ -14,6 +14,18 @@ from kinsight.tarefas.operacoes.analise.base import (
     _cfg_embeddings,
 )
 
+CAMPO_FONTES = {
+    "title": "Só estas fontes",
+    "description": "IDs das fontes; vazio: o caso todo (a Central manda as fontes escolhidas ou a da linha).",
+}
+
+
+def nas_fontes(titulo: str, fontes: list[int]) -> str:
+    """Título da tarefa com as fontes escolhidas, para distinguir na fila a de uma fonte da do caso todo."""
+    if not fontes:
+        return titulo
+    return f"{titulo} · fonte #{fontes[0]}" if len(fontes) == 1 else f"{titulo} · {len(fontes)} fontes"
+
 
 class ParamsIndexacao(BaseModel):
     reindexar: bool = Field(
@@ -21,6 +33,7 @@ class ParamsIndexacao(BaseModel):
         title="Refazer tudo",
         description="Recalcula os vetores de todos os áudios, mesmo os já indexados.",
     )
+    fontes: list[int] = Field(default_factory=list, max_length=500, **CAMPO_FONTES)
 
 
 @registrar
@@ -41,14 +54,19 @@ class IndexarBusca(Operacao):
     def prever(self, p: ParamsIndexacao, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         from kinsight.semantica import situacao
 
-        s = situacao(conn, _cfg_embeddings(), reindexar=p.reindexar)
+        s = situacao(conn, _cfg_embeddings(), reindexar=p.reindexar, fontes=p.fontes)
         s.pop("ids_pendentes")
         return s
 
+    def rotulo(self, p: ParamsIndexacao) -> str:
+        return nas_fontes(self.titulo, p.fontes)
+
     def validar(self, p: ParamsIndexacao, conn: sqlite3.Connection) -> None:
-        from kinsight.semantica import ClienteEmbeddings
+        from kinsight.semantica import PARAMETROS_MUDARAM, ClienteEmbeddings, situacao
 
         ClienteEmbeddings(_cfg_embeddings()).fechar()  # recusa endpoint remoto
+        if p.fontes and situacao(conn, _cfg_embeddings(), fontes=p.fontes)["parametros_mudaram"]:
+            raise ValueError(PARAMETROS_MUDARAM)
 
     def executar(self, ctx: Contexto, p: ParamsIndexacao) -> dict:
         from kinsight.semantica import ClienteEmbeddings, indexar
@@ -66,6 +84,7 @@ class IndexarBusca(Operacao):
                 cliente,
                 cfg,
                 reindexar=p.reindexar,
+                fontes=p.fontes or None,
                 progresso=lambda feito, total: ctx.progresso(feito, total, f"{feito} de {total} áudios"),
             )
             ctx.log(
@@ -83,6 +102,7 @@ class ParamsIdentificadores(BaseModel):
         title="Refazer tudo",
         description="Lê de novo todos os itens, mesmo os já lidos (as decisões do analista ficam).",
     )
+    fontes: list[int] = Field(default_factory=list, max_length=500, **CAMPO_FONTES)
 
 
 @registrar
@@ -103,10 +123,13 @@ class ExtrairIdentificadores(Operacao):
     def prever(self, p: ParamsIdentificadores, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         from kinsight import identificadores
 
-        s = identificadores.situacao(conn)
+        s = identificadores.situacao(conn, p.fontes or None)
         if p.refazer:
             s["pendentes"], s["lidos"] = s["com_texto"], 0
         return s
+
+    def rotulo(self, p: ParamsIdentificadores) -> str:
+        return nas_fontes(self.titulo, p.fontes)
 
     def executar(self, ctx: Contexto, p: ParamsIdentificadores) -> dict:
         from kinsight import identificadores
@@ -116,6 +139,7 @@ class ExtrairIdentificadores(Operacao):
             ctx.conn,
             lambda feito, total: ctx.progresso(feito, total, f"{feito} de {total} itens"),
             refazer=p.refazer,
+            fontes=p.fontes or None,
         )
         ctx.log(f"{r['lidos_agora']} itens lidos · {r['ocorrencias_agora']} ocorrências · {r['ocorrencias']} no caso")
         return r

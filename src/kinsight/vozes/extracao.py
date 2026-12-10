@@ -92,14 +92,21 @@ class Estatisticas:
     erros: list[str] = field(default_factory=list)
 
 
-def pendentes(conn: sqlite3.Connection, modelo: str, refazer: bool = False) -> list[int]:
+def pendentes(
+    conn: sqlite3.Connection, modelo: str, refazer: bool = False, fontes: list[int] | None = None
+) -> list[int]:
+    """Áudios sem impressão de voz deste modelo (``refazer``: todos; ``fontes``: só os delas)."""
     cond = "" if refazer else "AND NOT EXISTS (SELECT 1 FROM voz_vetores v WHERE v.audio_id = a.id AND v.modelo = ?)"
+    p: list = [] if refazer else [modelo]
+    if fontes:
+        cond += f" AND a.fonte_id IN ({','.join('?' * len(fontes))})"
+        p += list(fontes)
     return [
         r[0]
         for r in conn.execute(
             f"SELECT a.id FROM audios a WHERE a.tipo = 'audio' {cond} "
             "ORDER BY a.conta_id, a.conversa_id, a.ts_epoch, a.id",
-            () if refazer else (modelo,),
+            p,
         )
     ]
 

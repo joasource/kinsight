@@ -11,12 +11,17 @@ import json
 import sqlite3
 from pathlib import Path
 
+from kinsight.anexos_io import tem_arquivo_sql
 from kinsight.query import SQL_ANEXO_LIVE, SQL_GOOGLE_FOTOS
 
-# o que não roda sozinho (e por isso não conta como pendente): Google Fotos ainda não examinado
-FORA_DO_LOTE = (
-    f"(({SQL_GOOGLE_FOTOS} OR {SQL_ANEXO_LIVE}) AND NOT EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id))"
-)
+
+def fora_do_lote(google_fotos: bool = False) -> str:
+    """O que não roda sozinho (e por isso não conta como pendente), se ainda não foi examinado: o vídeo da Live
+    Photo (a foto dela já é examinada) e, sem ``google_fotos``, o Google Fotos, que pode ter dezenas de milhares de
+    mídias e só entra quando se pede. A mesma regra vale na fila (``deteccao.fila``) e na contagem."""
+    fora = SQL_ANEXO_LIVE if google_fotos else f"({SQL_GOOGLE_FOTOS} OR {SQL_ANEXO_LIVE})"
+    return f"({fora} AND NOT EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id))"
+
 
 AVISO = (
     "Rostos detectados e comparados automaticamente: pista para orientar a análise, não perícia de comparação facial."
@@ -24,14 +29,16 @@ AVISO = (
 QUALIDADES = ("boa", "media", "ruim")
 
 
-def situacao(conn: sqlite3.Connection) -> dict:
-    """O que já foi examinado (anexos de imagem e vídeo com arquivo e fotos de perfil) e o que foi achado."""
+def situacao(conn: sqlite3.Connection, google_fotos: bool = False) -> dict:
+    """O que já foi examinado (anexos de imagem e vídeo com arquivo, solto ou dentro de um zip, e fotos de perfil)
+    e o que foi achado. ``google_fotos``: o Google Fotos ainda não examinado conta como pendente."""
     anexos = {
         r[0]: {"com_arquivo": r[1], "examinados": r[2]}
         for r in conn.execute(f"""
         SELECT x.tipo, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id))
         FROM anexos x JOIN audios a ON a.id = x.audio_id
-        WHERE x.tipo IN ('imagem', 'video') AND x.arquivo_local IS NOT NULL AND NOT {FORA_DO_LOTE} GROUP BY x.tipo""")
+        WHERE x.tipo IN ('imagem', 'video') AND {tem_arquivo_sql("x")} AND NOT {fora_do_lote(google_fotos)}
+        GROUP BY x.tipo""")
     }
     perfis = conn.execute("""
         SELECT count(*), coalesce(sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)), 0)

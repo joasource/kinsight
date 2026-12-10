@@ -32,6 +32,12 @@ class ParamsRostos(BaseModel):
         description="Miniaturas do WhatsApp (96 px): os rostos saem pequenos, servem para busca.",
     )
     conversas: list[int] = Field(default_factory=list, title="Só estas conversas")
+    fontes: list[int] = Field(
+        default_factory=list,
+        max_length=500,
+        title="Só estas fontes",
+        description="IDs das fontes; vazio: o caso todo. O agrupamento no fim junta sempre o caso todo.",
+    )
     anexos: list[int] = Field(default_factory=list, title="Só estes anexos")
     itens: list[int] = Field(default_factory=list, title="Só os anexos destes itens")
     limite: int | None = Field(default=None, ge=1, title="No máximo N arquivos")
@@ -44,6 +50,11 @@ class ParamsRostos(BaseModel):
         default=False,
         title="Refazer os que deram erro",
         description="Os exames que deram certo ficam (os rostos podem ter decisões do analista).",
+    )
+    so_erros: bool = Field(
+        default=False,
+        title="Só os com erro",
+        description="Com Refazer: percorre só os que deram erro (e os que faltam), não os já examinados com sucesso.",
     )
     agrupar: bool = Field(
         default=True,
@@ -88,15 +99,19 @@ class DetectarRostos(Operacao):
             anexos=p.anexos or None,
             itens=p.itens or None,
             limite=p.limite,
-            pendentes=not p.refazer,
+            pendentes=not p.refazer or p.so_erros,
+            com_erro=p.refazer and p.so_erros,
             google_fotos=p.incluir_google_fotos,
+            fontes=p.fontes or None,
         )
 
     def rotulo(self, p: ParamsRostos) -> str:
         alvo = (
-            (f" · {len(p.conversas)} conversa(s)" if p.conversas else "")
+            (f" · fonte #{p.fontes[0]}" if len(p.fontes) == 1 else f" · {len(p.fontes)} fontes" if p.fontes else "")
+            + (f" · {len(p.conversas)} conversa(s)" if p.conversas else "")
             + (f" · {len(p.anexos)} anexo(s)" if p.anexos else "")
             + (f" · {len(p.itens)} item(ns)" if p.itens else "")
+            + (" · com o Google Fotos" if p.incluir_google_fotos else "")
         )
         return self.titulo + alvo
 

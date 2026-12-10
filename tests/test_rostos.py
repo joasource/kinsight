@@ -290,6 +290,61 @@ def test_api_rostos(api, rico, midias):
     assert api.get("/api/processamento").json()["rostos"]["pendentes"] == 1
 
 
+def _no_zip_google_live(conn) -> dict[str, int]:
+    """Anexos que a contagem antiga deixava de fora ou contava errado: imagem dentro de um zip (sem arquivo solto),
+    imagem e vídeo do Google Fotos (também em zip) e o vídeo de uma Live Photo do Google Fotos."""
+    conn.execute(
+        "INSERT INTO fonte_arquivos(id, fonte_id, zip_nome, zip_caminho, tamanho) VALUES (1, 1, 'z.zip', '/z.zip', 9)"
+    )
+    conn.execute("UPDATE audios SET app = 'google_fotos' WHERE id IN (9, 10)")
+
+    def no_zip(audio_id: int, tipo: str, seq: int = 1, vinculo: str | None = None) -> int:
+        return conn.execute(
+            "INSERT INTO anexos(audio_id, seq, tipo, contentor_id, contentor_offset, contentor_tamanho, vinculo) "
+            "VALUES (?, ?, ?, 1, 0, 9, ?)",
+            (audio_id, seq, tipo, vinculo),
+        ).lastrowid
+
+    ids = {
+        "zip": no_zip(8, "imagem"),
+        "gf_imagem": no_zip(9, "imagem"),
+        "gf_video": no_zip(10, "video"),
+        "gf_live": no_zip(9, "video", seq=2, vinculo="live"),
+    }
+    conn.commit()
+    return ids
+
+
+def test_situacao_conta_zip_e_google_fotos(banco, midias):
+    from kinsight import rostos as rs
+    from kinsight.rostos import deteccao as dt
+
+    _montar(banco, midias)
+    ids = _no_zip_google_live(banco)
+    s = rs.situacao(banco)
+    # imagem no zip conta; Google Fotos e Live ficam fora
+    assert s["por_origem"]["imagem"]["pendentes"] == 6 and s["por_origem"]["video"]["pendentes"] == 1
+    g = rs.situacao(banco, google_fotos=True)
+    assert g["por_origem"]["imagem"]["pendentes"] == 7  # + a imagem do Google Fotos
+    assert g["por_origem"]["video"]["pendentes"] == 2  # + o vídeo do Google Fotos; o da Live continua fora
+    # a fila bate com a contagem, com e sem o Google Fotos
+    sem = {i.anexo_id for i in dt.fila(banco, perfis=False)}
+    com = {i.anexo_id for i in dt.fila(banco, perfis=False, google_fotos=True)}
+    assert ids["zip"] in sem and not sem & {ids["gf_imagem"], ids["gf_video"], ids["gf_live"]}
+    assert com - sem == {ids["gf_imagem"], ids["gf_video"]}
+    assert len(sem) == 7 and len(com) == 9
+
+
+def test_central_rostos_por_tipo_e_google_fotos(api, rico, midias):
+    _montar(rico, midias)
+    _no_zip_google_live(rico)
+    r = api.get("/api/processamento").json()["rostos"]
+    assert r["por_tipo"] == {"imagem": 6, "video": 1, "perfil": 1} and r["pendentes"] == 8
+    r = api.get("/api/processamento", params={"google_fotos": True}).json()["rostos"]
+    assert r["por_tipo"] == {"imagem": 7, "video": 2, "perfil": 1} and r["pendentes"] == 10
+    assert r["com_arquivo"] == 10 and r["feitos"] == 0
+
+
 def test_operacao_detectar_rostos(cfg, inst, caso, banco, midias, monkeypatch):
     from kinsight import tarefas
     from kinsight.casos import abrir_caso, ler_config
