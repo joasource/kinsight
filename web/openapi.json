@@ -44203,6 +44203,14 @@
       },
       "PreviaTranscricoes": {
         "properties": {
+          "amostra": {
+            "title": "Amostra",
+            "type": "integer"
+          },
+          "amostra_casam": {
+            "title": "Amostra Casam",
+            "type": "integer"
+          },
           "arquivo": {
             "title": "Arquivo",
             "type": "string"
@@ -44291,6 +44299,8 @@
           "md5_calculados",
           "md5_a_calcular",
           "ilegiveis",
+          "amostra",
+          "amostra_casam",
           "nao_usadas",
           "por_status",
           "por_fonte",
@@ -49374,6 +49384,14 @@
       },
       "ResultadoTranscricoesIped": {
         "properties": {
+          "amostra": {
+            "title": "Amostra",
+            "type": "integer"
+          },
+          "amostra_casam": {
+            "title": "Amostra Casam",
+            "type": "integer"
+          },
           "audios": {
             "title": "Audios",
             "type": "integer"
@@ -49458,6 +49476,8 @@
           "md5_calculados",
           "md5_a_calcular",
           "ilegiveis",
+          "amostra",
+          "amostra_casam",
           "nao_usadas",
           "por_status",
           "por_fonte",
@@ -54493,6 +54513,14 @@
       },
       "TranscricoesDaFonte": {
         "properties": {
+          "amostra": {
+            "title": "Amostra",
+            "type": "integer"
+          },
+          "amostra_casam": {
+            "title": "Amostra Casam",
+            "type": "integer"
+          },
           "audios": {
             "title": "Audios",
             "type": "integer"
@@ -54531,7 +54559,9 @@
           "audios",
           "casam",
           "gravadas",
-          "md5_a_calcular"
+          "md5_a_calcular",
+          "amostra",
+          "amostra_casam"
         ],
         "title": "TranscricoesDaFonte",
         "type": "object"

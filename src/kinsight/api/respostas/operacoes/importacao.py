@@ -189,6 +189,8 @@ class TranscricoesDaFonte(Resposta):
     casam: int
     gravadas: int
     md5_a_calcular: int
+    amostra: int
+    amostra_casam: int
 
 
 class ResultadoTranscricoes(Resposta):
@@ -204,6 +206,8 @@ class ResultadoTranscricoes(Resposta):
     md5_calculados: int
     md5_a_calcular: int
     ilegiveis: int
+    amostra: int
+    amostra_casam: int
     nao_usadas: int
     por_status: dict[str, int]
     por_fonte: list[TranscricoesDaFonte]
