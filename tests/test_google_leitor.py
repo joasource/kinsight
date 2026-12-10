@@ -22,6 +22,7 @@ from kinsight.tarefas.operacoes.entregas import ParamsPortatil
 from tests import google_sintetico as s
 from tests.apple_sintetico import heic_sintetico
 from tests.test_google_dados import importar
+from tests.test_portatil import visualizador  # noqa: F401 — fixture
 
 VIDEO_GRANDE = b"\x00\x00\x00\x14ftypqt   vivo " + b"v" * (2 << 20)
 
@@ -130,7 +131,7 @@ def test_video_live_cita_o_zip_em_que_ele_esta(importado, conn, tmp_path):
     assert zips[str(a["google"]["externo"])]["nome"].startswith(s.PROTOCOLO)
 
 
-def test_portatil_leva_zips_fonte_e_fuso(importado, conn, tmp_path):
+def test_portatil_leva_zips_fonte_e_fuso(importado, conn, visualizador, tmp_path):  # noqa: F811
     pasta = Path(pt.gerar(conn, ler_config(conn), tmp_path / "p", usuario="u", conversas=_conversas(conn))["pasta"])
     base = (pasta / "dados" / "leitor-base.js").read_text(encoding="utf-8")
     assert '"fuso":' in base and '"tipo":"google_telematico"' in base and "zips_google" not in base
@@ -173,7 +174,7 @@ def _colunas(pasta: Path) -> tuple[dict, dict]:
     return meta, _dado(pasta, "dados/explorador/t0.js", "/portatil/explorador/0")
 
 
-def test_portatil_colunas_dos_filtros_do_google_batem_com_o_servidor(importado, conn, tmp_path):
+def test_portatil_colunas_dos_filtros_do_google_batem_com_o_servidor(importado, conn, visualizador, tmp_path):  # noqa: F811
     meta, col = _colunas(_portatil(conn, tmp_path))
     assert meta["com_det"]
 
@@ -198,7 +199,7 @@ def test_portatil_colunas_dos_filtros_do_google_batem_com_o_servidor(importado, 
     assert {col["id"][i] for i in n if col["lug"][i]} == servidor(lugar_consultado=True) != set()
 
 
-def test_portatil_sem_a_camada_origem_nao_tem_as_colunas_do_google(importado, conn, tmp_path):
+def test_portatil_sem_a_camada_origem_nao_tem_as_colunas_do_google(importado, conn, visualizador, tmp_path):  # noqa: F811
     recorte = Recorte(camadas=[x for x in CAMADAS if x != "origem"])
     pasta = _portatil(conn, tmp_path, recorte=recorte)
     meta, col = _colunas(pasta)
@@ -207,7 +208,7 @@ def test_portatil_sem_a_camada_origem_nao_tem_as_colunas_do_google(importado, co
     assert acessos["linhas"] and all(a["arquivo"] is None for a in acessos["linhas"])
 
 
-def test_portatil_acessos_seguem_o_recorte_e_a_caixa(importado, conn, tmp_path):
+def test_portatil_acessos_seguem_o_recorte_e_a_caixa(importado, conn, visualizador, tmp_path):  # noqa: F811
     total = conn.execute("SELECT count(*) FROM acessos_conta").fetchone()[0]
     previa = pt.previa(conn, fuso=ler_config(conn).timezone)
     assert previa["acessos"] == total > 0
@@ -235,7 +236,7 @@ def test_portatil_acessos_nao_levam_a_ficha_de_fonte_fora_do_pacote(importado, c
     assert acessos_google.aparelhos_por_id(conn, fontes) == acessos_google.aparelhos_por_id(conn)
 
 
-def test_portatil_com_senha_nao_deixa_ip_a_mostra(importado, conn, tmp_path):
+def test_portatil_com_senha_nao_deixa_ip_a_mostra(importado, conn, visualizador, tmp_path):  # noqa: F811
     ips = {r[0] for r in conn.execute("SELECT DISTINCT ip FROM acessos_conta")}
     pasta = _portatil(conn, tmp_path, senha="senha-comprida", midia="nenhuma")
     assert (pasta / "dados" / "acessos.js").exists()
