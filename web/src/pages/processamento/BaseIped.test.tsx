@@ -20,11 +20,13 @@ const base = {
   md5_calculados: 0,
   md5_a_calcular: 3,
   ilegiveis: 0,
+  amostra: 3,
+  amostra_casam: 3,
   nao_usadas: 1713,
   por_status: {},
   por_fonte: [
-    { fonte_id: 1, rotulo: "iPhone", audios: 9, casam: 7, gravadas: 7, md5_a_calcular: 0 },
-    { fonte_id: 2, rotulo: "iCloud", audios: 3, casam: 0, gravadas: 0, md5_a_calcular: 3 },
+    { fonte_id: 1, rotulo: "iPhone", audios: 9, casam: 7, gravadas: 7, md5_a_calcular: 0, amostra: 0, amostra_casam: 0 },
+    { fonte_id: 2, rotulo: "iCloud", audios: 3, casam: 0, gravadas: 0, md5_a_calcular: 3, amostra: 3, amostra_casam: 3 },
   ],
 };
 
@@ -55,6 +57,8 @@ describe("BaseIped", () => {
     expect(importar.disabled).toBe(true);
     fireEvent.change(within(screen.getByTestId("campo-base-iped")).getByRole("textbox"), { target: { value: "/tmp/transcriptions.db" } });
     await waitFor(() => expect(screen.getByTestId("previa-base-iped").textContent).toMatch(/iPhone: 7 de 9 casam.*iCloud: 0 de 3 casam · 3 sem MD5/));
+    expect(screen.getByTestId("previa-base-iped").textContent).toContain("Amostra: MD5 de 3 áudios calculado agora — 3 casam (100%)");
+    expect(screen.getByTestId("previa-base-iped").textContent).toContain("amostra: 3/3 casam");
     fireEvent.click(importar);
     await waitFor(() => expect(chamadas.some((c) => c.url.includes("/tarefas"))).toBe(true));
     expect(chamadas.find((c) => c.url.includes("/tarefas"))!.corpo).toEqual({

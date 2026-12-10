@@ -18144,6 +18144,10 @@ export interface components {
         };
         /** PreviaTranscricoes */
         PreviaTranscricoes: {
+            /** Amostra */
+            amostra: number;
+            /** Amostra Casam */
+            amostra_casam: number;
             /** Arquivo */
             arquivo: string;
             /** Audios */
@@ -19820,6 +19824,10 @@ export interface components {
         };
         /** ResultadoTranscricoesIped */
         ResultadoTranscricoesIped: {
+            /** Amostra */
+            amostra: number;
+            /** Amostra Casam */
+            amostra_casam: number;
             /** Audios */
             audios: number;
             /** Casam */
@@ -21229,6 +21237,10 @@ export interface components {
         };
         /** TranscricoesDaFonte */
         TranscricoesDaFonte: {
+            /** Amostra */
+            amostra: number;
+            /** Amostra Casam */
+            amostra_casam: number;
             /** Audios */
             audios: number;
             /** Casam */

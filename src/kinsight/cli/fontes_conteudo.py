@@ -37,6 +37,8 @@ def _resumo_transcricoes(r: dict) -> str:
         )
         if r[k]
     ]
+    if r.get("amostra"):
+        partes.append(f"amostra: {r['amostra_casam']} de {r['amostra']} casam")
     return " · ".join(partes)
 
 

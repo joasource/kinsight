@@ -34,6 +34,9 @@ log = logger(__name__)
 
 VERSAO = "iped"
 LOTE_MD5 = 200
+# Prévia: num retorno da Apple são ~100 mil áudios dentro dos zips, e ler tudo só para prever seria lento demais.
+# Uma amostra espalhada pela fonte já mostra se a base é daquele material.
+AMOSTRA_MD5 = 50
 
 
 @dataclass
@@ -50,6 +53,8 @@ class ResultadoTranscricoes:
     md5_calculados: int = 0  # MD5 calculado do arquivo (a importação da fonte não o trazia)
     md5_a_calcular: int = 0  # só na simulação: ainda sem MD5, só se sabe se casam depois de lidos
     ilegiveis: int = 0  # o arquivo não abriu (disco desligado, zip alterado)
+    amostra: int = 0  # só na simulação: MD5 calculados na amostra (os que abriram)
+    amostra_casam: int = 0  # só na simulação: dos da amostra, os que estão na base
     nao_usadas: int = 0  # linhas da base que não casaram com nenhum áudio do escopo
     por_status: dict[str, int] = field(default_factory=dict)
     por_fonte: list[dict] = field(default_factory=list)
@@ -165,8 +170,9 @@ def importar_transcricoes(
     - áudio com outra versão em uso: fica como está; o texto do IPED é guardado como versão "iped";
     - áudio sem arquivo: marcado como ``sem_arquivo`` (não há o que transcrever).
 
-    ``simular`` só conta, sem gravar e sem ler os arquivos: quem não tem MD5 fica em ``md5_a_calcular``. Ao gravar,
-    o MD5 que falta é calculado antes; as transcrições entram numa transação só.
+    ``simular`` não grava nada e só lê uma amostra de até ``AMOSTRA_MD5`` áudios por fonte (os sem MD5 e com arquivo),
+    para dizer quantos casam: quem não tem MD5 fica em ``md5_a_calcular``. Ao gravar, o MD5 que falta é calculado
+    antes; as transcrições entram numa transação só.
     """
     base = ler_base(caminho)
     res = ResultadoTranscricoes(na_base=len(base))
@@ -180,11 +186,28 @@ def importar_transcricoes(
     if ao_aplicar:
         ao_aplicar(len(alvo))
     fontes: dict[int, dict] = {}
+    amostras: dict[int, list[int]] = {}
+    if simular:
+        por_fonte_cands: dict[int, list[int]] = {}
+        for a in alvo:
+            if not a["md5"] and a["tem_arquivo"]:
+                por_fonte_cands.setdefault(a["fonte_id"], []).append(a["id"])
+        for fid, cands in por_fonte_cands.items():
+            n = min(AMOSTRA_MD5, len(cands))
+            amostras[fid] = [cands[i * len(cands) // n] for i in range(n)]
     with transaction(conn):
         for n, a in enumerate(alvo, 1):
             pf = fontes.setdefault(
                 a["fonte_id"],
-                {"fonte_id": a["fonte_id"], "audios": 0, "casam": 0, "gravadas": 0, "md5_a_calcular": 0},
+                {
+                    "fonte_id": a["fonte_id"],
+                    "audios": 0,
+                    "casam": 0,
+                    "gravadas": 0,
+                    "md5_a_calcular": 0,
+                    "amostra": 0,
+                    "amostra_casam": 0,
+                },
             )
             pf["audios"] += 1
             md5 = (a["md5"] or "").upper() or None
@@ -246,6 +269,14 @@ def importar_transcricoes(
                 )
             if progresso and n % 200 == 0:
                 progresso(n)
+        for fid, ids in amostras.items():
+            for audio_id in ids:
+                if md5 := _md5(conn, audio_id):
+                    res.amostra += 1
+                    fontes[fid]["amostra"] += 1
+                    if md5 in base:
+                        res.amostra_casam += 1
+                        fontes[fid]["amostra_casam"] += 1
         res.nao_usadas = len(set(base) - usados)
         rotulos = dict(conn.execute("SELECT id, rotulo FROM fontes").fetchall())
         res.por_fonte = [pf | {"rotulo": rotulos.get(i)} for i, pf in fontes.items()]

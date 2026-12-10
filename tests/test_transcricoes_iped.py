@@ -13,7 +13,7 @@ import pytest
 from kinsight import tarefas
 from kinsight.casos import abrir_caso
 from kinsight.db import now_iso
-from kinsight.ingest import reprocessar
+from kinsight.ingest import reprocessar, transcricoes_iped
 from kinsight.ingest.google.acesso import FluxoCorrompido
 from kinsight.ingest.transcricoes_iped import importar_transcricoes, ler_base, validar_base
 from kinsight.ingest.ufdr_ingestao import ingerir_ufdr
@@ -161,12 +161,19 @@ def test_operacao_vale_para_todas_as_fontes(cfg, inst, caso, tmp_path, monkeypat
         ).fetchall()
         assert na_apple and all(a["md5"] is None for a in na_apple)
 
-        # A prévia não abre arquivo nenhum nem grava.
+        # A prévia lê só uma amostra (no máximo AMOSTRA_MD5 por fonte) e não grava nada.
+        lidos: list[int] = []
+        original = transcricoes_iped._md5
+
+        def _espia(c, audio_id):
+            lidos.append(audio_id)
+            return original(c, audio_id)
+
         with monkeypatch.context() as m:
-            m.setattr(
-                "kinsight.ingest.transcricoes_iped.abrir_anexo", lambda *a, **k: pytest.fail("a prévia leu bytes")
-            )
+            m.setattr(transcricoes_iped, "_md5", _espia)
             previa = importar_transcricoes(conn, base, limiar_confianca=0.5, simular=True)
+        assert 0 < len(lidos) <= transcricoes_iped.AMOSTRA_MD5 * len(previa.por_fonte)
+        assert previa.amostra > 0 and previa.amostra_casam >= 1 and previa.amostra_casam <= previa.amostra
         assert previa.md5_a_calcular == len(na_apple) and previa.casam >= 1 and len(previa.por_fonte) == 2
         assert all(
             conn.execute("SELECT md5, transcricao FROM audios WHERE id = ?", (a["id"],)).fetchone()[:] == (None, None)
@@ -176,6 +183,7 @@ def test_operacao_vale_para_todas_as_fontes(cfg, inst, caso, tmp_path, monkeypat
         conn.close()
 
     r = _rodar(cfg, inst, caso, "importar_transcricoes", {"base": str(base)})["resultado"]
+    assert r["amostra"] == 0 and r["amostra_casam"] == 0
     assert r["md5_calculados"] == len(na_apple) and r["md5_a_calcular"] == 0 and r["ilegiveis"] == 0
     assert r["nao_usadas"] == 0
 
@@ -233,3 +241,25 @@ def test_arquivo_que_nao_abre_nao_vira_sem_arquivo(ufdr_importado, tmp_path):
     r = importar_transcricoes(conn, base, fonte_id=fid, limiar_confianca=0.5)
     assert r.ilegiveis == 1
     assert conn.execute("SELECT status_transcricao FROM audios WHERE id = ?", (a1["id"],)).fetchone()[0] == "pendente"
+
+
+def test_previa_limita_a_amostra_por_fonte(cfg, inst, caso, tmp_path, monkeypatch):
+    apple = gerar_retorno(tmp_path / "apple")
+    _drive(apple)
+    _rodar(cfg, inst, caso, "importar_apple", {"pasta": str(apple)})
+    base = _base(tmp_path / "transcriptions.db", {_md5(OPUS_APPLE): ("da nuvem", 0.9)})
+    monkeypatch.setattr(transcricoes_iped, "AMOSTRA_MD5", 1)
+    conn = abrir_caso(caso)
+    try:
+        chamadas: list[int] = []
+        original = transcricoes_iped._md5
+        monkeypatch.setattr(transcricoes_iped, "_md5", lambda c, i: (chamadas.append(i), original(c, i))[1])
+        previa = importar_transcricoes(conn, base, limiar_confianca=0.5, simular=True)
+        primeira = list(chamadas)
+        chamadas.clear()
+        importar_transcricoes(conn, base, limiar_confianca=0.5, simular=True)
+        assert chamadas == primeira  # determinística
+        com_amostra = [f for f in previa.por_fonte if f["md5_a_calcular"]]
+        assert len(primeira) == len(com_amostra) and all(f["amostra"] <= 1 for f in previa.por_fonte)
+    finally:
+        conn.close()

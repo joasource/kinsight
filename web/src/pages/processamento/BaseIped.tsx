@@ -16,10 +16,11 @@ function PreviaBaseIped({ r }: { r: PreviaTranscricoes }) {
     ["Já iguais", r.iguais],
     ["Mantidas (já têm outro texto do IPED)", r.mantidas, "text-warn"],
     ["Com versão escolhida pelo analista (texto do IPED só guardado)", r.guardadas],
-    ["Sem MD5: calculado ao importar, e só então se sabe se casam", r.md5_a_calcular, "text-warn"],
+    ["Sem MD5 gravado (calculado ao importar; a contagem exata sai na importação)", r.md5_a_calcular, "text-warn"],
     ["Sem arquivo na fonte", r.sem_arquivo],
     ["Com arquivo, fora da base", r.sem_transcricao],
   ];
+  const pct = r.amostra > 0 ? Math.round((r.amostra_casam / r.amostra) * 100) : 0;
   return (
     <div className="space-y-1">
       <div className="text-xs text-muted">Base do IPED: {num(r.na_base)} transcrições</div>
@@ -31,12 +32,23 @@ function PreviaBaseIped({ r }: { r: PreviaTranscricoes }) {
             <span className={`tabular-nums ${cor ?? ""}`}>{num(n)}</span>
           </div>
         ))}
+      {r.amostra > 0 && (
+        <div className={`font-medium ${pct >= 50 ? "text-ok" : "text-warn"}`}>
+          Amostra: MD5 de {num(r.amostra)} áudios calculado agora — {num(r.amostra_casam)} casam ({num(pct)}%)
+        </div>
+      )}
       {r.por_fonte.length > 1 && (
         <ul className="border-t border-border pt-1 text-xs text-muted">
           {r.por_fonte.map((f) => (
             <li key={f.fonte_id}>
               {f.rotulo ?? `Fonte #${f.fonte_id}`}: {num(f.casam)} de {num(f.audios)} casam
               {f.md5_a_calcular > 0 && <> · {num(f.md5_a_calcular)} sem MD5</>}
+              {f.amostra > 0 && (
+                <>
+                  {" "}
+                  · amostra: {num(f.amostra_casam)}/{num(f.amostra)} casam
+                </>
+              )}
             </li>
           ))}
         </ul>
