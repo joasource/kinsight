@@ -85,7 +85,7 @@ def trivial(texto: str | None) -> bool:
 
 
 # Texto longo nunca é trivial (até 6 palavras): a normalização, que passa caractere a caractere, só se faz no começo.
-_PREFIXO_LONGO = 400
+_PREFIXO_LONGO = 100
 
 
 def _trivial(texto: str) -> bool:
