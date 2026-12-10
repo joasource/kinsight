@@ -158,3 +158,13 @@ class SituacaoEtapas(Etapas):
     # Caso com mais de uma fonte ativa, sem filtro de fonte nem de conversa: a situação de cada fonte.
     por_fonte: list[SituacaoDaFonte] | None = None
     google_fotos: int  # mídias do Google Fotos no escopo, fora do que roda sozinho (0 numa conversa)
+
+
+class Requisito(Resposta):
+    """O que uma etapa precisa na máquina (``kinsight.requisitos``), com o comando que resolve o que falta."""
+
+    chave: Literal["ollama", "busca", "whisper", "rostos", "gpu"]
+    titulo: str
+    ok: bool
+    mensagem: str
+    comando: str | None

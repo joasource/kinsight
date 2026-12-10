@@ -3910,6 +3910,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/processamento/requisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Requisitos
+         * @description Ollama, modelo da busca, Whisper, rostos e GPU: o que falta na máquina e o comando que resolve. Só lista os
+         *     modelos do Ollama (não carrega nenhum); o perfil remoto do caso não é consultado.
+         */
+        get: operations["requisitos_api_processamento_requisitos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rede": {
         parameters: {
             query?: never;
@@ -18174,6 +18195,25 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * Requisito
+         * @description O que uma etapa precisa na máquina (``kinsight.requisitos``), com o comando que resolve o que falta.
+         */
+        Requisito: {
+            /**
+             * Chave
+             * @enum {string}
+             */
+            chave: "ollama" | "busca" | "whisper" | "rostos" | "gpu";
+            /** Comando */
+            comando: string | null;
+            /** Mensagem */
+            mensagem: string;
+            /** Ok */
+            ok: boolean;
+            /** Titulo */
+            titulo: string;
+        };
         /** Resolucao */
         Resolucao: {
             /**
@@ -30482,6 +30522,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Tarefa"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requisitos_api_processamento_requisitos_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Requisito"][];
                 };
             };
             /** @description Validation Error */

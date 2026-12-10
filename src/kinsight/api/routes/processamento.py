@@ -8,9 +8,9 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from kinsight import tarefas
-from kinsight.api.deps import Acesso, CasoAtual, Cfg, Conn, Inst, User, client_ip, lista_int
+from kinsight.api.deps import Acesso, CasoAtual, Cfg, CfgCaso, Conn, Inst, User, client_ip, lista_int
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.processamento import SituacaoEtapas
+from kinsight.api.respostas.processamento import Requisito, SituacaoEtapas
 from kinsight.api.respostas.tarefas import Tarefa
 
 router = APIRouter(prefix="/api/processamento", tags=["processamento"])
@@ -43,6 +43,15 @@ def situacao(
         atividade=atividade,
         google_fotos=google_fotos,
     )
+
+
+@router.get("/requisitos", **contrato(list[Requisito]))
+def requisitos(cfg: Cfg, cc: CfgCaso, _u: User) -> list[dict]:
+    """Ollama, modelo da busca, Whisper, rostos e GPU: o que falta na máquina e o comando que resolve. Só lista os
+    modelos do Ollama (não carrega nenhum); o perfil remoto do caso não é consultado."""
+    from kinsight.requisitos import requisitos as req
+
+    return req(cfg, cc.llm_perfil)
 
 
 class Lancamento(BaseModel):
