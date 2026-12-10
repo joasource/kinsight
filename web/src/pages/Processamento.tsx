@@ -296,9 +296,12 @@ export default function Processamento() {
         </div>
       )}
       <div ref={rolagem} className="min-h-0 flex-1 overflow-y-auto p-6">
-        <div className={`mx-auto max-w-4xl space-y-3 transition-opacity ${atualizando ? "pointer-events-none opacity-50" : ""}`} aria-busy={atualizando}>
+        <div
+          className={`relative mx-auto max-w-4xl space-y-3 transition-opacity ${atualizando ? "pointer-events-none opacity-50" : ""}`}
+          aria-busy={atualizando}
+        >
           {atualizando && (
-            <p role="status" className="text-xs text-muted">
+            <p role="status" className="absolute -top-5 left-0 text-xs text-muted">
               Atualizando os números…
             </p>
           )}
