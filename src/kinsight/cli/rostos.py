@@ -151,6 +151,12 @@ def rostos_detectar(
     limite: Annotated[int | None, typer.Option(help="No máximo N arquivos.")] = None,
     refazer: Annotated[bool, typer.Option("--refazer", help="Examinar de novo os que deram erro.")] = False,
     sem_agrupar: Annotated[bool, typer.Option("--sem-agrupar", help="Não agrupar os rostos no fim.")] = False,
+    google_fotos: Annotated[
+        bool,
+        typer.Option(
+            "--google-fotos", help="Incluir as mídias do Google Fotos (ficam fora, a menos que se escolham conversas)."
+        ),
+    ] = False,
     simular: Annotated[bool, typer.Option("--simular", help="Só a prévia.")] = False,
     caso: CasoOpt = None,
     config: ConfigOpt = None,
@@ -170,6 +176,7 @@ def rostos_detectar(
         "limite": limite,
         "refazer": refazer,
         "agrupar": not sem_agrupar,
+        "incluir_google_fotos": google_fotos,
     }
     if simular:
         from kinsight.casos import ler_config
@@ -435,12 +442,19 @@ def rostos_grupos(
 
 
 @rostos_app.command("situacao")
-def rostos_situacao(caso: CasoOpt = None, config: ConfigOpt = None, como_json: JsonOpt = False) -> None:
+def rostos_situacao(
+    google_fotos: Annotated[
+        bool, typer.Option("--google-fotos", help="Contar o Google Fotos ainda não examinado como pendente.")
+    ] = False,
+    caso: CasoOpt = None,
+    config: ConfigOpt = None,
+    como_json: JsonOpt = False,
+) -> None:
     """O que já foi examinado e quantos rostos foram achados."""
     from kinsight.rostos import situacao
 
     _, _, _, conn = _caso(config, caso)
-    r = situacao(conn)
+    r = situacao(conn, google_fotos)
     if como_json:
         _json(r)
         return

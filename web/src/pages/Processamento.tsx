@@ -17,7 +17,6 @@ import {
   Mic,
   Play,
   RotateCcw,
-  ScanFace,
   Search,
   Sparkles,
   Users,
@@ -46,6 +45,7 @@ import { type EtapaLinha, LinhasFonte } from "./processamento/fontes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
+import { AcoesRostos } from "./processamento/Rostos";
 
 /** Fontes escolhidas mostradas pelo nome ao lado do botão; o resto vira "+N". */
 const FONTES_A_VISTA = 3;
@@ -217,7 +217,7 @@ export default function Processamento() {
               {(s.google_fotos > 0 || googleFotos) && !conversa && (
                 <label
                   className="flex items-center gap-2 text-xs text-muted"
-                  title="Marque para contar e processar também o Google Fotos nas etapas de texto, descrição e classificação"
+                  title="Marque para contar e processar também o Google Fotos nas etapas de texto, descrição, classificação e rostos"
                 >
                   <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={googleFotos} onChange={(e) => setGoogleFotos(e.target.checked)} />
                   Incluir {num(s.google_fotos)} mídias do Google Fotos (ficam fora do que roda sozinho)
@@ -450,11 +450,7 @@ export default function Processamento() {
                           </button>
                         )}
                         {refazerTudo("vozes", s.vozes.com_arquivo, s.vozes.feitos)}
-                        {s.rostos && s.rostos.pendentes > 0 && (
-                          <button className="btn" disabled={operacao.isPending} onClick={() => operacao.mutate({ operacao: "detectar_rostos" })}>
-                            <ScanFace className="size-3.5" /> Rostos de {num(s.rostos.pendentes)}
-                          </button>
-                        )}
+                        {s.rostos && <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} />}
                         {s.identificadores && s.identificadores.pendentes > 0 && (
                           <button className="btn" disabled={operacao.isPending} onClick={() => operacao.mutate({ operacao: "extrair_identificadores" })}>
                             <Fingerprint className="size-3.5" /> Identificadores de {num(s.identificadores.pendentes)}

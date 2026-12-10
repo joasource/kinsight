@@ -18479,6 +18479,9 @@
             "title": "Pendentes",
             "type": "integer"
           },
+          "por_tipo": {
+            "$ref": "#/components/schemas/PendentesRostos"
+          },
           "rostos": {
             "title": "Rostos",
             "type": "integer"
@@ -18488,6 +18491,7 @@
           "com_arquivo",
           "feitos",
           "pendentes",
+          "por_tipo",
           "rostos",
           "avisos"
         ],
@@ -39000,6 +39004,29 @@
           "resolvida_por"
         ],
         "title": "Pendencia",
+        "type": "object"
+      },
+      "PendentesRostos": {
+        "properties": {
+          "imagem": {
+            "title": "Imagem",
+            "type": "integer"
+          },
+          "perfil": {
+            "title": "Perfil",
+            "type": "integer"
+          },
+          "video": {
+            "title": "Video",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imagem",
+          "video",
+          "perfil"
+        ],
+        "title": "PendentesRostos",
         "type": "object"
       },
       "PerfilCriado": {

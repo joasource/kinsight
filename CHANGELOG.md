@@ -146,6 +146,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Mudanças
 
+- **Central: rostos por tipo e Agrupar separado.** No cartão da etapa 5, caixas **Imagens**, **Vídeos** e **Fotos de perfil**, cada uma com o que falta, escolhem o que o botão **Rostos de N** examina. O novo botão **Agrupar rostos** refaz só o agrupamento (por exemplo, depois de decisões na página Rostos), sem detectar de novo. Na linha de comando, `kinsight rostos detectar --google-fotos` inclui o Google Fotos, e `kinsight rostos situacao --google-fotos` mostra quanto ele soma.
 - **Organização interna do código (nada muda no uso).** A coleta do relatório, os modelos de resposta do Painel, as
   operações de entrega, os comandos de fontes e o gerador do Caso portátil foram divididos em arquivos menores, e o
   que estava repetido (SHA-256, leitura dos zips do Google, listagem e compactação das entregas, partes das páginas de
@@ -199,6 +200,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Central: rostos do Google Fotos e de arquivos dentro de zip.** A contagem de rostos deixava de fora as imagens e os vídeos guardados dentro de zip (retornos do Google e da Apple mostravam 0 de 0). Agora eles contam, e a caixa **Incluir … mídias do Google Fotos** do topo passa a valer também para os rostos: marcada, o Google Fotos ainda não examinado entra na contagem e no botão. O vídeo das Live Photos continua fora (a foto já é examinada).
 - **Pacote do instalador sem histórico**: o `docker/empacotar-instalador.sh` passa a levar só o código que a instalação usa, num commit único (o histórico do git guarda o que já foi removido). Quem já instalou por um pacote antigo atualiza normalmente com o pacote novo.
 - **Instalador WSL: Ollama num Ubuntu novo**: a instalação falhava por falta do `zstd` e o instalador seguia como se tivesse dado certo; agora ele instala o `zstd` antes e avisa se o Ollama falhar.
 - **Importação do Google**: um zip interno corrompido fica anotado e os demais são lidos. Antes, a contagem se perdia e o zip externo inteiro falhava com "acabou antes do esperado".

@@ -292,10 +292,10 @@ def _por_fonte(conn: sqlite3.Connection, sql: str) -> dict[int, tuple]:
     return {r[0]: tuple(r[1:]) for r in conn.execute(sql)}
 
 
-def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int]) -> Resumo:
+def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int], google_fotos: bool = False) -> Resumo:
     """Busca, vozes, rostos e identificadores rodam no caso todo; por fonte, só as contagens."""
     from kinsight import identificadores
-    from kinsight.rostos import FORA_DO_LOTE
+    from kinsight.rostos import fora_do_lote
     from kinsight.rostos import situacao as sit_rostos
     from kinsight.rostos.instalacao import avisos as avisos_rostos
     from kinsight.semantica import situacao as sit_busca
@@ -315,19 +315,19 @@ def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int]) -> Res
         "SELECT a.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM voz_vetores v WHERE v.audio_id = a.id)) FROM audios a "
         f"WHERE a.tipo = 'audio' AND {tem_arquivo_sql('a', 'audios')} AND a.conversa_id IS NOT NULL GROUP BY 1",
     )
-    rostos_f: dict[int, list[int]] = {}
+    # por fonte e tipo (imagem, video, perfil): [com arquivo, examinados]
+    rostos_f: dict[int, dict[str, list[int]]] = {}
     for sql in (
-        "SELECT a.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id)) "
+        "SELECT a.fonte_id, x.tipo, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.anexo_id = x.id)) "
         "FROM anexos x JOIN audios a ON a.id = x.audio_id "
-        f"WHERE x.tipo IN ('imagem', 'video') AND {tem_arquivo_sql('x')} AND NOT {FORA_DO_LOTE} GROUP BY 1",
-        "SELECT f.fonte_id, count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)) "
+        f"WHERE x.tipo IN ('imagem', 'video') AND {tem_arquivo_sql('x')} AND NOT {fora_do_lote(google_fotos)} "
+        "GROUP BY 1, 2",
+        "SELECT f.fonte_id, 'perfil', count(*), sum(EXISTS (SELECT 1 FROM rosto_origens o WHERE o.foto_id = f.id)) "
         "FROM fotos_perfil f WHERE f.arquivo_local IS NOT NULL GROUP BY 1",
     ):
-        for fid, (n, feitos) in _por_fonte(conn, sql).items():
-            acc = rostos_f.setdefault(fid, [0, 0])
-            acc[0] += n
-            acc[1] += feitos or 0
-    r = sit_rostos(conn)
+        for fid, tipo, n, feitos in conn.execute(sql):
+            rostos_f.setdefault(fid, {})[tipo] = [n, feitos or 0]
+    r = sit_rostos(conn, google_fotos)
     avisos = avisos_rostos(cfg)
     ident = identificadores.situacao(conn)
     ident_f = identificadores.situacao_por_fonte(conn)
@@ -336,7 +336,12 @@ def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int]) -> Res
         if fontes is None:
             busca = b
             vozes = {"com_arquivo": com_arquivo, "feitos": vet, "pendentes": max(com_arquivo - vet, 0)}
-            rostos = {"com_arquivo": r["com_arquivo"], "feitos": r["examinados"], "pendentes": r["pendentes"]}
+            rostos = {
+                "com_arquivo": r["com_arquivo"],
+                "feitos": r["examinados"],
+                "pendentes": r["pendentes"],
+                "por_tipo": {t: d["pendentes"] for t, d in r["por_origem"].items()},
+            }
             ids_ = ident
         else:
             idx = [i for i in idx_busca if fonte_de.get(i) in fontes]
@@ -345,9 +350,17 @@ def _busca_vozes(conn: sqlite3.Connection, cfg, fonte_de: dict[int, int]) -> Res
             n = sum(vozes_f.get(f, (0, 0))[0] for f in fontes)
             feitos = sum(vozes_f.get(f, (0, 0))[1] or 0 for f in fontes)
             vozes = {"com_arquivo": n, "feitos": feitos, "pendentes": max(n - feitos, 0)}
-            n = sum(rostos_f.get(f, [0, 0])[0] for f in fontes)
-            feitos = sum(rostos_f.get(f, [0, 0])[1] for f in fontes)
-            rostos = {"com_arquivo": n, "feitos": feitos, "pendentes": n - feitos}
+            soma = {t: [0, 0] for t in ("imagem", "video", "perfil")}
+            for f in fontes:
+                for t, (n, feitos) in rostos_f.get(f, {}).items():
+                    soma[t][0] += n
+                    soma[t][1] += feitos
+            rostos = {
+                "com_arquivo": sum(n for n, _ in soma.values()),
+                "feitos": sum(feitos for _, feitos in soma.values()),
+                "pendentes": sum(n - feitos for n, feitos in soma.values()),
+                "por_tipo": {t: n - feitos for t, (n, feitos) in soma.items()},
+            }
             ids_ = {k: sum(ident_f.get(f, {}).get(k, 0) for f in fontes) for k in ("com_texto", "lidos", "pendentes")}
             ids_["ocorrencias"] = None
         return {
@@ -399,7 +412,7 @@ def situacao(
         "sintese": _sintese(conn, conversas),
     }
     midia = _midia(conn, conversas, fonte_de, google_fotos)
-    extra = None if conversas else _busca_vozes(conn, cfg, fonte_de)
+    extra = None if conversas else _busca_vozes(conn, cfg, fonte_de, google_fotos)
     minis = None
     if not conversas:  # uma varredura só para o caso e as fontes
         from kinsight.midia.arquivos import situacao_miniaturas
