@@ -60,6 +60,21 @@ const acesso = {
   imeis: [],
 };
 
+// o telefone de recuperação da conta é o do titular de um UFDR e também recupera outra conta do caso
+const noCaso = {
+  tipo: "telefone",
+  valor: "+5527900000001",
+  valor_norm: "552700000001",
+  exibir: "(27) 0000-0001",
+  papel: "sms_recuperacao",
+  itens: 2,
+  ligacoes: [
+    { tipo: "conta", rotulo: "conta do aparelho em Celular do titular", fonte_id: 1, conversa_id: null, entidade_id: null },
+    { tipo: "google", rotulo: "telefone de recuperação da conta Google outra@exemplo.com", fonte_id: 4, conversa_id: null, entidade_id: null },
+  ],
+  ligacoes_total: 2,
+};
+
 const chamadas: { url: string; corpo: unknown }[] = [];
 
 beforeEach(() => {
@@ -71,9 +86,11 @@ beforeEach(() => {
       const u = String(url);
       const corpo = u.includes("ips-comuns")
         ? { aviso: "sem porta", itens: [] }
-        : u.includes("/google/acessos")
-          ? { total: 1, itens: [acesso], fontes: [{ id: 3, email: "um@gmail.com", acessos: 1 }], aparelhos: [], aviso: "sem porta lógica" }
-          : { id: 9 };
+        : u.includes("/google/no-caso")
+          ? { contas: [{ fonte_id: 3, itens: [noCaso] }] }
+          : u.includes("/google/acessos")
+            ? { total: 1, itens: [acesso], fontes: [{ id: 3, email: "um@gmail.com", acessos: 1 }], aparelhos: [], aviso: "sem porta lógica" }
+            : { id: 9 };
       return new Response(JSON.stringify(corpo), { status: 200, headers: { "content-type": "application/json" } });
     }),
   );
@@ -106,6 +123,14 @@ describe("DetalheGoogle", () => {
     expect(screen.getByRole("link", { name: "Exportar planilha" }).getAttribute("href")).toContain("/api/google/acessos.xlsx?");
     fireEvent.click(screen.getByRole("button", { name: "IPs em comum" }));
     expect(await screen.findByText("Nenhum IP usado por mais de uma conta do caso.")).toBeTruthy();
+  });
+
+  it("mostra no caso o telefone de recuperação que bate com o UFDR e com outra conta", async () => {
+    montar(fonte(lidos, 1));
+    expect(await screen.findByText("+5527900000001")).toBeTruthy();
+    expect(screen.getByText("conta do aparelho em Celular do titular")).toBeTruthy();
+    expect(screen.getByText("telefone de recuperação da conta Google outra@exemplo.com")).toBeTruthy();
+    expect(screen.getByText("citado em 2 itens").closest("a")?.getAttribute("href")).toContain("identificador=telefone%3A552700000001");
   });
 
   it("fonte ainda não lida oferece Ler dados", async () => {

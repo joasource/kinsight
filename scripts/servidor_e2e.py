@@ -459,7 +459,8 @@ def _caso_gmail(cfg, inst, pasta: Path, leitor: Path | None = None) -> None:
 
 
 def _caso_cadastral(cfg, inst, pasta: Path) -> None:
-    """Terceiro caso, só com o retorno de dados cadastrais do Google (três ofícios, um deles só de IMEI)."""
+    """Terceiro caso, só com o retorno de dados cadastrais do Google (três ofícios, um deles só de IMEI; uma conta
+    recuperada pelo telefone e pelo e-mail da outra, para os cruzamentos entre contas)."""
     from pathlib import Path as _P
     from unittest import mock
 
@@ -473,7 +474,7 @@ def _caso_cadastral(cfg, inst, pasta: Path) -> None:
     caso = criar_caso(
         cfg, inst, "Retorno Google cadastral"
     )  # depois de "Caso E2E" na ordem: o padrão segue sendo o dele
-    gerar_oficios(pasta / "cadastral")
+    gerar_oficios(pasta / "cadastral", recuperacao_cruzada=True)
     conn = abrir_caso(caso)
     try:
         t = tarefas.criar(

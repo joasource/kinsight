@@ -51,9 +51,10 @@ def em_volta(
     }
     itens = [linhas[i] | {"delta": m.deltas[i], "horario_aproximado": i in m.aproximados} for i in m.ids if i in linhas]
     tz = ZoneInfo(cfg_caso.timezone)
-    total_acessos, acessos = 0, []
+    total_acessos, acessos, logins = 0, [], []
     if m.de is not None:
         total_acessos, acessos = acessos_google.listar(conn, tz, de_epoch=m.de, ate_epoch=m.ate, limite=momento.LIMITE)
+        logins = acessos_google.ultimos_logins(conn, tz, de_epoch=m.de, ate_epoch=m.ate)
     return {
         "centro_id": m.centro_id,
         "centro_ts": m.centro_ts,
@@ -70,6 +71,7 @@ def em_volta(
         "itens": com_anexos(conn, itens),
         "acessos": acessos,
         "total_acessos": total_acessos,
+        "logins_google": logins,
     }
 
 

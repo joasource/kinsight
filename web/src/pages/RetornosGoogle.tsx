@@ -88,12 +88,18 @@ function Tabela({ itens }: { itens: ConsultaGoogle[] }) {
                 {c.caminho.length > 1 && <div className="text-muted">{c.caminho.map(([v, t]) => `${t} ${v}`).join(" → ")}</div>}
               </td>
               <td className="p-2 text-xs">
+                {c.ufdr.map((u) => (
+                  <div key={u.fonte_id} className="font-medium text-warn" title="O mesmo IMEI (14 primeiros dígitos) do aparelho extraído: aviso, não junção">
+                    aparelho extraído em {u.rotulo ?? `fonte #${u.fonte_id}`}
+                    {u.modelo ? ` (${u.modelo})` : ""}
+                  </div>
+                ))}
                 {c.citado ? (
                   <Link to={`/explorar?identificador=imei:${c.citado.valor}`} className="text-accent hover:underline">
                     citado em {num(c.citado.itens)} {c.citado.itens === 1 ? "item" : "itens"}
                   </Link>
                 ) : (
-                  <span className="text-faint">{c.tipo === "imei" ? "não citado" : "—"}</span>
+                  !c.ufdr.length && <span className="text-faint">{c.tipo === "imei" ? "não citado" : "—"}</span>
                 )}
               </td>
             </tr>

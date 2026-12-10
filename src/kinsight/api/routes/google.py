@@ -14,9 +14,10 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
+from kinsight import identificadores
 from kinsight.api.deps import Audit, CasoAtual, CfgCaso, Conn, User
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.google import Acessos, CertidaoGoogle, IpsComuns, RetornosGoogle
+from kinsight.api.respostas.google import Acessos, CertidaoGoogle, IpsComuns, NoCasoGoogle, RetornosGoogle
 from kinsight.export import google_cadastral
 from kinsight.ingest.google import acessos, cruzar, retornos
 
@@ -60,6 +61,13 @@ def listar(
 @router.get("/acessos/ips-comuns", **contrato(IpsComuns))
 def ips_comuns(conn: Conn, _u: User) -> dict:
     return {"itens": cruzar.ips_comuns(conn), "aviso": acessos.AVISO}
+
+
+@router.get("/no-caso", **contrato(NoCasoGoogle))
+def no_caso(conn: Conn, _u: User) -> dict:
+    """O que bate no caso, para a aba Conta: cada telefone e e-mail das contas Google com as ligações e os itens que o
+    citam. À parte de ``/api/fontes`` (que toda página pede): as ligações percorrem os itens do caso."""
+    return {"contas": [{"fonte_id": k, "itens": v} for k, v in sorted(identificadores.contas_google(conn).items())]}
 
 
 @router.get("/retornos", **contrato(RetornosGoogle))

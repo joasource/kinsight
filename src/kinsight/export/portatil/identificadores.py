@@ -24,7 +24,10 @@ LIMITE = 10_000  # valores gravados (os que aparecem em mais lugares primeiro); 
 
 def _fica(x: dict, conversas: set[int], pessoas: set[int], com_pix: bool) -> bool:
     """Uma ligação só vai se o que ela nomeia também está no pacote: conversa do pacote, pessoa do módulo Pessoas e
-    chave PIX do módulo Financeiro (que, sendo parcial, não leva todas: aí a ligação PIX sai)."""
+    chave PIX do módulo Financeiro (que, sendo parcial, não leva todas: aí a ligação PIX sai). As do Google (conta,
+    recuperação, IMEI consultado) não vão: o pacote não leva os retornos do Google, como os avisos do Cruzamento."""
+    if x["tipo"] == "google":
+        return False
     if x["conversa_id"] is not None and x["conversa_id"] not in conversas:
         return False
     if x["tipo"] == "pessoa":

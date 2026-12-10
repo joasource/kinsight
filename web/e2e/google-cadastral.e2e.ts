@@ -36,6 +36,23 @@ test("fonte cadastral: selo, últimos acessos e pedidos que chegaram à conta", 
   await semSobra(page);
 });
 
+test("cruzamentos entre as contas: no caso, Cruzamento e Identificadores abrem", async ({ page }) => {
+  await page.goto("/fontes");
+  await assentar(page);
+  await expect(page.getByText("No caso", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("é a conta Google fulano-de-tal@exemplo.com").first()).toBeVisible();
+  await semSobra(page);
+  await page.goto("/cruzamento");
+  await assentar(page);
+  const quadro = page.getByTestId("dados-google");
+  await expect(quadro.getByText(/E-mail de recuperação que é outra conta do caso/)).toBeVisible();
+  await expect(quadro.getByText(/Mesmo telefone em contas diferentes/)).toBeVisible();
+  await semSobra(page);
+  await page.goto("/identificadores");
+  await assentar(page);
+  await semSobra(page);
+});
+
 test("Integridade: carta, anexo e zip de cada ofício", async ({ page }) => {
   await page.goto("/?aba=custodia");
   await assentar(page);

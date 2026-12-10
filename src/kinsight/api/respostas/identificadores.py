@@ -13,7 +13,7 @@ Decisao = Literal["confirmado", "descartado"]
 
 
 class LigacaoIdentificador(Resposta):
-    tipo: Literal["conta", "conversa", "membro", "agenda", "pix", "pessoa"]
+    tipo: Literal["conta", "aparelho", "conversa", "membro", "agenda", "pix", "google", "pessoa"]
     rotulo: str
     fonte_id: int | None
     conversa_id: int | None
@@ -34,7 +34,7 @@ class IdentificadorCitado(Resposta):
     ultima: str | None
     decisao: Decisao | None
     nota: str | None
-    ligacoes: list[LigacaoIdentificador]  # as primeiras (conta, conversa, membro, agenda, PIX, pessoa)
+    ligacoes: list[LigacaoIdentificador]  # as primeiras (na ordem de identificadores.ORDEM_LIGACOES)
     ligacoes_total: int
 
 

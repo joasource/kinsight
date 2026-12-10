@@ -984,8 +984,10 @@ def _imei(imei: str, android: str, inicio: str = "2020-01-01") -> bytes:
     return _sem_registros(resumo)
 
 
-def subscriber_cadastral(*, reduzida: bool = False) -> bytes:
-    """Cadastro sem a tabela de IPs; ``Last Logins`` é uma linha com datas. A conta antiga vem reduzida."""
+def subscriber_cadastral(*, reduzida: bool = False, recuperacao_cruzada: bool = False) -> bytes:
+    """Cadastro sem a tabela de IPs; ``Last Logins`` é uma linha com datas. A conta antiga vem reduzida.
+    ``recuperacao_cruzada`` (só na reduzida): o mesmo telefone de recuperação da outra conta e, como e-mail de
+    recuperação, o e-mail dela (os cruzamentos entre contas da etapa 4)."""
     if reduzida:
         itens = {
             "Google Account ID": CAD_GAIA_REDUZIDA,
@@ -994,6 +996,8 @@ def subscriber_cadastral(*, reduzida: bool = False) -> bytes:
             "Deletion Date": "2025-10-14 12:00:00 Z",
             "Last Logins": "2025-10-01 08:00:00 Z",
         }
+        if recuperacao_cruzada:
+            itens |= {"Recovery e-Mail": CAD_EMAIL.upper(), "Recovery SMS": "+55 27 90000-0001 [BR]"}
     else:
         itens = {
             "Google Account ID": CAD_GAIA,
@@ -1013,9 +1017,10 @@ def subscriber_cadastral(*, reduzida: bool = False) -> bytes:
     ).encode()
 
 
-def internos_oficios() -> dict[str, dict[str, bytes]]:
+def internos_oficios(*, recuperacao_cruzada: bool = False) -> dict[str, dict[str, bytes]]:
     """Os três ofícios: só IMEI (com preservado e dual SIM), por conta (com IMEI do ofício 1 chegando ao aparelho dela)
-    e um que repete o nome de um zip do ofício 1 com outro conteúdo."""
+    e um que repete o nome de um zip do ofício 1 com outro conteúdo. ``recuperacao_cruzada``: ver
+    ``subscriber_cadastral``."""
     ap = "AndroidDeviceConfigurationService.DeviceAndUserProfile"
     imei = {
         f"{IMEI_A}.{CAD_ANDROID}.{ap}_001.zip": _imei(IMEI_A, CAD_ANDROID),
@@ -1038,7 +1043,11 @@ def internos_oficios() -> dict[str, dict[str, bytes]]:
             }
         ),
         f"{CAD_REDUZIDA}.{CAD_GAIA_REDUZIDA}.GoogleAccount.SubscriberInfo_001.001.zip": zip_bytes(
-            {"Google Account/ciclano.SubscriberInfo.html": subscriber_cadastral(reduzida=True)}
+            {
+                "Google Account/ciclano.SubscriberInfo.html": subscriber_cadastral(
+                    reduzida=True, recuperacao_cruzada=recuperacao_cruzada
+                )
+            }
         ),
         f"{CAD_EMAIL}.{CAD_ANDROID}.{ap}_001.zip": _sem_registros(
             resumo_cadastral(
@@ -1098,11 +1107,16 @@ def texto_carta(
 
 
 def gerar_oficios(
-    pasta_mae: Path, *, errados: set[str] = frozenset(), sem_carta: str | None = None
+    pasta_mae: Path,
+    *,
+    errados: set[str] = frozenset(),
+    sem_carta: str | None = None,
+    recuperacao_cruzada: bool = False,
 ) -> dict[str, dict[str, bytes]]:
     """Pasta-mãe com os três ofícios, cada um com externo, carta (texto), anexo e ``Dados extraidos/`` (cópia do
-    analista, a ignorar). ``errados``: nomes cujo hash na carta não confere."""
-    todos = internos_oficios()
+    analista, a ignorar). ``errados``: nomes cujo hash na carta não confere. ``recuperacao_cruzada``: ver
+    ``subscriber_cadastral``."""
+    todos = internos_oficios(recuperacao_cruzada=recuperacao_cruzada)
     nao_loc = {"imei": [IMEI_SEM, IMEI_SEM_2], "conta": [CAD_SEM_CONTA], "repetido": [IMEI_SEM]}
     for chave, (pasta, ref, protocolo) in OFICIOS.items():
         d = pasta_mae / pasta

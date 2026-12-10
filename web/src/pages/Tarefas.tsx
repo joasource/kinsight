@@ -493,7 +493,7 @@ function ResultadoGoogleCadastral({ r }: { r: Resultados["importar_google"] }) {
   );
 }
 
-function Resultado({ t }: { t: Tarefa }) {
+export function Resultado({ t }: { t: Tarefa }) {
   // Cada condição testa a operação e o resultado juntos: assim o tipo do resultado é o da operação.
   if (t.operacao === "calibrar_janela" && t.resultado) return <ResultadoCalibracao r={t.resultado} tarefaId={t.id} />;
   if (t.operacao === "comparar_janela" && t.resultado) return <ResultadoComparacao r={t.resultado} />;

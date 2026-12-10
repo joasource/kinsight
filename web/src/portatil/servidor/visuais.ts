@@ -189,6 +189,8 @@ export async function momentoDoItem(t: TabelaExplorador, meta: MetaExplorador, q
     resumo: m.resumo,
     itens,
     ...(await acessosNoIntervalo(m.de, m.ate)),
+    // os últimos acessos do cadastro da conta Google (sem IP) não vão ao pacote: nenhum, no mesmo formato do servidor
+    logins_google: [],
   };
   return { corpo };
 }

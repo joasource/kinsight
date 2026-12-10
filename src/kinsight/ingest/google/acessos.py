@@ -165,6 +165,44 @@ def listar(
     return total, linhas
 
 
+def ultimos_logins(
+    conn: sqlite3.Connection, tz: ZoneInfo, *, de_epoch: int | None = None, ate_epoch: int | None = None
+) -> list[dict]:
+    """Os últimos acessos que o cadastro da conta informa (``Last Logins``), de todas as contas Google ativas, em ordem
+    de horário (desempate pela fonte). Só o instante: sem IP nem aparelho, por isso não vão para ``acessos_conta`` (a
+    tabela, a planilha e os IPs em comum são dos registros com IP). Valor que não é data e hora fica de fora."""
+    saida = []
+    for r in conn.execute(
+        "SELECT id, rotulo, parametros FROM fontes WHERE tipo = 'google_telematico' AND fora_em IS NULL ORDER BY id"
+    ):
+        par = json.loads(r["parametros"] or "{}")
+        conta = par.get("conta") or {}
+        email = par.get("email") or conta.get("email") or r["rotulo"] or f"Fonte {r['id']}"
+        for v in conta.get("ultimos_logins") or []:
+            try:
+                d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if d.tzinfo is None:
+                continue
+            ts = int(d.timestamp())
+            if (de_epoch is not None and ts < de_epoch) or (ate_epoch is not None and ts > ate_epoch):
+                continue
+            saida.append(
+                (
+                    ts,
+                    r["id"],
+                    {
+                        "fonte_id": r["id"],
+                        "conta": email,
+                        "ts_utc": d.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "ts_local": d.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S"),
+                    },
+                )
+            )
+    return [x for _, _, x in sorted(saida, key=lambda t: (t[0], t[1], t[2]["ts_utc"]))]
+
+
 def opcoes(conn: sqlite3.Connection) -> dict:
     """As fontes e os aparelhos que aparecem nos acessos, para os filtros."""
     fichas = aparelhos_por_id(conn)

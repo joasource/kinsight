@@ -21,7 +21,7 @@ from __future__ import annotations
 import sqlite3
 from collections import defaultdict
 
-from kinsight.ingest.google.cruzar import aparelhos_google
+from kinsight.ingest.google.cruzar import aparelhos_google, dados_google
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
 from kinsight.query import ativa, principal
@@ -278,6 +278,14 @@ def cruzamento(conn: sqlite3.Connection, pacote: bool = False, agenda: bool = Tr
         # só os aparelhos com algo a dizer: o mesmo IMEI no caso ou outra conta no mesmo aparelho
         achados = [a for a in aparelhos_google(conn) if a["mesmo_aparelho"] or a["citado"] or a["outras_contas"]]
         out["aparelhos_google"] = achados
+    # o ofício só de IMEI não cria fonte: o IMEI dele que é de um aparelho do UFDR também é aviso (fora do pacote)
+    if not pacote and (
+        any(f["tipo"] == "google_telematico" for f in fontes)
+        or conn.execute("SELECT 1 FROM consultas_google LIMIT 1").fetchone()
+    ):
+        d = dados_google(conn)
+        if d["imeis_ufdr"] or d["recuperacao"]:
+            out["dados_google"] = d
     # contas diferentes, não necessariamente fontes diferentes (fora do pacote, como os aparelhos)
     if not pacote and (emails := _emails_em_contas(conn)):
         out["emails_em_contas"] = emails

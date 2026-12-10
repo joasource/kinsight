@@ -10384,6 +10384,13 @@
             "title": "Tipo",
             "type": "string"
           },
+          "ufdr": {
+            "items": {
+              "$ref": "#/components/schemas/FonteUfdr"
+            },
+            "title": "Ufdr",
+            "type": "array"
+          },
           "valor": {
             "title": "Valor",
             "type": "string"
@@ -10406,10 +10413,80 @@
           "fonte_rotulo",
           "email",
           "citado",
+          "ufdr",
           "inicio",
           "fim"
         ],
         "title": "ConsultaGoogle",
+        "type": "object"
+      },
+      "ConsultaImei": {
+        "properties": {
+          "android_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Android Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "fonte_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Id"
+          },
+          "oficio": {
+            "title": "Oficio",
+            "type": "string"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "resultado": {
+            "enum": [
+              "com_registros",
+              "sem_registros",
+              "nao_localizado"
+            ],
+            "title": "Resultado",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor",
+          "oficio",
+          "ref_interna",
+          "resultado",
+          "android_id",
+          "fonte_id",
+          "email"
+        ],
+        "title": "ConsultaImei",
         "type": "object"
       },
       "ConsultasRetornoGoogle": {
@@ -10708,6 +10785,42 @@
           "telefones"
         ],
         "title": "ContaAppleResp",
+        "type": "object"
+      },
+      "ContaComValor": {
+        "properties": {
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "fonte_id": {
+            "title": "Fonte Id",
+            "type": "integer"
+          },
+          "papel": {
+            "enum": [
+              "email_conta",
+              "email_recuperacao",
+              "email_contato",
+              "email_alternativo",
+              "sms_recuperacao",
+              "telefone"
+            ],
+            "title": "Papel",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fonte_id",
+          "conta",
+          "papel",
+          "rotulo"
+        ],
+        "title": "ContaComValor",
         "type": "object"
       },
       "ContaDoEmail": {
@@ -14283,6 +14396,16 @@
             ],
             "title": "Arquivos Total"
           },
+          "dados_google": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DadosGoogle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "duplicatas": {
             "anyOf": [
               {
@@ -14959,6 +15082,30 @@
           "hash_ok"
         ],
         "title": "DadosFoto",
+        "type": "object"
+      },
+      "DadosGoogle": {
+        "properties": {
+          "imeis_ufdr": {
+            "items": {
+              "$ref": "#/components/schemas/ImeiNoUfdr"
+            },
+            "title": "Imeis Ufdr",
+            "type": "array"
+          },
+          "recuperacao": {
+            "items": {
+              "$ref": "#/components/schemas/RecuperacaoComum"
+            },
+            "title": "Recuperacao",
+            "type": "array"
+          }
+        },
+        "required": [
+          "imeis_ufdr",
+          "recuperacao"
+        ],
+        "title": "DadosGoogle",
         "type": "object"
       },
       "DadosLidosGoogle": {
@@ -23675,6 +23822,44 @@
         "title": "FonteResumo",
         "type": "object"
       },
+      "FonteUfdr": {
+        "description": "Fonte de extração de aparelho (UFDR) com o IMEI (14 primeiros dígitos).",
+        "properties": {
+          "fonte_id": {
+            "title": "Fonte Id",
+            "type": "integer"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo"
+          },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo"
+          }
+        },
+        "required": [
+          "fonte_id",
+          "rotulo",
+          "modelo"
+        ],
+        "title": "FonteUfdr",
+        "type": "object"
+      },
       "FortesAceitas": {
         "properties": {
           "aceitas": {
@@ -26422,6 +26607,36 @@
           "itens"
         ],
         "title": "ImeiCitado",
+        "type": "object"
+      },
+      "ImeiNoUfdr": {
+        "description": "IMEI consultado num ofício que é de um aparelho extraído por UFDR no caso.",
+        "properties": {
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaImei"
+            },
+            "title": "Consultas",
+            "type": "array"
+          },
+          "imei": {
+            "title": "Imei",
+            "type": "string"
+          },
+          "ufdr": {
+            "items": {
+              "$ref": "#/components/schemas/FonteUfdr"
+            },
+            "title": "Ufdr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "imei",
+          "consultas",
+          "ufdr"
+        ],
+        "title": "ImeiNoUfdr",
         "type": "object"
       },
       "Importar": {
@@ -30952,10 +31167,12 @@
           "tipo": {
             "enum": [
               "conta",
+              "aparelho",
               "conversa",
               "membro",
               "agenda",
               "pix",
+              "google",
               "pessoa"
             ],
             "title": "Tipo",
@@ -31933,6 +32150,35 @@
           "apagado"
         ],
         "title": "LoginApagado",
+        "type": "object"
+      },
+      "LoginGoogle": {
+        "description": "Último acesso informado no cadastro da conta (``Last Logins``): só o instante, sem IP nem aparelho.",
+        "properties": {
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "fonte_id": {
+            "title": "Fonte Id",
+            "type": "integer"
+          },
+          "ts_local": {
+            "title": "Ts Local",
+            "type": "string"
+          },
+          "ts_utc": {
+            "title": "Ts Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fonte_id",
+          "conta",
+          "ts_utc",
+          "ts_local"
+        ],
+        "title": "LoginGoogle",
         "type": "object"
       },
       "LoteNomes": {
@@ -34981,6 +35227,20 @@
             "title": "Itens",
             "type": "array"
           },
+          "logins_google": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LoginGoogle"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logins Google"
+          },
           "resumo": {
             "$ref": "#/components/schemas/ResumoMomento"
           },
@@ -35803,6 +36063,43 @@
           "ativa"
         ],
         "title": "NoCaso",
+        "type": "object"
+      },
+      "NoCasoConta": {
+        "properties": {
+          "fonte_id": {
+            "title": "Fonte Id",
+            "type": "integer"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ValorNoCaso"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fonte_id",
+          "itens"
+        ],
+        "title": "NoCasoConta",
+        "type": "object"
+      },
+      "NoCasoGoogle": {
+        "properties": {
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/NoCasoConta"
+            },
+            "title": "Contas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "contas"
+        ],
+        "title": "NoCasoGoogle",
         "type": "object"
       },
       "NoMiniRede": {
@@ -44572,6 +44869,47 @@
           }
         },
         "title": "RecorteParametros",
+        "type": "object"
+      },
+      "RecuperacaoComum": {
+        "description": "O mesmo telefone ou e-mail em duas contas Google ou mais; ``e_conta``: numa delas é o próprio e-mail da conta.",
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaComValor"
+            },
+            "title": "Contas",
+            "type": "array"
+          },
+          "e_conta": {
+            "title": "E Conta",
+            "type": "boolean"
+          },
+          "tipo": {
+            "enum": [
+              "telefone",
+              "email"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "chave",
+          "valor",
+          "e_conta",
+          "contas"
+        ],
+        "title": "RecuperacaoComum",
         "type": "object"
       },
       "Rede": {
@@ -55099,6 +55437,70 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValorNoCaso": {
+        "description": "Telefone ou e-mail da conta Google e onde mais ele aparece no caso (aba Conta).",
+        "properties": {
+          "exibir": {
+            "title": "Exibir",
+            "type": "string"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "ligacoes": {
+            "items": {
+              "$ref": "#/components/schemas/LigacaoIdentificador"
+            },
+            "title": "Ligacoes",
+            "type": "array"
+          },
+          "ligacoes_total": {
+            "title": "Ligacoes Total",
+            "type": "integer"
+          },
+          "papel": {
+            "enum": [
+              "email_conta",
+              "email_recuperacao",
+              "email_contato",
+              "email_alternativo",
+              "sms_recuperacao",
+              "telefone"
+            ],
+            "title": "Papel",
+            "type": "string"
+          },
+          "tipo": {
+            "enum": [
+              "telefone",
+              "email"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          },
+          "valor_norm": {
+            "title": "Valor Norm",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "valor",
+          "valor_norm",
+          "exibir",
+          "papel",
+          "itens",
+          "ligacoes",
+          "ligacoes_total"
+        ],
+        "title": "ValorNoCaso",
         "type": "object"
       },
       "ValoresJanela": {
@@ -78364,6 +78766,58 @@
           }
         },
         "summary": "Ips Comuns",
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/api/google/no-caso": {
+      "get": {
+        "description": "O que bate no caso, para a aba Conta: cada telefone e e-mail das contas Google com as ligações e os itens que o\ncitam. À parte de ``/api/fontes`` (que toda página pede): as ligações percorrem os itens do caso.",
+        "operationId": "no_caso_api_google_no_caso_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoCasoGoogle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "No Caso",
         "tags": [
           "google"
         ]

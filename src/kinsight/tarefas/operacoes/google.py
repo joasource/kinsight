@@ -27,6 +27,7 @@ from kinsight.db import audit, now_iso
 from kinsight.ingest.apple import sha256_manifesto
 from kinsight.ingest.google import ContaGoogle, Entrega, Externo, Inventario, acesso, varrer
 from kinsight.ingest.google.backup import ler_backup
+from kinsight.ingest.google.cruzar import imeis_ufdr
 from kinsight.ingest.google.dados import ler_dados
 from kinsight.ingest.google.drive import ler_drive
 from kinsight.ingest.google.fotos import ler_fotos
@@ -265,13 +266,16 @@ def _sha256_arquivo(caminho: str) -> str:
         return hashlib.file_digest(arq, "sha256").hexdigest()
 
 
-def retornos_indicios(inv: Inventario) -> list[str]:
+def retornos_indicios(inv: Inventario, conn: sqlite3.Connection) -> list[str]:
     """Os indícios dos IMEIs pedidos, com a conta pelo e-mail (a chave é o ID quando o e-mail se repete). Entram
     também os que a carta diz não ter localizado, como na página Retornos do Google: o mesmo IMEI pedido em dois
-    ofícios é indício mesmo quando o Google não achou nada."""
+    ofícios é indício mesmo quando o Google não achou nada. O IMEI de aparelho extraído vem dos UFDR já no caso."""
     return indicios(
-        (c.entrega, c.tipo, c.valor, c.android_id, inv.contas[c.conta].email if c.conta else None)
-        for c in inv.consultas
+        (
+            (c.entrega, c.tipo, c.valor, c.android_id, inv.contas[c.conta].email if c.conta else None)
+            for c in inv.consultas
+        ),
+        imeis_ufdr(conn),
     )
 
 
@@ -660,7 +664,7 @@ class ImportarGoogle(Operacao):
             "pasta": inv.pasta,
             "valido": bool(contas) or any(c.interno for c in inv.consultas),
             "retornos": retornos,
-            "indicios": retornos_indicios(inv),
+            "indicios": retornos_indicios(inv, conn),
             "contas": contas,
             "externos": len(externos),
             "tamanho": sum(e.tamanho for e in externos),

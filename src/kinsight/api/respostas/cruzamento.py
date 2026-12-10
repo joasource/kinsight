@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from kinsight.api.respostas import Resposta
-from kinsight.api.respostas.google import AparelhoGoogle
+from kinsight.api.respostas.google import AparelhoGoogle, DadosGoogle
 from kinsight.api.respostas.itens import TipoConversa, TipoItem
 
 
@@ -104,6 +104,7 @@ class Cruzamento(Resposta):
     fontes: list[FonteCruzada]
     varias: bool
     aparelhos_google: list[AparelhoGoogle] | None = None  # só com fonte do Google
+    dados_google: DadosGoogle | None = None  # só com fonte ou ofício do Google e algo a avisar
     emails_em_contas: list[EmailEmContas] | None = None  # só quando houver
     # Só com duas fontes ou mais:
     entre_aparelhos: list[Dialogo] | None = None

@@ -258,8 +258,9 @@ SOLTOS = [
 ]
 
 
-def gerar_ufdr(pasta: Path, *, hash_errado: bool = False, soltos: bool = False) -> Path:
-    """Cria ``pasta/relatorio.ufdr`` e devolve o caminho. ``soltos``: inclui arquivos do aparelho sem mensagem."""
+def gerar_ufdr(pasta: Path, *, hash_errado: bool = False, soltos: bool = False, imei: str = "350000000000001") -> Path:
+    """Cria ``pasta/relatorio.ufdr`` e devolve o caminho. ``soltos``: inclui arquivos do aparelho sem mensagem.
+    ``imei``: o do aparelho (o mesmo de um IMEI consultado no retorno do Google sintético, nos cruzamentos)."""
     pasta.mkdir(parents=True, exist_ok=True)
     ms_bytes = _msgstore(pasta / "msgstore.db")
     wa = f"{TITULAR}@s.whatsapp.net"
@@ -475,7 +476,7 @@ def gerar_ufdr(pasta: Path, *, hash_errado: bool = False, soltos: bool = False) 
         '<field name="Departamento" fieldType="Department">Unidade X</field>'
         '<field name="Organização" fieldType="Organization">Órgão Y</field></caseInformation>'
         '<metadata section="Additional Fields"><item name="UFED_PA_Version"><![CDATA[7.62]]></item></metadata>'
-        '<metadata section="Device Info"><item name="IMEI"><![CDATA[350000000000001]]></item>'
+        f'<metadata section="Device Info"><item name="IMEI"><![CDATA[{imei}]]></item>'
         '<item name="DeviceInfoDetectedModel"><![CDATA[Modelo Sintético]]></item></metadata>'
         '<metadata section="Extraction Data">'
         '<item name="DeviceInfoExtractionStartDateTime"><![CDATA[01/04/2024 10:00:00]]></item></metadata>'
