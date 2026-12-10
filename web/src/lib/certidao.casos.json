@@ -1,0 +1,64 @@
+[
+  {
+    "linha": "CERTIDÃO DE RECEBIMENTO DE DADOS CADASTRAIS — GOOGLE LLC",
+    "estilo": "titulo",
+    "recuo": 0,
+    "negrito": "CERTIDÃO DE RECEBIMENTO DE DADOS CADASTRAIS — GOOGLE LLC"
+  },
+  { "linha": "Certidão de recebimento (texto ajustado)", "estilo": "normal", "recuo": 0, "negrito": "" },
+  {
+    "linha": "a) INTEGRIDADE: o valor de hash SHA-512 dos 9 (nove) arquivos produzidos foi calculado;",
+    "estilo": "alinea",
+    "recuo": 0,
+    "negrito": "a) INTEGRIDADE:"
+  },
+  { "linha": "f) PRESERVAÇÃO: os arquivos originais foram mantidos sem alteração.", "estilo": "alinea", "recuo": 0, "negrito": "f) PRESERVAÇÃO:" },
+  {
+    "linha": "c) CONTAS: foram fornecidos dados cadastrais de 2 (duas) contas Google (datas em UTC):",
+    "estilo": "alinea",
+    "recuo": 0,
+    "negrito": "c) CONTAS:"
+  },
+  { "linha": "a) sem rótulo em maiúsculas: texto livre", "estilo": "normal", "recuo": 0, "negrito": "" },
+  {
+    "linha": "ANEXO I — Valores de hash (SHA-512) dos arquivos produzidos",
+    "estilo": "anexo",
+    "recuo": 0,
+    "negrito": "ANEXO I — Valores de hash (SHA-512) dos arquivos produzidos"
+  },
+  {
+    "linha": "ANEXO II — Identificadores pedidos sem registro (conforme a carta do Google)",
+    "estilo": "anexo",
+    "recuo": 0,
+    "negrito": "ANEXO II — Identificadores pedidos sem registro (conforme a carta do Google)"
+  },
+  { "linha": "ANEXOS à parte", "estilo": "normal", "recuo": 0, "negrito": "" },
+  {
+    "linha": "    abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab — confere",
+    "estilo": "hash",
+    "recuo": 4,
+    "negrito": ""
+  },
+  { "linha": "    0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f", "estilo": "hash", "recuo": 4, "negrito": "" },
+  {
+    "linha": "    abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab — DIVERGE da carta",
+    "estilo": "hash",
+    "recuo": 4,
+    "negrito": ""
+  },
+  {
+    "linha": "    ababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababff",
+    "estilo": "normal",
+    "recuo": 4,
+    "negrito": ""
+  },
+  {
+    "linha": "  1. Ofício OF-001-2026 — Ref. Interna Google 100000001 — consulta por IMEI — carta de 25/12/2026;",
+    "estilo": "normal",
+    "recuo": 2,
+    "negrito": ""
+  },
+  { "linha": "  - Android ID 3000000000000000011: IMEI 351111110000017; sem registros;", "estilo": "normal", "recuo": 2, "negrito": "" },
+  { "linha": "   ", "estilo": "normal", "recuo": 0, "negrito": "" },
+  { "linha": "", "estilo": "normal", "recuo": 0, "negrito": "" }
+]

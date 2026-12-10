@@ -585,6 +585,17 @@ def _aba_acessos(wb, d: Dados) -> None:
     _aba(wb, "Acessos", linhas, {"User agent": 60, "Aviso": 80, "IP": 40, "Data e hora (UTC)": 22})
 
 
+def _aba_cadastral(wb, d: Dados) -> None:
+    """Retorno de dados cadastrais do Google: cada identificador consultado, com o zip e a conferência do hash."""
+    if d.cadastral:
+        _aba(
+            wb,
+            "Dados cadastrais Google",
+            [dict(x) for x in d.cadastral["linhas"]],
+            {"oficio": 34, "identificador": 30, "zip_interno": 60, "sha512_calculado": 40, "sha512_carta": 40},
+        )
+
+
 def _aba_exclusoes(wb, d: Dados) -> None:
     """Exclusões das contas Google: na Minha Atividade (ações de apagar e lotes dia × produto) e no Google Fotos."""
     linhas = []
@@ -710,4 +721,5 @@ def _abas_restantes(wb, d: Dados, ref: str) -> None:
     _abas_custodia(wb, d)
     _aba_arquivos_entregues(wb, d)
     _aba_acessos(wb, d)
+    _aba_cadastral(wb, d)
     _aba_exclusoes(wb, d)

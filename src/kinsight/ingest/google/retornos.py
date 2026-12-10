@@ -144,11 +144,15 @@ def _no_disco(caminho: str, tamanho: int | None) -> str:
         return "ausente"
 
 
-def custodia(conn: sqlite3.Connection) -> list[dict]:
-    """Por ofício, para a Integridade: carta, anexo e zip externo (SHA-256) e a conferência par a par dos internos
-    (SHA-512 calculado contra o da carta)."""
+def custodia(conn: sqlite3.Connection, ids: Iterable[int] | None = None, limite: int | None = 30) -> list[dict]:
+    """Por ofício, para a Integridade e a certidão: carta, anexo e zip externo (SHA-256) e a conferência par a par dos
+    internos (SHA-512 calculado contra o da carta). ``ids``: só esses ofícios; ``limite``: quantos nomes de
+    divergentes devolver (a Integridade mostra uns poucos; a certidão precisa de todos)."""
+    escolhidos = None if ids is None else set(ids)
     saida = []
     for r in conn.execute("SELECT * FROM retornos_google ORDER BY ref_interna").fetchall():
+        if escolhidos is not None and r["id"] not in escolhidos:
+            continue
         arquivos = conn.execute(
             "SELECT * FROM retorno_arquivos WHERE retorno_id = ? ORDER BY nome", (r["id"],)
         ).fetchall()
@@ -179,7 +183,7 @@ def custodia(conn: sqlite3.Connection) -> list[dict]:
                 "iguais": sum(bool(a["sha512_google"]) and a["sha512"] == a["sha512_google"] for a in calculados),
                 "sem_hash_carta": sum(not a["sha512_google"] for a in internos),
                 "pendentes": len(internos) - len(calculados),
-                "divergentes": divergentes[:30],
+                "divergentes": divergentes[:limite] if limite is not None else divergentes,
             }
         )
     return saida

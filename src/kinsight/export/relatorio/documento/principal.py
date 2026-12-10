@@ -166,10 +166,16 @@ class RelatorioPrincipal(_Base):
             for f in d.fontes:
                 linhas.append([f["rotulo"] or f["tipo"], Path(f["caminho"]).name, _curto(f["sha256"])])
             self._grade(linhas, [4, 8, 4])
-        for g in d.google:
+        # As contas só cadastrais já estão na seção do retorno de dados cadastrais: o quadro repetiria o cadastro.
+        so_cadastro = set(d.cadastral["fontes_cadastrais"]) if d.cadastral else set()
+        contas = [g for g in d.google if g["fonte_id"] not in so_cadastro]
+        for g in contas:
             self._conta_google(g)
-        if d.google:
+        if contas:
             self._texto(acessos_google.AVISO + " A relação completa dos acessos está na aba Acessos da planilha.")
+        if d.cadastral:
+            self.doc.add_heading("Dados cadastrais fornecidos pelo Google", 2)
+            self.linhas_certidao(d.cadastral["corpo"])
 
     def _conta_google(self, g: dict) -> None:
         """Uma fonte do Google: conta, aparelhos, localização, período da quebra e o resumo dos acessos."""

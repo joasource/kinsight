@@ -155,3 +155,17 @@ class RetornosGoogle(Resposta):
     retornos: list[OficioGoogle]
     consultas: list[ConsultaGoogle]
     indicios: list[str]
+
+
+class OficioCertidao(Resposta):
+    id: int
+    ref_interna: str
+    rotulo: str
+
+
+class CertidaoGoogle(Resposta):
+    """Certidão de recebimento do retorno de dados cadastrais: o texto pronto (a interface deixa editar e copia)."""
+
+    texto: str
+    oficios: list[OficioCertidao]
+    fuso: str  # como o texto o escreve: "UTC", "horário de Brasília", "fuso Europe/Lisbon"

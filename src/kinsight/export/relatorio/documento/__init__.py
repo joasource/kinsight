@@ -55,6 +55,8 @@ class Relatorio(_Inicio, _Analise, _Marcados, _Anexos, _Painel):
         numeros = iter(("III", "IV", "V", "VI", "VII"))
         if self.d.anexo_ajustes:
             next(numeros)
+        if self.d.cadastral:
+            self.anexo_cadastral(next(numeros))
         if self.d.visao:
             self.anexo_visao(next(numeros))
         if self.d.rostos:

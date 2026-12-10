@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório) com plano aprovado em 10/12/2026 (item 5.1).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) implementada em 10/12/2026.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -106,6 +106,7 @@ O texto sai de um gerador só (`export/google_cadastral.py`), usado também pela
 - **Auditoria**: cada certidão gerada registra `certidao_google` com os ofícios.
 - **API**: `POST /api/google/retornos/certidao` (não grava no caso); dados de quem certifica lembrados nas preferências pela interface e enviados no corpo (o servidor não os lê das preferências).
 - Números por extenso com gênero e meses por tabela própria (o contêiner pode não ter pt_BR).
+- Como ficou: o fuso escolhido vale para todos os instantes do texto (período, criação, últimos acessos, exclusão), dito em cada alínea; aparelhos contados por Android ID distinto (o dual SIM conta uma vez), com os IMEIs e contas que chegaram a cada um; alínea vazia sai e as letras seguintes sobem; no relatório a abertura diz "Em … foram recebidos" (sem "certifico") e os anexos são citados como do anexo técnico. O estilo por linha do Word (negrito, hashes monoespaçados, recuo) é a mesma regra no Python e no TypeScript, conferida pela tabela `web/src/lib/certidao.casos.json`.
 
 ### Modelo (exemplo sintético)
 
@@ -178,7 +179,7 @@ Regras do texto: números por extenso entre parênteses; plural e singular certo
 
 1. **Leitura** (feita): nomes, leitor da carta, pasta-mãe, inventário, consultas; v46; importação cria fontes cadastrais, retornos e consultas. Testes com `tests/google_sintetico.py` ampliado (ofício só de IMEI, preservado, carta com hashes quebrados, conta reduzida, não localizados).
 2. **Telas**: prévia, aba Conta cadastral, Aparelhos consultados, Integridade, filtro `imei`. OpenAPI e tipos regenerados; página nova em `paginas.e2e.ts`.
-3. **Certidão e relatório**: gerador único, janela da certidão com os dois "Copiar", seção e anexos no DOCX/XLSX. Testes do texto (singular/plural, divergência, campos ausentes).
+3. **Certidão e relatório** (feita): gerador único, janela da certidão com os dois "Copiar", seção e anexos no DOCX/XLSX. Testes do texto (singular/plural, divergência, campos ausentes).
 4. **Cruzamentos e Rede**: recuperação nos identificadores, IMEI/Android ID contra UFDR, nó de aparelho com vínculo.
 
 Prova real ao fim de cada etapa num caso isolado, só leitura dos arquivos, conferindo hashes par a par e contagens com o que a carta diz.

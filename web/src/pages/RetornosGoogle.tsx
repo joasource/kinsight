@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Info, Smartphone } from "lucide-react";
+import { ArrowLeft, FileText, Info, Smartphone } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
 import type { ConsultaGoogle, RetornosGoogle as Retornos } from "@/api/types";
+import { CertidaoGoogle } from "@/components/CertidaoGoogle";
 import { Cabecalho } from "@/components/Layout";
 import { Carregando, Erro, Vazio } from "@/components/ui";
 import { num } from "@/lib/format";
@@ -110,6 +111,7 @@ export default function RetornosGoogle() {
   const [resultado, setResultado] = useState("");
   const [oficio, setOficio] = useState("");
   const [texto, setTexto] = useState("");
+  const [certidao, setCertidao] = useState(false);
   const itens = useMemo(() => {
     const t = texto.trim().toLowerCase();
     return (data?.consultas ?? []).filter(
@@ -123,10 +125,16 @@ export default function RetornosGoogle() {
   return (
     <div className="flex h-full flex-col">
       <Cabecalho titulo="Retornos do Google" sub="Ofícios de dados cadastrais e os aparelhos e contas que foram consultados.">
+        {!!data?.retornos.length && (
+          <button type="button" className="btn btn-primary" onClick={() => setCertidao(true)}>
+            <FileText className="size-4" /> Certidão de recebimento
+          </button>
+        )}
         <Link to="/fontes" className="btn">
           <ArrowLeft className="size-4" /> Fontes
         </Link>
       </Cabecalho>
+      {certidao && <CertidaoGoogle onClose={() => setCertidao(false)} />}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
         {error ? (
           <Erro erro={error} />

@@ -117,6 +117,7 @@ export type IpsComuns = Schemas["IpsComuns"];
 export type AparelhoGoogle = Schemas["AparelhoGoogle"];
 export type ConsultaGoogle = Schemas["ConsultaGoogle"];
 export type RetornosGoogle = Schemas["RetornosGoogle"];
+export type CertidaoGoogle = Schemas["CertidaoGoogle"];
 export type DriveFonte = Schemas["DriveFonte"];
 export type BackupFonte = Schemas["BackupFonte"];
 export type AtividadeFonte = Schemas["AtividadeFonte"];

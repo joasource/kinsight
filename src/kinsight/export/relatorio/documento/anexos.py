@@ -447,6 +447,15 @@ class _Anexos(_Base):
             cor=CINZA,
         )
 
+    def anexo_cadastral(self, numero: str) -> None:
+        """Hashes dos arquivos e identificadores sem registro do retorno de dados cadastrais do Google, os mesmos
+        anexos da certidão de recebimento (o relatório os cita como "anexo técnico")."""
+        h = self.doc.add_heading(f"Anexo {numero} — Dados cadastrais do Google", 1)
+        h.paragraph_format.page_break_before = True
+        for titulo, linhas in self.d.cadastral["anexos"]:
+            self.p(titulo, negrito=True)
+            self.linhas_certidao(["\n".join(linhas)], tam=8)
+
     def anexo_ajustes(self) -> None:
         d = self.d
         self.doc.add_heading("Anexo III — Ajustes do administrador", 1).paragraph_format.page_break_before = True
