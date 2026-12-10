@@ -235,7 +235,8 @@ def test_secao_no_relatorio_anexo_tecnico_e_planilha(cfg, inst, caso, conn, impo
     principal = _paragrafos(pasta / "relatorio.docx")
     assert "Dados cadastrais fornecidos pelo Google" in principal
     assert "Em 25/12/2026 foram recebidos, por meio da plataforma LERS" in principal and "Certifico" not in principal
-    assert "(relação no anexo técnico (hashes dos dados cadastrais do Google))" in principal
+    assert "(relação no anexo técnico, “Dados cadastrais do Google”)" in principal
+    assert "relacionados no anexo técnico, “Dados cadastrais do Google”" in principal
     assert "(UTC)" in principal and "[NOME]" not in principal
     # o cadastro não se repete no quadro de conta do Material examinado (a fonte continua na lista das fontes)
     doc = Document(str(pasta / "relatorio.docx"))

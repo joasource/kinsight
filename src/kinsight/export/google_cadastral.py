@@ -255,13 +255,22 @@ def _nome_oficio(rotulo: str, ref: str) -> str:
     return nome if nome.lower().startswith("ofício") else f"Ofício {nome}"
 
 
+def _ordem_natural(texto: str) -> tuple:
+    """ "OF-9" antes de "OF-10": os números comparados como números."""
+    return tuple((0, int(x), "") if x.isdigit() else (1, 0, x.lower()) for x in re.split(r"(\d+)", texto) if x)
+
+
 _TIPO_PEDIDO = {"imei": "IMEI", "email": "e-mail", "conta": "e-mail", "android_id": "Android ID"}
 
 
 def oficios_do_caso(conn: sqlite3.Connection, ids: Iterable[int] | None = None) -> list[sqlite3.Row]:
     """Os ofícios escolhidos (todos se ``ids`` é None), na ordem da página. Id que não existe é erro: a certidão
     não pode cobrir em silêncio menos ofícios do que o analista marcou."""
-    linhas = conn.execute("SELECT * FROM retornos_google ORDER BY ref_interna").fetchall()
+    # Na ordem dos ofícios (OF-9 antes de OF-10), não na da ref. interna do Google, que não segue a do envio.
+    linhas = sorted(
+        conn.execute("SELECT * FROM retornos_google").fetchall(),
+        key=lambda r: (_ordem_natural(r["rotulo"] or r["ref_interna"]), r["ref_interna"]),
+    )
     if ids is None:
         return linhas
     pedidos = set(ids)
@@ -708,8 +717,8 @@ def para_relatorio(conn: sqlite3.Connection, caso: str) -> dict | None:
         relatorio=True,
         so_ativas=True,
         anexos=(
-            "anexo técnico (hashes dos dados cadastrais do Google)",
-            "anexo técnico (identificadores sem registro)",
+            "anexo técnico, “Dados cadastrais do Google”",
+            "anexo técnico, “Dados cadastrais do Google”",
         ),
     )
     return {

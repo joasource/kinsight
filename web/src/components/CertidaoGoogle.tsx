@@ -28,6 +28,8 @@ export function CertidaoGoogle({ inicial, onClose }: { inicial?: number[]; onClo
   const toast = useToast();
   const { data, error, isLoading } = useQuery({ queryKey: ["google-retornos"], queryFn: () => api.get<RetornosGoogle>("/google/retornos") });
   const [marcados, setMarcados] = useState<number[] | null>(inicial ?? null);
+  // Na ordem dos ofícios, como a certidão os lista (OF-9 antes de OF-10).
+  const oficios = useMemo(() => [...(data?.retornos ?? [])].sort((a, b) => a.rotulo.localeCompare(b.rotulo, "pt-BR", { numeric: true })), [data]);
   const escolhidos = useMemo(() => marcados ?? data?.retornos.map((o) => o.id) ?? [], [marcados, data]);
   const [nome, setNome] = usePreferencia("certidao.nome");
   const [cargo, setCargo] = usePreferencia("certidao.cargo");
@@ -85,11 +87,12 @@ export function CertidaoGoogle({ inicial, onClose }: { inicial?: number[]; onClo
           <fieldset>
             <legend className="mb-1 text-xs font-medium text-muted">Ofícios incluídos</legend>
             <div className="grid gap-1 sm:grid-cols-2">
-              {data.retornos.map((o) => (
-                <label key={o.id} className="flex items-start gap-2 break-all">
+              {oficios.map((o) => (
+                <label key={o.id} className="flex items-start gap-2 break-words">
                   <input type="checkbox" className="mt-0.5" checked={escolhidos.includes(o.id)} onChange={() => alternar(o.id)} />
                   <span>
-                    {o.rotulo} <span className="text-xs text-muted">(ref. {o.ref_interna})</span>
+                    {o.rotulo}
+                    {!o.rotulo.includes(o.ref_interna) && <span className="text-xs text-muted"> (ref. {o.ref_interna})</span>}
                   </span>
                 </label>
               ))}
