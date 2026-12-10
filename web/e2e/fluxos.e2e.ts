@@ -157,6 +157,13 @@ test("Rede: o gráfico é desenhado", async ({ page }) => {
   await expect(tela).toBeVisible();
   const caixa = await tela.boundingBox();
   expect(caixa && caixa.width > 200 && caixa.height > 200).toBeTruthy();
+  // a camada Google (conta e aparelho dos retornos) vem desligada e liga sem erro
+  const legenda = page.getByRole("button", { name: "Legenda e camadas" });
+  if (await legenda.isVisible()) await legenda.click();
+  const google = page.getByRole("checkbox", { name: /Conta e aparelho do Google/ });
+  await expect(google).not.toBeChecked();
+  await google.check();
+  await expect(page.locator("main canvas").first()).toBeVisible();
 });
 
 // Barra lateral do Clássico: recolhe em trilho de ícones (só no computador), com o nome na dica e no aria-label, e lembra a escolha.

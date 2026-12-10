@@ -18,6 +18,7 @@ from kinsight.rede.base import (
     CAMADAS_CAMINHO,
     CAMADAS_COMUNIDADE,
     CAMADAS_IA,
+    CAMADAS_SEM_CAMINHO,
     LIMIAR_FRONTEIRA,
     LIMITE_INTERMEDIACAO_EXATA,
     MAX_PASSOS_CAMINHO,
@@ -25,6 +26,7 @@ from kinsight.rede.base import (
     NOS_REDE_GRANDE,
     RODADAS_ESTABILIDADE,
     RODADAS_ESTABILIDADE_REDE_GRANDE,
+    TIPOS_GOOGLE,
 )
 from kinsight.rede.modelo import _Aresta, _contraparte, _Rede, _remetente
 from kinsight.rede.montagem import _montar
@@ -36,9 +38,11 @@ from kinsight.stats.painel import _segundos
 def _intermediacao(nos: list[dict], arestas: list[dict]) -> dict[str, float]:
     import networkx as nx
 
-    # Nós e ligações em ordem fixa: a amostra (e a soma) não pode depender da ordem dos conjuntos de onde vieram.
+    # Nós e ligações em ordem fixa: a amostra (e a soma) não pode depender da ordem dos conjuntos de onde vieram. A
+    # conta e o aparelho do Google ficam fora: soltos no grafo das conversas, mudariam a escala de todos (e a amostra)
+    # só por o caso ter retorno do Google.
     g = nx.Graph()
-    g.add_nodes_from(sorted(n["id"] for n in nos))
+    g.add_nodes_from(sorted(n["id"] for n in nos if n["tipo"] not in TIPOS_GOOGLE))
     g.add_edges_from(
         sorted(
             {
@@ -207,6 +211,7 @@ def _calcular_saida(r: _Rede, max_direto: int) -> dict:
                 "pix": e.pix,
                 "fatos": e.fatos,
                 "valor": round(e.valor, 2) if e.valor else None,
+                **({"google": e.google} if e.camada == "google" else {}),
             }
         )
         if e.camada in ("direta", "grupo", "resposta"):
@@ -342,7 +347,7 @@ def caminhos(
     que sejam as ligações deste). Cada passo traz as camadas que ligam o par (das pedidas) e os primeiros itens de
     cada uma, em ordem de tempo.
     """
-    usar = set(camadas or CAMADAS_CAMINHO) & set(CAMADAS)
+    usar = (set(camadas or CAMADAS_CAMINHO) & set(CAMADAS)) - CAMADAS_SEM_CAMINHO
     r = _montar(conn, tz, f, max_direto, {*juntar, *juntar_dos_nos(a, b)}, contas)
     rotulo = {no: d["label"] for no, d in r.nos.items()}
     if a not in r.nos or b not in r.nos:

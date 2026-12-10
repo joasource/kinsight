@@ -6549,11 +6549,13 @@ export interface components {
              * Camada
              * @enum {string}
              */
-            camada: "direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "citacao" | "fato";
+            camada: "direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "google" | "citacao" | "fato";
             /** Conversas */
             conversas: number[];
             /** Fatos */
             fatos: components["schemas"]["FatoRede"][];
+            /** Google */
+            google?: components["schemas"]["MotivoGoogle"][] | null;
             /** Ligacoes */
             ligacoes: number;
             /** Ligacoes Atendidas */
@@ -10682,7 +10684,7 @@ export interface components {
         /** EstadoVisaoRede */
         EstadoVisaoRede: {
             /** Camadas */
-            camadas: ("direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "citacao" | "fato")[];
+            camadas: ("direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "google" | "citacao" | "fato")[];
             /** Comunidade */
             comunidade?: number | null;
             /** Contas */
@@ -14292,7 +14294,7 @@ export interface components {
              * Camada
              * @enum {string}
              */
-            camada: "direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "citacao" | "fato";
+            camada: "direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "google" | "citacao" | "fato";
             /** Itens */
             itens: components["schemas"]["ItemVinculo"][];
             /** N */
@@ -15535,6 +15537,17 @@ export interface components {
             /** Unidades */
             unidades: number;
         };
+        /** MotivoGoogle */
+        MotivoGoogle: {
+            /** Fonte Id */
+            fonte_id: number | null;
+            /** Oficio */
+            oficio: string | null;
+            /** Texto */
+            texto: string;
+            /** Valor */
+            valor: string | null;
+        };
         /** MoverAudios */
         MoverAudios: {
             /** Conversa Id */
@@ -15754,12 +15767,16 @@ export interface components {
         NoRede: {
             /** Alvo */
             alvo?: boolean | null;
+            /** Android Id */
+            android_id?: string | null;
             /** Aparelho */
             aparelho?: number | null;
             /** Comunidade */
             comunidade?: number | null;
             /** Documento */
             documento?: string | null;
+            /** Email */
+            email?: string | null;
             /** Entidade Id */
             entidade_id?: number | null;
             /** Estabilidade */
@@ -15770,6 +15787,10 @@ export interface components {
             grau: number;
             /** Id */
             id: string;
+            /** Id Google */
+            id_google?: string | null;
+            /** Imeis */
+            imeis?: string[] | null;
             /** Intermediacao */
             intermediacao: number;
             /** Itens */
@@ -15778,6 +15799,8 @@ export interface components {
             label: string;
             /** Ligacoes */
             ligacoes: number;
+            /** Oficios */
+            oficios?: string[] | null;
             /** Sha256 */
             sha256?: string | null;
             sugestao?: components["schemas"]["SugestaoEntidade"] | null;
@@ -15787,7 +15810,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "titular" | "pessoa" | "grupo" | "conteudo" | "citado" | "financeiro";
+            tipo: "titular" | "pessoa" | "grupo" | "conteudo" | "citado" | "financeiro" | "conta_google" | "aparelho_android";
             /** Titular */
             titular?: boolean | null;
         };
@@ -32092,7 +32115,7 @@ export interface operations {
             query: {
                 a: string;
                 b: string;
-                camada: "direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "citacao" | "fato";
+                camada: "direta" | "grupo" | "resposta" | "membro" | "conteudo" | "circulacao" | "repasse" | "mencao" | "citou" | "agenda" | "pix" | "google" | "citacao" | "fato";
                 /** @description Arquivo em até tantas pessoas vira aresta direta */
                 max_direto?: number;
                 limite?: number;

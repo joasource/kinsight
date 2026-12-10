@@ -7,6 +7,7 @@ import { AuthProvider } from "@/lib/auth";
 import { Envoltorio, fetchFalso } from "@/test/util";
 import { PainelCaminho } from "./PainelCaminho";
 import { PainelIntermediarios } from "./PainelIntermediarios";
+import { PainelNo } from "./PainelNo";
 import { PainelVinculo } from "./PainelVinculo";
 
 const ADMIN = { id: 1, login: "admin", nome: "Admin", papel: "admin" };
@@ -142,6 +143,32 @@ describe("Gaveta da ligação", () => {
     expect(f.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith("/api/rede"))).toEqual([]);
   });
 
+  it("Google: os motivos da ligação, sem itens nem relacionamento da IA", async () => {
+    const f = fetchFalso({ "/api/auth/me": ADMIN });
+    const google = [
+      { texto: "IMEI 351111110000017 é do aparelho extraído em Celular do titular", valor: "351111110000017", oficio: null, fonte_id: 1 },
+      { texto: "IMEI 351111110000017 consultado no ofício OF-1 (sem registros)", valor: "351111110000017", oficio: "OF-1", fonte_id: 2 },
+    ];
+    render(
+      <PainelVinculo
+        aresta={aresta({ source: "ad:9", target: "t:1", camada: "google", n: 2, ab: 0, ba: 0, ligacoes: 0, por_tipo: {}, conversas: [], google })}
+        nome={nome}
+        query=""
+        maxDireto={3}
+        onNo={vi.fn()}
+        onFechar={vi.fn()}
+      />,
+      { wrapper: Com },
+    );
+    expect(screen.getByText("Por que estão ligados")).toBeInTheDocument();
+    expect(screen.getByText(/é do aparelho extraído em Celular do titular/)).toBeInTheDocument();
+    expect(screen.getByText("ofício OF-1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver os ofícios em Retornos do Google" })).toHaveAttribute("href", "/fontes/retornos-google");
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    expect(f.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith("/api/rede"))).toEqual([]);
+    expect(screen.queryByRole("button", { name: /Descrever com IA/ })).not.toBeInTheDocument();
+  });
+
   it("revisa o relacionamento sugerido com a nota", async () => {
     const f = fetchFalso({ "/api/auth/me": ADMIN, "/api/rede/vinculo": { total: 0, itens: [] }, "/api/rede/relacao": COM_RELACAO });
     render(<PainelVinculo aresta={aresta()} nome={nome} query="" maxDireto={3} onNo={vi.fn()} onFechar={vi.fn()} />, { wrapper: Com });
@@ -153,6 +180,55 @@ describe("Gaveta da ligação", () => {
     await waitFor(() => expect(chamadas().some(([, i]) => i?.method === "PATCH")).toBe(true));
     const [, init] = chamadas().find(([, i]) => i?.method === "PATCH")!;
     expect(JSON.parse(String(init!.body))).toEqual({ a: "t:1", b: "t:2", estado: "confirmado", nota: "conferido" });
+  });
+});
+
+describe("Gaveta do nó do Google", () => {
+  const base = { titular: false, alvo: false, entidade_id: null, grau: 0, itens: 0, ligacoes: 0, intermediacao: 0, fontes: [3] };
+  const props = {
+    onJuntar: vi.fn(),
+    onConta: vi.fn(),
+    arestas: [],
+    nome,
+    onAresta: vi.fn(),
+    onCaminho: vi.fn(),
+    focado: null,
+    onFoco: vi.fn(),
+    onComunidade: vi.fn(),
+    onPar: vi.fn(),
+    onFechar: vi.fn(),
+  };
+
+  it("aparelho: Android ID, IMEIs e ofícios, sem caminho nem rede da pessoa", async () => {
+    const f = fetchFalso({ "/api/auth/me": ADMIN });
+    const no = {
+      ...base,
+      id: "ad:3000000000000000011",
+      tipo: "aparelho_android",
+      label: "Android …0011",
+      android_id: "3000000000000000011",
+      imeis: ["351111110000017"],
+      oficios: ["OF-1", "OF-3"],
+    } as NoRede;
+    render(<PainelNo no={no} {...props} />, { wrapper: Com });
+    expect(screen.getByText("Aparelho Android (Google)")).toBeInTheDocument();
+    expect(screen.getByText("3000000000000000011")).toBeInTheDocument();
+    expect(screen.getByText("351111110000017")).toBeInTheDocument();
+    expect(screen.getByText("OF-1; OF-3")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver em Retornos do Google/ })).toHaveAttribute("href", "/fontes/retornos-google");
+    expect(screen.queryByRole("button", { name: /Caminho até/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Rede só desta pessoa/)).not.toBeInTheDocument();
+    await waitFor(() => expect(f).toHaveBeenCalled());
+    expect(f.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith("/api/rede"))).toEqual([]);
+  });
+
+  it("conta: e-mail e ID, com link para Fontes", () => {
+    fetchFalso({ "/api/auth/me": ADMIN });
+    const no = { ...base, id: "gc:1", tipo: "conta_google", label: "fulano@exemplo.com", email: "fulano@exemplo.com", id_google: "100000000001" } as NoRede;
+    render(<PainelNo no={no} {...props} />, { wrapper: Com });
+    expect(screen.getByText("Conta Google")).toBeInTheDocument();
+    expect(screen.getByText("100000000001")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver a conta em Fontes/ })).toHaveAttribute("href", "/fontes");
   });
 });
 

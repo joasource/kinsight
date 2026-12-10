@@ -20,6 +20,7 @@ Camada = Literal[
     "citou",
     "agenda",
     "pix",
+    "google",
     "citacao",
     "fato",
 ]
@@ -33,8 +34,9 @@ class SugestaoEntidade(Resposta):
 class NoRede(Resposta):
     # e:<entidade> | t:<telefone> | u:<usuário> | c:<conta sem telefone> | g:<grupo> | h:<arquivo>
     # | n:<nome citado sem identificação> | f:<CPF/CNPJ do titular Pix> | a:<fonte> (contas do aparelho juntadas)
+    # | gc:<ID da conta Google> | ad:<Android ID> (camada google)
     id: str
-    tipo: Literal["titular", "pessoa", "grupo", "conteudo", "citado", "financeiro"]
+    tipo: Literal["titular", "pessoa", "grupo", "conteudo", "citado", "financeiro", "conta_google", "aparelho_android"]
     label: str
     titular: bool | None = None
     alvo: bool | None = None
@@ -45,6 +47,11 @@ class NoRede(Resposta):
     sha256: str | None = None  # nó de arquivo
     documento: str | None = None  # nó financeiro: CPF/CNPJ formatado
     aparelho: int | None = None  # titular com as contas do aparelho (fonte) juntadas
+    email: str | None = None  # conta Google: o e-mail
+    id_google: str | None = None  # conta Google: o Google Account ID
+    android_id: str | None = None  # aparelho Android: o identificador do Google (GSF)
+    imeis: list[str] | None = None  # aparelho Android: IMEIs da ficha e das consultas
+    oficios: list[str] | None = None  # aparelho Android: ofícios em que foi consultado por IMEI
     grau: int
     itens: int
     ligacoes: int
@@ -83,6 +90,13 @@ class FatoRede(Resposta):
     item_id: int
 
 
+class MotivoGoogle(Resposta):
+    texto: str  # por que a conta ou o aparelho se liga ao outro nó
+    valor: str | None  # o que bateu: telefone, e-mail, IMEI ou Android ID
+    oficio: str | None  # o ofício da consulta, quando vem dela
+    fonte_id: int | None  # a fonte do dado (a do Google ou a do UFDR)
+
+
 class SaidaGrupo(Resposta):
     como: Literal["saiu", "removido", "ex"]  # ex: o banco não diz como (iPhone)
     em: str | None  # ISO UTC
@@ -110,6 +124,7 @@ class ArestaRede(Resposta):
     pix: list[ChavePixRede]  # pix: as chaves do telefone em nome do titular
     fatos: list[FatoRede]  # fato: os fatos extraídos pela IA
     valor: Numero | None  # fato: soma dos valores interpretados (R$)
+    google: list[MotivoGoogle] | None = None  # google: os motivos da ligação (só nesta camada)
 
 
 class PeriodoRede(Resposta):

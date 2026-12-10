@@ -33,6 +33,10 @@
   por outra camada ou está salvo em dois aparelhos;
 - ``pix``: o telefone tem chave Pix em nome do titular financeiro (CPF/CNPJ), pela consulta importada ou pela escolha
   do analista.
+- ``google``: a conta Google e o aparelho Android dos retornos do Google (nós ``gc:<ID da conta>`` e
+  ``ad:<Android ID>``), ligados entre si e a quem já está na rede (telefone da conta ou de recuperação, e-mail de pessoa
+  confirmada, IMEI do aparelho extraído por UFDR, titular das conversas do retorno). Só o que toca o resto da rede;
+  fora das comunidades, dos caminhos, da intermediação e da IA. Desligada por padrão.
 
 **Inferido pela IA** (sugestão, ``origem = "ia"``; as outras são ``observado``):
 
@@ -54,6 +58,7 @@ from kinsight.rede.base import (
     CAMADAS_CAMINHO,
     CAMADAS_COMUNIDADE,
     CAMADAS_IA,
+    CAMADAS_SEM_CAMINHO,
     ESTADOS_CONTA,
     LIMIAR_FRONTEIRA,
     LIMITE_INTERMEDIACAO_EXATA,
@@ -64,6 +69,7 @@ from kinsight.rede.base import (
     NOS_REDE_GRANDE,
     RODADAS_ESTABILIDADE,
     RODADAS_ESTABILIDADE_REDE_GRANDE,
+    TIPOS_GOOGLE,
     TITULAR_DA_CONTA,
     Identidades,
     _Entidade,
@@ -79,6 +85,7 @@ from kinsight.rede.camadas import (
     _citacoes,
     _conteudo,
     _fatos,
+    _google,
     _marcacoes,
     _melhor_nome,
     _membros,
@@ -137,6 +144,7 @@ __all__ = [
     "CAMADAS_CAMINHO",
     "CAMADAS_COMUNIDADE",
     "CAMADAS_IA",
+    "CAMADAS_SEM_CAMINHO",
     "ESTADOS_CONTA",
     "LIMIAR_FRONTEIRA",
     "LIMITE_INTERMEDIACAO_EXATA",
@@ -150,6 +158,7 @@ __all__ = [
     "RODADAS_ESTABILIDADE",
     "RODADAS_ESTABILIDADE_REDE_GRANDE",
     "SQL_ITENS",
+    "TIPOS_GOOGLE",
     "TITULAR_DA_CONTA",
     "_APPS",
     "_ORIGEM_NOME",
@@ -174,6 +183,7 @@ __all__ = [
     "_entidade",
     "_exibir_conta",
     "_fatos",
+    "_google",
     "_id_bruto",
     "_impressao",
     "_intermediacao",

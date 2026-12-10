@@ -17,7 +17,11 @@ export const NOS: Record<TipoNo, { rotulo: string; cor: string }> = {
   conteudo: { rotulo: "Arquivo em várias conversas", cor: "accent-2" },
   financeiro: { rotulo: "Titular Pix (CPF/CNPJ)", cor: "rel-1" },
   citado: { rotulo: "Nome citado, sem identificação", cor: "rel-0" },
+  conta_google: { rotulo: "Conta Google", cor: "accent-2" },
+  aparelho_android: { rotulo: "Aparelho Android (Google)", cor: "muted" },
 };
+// Os nós da camada Google (conta e aparelho dos retornos): não são pessoas, ficam fora do caminho e da IA.
+export const TIPOS_GOOGLE = new Set<TipoNo>(["conta_google", "aparelho_android"]);
 
 type Traco = "solid" | "dashed" | "dotted";
 
@@ -83,6 +87,12 @@ export const CAMADAS: Record<CamadaRede, { rotulo: string; dica: string; cor: st
     cor: "rel-1",
     traco: "solid",
   },
+  google: {
+    rotulo: "Conta e aparelho do Google",
+    dica: "Conta Google e aparelho Android dos retornos do Google: o aparelho da conta, o IMEI que é do aparelho extraído, o telefone ou e-mail de recuperação de quem já está na rede, a conta cuja recuperação é o e-mail de outra. Só o que se liga ao resto da rede (o resto está em Retornos do Google). É aviso: nada é juntado, e fica fora das comunidades, do caminho e da IA.",
+    cor: "accent-2",
+    traco: "solid",
+  },
   citacao: {
     rotulo: "Fala de (citação)",
     dica: "Na mensagem de A, a IA identificou uma menção a C. Nome sem identificação vira um nó cinza — identifique em Pessoas.",
@@ -121,11 +131,11 @@ export const PADRAO: CamadaRede[] = ["direta", "grupo", "resposta", "mencao", "r
 // Camadas com sentido: a seta sai de quem enviou, marcou, citou ou de onde veio o conteúdo.
 export const COM_SETA = new Set<CamadaRede>(["repasse", "mencao", "citou", "citacao", "agenda"]);
 // Sem itens para listar como prova (a gaveta mostra os dados da própria ligação).
-export const SEM_ITENS = new Set<CamadaRede>(["membro", "agenda", "pix"]);
+export const SEM_ITENS = new Set<CamadaRede>(["membro", "agenda", "pix", "google"]);
 
 export const tipoNo = (n: NoRede): TipoNo => (n.alvo ? "alvo" : n.tipo);
-// Ligação entre duas pessoas (não grupo, arquivo nem titular Pix): tem relacionamento para a IA descrever.
-export const entrePessoas = (e: ArestaRede) => ![e.source, e.target].some((x) => /^[ghf]:/.test(x));
+// Ligação entre duas pessoas (não grupo, arquivo, titular Pix, conta nem aparelho do Google): tem relacionamento para a IA descrever.
+export const entrePessoas = (e: ArestaRede) => e.camada !== "google" && ![e.source, e.target].some((x) => /^([ghf]|gc|ad):/.test(x));
 // Cor da comunidade (a paleta se repete depois da 8ª); sem comunidade = cinza.
 export function apagarForaDe(c: Core, comunidade: number, animar: boolean) {
   const membros = c.nodes(`[com = ${comunidade}]`);
@@ -185,6 +195,7 @@ export const ROTULO_N: Partial<Record<CamadaRede, string>> = {
   repasse: "Repasses",
   agenda: "Agendas",
   pix: "Chaves",
+  google: "Motivos",
   fato: "Fatos",
   mencao: "Marcações",
   citou: "Mensagens",
@@ -265,7 +276,7 @@ export function EscolherNo({
   const digitos = t.replace(/\D/g, "");
   const achados = t
     ? nos
-        .filter((n) => n.tipo !== "conteudo")
+        .filter((n) => n.tipo !== "conteudo" && !TIPOS_GOOGLE.has(n.tipo))
         .filter((n) => n.label.toLowerCase().includes(t) || (digitos.length >= 4 && (n.telefones ?? []).some((x) => x.replace(/\D/g, "").includes(digitos))))
         .sort((a, b) => b.itens - a.itens)
         .slice(0, 8)

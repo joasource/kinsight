@@ -47,7 +47,8 @@ def imeis_ufdr(conn: sqlite3.Connection) -> dict[str, list[dict]]:
     return {k: list(v.values()) for k, v in sorted(saida.items())}
 
 
-def _fontes_google(conn: sqlite3.Connection) -> list[tuple[sqlite3.Row, dict]]:
+def fontes_google(conn: sqlite3.Connection) -> list[tuple[sqlite3.Row, dict]]:
+    """As fontes Google ativas (cadastrais e telemáticas), em ordem, com os parâmetros lidos."""
     return [
         (f, json.loads(f["parametros"] or "{}"))
         for f in conn.execute(
@@ -75,7 +76,7 @@ def citacoes_imei(conn: sqlite3.Connection, chave: str) -> tuple[int, str | None
 def aparelhos_google(conn: sqlite3.Connection) -> list[dict]:
     """Cada aparelho de cada fonte Google ativa, com o que se achou dele no resto do caso."""
     ufdr = imeis_ufdr(conn)
-    fontes = _fontes_google(conn)
+    fontes = fontes_google(conn)
     por_email: dict[str, int] = {}
     for f, par in fontes:
         por_email.setdefault(par.get("email") or "", f["id"])
@@ -147,7 +148,7 @@ def valores_contas(conn: sqlite3.Connection) -> list[ValorConta]:
     ``chave_telefone``, e-mail em casefold, comparação exata). Ordem: fonte, tipo, chave."""
     ordem = list(PAPEIS)
     melhor: dict[tuple[int, str, str], ValorConta] = {}
-    for f, par in _fontes_google(conn):
+    for f, par in fontes_google(conn):
         c = par.get("conta") or {}
         conta = par.get("email") or c.get("email") or f["rotulo"] or f"Fonte {f['id']}"
         candidatos = [
@@ -258,7 +259,7 @@ def _rede64(ip: str) -> str | None:
 def ips_comuns(conn: sqlite3.Connection) -> list[dict]:
     """IPs presentes em acessos de contas (fontes) diferentes. IPv4 só igual (atrás de CGNAT e sem porta, nem o igual
     individualiza). IPv6 também pela rede /64, mostrada à parte: só quando junta endereços diferentes."""
-    emails = {f["id"]: par.get("email") for f, par in _fontes_google(conn)}
+    emails = {f["id"]: par.get("email") for f, par in fontes_google(conn)}
     por_ip: dict[str, dict[int, list]] = defaultdict(dict)
     for r in conn.execute(
         "SELECT ip, fonte_id, count(*) AS n, min(ts_utc) AS primeiro, max(ts_utc) AS ultimo FROM acessos_conta "

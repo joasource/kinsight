@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Crosshair, Route, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { Crosshair, Globe, Route, Phone, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
 import type { AparelhoRede, ArestaRede, IdentidadeRede, NoRede } from "@/api/types";
@@ -8,7 +8,7 @@ import { PapelIA } from "./IA";
 import { Carregando } from "@/components/ui";
 import { num } from "@/lib/format";
 import { emPacote, pacoteTemIaDaRede } from "@/lib/pacote";
-import { CAMADAS, ChipConversa, Gaveta, Kpi, LIMIAR_FRONTEIRA, NOS, PROVA, chaveAresta, corComunidade, tipoNo, traco } from "./comum";
+import { CAMADAS, ChipConversa, Gaveta, Kpi, LIMIAR_FRONTEIRA, NOS, PROVA, TIPOS_GOOGLE, chaveAresta, corComunidade, tipoNo, traco } from "./comum";
 
 export function PainelNo({
   no,
@@ -40,6 +40,8 @@ export function PainelNo({
   onFechar: () => void;
 }) {
   const pessoa = no.tipo === "pessoa" || no.tipo === "titular";
+  // conta e aparelho do Google: não são pessoas (sem caminho nem "rede só desta pessoa")
+  const google = TIPOS_GOOGLE.has(no.tipo);
   const contas = paramContas(useEscolhaRede().contas);
   const { data: ident } = useQuery({
     queryKey: ["rede-identidade", no.id, contas],
@@ -53,6 +55,7 @@ export function PainelNo({
       <div className="mt-1 pr-6 text-lg font-semibold">{no.label}</div>
       {no.tipo === "grupo" && <div className="font-mono text-[0.6875rem] text-faint">{no.id.slice(2)}</div>}
       {no.tipo === "financeiro" && <div className="font-mono text-xs text-muted">{no.documento}</div>}
+      {google && <DadosGoogle no={no} />}
       {no.tipo === "citado" && (
         <div className="mt-2 rounded-lg border border-dashed border-warn/60 p-2 text-xs text-muted">
           Nome que a IA encontrou nas mensagens, ainda sem pessoa identificada.{" "}
@@ -103,12 +106,12 @@ export function PainelNo({
           Fronteira · {Math.round(no.estabilidade * 100)}%
         </span>
       )}
-      {no.tipo !== "conteudo" && (
+      {no.tipo !== "conteudo" && !google && (
         <button type="button" className="chip ml-1 mt-2 hover:border-accent" onClick={onCaminho}>
           <Route className="size-3" /> Caminho até…
         </button>
       )}
-      {no.tipo !== "conteudo" && (
+      {no.tipo !== "conteudo" && !google && (
         <div className="mt-2 flex items-center gap-1 text-xs text-muted" title="Mostra só esta pessoa e quem está a até 1 ou 2 passos dela">
           <Crosshair className="size-3.5" /> Rede só desta pessoa:
           {([1, 2] as const).map((n) => (
@@ -174,6 +177,43 @@ export function PainelNo({
         })}
       </div>
     </Gaveta>
+  );
+}
+
+/** A conta Google (e-mail, ID, a fonte) ou o aparelho Android (Android ID, IMEIs, ofícios) da camada Google. */
+function DadosGoogle({ no }: { no: NoRede }) {
+  const conta = no.tipo === "conta_google";
+  const linhas: [string, string | null | undefined][] = conta
+    ? [
+        ["E-mail", no.email],
+        ["ID da conta", no.id_google],
+      ]
+    : [
+        ["Android ID", no.android_id],
+        ["IMEI", no.imeis?.join(", ")],
+        ["Consultado nos ofícios", no.oficios?.join("; ")],
+      ];
+  return (
+    <div className="mt-2 space-y-1 rounded-lg bg-surface-2 p-2.5 text-sm">
+      {linhas
+        .filter(([, v]) => v)
+        .map(([r, v]) => (
+          <div key={r}>
+            <span className="label mr-1.5">{r}</span>
+            <span className="break-all font-mono text-xs">{v}</span>
+          </div>
+        ))}
+      <p className="text-[0.6875rem] text-faint">
+        {conta
+          ? "Conta do retorno do Google: não é juntada à pessoa; a ligação diz por que está aqui."
+          : "Aparelho visto pelo Google (Android ID do Google Services Framework): a ligação diz por que está aqui."}
+      </p>
+      {!emPacote() && (
+        <Link to={conta ? "/fontes" : "/fontes/retornos-google"} className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
+          {conta ? <Globe className="size-3.5" /> : <Smartphone className="size-3.5" />} {conta ? "Ver a conta em Fontes" : "Ver em Retornos do Google"}
+        </Link>
+      )}
+    </div>
   );
 }
 

@@ -3380,6 +3380,7 @@
               "citou",
               "agenda",
               "pix",
+              "google",
               "citacao",
               "fato"
             ],
@@ -3399,6 +3400,20 @@
             },
             "title": "Fatos",
             "type": "array"
+          },
+          "google": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MotivoGoogle"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google"
           },
           "ligacoes": {
             "title": "Ligacoes",
@@ -18383,6 +18398,7 @@
                 "citou",
                 "agenda",
                 "pix",
+                "google",
                 "citacao",
                 "fato"
               ],
@@ -31234,6 +31250,7 @@
               "citou",
               "agenda",
               "pix",
+              "google",
               "citacao",
               "fato"
             ],
@@ -35370,6 +35387,55 @@
         "title": "MomentosForaDoPadrao",
         "type": "object"
       },
+      "MotivoGoogle": {
+        "properties": {
+          "fonte_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Id"
+          },
+          "oficio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oficio"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          }
+        },
+        "required": [
+          "texto",
+          "valor",
+          "oficio",
+          "fonte_id"
+        ],
+        "title": "MotivoGoogle",
+        "type": "object"
+      },
       "MoverAudios": {
         "properties": {
           "conversa_id": {
@@ -36143,6 +36209,17 @@
             ],
             "title": "Alvo"
           },
+          "android_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Android Id"
+          },
           "aparelho": {
             "anyOf": [
               {
@@ -36175,6 +36252,17 @@
               }
             ],
             "title": "Documento"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "entidade_id": {
             "anyOf": [
@@ -36223,6 +36311,31 @@
             "title": "Id",
             "type": "string"
           },
+          "id_google": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Google"
+          },
+          "imeis": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imeis"
+          },
           "intermediacao": {
             "anyOf": [
               {
@@ -36245,6 +36358,20 @@
           "ligacoes": {
             "title": "Ligacoes",
             "type": "integer"
+          },
+          "oficios": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oficios"
           },
           "sha256": {
             "anyOf": [
@@ -36288,7 +36415,9 @@
               "grupo",
               "conteudo",
               "citado",
-              "financeiro"
+              "financeiro",
+              "conta_google",
+              "aparelho_android"
             ],
             "title": "Tipo",
             "type": "string"
@@ -88249,6 +88378,7 @@
                 "citou",
                 "agenda",
                 "pix",
+                "google",
                 "citacao",
                 "fato"
               ],

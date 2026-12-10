@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) feita em 10/12/2026; etapa 4 (cruzamentos e Rede) aprovada em 10/12/2026 (item 4.6): 4a (A, B, C, E, F) feita em 10/12/2026; 4b (Rede) a fazer.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) feita em 10/12/2026; etapa 4 (cruzamentos e Rede) aprovada em 10/12/2026 (item 4.6): 4a (A, B, C, E, F) feita em 10/12/2026; 4b (Rede, item D) feita em 10/12/2026.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -121,6 +121,16 @@ O caminho inverso, prometido no item 4.4: para cada telefone e e-mail de recuper
 - Respeita o filtro de fontes (como `_agenda`): a fonte Google fora do filtro não entra.
 - Camada fora de `CAMADAS_COMUNIDADE`, `CAMADAS_CAMINHO` e `CAMADAS_IA`; desligada por padrão (fora de `CAMADAS_PADRAO`/`PADRAO`), em `SEM_ITENS`. `rede/ia/papel.py` não infere papel para os dois tipos novos.
 - Onde mexe: `rede/base.py` (CAMADAS), `rede/camadas.py` (`_google` e `_nos`), `rede/saida.py` (dados da ligação: e-mail, IMEIs, ofício), `rede/saidas.py` (rótulos, cores, marcadores, fixos), `rede/i2.py` e `kinsight.cfs` (tipos de entidade), `Rede.tsx` (seletor de forma), `rede/comum.tsx`, `rede/PainelNo.tsx` (conta: e-mail, ID, link para a fonte; aparelho: Android ID, IMEIs, ofícios, link para Retornos do Google), `lib/rede.test.ts` e o fixture do recorte.
+
+#### D1. O que mudou na implementação (4b)
+- A camada mora em `rede/camadas.py` (`_google`, depois de `_agenda`), lendo tudo de `ingest/google/cruzar.py` (`fontes_google`, `valores_contas`, `imeis_consultados`, `imeis_ufdr`), para a Rede não discordar do Cruzamento. Nó da conta `gc:<Google Account ID>` (sem o ID, `gc:fonte-<n>`); o rótulo ganha "(ID …)" quando o mesmo e-mail está em duas contas.
+- Âncora a mais: a conta liga ao **titular das conversas do próprio retorno** (`titular_fonte` da fonte Google, quando o retorno telemático traz conversas, como o backup do WhatsApp), com o motivo dito e sem juntar os nós.
+- O IMEI liga ao titular do UFDR só quando a fonte tem um titular (um telefone, ou contas juntadas = `a:<fonte>`); com as contas separadas não há um titular só, e o aparelho fica pela conta, se ela tocar a rede.
+- A consulta por IMEI é do ofício, não de fonte: com o filtro de fontes (ou as fontes Google fora do caso), o aparelho que ela alcança ainda liga ao titular do UFDR pelo IMEI; as contas saem.
+- Cada ligação traz os motivos (`google`: texto, valor que bateu, ofício, fonte), com as frases dos identificadores citados; `n` = número de motivos. O nó do aparelho traz `android_id`, `imeis` e `oficios`; o da conta, `email` e `id_google` (campos opcionais, só nesses nós).
+- Fora também da **intermediação**: soltos no grafo das conversas, a conta e o aparelho mudariam a escala de todos só por o caso ter retorno do Google (teste: as métricas das pessoas são as mesmas antes e depois de importar os ofícios). O caminho tira a camada mesmo quando a página a pede (`CAMADAS_SEM_CAMINHO`); `caminhosRede` do portátil, idem.
+- i2: só o `ROTULO_TIPO` (o tipo do ícone). O `kinsight.cfs` não depende do tipo (todas as regras são `AllEntitiesTarget`) e não mudou. GraphML: a lista de motivos fica fora (vai no CSV e no anexo do relatório, coluna "detalhe").
+- O fixture do recorte (`rede_recorte.fixture.json`) ganhou a conta, o aparelho e dois casos com a camada ligada; os casos antigos não mudaram (desligada por padrão nos dois lados).
 
 #### E. Últimos acessos no tempo
 Os `ultimos_logins` (UTC, com hora) entram na linha do tempo da conta e no "No mesmo momento" (`momento.py`) como evento "acesso à conta Google", sem IP, sem ir para `acessos_conta`. Exibidos no fuso do caso.

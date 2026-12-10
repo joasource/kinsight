@@ -350,7 +350,7 @@ def grafo_graphml(grafo: dict) -> bytes:
     g = nx.MultiGraph()
     for n in grafo["nos"]:
         g.add_node(n["id"], **attrs(n, ("id", "sugestao")))
-    fora = ("source", "target", "por_tipo", "via", "nomes", "pix", "fatos")
+    fora = ("source", "target", "por_tipo", "via", "nomes", "pix", "fatos", "google")
     for e in grafo["arestas"]:
         g.add_edge(e["source"], e["target"], **attrs(e, fora))
     buf = io.BytesIO()

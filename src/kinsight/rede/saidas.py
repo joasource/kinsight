@@ -133,6 +133,7 @@ ROTULO_CAMADA = {
     "citou": "Escreveu o telefone/documento",
     "agenda": "Salvo na agenda",
     "pix": "Chave Pix do telefone",
+    "google": "Conta e aparelho do Google",
     "citacao": "Fala de (citação, IA)",
     "fato": "Fato com as duas partes (IA)",
 }
@@ -144,6 +145,8 @@ ROTULO_TIPO = {
     "conteudo": "Arquivo em várias conversas",
     "financeiro": "Titular Pix (CPF/CNPJ)",
     "citado": "Nome citado, sem identificação",
+    "conta_google": "Conta Google",
+    "aparelho_android": "Aparelho Android (Google)",
 }
 _OUTROS_FILTROS = {
     "fontes": "fontes",
@@ -389,10 +392,12 @@ COR_TIPO = {
     "conteudo": "#4F46E5",
     "financeiro": "#0284C7",
     "citado": "#94A3B8",
+    "conta_google": "#7C3AED",
+    "aparelho_android": "#475569",
 }
 # Sem o âmbar do titular e o vermelho do investigado, que mantêm a cor do tipo.
 PALETA_COMUNIDADE = ("#0891B2", "#7C3AED", "#65A30D", "#DB2777", "#1D4ED8", "#92400E", "#0F766E", "#A21CAF")
-_MARCADOR = {"grupo": "s", "conteudo": "D", "financeiro": "h"}
+_MARCADOR = {"grupo": "s", "conteudo": "D", "financeiro": "h", "conta_google": "p", "aparelho_android": "^"}
 # camada → (cor, traço, opacidade)
 ESTILO_CAMADA = {
     "direta": ("#64748B", "solid", 0.7),
@@ -406,6 +411,7 @@ ESTILO_CAMADA = {
     "citou": ("#0891B2", "dashed", 0.55),
     "agenda": ("#64748B", "dotted", 0.4),
     "pix": ("#0284C7", "solid", 0.8),
+    "google": ("#7C3AED", "solid", 0.6),
     "citacao": ("#D97706", "dashed", 0.55),
     "fato": ("#D97706", "solid", 0.7),
 }
@@ -521,7 +527,7 @@ def figura_png(
         n["id"]: 14 if n["tipo"] == "conteudo" else 14 + 46 * math.sqrt(n.get("itens", 0) / max_itens) for n in g["nos"]
     }
     tipos = []
-    for marcador in ("o", "s", "D", "h"):
+    for marcador in ("o", "s", "D", "h", "p", "^"):
         ns = [n for n in g["nos"] if _MARCADOR.get(n["tipo"], "o") == marcador and n["id"] in pos]
         if not ns:
             continue
@@ -542,7 +548,7 @@ def figura_png(
             zorder=3,
         )
         tipos += [_tipo_no(n) for n in ns]
-    fixos = [n for n in g["nos"] if n.get("titular") or n.get("alvo") or n["tipo"] == "financeiro"]
+    fixos = [n for n in g["nos"] if n.get("titular") or n.get("alvo") or n["tipo"] in ("financeiro", *rd.TIPOS_GOOGLE)]
     outros = sorted((n for n in g["nos"] if n not in fixos and tam[n["id"]] >= 24), key=lambda n: -tam[n["id"]])
     rotulados = (fixos + outros)[: max(MAX_ROTULOS, len(fixos))]
     ax.autoscale_view()
@@ -581,7 +587,7 @@ def figura_png(
     else:
         for t in COR_TIPO:
             if t in tipos:
-                m = {"grupo": "s", "conteudo": "D", "financeiro": "h"}.get(t, "o")
+                m = _MARCADOR.get(t, "o")
                 legenda.append(Line2D([], [], marker=m, ls="", color=COR_TIPO[t], label=ROTULO_TIPO[t]))
     for camada in camadas:
         cor_l, traco, _ = ESTILO_CAMADA[camada]
@@ -610,6 +616,7 @@ def _detalhe(e: dict, rotulo: dict[str, str]) -> str:
         partes.append(f"salvo por {rotulo.get(x['de'], x['de'])} como “{x.get('nome') or '—'}” ({x.get('app')})")
     for x in e.get("pix") or []:
         partes.append(f"chave Pix {x['chave']} em nome de {x.get('nome') or x['documento']}")
+    partes += [x["texto"] for x in e.get("google") or []]
     if e.get("via"):
         partes.append("ponte: " + ", ".join(f"{rotulo.get(v['no'], v['no'])} ({v['n']})" for v in e["via"]))
     if e.get("valor"):

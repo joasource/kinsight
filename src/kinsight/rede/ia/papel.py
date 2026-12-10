@@ -143,8 +143,10 @@ def material_papel(conn: sqlite3.Connection, r: rd._Rede, no: str) -> MaterialPa
     if no not in r.nos:
         raise KeyError("Pessoa não encontrada na rede.")
     d = r.nos[no]
-    if d["tipo"] in ("grupo", "conteudo", "financeiro"):
-        raise SemMaterial("O papel provável é só de pessoas (não de grupo, arquivo ou titular financeiro).")
+    if d["tipo"] in ("grupo", "conteudo", "financeiro", "conta_google", "aparelho_android"):
+        raise SemMaterial(
+            "O papel provável é só de pessoas (não de grupo, arquivo, titular financeiro nem conta ou aparelho Google)."
+        )
     desc = [f"tipo do nó: {d['tipo']}"]
     if d.get("titular"):
         desc.append("titular de aparelho apreendido")

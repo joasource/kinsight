@@ -200,7 +200,7 @@ export function caminhosRede(
   camadas: string[],
   k = 4,
 ): CaminhosPortatil {
-  const usar = new Set(camadas);
+  const usar = new Set(camadas.filter((c) => c !== "google")); // como `CAMADAS_SEM_CAMINHO` do servidor
   const porPar = new Map<string, ArestaRede[]>();
   for (const e of dados.arestas) {
     if (!usar.has(e.camada)) continue;
