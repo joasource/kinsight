@@ -84,7 +84,13 @@ def trivial(texto: str | None) -> bool:
     return _trivial_curto(texto) if len(texto) <= _MAX_TEXTO_EM_CACHE else _trivial(texto)
 
 
+# Texto longo nunca é trivial (até 6 palavras): a normalização, que passa caractere a caractere, só se faz no começo.
+_PREFIXO_LONGO = 400
+
+
 def _trivial(texto: str) -> bool:
+    if len(texto) > _PREFIXO_LONGO and len(_norm(texto[:_PREFIXO_LONGO])[:-1]) > MAX_PALAVRAS_TRIVIAL:
+        return False  # as palavras completas do começo já passam do limite (a última pode estar cortada)
     palavras = _norm(texto)
     if not palavras:
         return True
