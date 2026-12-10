@@ -3885,6 +3885,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/processamento/andamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Andamento
+         * @description Última execução e ritmo de cada etapa, e as etapas que cada tarefa ativa do caso atende.
+         */
+        get: operations["andamento_api_processamento_andamento_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/processamento/lancar": {
         parameters: {
             query?: never;
@@ -5836,6 +5856,20 @@ export interface components {
             modelo: string;
             /** Prompt Versao */
             prompt_versao: string;
+        };
+        /** Andamento */
+        Andamento: {
+            /** Ativas */
+            ativas: components["schemas"]["EtapasDaTarefa"][];
+            /** Etapas */
+            etapas: {
+                [key: string]: components["schemas"]["AndamentoEtapa"];
+            };
+        };
+        /** AndamentoEtapa */
+        AndamentoEtapa: {
+            ritmo: components["schemas"]["Ritmo"] | null;
+            ultima: components["schemas"]["UltimaExecucao"] | null;
         };
         /** Anexar */
         Anexar: {
@@ -10721,6 +10755,13 @@ export interface components {
             feitos: number;
             /** Pendentes */
             pendentes: number;
+        };
+        /** EtapasDaTarefa */
+        EtapasDaTarefa: {
+            /** Etapas */
+            etapas: string[];
+            /** Tarefa Id */
+            tarefa_id: number;
         };
         /**
          * EventoLinha
@@ -19600,6 +19641,16 @@ export interface components {
             /** Verificado */
             verificado: boolean;
         };
+        /** Ritmo */
+        Ritmo: {
+            /**
+             * Base
+             * @enum {string}
+             */
+            base: "historico" | "previa";
+            /** Segundos Por Item */
+            segundos_por_item: number;
+        };
         /**
          * Rosto
          * @description Um rosto achado num arquivo. Os campos opcionais dependem da consulta: no anexo e na busca vêm o grupo e a
@@ -20833,6 +20884,26 @@ export interface components {
             refs_invalidas: components["schemas"]["RefsInvalidas"];
             /** Tarefa */
             tarefa: number;
+        };
+        /**
+         * UltimaExecucao
+         * @description A última execução que atendeu a etapa (``execucoes`` do caso), concluída ou não.
+         */
+        UltimaExecucao: {
+            /** Estado */
+            estado: string;
+            /** Finalizado Em */
+            finalizado_em: string | null;
+            /** Fontes */
+            fontes: number[];
+            /** Iniciado Em */
+            iniciado_em: string;
+            /** Operacao */
+            operacao: string;
+            /** Tarefa Id */
+            tarefa_id: number | null;
+            /** Usuario */
+            usuario: string | null;
         };
         /** UltimoLeitor */
         UltimoLeitor: {
@@ -30486,6 +30557,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SituacaoEtapas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    andamento_api_processamento_andamento_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Andamento"];
                 };
             };
             /** @description Validation Error */

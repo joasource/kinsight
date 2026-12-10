@@ -202,6 +202,9 @@ export type PadraoRepetido = Schemas["PadraoRepetido"]["id"];
 // Central de processamento e cruzamento de fontes
 export type SituacaoEtapas = Schemas["SituacaoEtapas"];
 export type Requisito = Schemas["Requisito"];
+export type AndamentoCentral = Schemas["Andamento"];
+export type UltimaExecucao = Schemas["UltimaExecucao"];
+export type RitmoEtapa = Schemas["Ritmo"];
 export type Cruzamento = Schemas["Cruzamento"];
 export type Dialogo = Schemas["Dialogo"];
 export type FonteCruzada = Schemas["FonteCruzada"];

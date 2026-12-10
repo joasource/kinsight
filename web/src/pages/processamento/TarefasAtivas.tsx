@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { Barra, textoProgresso, useTarefasAtivas } from "@/components/Tarefas";
 
-export function TarefasAtivas() {
-  const { data } = useTarefasAtivas();
+/** Tarefas ativas do caso, menos as ``exceto`` (as que já aparecem no cartão da etapa delas). */
+export function TarefasAtivas({ exceto = [] }: { exceto?: number[] }) {
+  const { data: todas } = useTarefasAtivas();
+  const data = todas?.filter((t) => !exceto.includes(t.id));
   if (!data?.length) return null;
   return (
     <section className="card divide-y divide-border">

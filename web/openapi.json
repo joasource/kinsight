@@ -1239,6 +1239,60 @@
         "title": "AnaliseLeitor",
         "type": "object"
       },
+      "Andamento": {
+        "properties": {
+          "ativas": {
+            "items": {
+              "$ref": "#/components/schemas/EtapasDaTarefa"
+            },
+            "title": "Ativas",
+            "type": "array"
+          },
+          "etapas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AndamentoEtapa"
+            },
+            "title": "Etapas",
+            "type": "object"
+          }
+        },
+        "required": [
+          "etapas",
+          "ativas"
+        ],
+        "title": "Andamento",
+        "type": "object"
+      },
+      "AndamentoEtapa": {
+        "properties": {
+          "ritmo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ritmo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ultima": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UltimaExecucao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ultima",
+          "ritmo"
+        ],
+        "title": "AndamentoEtapa",
+        "type": "object"
+      },
       "Anexar": {
         "properties": {
           "pasta": {
@@ -18621,6 +18675,27 @@
           "pendentes"
         ],
         "title": "EtapaVozes",
+        "type": "object"
+      },
+      "EtapasDaTarefa": {
+        "properties": {
+          "etapas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Etapas",
+            "type": "array"
+          },
+          "tarefa_id": {
+            "title": "Tarefa Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tarefa_id",
+          "etapas"
+        ],
+        "title": "EtapasDaTarefa",
         "type": "object"
       },
       "EventoLinha": {
@@ -48916,6 +48991,28 @@
         "title": "RevisaoLeitor",
         "type": "object"
       },
+      "Ritmo": {
+        "properties": {
+          "base": {
+            "enum": [
+              "historico",
+              "previa"
+            ],
+            "title": "Base",
+            "type": "string"
+          },
+          "segundos_por_item": {
+            "title": "Segundos Por Item",
+            "type": "number"
+          }
+        },
+        "required": [
+          "segundos_por_item",
+          "base"
+        ],
+        "title": "Ritmo",
+        "type": "object"
+      },
       "Rosto": {
         "description": "Um rosto achado num arquivo. Os campos opcionais dependem da consulta: no anexo e na busca vêm o grupo e a\npessoa confirmada; no grupo, a semelhança com ele, a faixa e onde o arquivo aparece.",
         "properties": {
@@ -53476,6 +53573,74 @@
           "refs_invalidas"
         ],
         "title": "UltimaComparacao",
+        "type": "object"
+      },
+      "UltimaExecucao": {
+        "description": "A última execução que atendeu a etapa (``execucoes`` do caso), concluída ou não.",
+        "properties": {
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "finalizado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalizado Em"
+          },
+          "fontes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "iniciado_em": {
+            "title": "Iniciado Em",
+            "type": "string"
+          },
+          "operacao": {
+            "title": "Operacao",
+            "type": "string"
+          },
+          "tarefa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tarefa Id"
+          },
+          "usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          }
+        },
+        "required": [
+          "tarefa_id",
+          "operacao",
+          "estado",
+          "iniciado_em",
+          "finalizado_em",
+          "usuario",
+          "fontes"
+        ],
+        "title": "UltimaExecucao",
         "type": "object"
       },
       "UltimoLeitor": {
@@ -81060,6 +81225,58 @@
           }
         },
         "summary": "Situacao",
+        "tags": [
+          "processamento"
+        ]
+      }
+    },
+    "/api/processamento/andamento": {
+      "get": {
+        "description": "Última execução e ritmo de cada etapa, e as etapas que cada tarefa ativa do caso atende.",
+        "operationId": "andamento_api_processamento_andamento_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Andamento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Andamento",
         "tags": [
           "processamento"
         ]

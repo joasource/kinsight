@@ -6,7 +6,8 @@
 // sem marcar, todas. Para um item só, o menu Processar fica no próprio item.
 // Lê-se de cima: a trilha das etapas leva a cada cartão; os concluídos ficam recolhidos; o que não é o caminho
 // principal (Refazer, Versões, importar) fica no menu ⋯; as inclusões (Google Fotos, Promoções, navegação) valem
-// para todos os botões; o chip do cabeçalho mostra os pré-requisitos da máquina.
+// para todos os botões; o chip do cabeçalho mostra os pré-requisitos da máquina. A tarefa que roda aparece no cartão
+// da etapa (as outras, no topo), o botão estima o tempo e cada cartão diz quando a etapa rodou por último.
 import clsx from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -57,6 +58,7 @@ import { AcoesRostos } from "./processamento/Rostos";
 import { type Inclusoes, LinhaInclusoes, paramsInclusoes, SEM_INCLUSOES } from "./processamento/Inclusoes";
 import { type BlocoTrilha, Trilha } from "./processamento/Trilha";
 import { ChipRequisitos, JanelaRequisitos } from "./processamento/Requisitos";
+import { estimativa, TarefaNoCartao, tarefasPorEtapa, UltimaExecucaoLinha, useAndamento } from "./processamento/Andamento";
 
 /** Fontes escolhidas mostradas pelo nome ao lado do botão; o resto vira "+N". */
 const FONTES_A_VISTA = 3;
@@ -135,14 +137,20 @@ export default function Processamento() {
     queryFn: () => api.get<ConversaDetalhe>(`/conversas/${conversa}`),
     enabled: !!conversa,
   });
+  // Tarefa rodando em cada etapa, estimativa dos botões e última execução (numa conversa só, sem histórico: as
+  // execuções são do caso).
+  const andamento = useAndamento(ativas.data);
+  const rodando = tarefasPorEtapa(andamento.data, ativas.data);
   const botao = (etapa: Etapa, rotulo: string, n: number) => {
     if (!podeEditar || n <= 0) return null;
     const fila = naFila(etapa, ids);
+    const est = estimativa(andamento.data?.etapas[etapa]?.ritmo, n);
     return fila ? (
       <NaFila id={fila} />
     ) : (
-      <button className="btn" disabled={lancar.isPending} onClick={() => lancarEm(etapa, ids)}>
+      <button className="btn" disabled={lancar.isPending} onClick={() => lancarEm(etapa, ids)} title={est?.dica}>
         <Play className="size-3.5" /> {rotulo}
+        {est && <span className="font-normal text-muted">· {est.texto}</span>}
       </button>
     );
   };
@@ -205,7 +213,9 @@ export default function Processamento() {
         rostos: !!s.rostos && (s.rostos.erros > 0 || s.rostos.avisos.some((a) => a.tipo !== "gpu")),
         sintese: s.sintese.desatualizados > 0,
       };
-  const blocos: BlocoTrilha[] = !s ? [] : colunas.map((c) => ({ ...c, ...numeros(s, c.etapa), falta: pendentesDe(s)[c.etapa], alerta: alertas[c.etapa] }));
+  const blocos: BlocoTrilha[] = !s
+    ? []
+    : colunas.map((c) => ({ ...c, ...numeros(s, c.etapa), falta: pendentesDe(s)[c.etapa], alerta: alertas[c.etapa], rodando: !!rodando[c.etapa] }));
   // Cartões concluídos começam recolhidos; o que o analista abre ou fecha fica até sair da página.
   const [abertos, setAbertos] = useState<Partial<Record<Etapa, boolean>>>({});
   const [irPara, setIrPara] = useState<Etapa | null>(null);
@@ -219,12 +229,24 @@ export default function Processamento() {
     document.getElementById(`etapa-${irPara}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     setIrPara(null);
   }, [irPara, verMatriz]);
-  const cartao = (e: Etapa) => ({
-    id: `etapa-${e}`,
-    alerta: !!alertas[e],
-    aberto: abertos[e],
-    onAberto: (v: boolean) => setAbertos((a) => ({ ...a, [e]: v })),
-  });
+  const ultima = (e: Etapa) => !conversa && andamento.data?.etapas[e]?.ultima;
+  const cartao = (e: Etapa) => {
+    const t = rodando[e];
+    const u = ultima(e);
+    return {
+      id: `etapa-${e}`,
+      // com tarefa rodando, o cartão não recolhe: o andamento fica à vista
+      alerta: !!alertas[e] || !!t,
+      aberto: abertos[e],
+      onAberto: (v: boolean) => setAbertos((a) => ({ ...a, [e]: v })),
+      andamento: (t || u) && (
+        <>
+          {t && <TarefaNoCartao tarefa={t} />}
+          {u && <UltimaExecucaoLinha u={u} />}
+        </>
+      ),
+    };
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -277,7 +299,7 @@ export default function Processamento() {
             <Carregando />
           ) : (
             <>
-              <TarefasAtivas />
+              <TarefasAtivas exceto={Object.values(rodando).map((t) => t.id)} />
               <Trilha blocos={blocos} ir={ir} />
               <LinhaInclusoes
                 valor={inclusoes}
@@ -539,7 +561,9 @@ export default function Processamento() {
                       descricao="Rostos das imagens, dos vídeos e das fotos de perfil (local, GPU se houver), com a qualidade de cada um, para a busca e o agrupamento. Pista para orientar a análise, não perícia de comparação facial."
                       feito={s.rostos.feitos}
                       total={s.rostos.com_arquivo}
-                      acoes={podeEditar && <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} fontes={ids} />}
+                      acoes={
+                        podeEditar && <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} fontes={ids} ritmo={andamento.data?.etapas.rostos?.ritmo} />
+                      }
                       menu={[
                         podeEditar &&
                           s.rostos.erros > 0 && {

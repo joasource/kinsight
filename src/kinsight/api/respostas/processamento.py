@@ -168,3 +168,35 @@ class Requisito(Resposta):
     ok: bool
     mensagem: str
     comando: str | None
+
+
+class UltimaExecucao(Resposta):
+    """A última execução que atendeu a etapa (``execucoes`` do caso), concluída ou não."""
+
+    tarefa_id: int | None  # nula se a tarefa já saiu da lista da instalação (caso trazido de outra máquina)
+    operacao: str
+    estado: str  # concluida | parcial | falhou | cancelada | interrompida
+    iniciado_em: str
+    finalizado_em: str | None
+    usuario: str | None
+    fontes: list[int]  # vazia: no caso todo
+
+
+class Ritmo(Resposta):
+    segundos_por_item: float
+    base: Literal["historico", "previa"]  # das últimas execuções no caso ou da conta fixa da prévia
+
+
+class AndamentoEtapa(Resposta):
+    ultima: UltimaExecucao | None
+    ritmo: Ritmo | None
+
+
+class EtapasDaTarefa(Resposta):
+    tarefa_id: int
+    etapas: list[str]
+
+
+class Andamento(Resposta):
+    etapas: dict[str, AndamentoEtapa]
+    ativas: list[EtapasDaTarefa]
