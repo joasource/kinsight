@@ -8,13 +8,13 @@ import { Link } from "react-router-dom";
 import { api } from "@/api/client";
 import type { IdentificadorCitado, ListaIdentificadores, Tarefa } from "@/api/types";
 import { Cabecalho } from "@/components/Layout";
-import { Ligacoes } from "@/components/LigacoesIdentificador";
+import { Ligacoes, urlItens } from "@/components/LigacoesIdentificador";
 import { useTarefasAtivas } from "@/components/Tarefas";
 import { Carregando, Segmentado, useToast, Vazio } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { data, num } from "@/lib/format";
 import { nomeFonte, useFontes } from "@/lib/fontes";
-import { ROTULO_TIPO, urlItens } from "@/lib/identificadores";
+import { ROTULO_TIPO } from "@/lib/identificadores";
 
 const TIPOS = Object.keys(ROTULO_TIPO);
 type Onde = "todos" | "conversas" | "fontes";

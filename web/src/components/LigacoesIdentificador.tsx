@@ -4,6 +4,12 @@
 import { Link } from "react-router-dom";
 import type { LigacaoIdentificador } from "@/api/types";
 import { num } from "@/lib/format";
+import { filtroIdentificador } from "@/lib/identificadores";
+import { APARELHO } from "@/lib/preferencias";
+
+/** Onde os itens que citam o identificador abrem: a Análise no PC, o Explorador no celular. */
+export const urlItens = (i: { tipo: string; valor_norm: string }) =>
+  `${APARELHO === "celular" ? "/explorar" : "/analise"}?identificador=${encodeURIComponent(filtroIdentificador(i.tipo, i.valor_norm))}`;
 
 /** A que o identificador se liga no caso. ``tipo``: o do identificador (o IMEI consultado abre Retornos do Google). */
 export function Ligacoes({ lista, total, tipo }: { lista: LigacaoIdentificador[]; total: number; tipo?: string }) {

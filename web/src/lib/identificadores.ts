@@ -1,5 +1,4 @@
 // Identificadores citados no texto (página Identificadores, aba "Mesmo identificador" da Análise).
-import { APARELHO } from "@/lib/preferencias";
 
 export const ROTULO_TIPO: Record<string, string> = {
   telefone: "Telefone",
@@ -36,7 +35,3 @@ export function identificadorLegivel(filtro: string): string {
 }
 
 export const filtroIdentificador = (tipo: string, valor: string) => `${tipo}:${valor}`;
-
-/** Onde os itens que citam o identificador abrem: a Análise no PC, o Explorador no celular. */
-export const urlItens = (i: { tipo: string; valor_norm: string }) =>
-  `${APARELHO === "celular" ? "/explorar" : "/analise"}?identificador=${encodeURIComponent(filtroIdentificador(i.tipo, i.valor_norm))}`;
