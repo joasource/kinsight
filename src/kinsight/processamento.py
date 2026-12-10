@@ -30,13 +30,41 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections import Counter
+import threading
+from collections import Counter, OrderedDict
 from collections.abc import Callable
 
 from kinsight.anexos_io import tem_arquivo_sql
 from kinsight.fontes_ativas import rotulos as rotulos_das_fontes
 from kinsight.pipeline.conteudo import impressoes
 from kinsight.query import SQL_ATIVIDADE_FORA, SQL_GMAIL_PROMOCOES, SQL_GOOGLE_FOTOS, ativa
+
+# As duas contas mais caras da situação (impressão do texto de cada item e índice da busca) só dependem do banco: ficam
+# guardadas enquanto ele não muda, com a mesma impressão que a Rede usa (arquivos + ``data_version``). Dentro de uma
+# transação aberta, ou com o banco em memória, não há cache. Quem recebe o valor guardado não o altera.
+_MAX_CACHE = 4
+_cache: OrderedDict[tuple, object] = OrderedDict()
+_trava_cache = threading.Lock()
+
+
+def _guardado(conn: sqlite3.Connection, nome: str, args: tuple, calcular: Callable[[], object]):
+    from kinsight.rede.montagem import _impressao
+
+    impressao = None if conn.in_transaction else _impressao(conn)
+    if impressao is None:
+        return calcular()
+    chave = (nome, impressao, args)
+    with _trava_cache:
+        if chave in _cache:
+            _cache.move_to_end(chave)
+            return _cache[chave]
+    valor = calcular()
+    with _trava_cache:
+        _cache[chave] = valor
+        while len(_cache) > _MAX_CACHE:
+            _cache.popitem(last=False)
+    return valor
+
 
 ETAPAS_ITENS = {
     "transcricao": ["texto"],
@@ -227,7 +255,12 @@ def _classificacao(
             p,
         )
     }
-    imp = impressoes(conn, ids, memo=memo, so_hash_de=set(classif))
+    imp = _guardado(
+        conn,
+        "impressoes",
+        (tuple(conversas or ()),),
+        lambda: impressoes(conn, ids, memo=memo, so_hash_de=set(classif)),
+    )
     # Promoções e Social do Gmail: fora do que falta, a menos que se peça (o que já foi classificado continua contando)
     gmail_promocoes = {r[0] for r in conn.execute(f"SELECT a.id FROM audios a WHERE {w} AND {SQL_GMAIL_PROMOCOES}", p)}
     gmail_promocoes = {i for i in gmail_promocoes if imp.get(i, ("", False))[1] and i not in classif}
@@ -338,7 +371,14 @@ def _busca_vozes(
     from kinsight.rostos.instalacao import avisos as avisos_rostos
     from kinsight.semantica import situacao as sit_busca
 
-    b = sit_busca(conn, cfg.llm.embeddings, com_ids=True, memo=memo)
+    b = dict(
+        _guardado(
+            conn,
+            "busca",
+            (cfg.llm.embeddings.model_dump_json(),),
+            lambda: sit_busca(conn, cfg.llm.embeddings, com_ids=True, memo=memo),
+        )
+    )
     pend_busca, idx_busca = set(b.pop("ids_pendentes")), b.pop("ids_indexaveis")
     vet = conn.execute(
         "SELECT count(*) FROM voz_vetores v JOIN audios a ON a.id = v.audio_id "

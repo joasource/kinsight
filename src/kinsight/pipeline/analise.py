@@ -55,8 +55,10 @@ LIMITE_FALHAS = 0.25  # aborta se mais de 25% dos blocos já processados falhare
 
 
 def normalizar(texto: str) -> str:
-    t = unicodedata.normalize("NFKD", texto.casefold())
-    t = "".join(c for c in t if not unicodedata.combining(c))
+    t = texto.casefold()
+    if not t.isascii():  # ASCII não tem o que decompor nem acento para tirar (a maioria das mensagens)
+        t = unicodedata.normalize("NFKD", t)
+        t = "".join(c for c in t if not unicodedata.combining(c))
     return re.sub(r"\W+", " ", t).strip()
 
 

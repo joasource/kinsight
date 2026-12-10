@@ -9,7 +9,7 @@
 // para todos os botões; o chip do cabeçalho mostra os pré-requisitos da máquina. A tarefa que roda aparece no cartão
 // da etapa (as outras, no topo), o botão estima o tempo e cada cartão diz quando a etapa rodou por último.
 import clsx from "clsx";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowRight,
@@ -121,6 +121,7 @@ export default function Processamento() {
     data: s,
     error,
     isLoading,
+    isPlaceholderData: atualizando,
   } = useQuery({
     queryKey: ["processamento", conversa ?? null, idsTexto ?? null, promocoes, atividade, googleFotos],
     queryFn: () =>
@@ -131,6 +132,9 @@ export default function Processamento() {
         atividade: atividade || undefined,
         google_fotos: googleFotos || undefined,
       }),
+    // Marcar "Incluir…" ou trocar de fonte refaz a conta (alguns segundos em casos grandes): os números de antes
+    // ficam na tela, esmaecidos e sem botões de ação, em vez de a página voltar a "Carregando".
+    placeholderData: keepPreviousData,
   });
   const conv = useQuery({
     queryKey: ["conversa", conversa],
@@ -292,7 +296,12 @@ export default function Processamento() {
         </div>
       )}
       <div ref={rolagem} className="min-h-0 flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-4xl space-y-3">
+        <div className={`mx-auto max-w-4xl space-y-3 transition-opacity ${atualizando ? "pointer-events-none opacity-50" : ""}`} aria-busy={atualizando}>
+          {atualizando && (
+            <p role="status" className="text-xs text-muted">
+              Atualizando os números…
+            </p>
+          )}
           {error ? (
             <Erro erro={error} />
           ) : isLoading || !s ? (

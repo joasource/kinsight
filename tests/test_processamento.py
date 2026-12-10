@@ -38,6 +38,24 @@ def test_situacao_e_desatualizados(cfg, banco):
     assert situacao(banco, get_config())["classificacao"]["desatualizados"] == 0
 
 
+def test_situacao_guardada_acompanha_o_banco(cfg, banco):
+    """As contas caras ficam em cache enquanto o banco não muda; uma gravação confirmada as refaz."""
+    from kinsight import processamento as pr
+
+    Analisador(banco, Falso(), ler_config(banco)).executar(planejar(banco))
+    banco.commit()
+    pr._cache.clear()
+    a = situacao(banco, get_config(), ids=True)
+    assert pr._cache  # guardou
+    assert situacao(banco, get_config(), ids=True) == a  # do cache, mesma resposta
+    alvo = _id(banco, 5)
+    banco.execute("UPDATE audios SET transcricao = 'Texto novo depois' WHERE id = ?", (alvo,))
+    banco.commit()
+    s = situacao(banco, get_config(), ids=True)
+    assert s["classificacao"]["desatualizados"] == 1 and s["classificacao"]["ids"] == [alvo]
+    assert s["busca"]["pendentes"] >= 1  # o texto indexado mudou: a busca não usou o valor velho
+
+
 def test_migracao_v17_usa_as_datas(cfg, banco):
     Analisador(banco, Falso(), ler_config(banco)).executar(planejar(banco))
     a, b = _id(banco, 1), _id(banco, 5)
