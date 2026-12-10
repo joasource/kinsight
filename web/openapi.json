@@ -10038,6 +10038,45 @@
         "title": "Conflitos",
         "type": "object"
       },
+      "ConsultasRetornoGoogle": {
+        "description": "Identificadores pedidos num ofício do retorno de dados cadastrais.",
+        "properties": {
+          "com_registros": {
+            "title": "Com Registros",
+            "type": "integer"
+          },
+          "contas": {
+            "title": "Contas",
+            "type": "integer"
+          },
+          "imeis": {
+            "title": "Imeis",
+            "type": "integer"
+          },
+          "ligadas": {
+            "title": "Ligadas",
+            "type": "integer"
+          },
+          "nao_localizados": {
+            "title": "Nao Localizados",
+            "type": "integer"
+          },
+          "sem_registros": {
+            "title": "Sem Registros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "imeis",
+          "contas",
+          "com_registros",
+          "sem_registros",
+          "nao_localizados",
+          "ligadas"
+        ],
+        "title": "ConsultasRetornoGoogle",
+        "type": "object"
+      },
       "ConsumoIa": {
         "properties": {
           "anterior": {
@@ -41619,6 +41658,13 @@
               }
             ]
           },
+          "retornos": {
+            "items": {
+              "$ref": "#/components/schemas/RetornoPreviaGoogle"
+            },
+            "title": "Retornos",
+            "type": "array"
+          },
           "tamanho": {
             "title": "Tamanho",
             "type": "integer"
@@ -41631,6 +41677,7 @@
         "required": [
           "pasta",
           "valido",
+          "retornos",
           "contas",
           "externos",
           "tamanho",
@@ -46139,6 +46186,13 @@
             "title": "Ilegiveis",
             "type": "array"
           },
+          "retornos": {
+            "items": {
+              "$ref": "#/components/schemas/RetornoGoogle"
+            },
+            "title": "Retornos",
+            "type": "array"
+          },
           "sem_hash": {
             "items": {
               "type": "string"
@@ -46149,6 +46203,7 @@
         },
         "required": [
           "fontes",
+          "retornos",
           "divergentes",
           "ausentes",
           "sem_hash",
@@ -48666,6 +48721,142 @@
           "alterada_em"
         ],
         "title": "ResumoVisaoRede",
+        "type": "object"
+      },
+      "RetornoGoogle": {
+        "properties": {
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "com_hash_google": {
+            "title": "Com Hash Google",
+            "type": "integer"
+          },
+          "conferidos": {
+            "title": "Conferidos",
+            "type": "integer"
+          },
+          "consultas": {
+            "$ref": "#/components/schemas/ConsultasRetornoGoogle"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "retorno_id": {
+            "title": "Retorno Id",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "retorno_id",
+          "ref_interna",
+          "rotulo",
+          "arquivos",
+          "conferidos",
+          "com_hash_google",
+          "consultas"
+        ],
+        "title": "RetornoGoogle",
+        "type": "object"
+      },
+      "RetornoPreviaGoogle": {
+        "description": "Um ofício (subpasta) do retorno de dados cadastrais.",
+        "properties": {
+          "anexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anexo"
+          },
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "autos": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autos"
+          },
+          "carta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carta"
+          },
+          "consultas": {
+            "$ref": "#/components/schemas/ConsultasRetornoGoogle"
+          },
+          "data_carta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Carta"
+          },
+          "hashes": {
+            "title": "Hashes",
+            "type": "integer"
+          },
+          "nao_entregues": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Nao Entregues",
+            "type": "array"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "sem_hash": {
+            "title": "Sem Hash",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rotulo",
+          "ref_interna",
+          "data_carta",
+          "autos",
+          "carta",
+          "anexo",
+          "hashes",
+          "arquivos",
+          "sem_hash",
+          "nao_entregues",
+          "consultas"
+        ],
+        "title": "RetornoPreviaGoogle",
         "type": "object"
       },
       "RetratoGrupo": {

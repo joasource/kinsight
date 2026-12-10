@@ -1,4 +1,5 @@
-"""Retorno telemático do Google: prévia (inventário das duas camadas) e resultado da importação."""
+"""Retorno do Google (telemático ou de dados cadastrais): prévia (inventário das duas camadas) e resultado da
+importação."""
 
 from __future__ import annotations
 
@@ -54,9 +55,37 @@ class ProdutoPreviaGoogle(Resposta):
     tamanho: int  # bytes dos zips internos
 
 
+class ConsultasRetornoGoogle(Resposta):
+    """Identificadores pedidos num ofício do retorno de dados cadastrais."""
+
+    imeis: int  # zips de aparelho pedidos por IMEI (o normal e o preservado contam dois)
+    contas: int  # zips de cadastro ou de aparelho pedidos por e-mail
+    com_registros: int
+    sem_registros: int  # só "NoRecords.txt"
+    nao_localizados: int  # a carta diz não ter localizado
+    ligadas: int  # ligadas a uma conta (a da própria consulta ou a dona do Android ID)
+
+
+class RetornoPreviaGoogle(Resposta):
+    """Um ofício (subpasta) do retorno de dados cadastrais."""
+
+    rotulo: str  # nome da pasta do ofício
+    ref_interna: str
+    data_carta: str | None  # AAAA-MM-DD
+    autos: str | None
+    carta: str | None  # nome do PDF lido (carta ou "Valores de Hash")
+    anexo: str | None
+    hashes: int  # hashes lidos da carta
+    arquivos: int  # zips internos na entrega
+    sem_hash: int
+    nao_entregues: list[str]
+    consultas: ConsultasRetornoGoogle
+
+
 class PreviaGoogle(Resposta):
     pasta: str
     valido: bool
+    retornos: list[RetornoPreviaGoogle]  # ofícios do retorno de dados cadastrais (vazio no telemático)
     contas: list[ContaPreviaGoogle]
     externos: int
     tamanho: int
@@ -183,8 +212,19 @@ class FonteGoogle(Resposta):
     dados: DadosLidosGoogle
 
 
+class RetornoGoogle(Resposta):
+    retorno_id: int
+    ref_interna: str
+    rotulo: str
+    arquivos: int  # zips internos do ofício
+    conferidos: int  # com SHA-512 calculado
+    com_hash_google: int  # desses, os que bateram com a carta
+    consultas: ConsultasRetornoGoogle
+
+
 class ResultadoGoogle(Resposta):
     fontes: list[FonteGoogle]
+    retornos: list[RetornoGoogle]  # ofícios do retorno de dados cadastrais
     divergentes: list[str]  # não conferem com o PDF ou com o cadastro (nada é lido deles)
     ausentes: list[str]  # listados no PDF ou cadastrados, e ausentes da pasta
     sem_hash: list[str]

@@ -2,12 +2,23 @@
 
 Etapa 1: nomes, PDF de hashes, índice de acesso e inventário. Os itens vêm nas etapas seguintes."""
 
-from kinsight.ingest.google.hashes_pdf import HashesPdf, achar_pdf, interpretar, ler_pdf
-from kinsight.ingest.google.inventario import ContaGoogle, Externo, Interno, Inventario, varrer
+from kinsight.ingest.google.hashes_pdf import (
+    Carta,
+    HashesPdf,
+    achar_pdf,
+    interpretar,
+    interpretar_carta,
+    ler_carta,
+    ler_pdf,
+)
+from kinsight.ingest.google.inventario import Consulta, ContaGoogle, Entrega, Externo, Interno, Inventario, varrer
 from kinsight.ingest.google.nomes import NomeExterno, NomeInterno, analisar_externo, analisar_interno
 
 __all__ = [
+    "Carta",
+    "Consulta",
     "ContaGoogle",
+    "Entrega",
     "Externo",
     "HashesPdf",
     "Interno",
@@ -18,6 +29,8 @@ __all__ = [
     "analisar_externo",
     "analisar_interno",
     "interpretar",
+    "interpretar_carta",
+    "ler_carta",
     "ler_pdf",
     "varrer",
 ]

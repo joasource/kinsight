@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 45  # banco do caso
+SCHEMA_VERSION = 46  # banco do caso
 INSTANCIA_VERSION = 3  # banco da instância (v3: preferencias)
 _SCHEMA = Path(__file__).with_name("schema.sql")
 _INSTANCIA = Path(__file__).with_name("instancia.sql")

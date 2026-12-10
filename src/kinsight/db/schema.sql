@@ -1410,3 +1410,68 @@ CREATE TABLE IF NOT EXISTS emails_corpo (
     html    BLOB NOT NULL,
     sha256  TEXT NOT NULL
 );
+
+-- v46: retorno de dados cadastrais do Google, um registro por ofício (docs/google-cadastrais.md). A conta com cadastro
+-- continua sendo fonte (google_telematico, parametros.modalidade = 'cadastral'); o pedido por IMEI não tem conta e
+-- fica só aqui, ligado à fonte quando o Android ID a que chegou é aparelho dela.
+CREATE TABLE IF NOT EXISTS retornos_google (
+    id               INTEGER PRIMARY KEY,
+    ref_interna      TEXT NOT NULL UNIQUE,   -- da carta; sem carta, o protocolo do zip externo
+    rotulo           TEXT,                   -- nome da pasta do ofício (editável)
+    autos            TEXT,
+    data_carta       TEXT,                   -- AAAA-MM-DD (a carta escreve MM/DD/AAAA)
+    inicio           TEXT,                   -- período pedido, do ExportSummary (UTC)
+    fim              TEXT,
+    pasta            TEXT NOT NULL,
+    carta_nome       TEXT,
+    carta_sha256     TEXT,
+    anexo_nome       TEXT,
+    anexo_sha256     TEXT,
+    hashes_carta     INTEGER,                -- quantos hashes a carta lista
+    nao_localizados  TEXT,                   -- JSON: identificadores que a carta diz não ter localizado
+    importado_em     TEXT NOT NULL,
+    importado_por    TEXT,
+    atualizado_em    TEXT
+);
+
+-- Zip externo e internos de cada ofício. sha512_google é o da carta, conferido par a par com sha512 (o mesmo nome de
+-- zip pode vir em dois ofícios, cada um com a sua carta). fonte_arquivo_id: a linha de fonte_arquivos quando o
+-- arquivo é de uma conta (lá ele também está, como no retorno telemático).
+CREATE TABLE IF NOT EXISTS retorno_arquivos (
+    id               INTEGER PRIMARY KEY,
+    retorno_id       INTEGER NOT NULL REFERENCES retornos_google(id) ON DELETE CASCADE,
+    nome             TEXT NOT NULL,
+    caminho          TEXT NOT NULL,          -- do zip externo, no servidor (somente leitura)
+    contentor_pai_id INTEGER REFERENCES retorno_arquivos(id) ON DELETE CASCADE,
+    tamanho          INTEGER,
+    sha256           TEXT,
+    sha512           TEXT,
+    sha512_google    TEXT,
+    fonte_arquivo_id INTEGER REFERENCES fonte_arquivos(id) ON DELETE SET NULL,
+    UNIQUE (retorno_id, nome)
+);
+CREATE INDEX IF NOT EXISTS ix_retorno_arquivos_pai ON retorno_arquivos(contentor_pai_id);
+CREATE INDEX IF NOT EXISTS ix_retorno_arquivos_fonte_arquivo ON retorno_arquivos(fonte_arquivo_id);
+
+-- Um identificador consultado: uma linha por zip interno de aparelho ou cadastro (o IMEI com o zip normal e o
+-- preservado tem duas) e uma por identificador que a carta diz não ter localizado (arquivo_id NULL).
+CREATE TABLE IF NOT EXISTS consultas_google (
+    id           INTEGER PRIMARY KEY,
+    retorno_id   INTEGER NOT NULL REFERENCES retornos_google(id) ON DELETE CASCADE,
+    arquivo_id   INTEGER REFERENCES retorno_arquivos(id) ON DELETE SET NULL,
+    tipo         TEXT NOT NULL,              -- imei | email | android_id | conta | outro
+    valor        TEXT NOT NULL,
+    android_id   TEXT,
+    gaia         TEXT,                       -- Google Account ID
+    caminho      TEXT,                       -- JSON [[valor, tipo], ...] do Resolution Path
+    resultado    TEXT NOT NULL,              -- com_registros | sem_registros | nao_localizado
+    preservado   INTEGER,                    -- NNN de Preserved_NNN
+    fonte_id     INTEGER REFERENCES fontes(id) ON DELETE SET NULL,
+    inicio       TEXT,
+    fim          TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_consultas_google_retorno ON consultas_google(retorno_id);
+CREATE INDEX IF NOT EXISTS ix_consultas_google_arquivo ON consultas_google(arquivo_id);
+CREATE INDEX IF NOT EXISTS ix_consultas_google_fonte ON consultas_google(fonte_id);
+CREATE INDEX IF NOT EXISTS ix_consultas_google_valor ON consultas_google(valor);
+CREATE INDEX IF NOT EXISTS ix_consultas_google_android ON consultas_google(android_id);

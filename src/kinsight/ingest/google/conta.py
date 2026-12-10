@@ -144,6 +144,9 @@ def ler_subscriber(dados: bytes) -> DadosConta:
                 d.conta.setdefault("outros", {})[rotulo.strip()] = valor
             elif chave in _LISTAS:
                 d.conta[chave] = [x.strip() for x in valor.split(",") if x.strip()]
+            elif chave == "ultimos_logins":
+                # só datas, sem IP (o retorno cadastral não traz a tabela de acessos): lista para a linha do tempo
+                d.conta[chave] = [datas.iso(x) or x.strip() for x in valor.split(",") if x.strip()]
             elif chave in _DATAS:
                 d.conta[chave] = datas.iso(valor) or valor
             elif chave == "nascimento":
