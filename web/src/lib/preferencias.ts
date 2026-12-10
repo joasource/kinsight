@@ -70,6 +70,9 @@ const listaArranjo = (v: unknown) => Array.isArray(v) && v.length <= 20 && v.eve
 /** Teclas trocadas, como "id=tecla|outra" (vazio depois do "=" = sem tecla); ver lib/atalhos.ts. */
 const listaTeclas = (v: unknown) => Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === "string" && /^[a-z0-9.-]{1,40}=.{0,80}$/.test(x));
 
+/** Texto livre curto (ex.: nome e cargo de quem assina a certidão). */
+const textoCurto = (v: unknown) => typeof v === "string" && v.length <= 200;
+
 /** Valor de cada chave e onde ela é gravada: "usuario" segue o login; "aparelho" vale só no PC ou só no celular. */
 const CHAVES = {
   "aparencia.tema": { padrao: "escuro" as Tema, valido: umDe(TEMAS), onde: "usuario" },
@@ -140,6 +143,12 @@ const CHAVES = {
   // Linha do tempo: granularidade das barras e cores por tipo de item ou por fonte.
   "analise.linha.granularidade": { padrao: "auto" as GranularidadeLt, valido: umDe(GRANULARIDADES_LT), onde: "aparelho" },
   "analise.linha.serie": { padrao: "tipo" as SerieLt, valido: umDe(SERIES_LT), onde: "aparelho" },
+  // Certidão de recebimento do Google (components/CertidaoGoogle.tsx): quem certifica, lembrado para a próxima.
+  "certidao.nome": { padrao: "" as string, valido: textoCurto, onde: "usuario" },
+  "certidao.cargo": { padrao: "" as string, valido: textoCurto, onde: "usuario" },
+  "certidao.matricula": { padrao: "" as string, valido: textoCurto, onde: "usuario" },
+  "certidao.lotacao": { padrao: "" as string, valido: textoCurto, onde: "usuario" },
+  "certidao.cidade": { padrao: "" as string, valido: textoCurto, onde: "usuario" },
   // Atalhos de teclado (lib/atalhos.ts): só as teclas trocadas, e se valem os de uma tecla só (j, v, g e…).
   "atalhos.teclas": { padrao: [] as readonly string[], valido: listaTeclas, onde: "usuario" },
   "atalhos.simples": { padrao: true as boolean, valido: (v: unknown) => typeof v === "boolean", onde: "usuario" },

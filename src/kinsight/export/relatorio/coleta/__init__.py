@@ -125,6 +125,9 @@ def coletar(
         return d
     _contas(conn, d)
     _procedencia(conn, d)
+    from kinsight.export.google_cadastral import para_relatorio as cadastral
+
+    d.cadastral = cadastral(conn, caso)  # entra também no modo só marcadores: é material examinado
     _rostos(conn, d)
     if marcar_ajustes or anexo_ajustes:
         _ajustes(conn, d)

@@ -1,11 +1,12 @@
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Check, ExternalLink, Scale, ListChecks, Monitor, Terminal, Trash2, Unlock } from "lucide-react";
+import { Ban, Check, ExternalLink, FileText, Scale, ListChecks, Monitor, Terminal, Trash2, Unlock } from "lucide-react";
 import { Fragment, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "@/api/client";
-import type { Calibracao, Comparacao, DeteccaoJanela, JanelaAplicada, LadoComparacao, Tarefa } from "@/api/types";
+import type { Calibracao, Comparacao, DeteccaoJanela, JanelaAplicada, LadoComparacao, Resultados, Tarefa } from "@/api/types";
 import { BotaoAdmin, ConfirmarAcao, useAcaoAdmin } from "@/components/AdminAcoes";
+import { CertidaoGoogle } from "@/components/CertidaoGoogle";
 import { FormComparar } from "@/components/Janela";
 import { Cabecalho } from "@/components/Layout";
 import { ComLinksDeItem, LinkItem } from "@/components/IrParaItem";
@@ -471,6 +472,27 @@ function ResultadoComparacao({ r }: { r: Comparacao }) {
   );
 }
 
+/** Fim da importação do retorno de dados cadastrais do Google: a certidão dos ofícios desta importação, e o resto do
+ *  resultado como sempre. */
+function ResultadoGoogleCadastral({ r }: { r: Resultados["importar_google"] }) {
+  const [aberta, setAberta] = useState(false);
+  const ids = (r.retornos ?? []).map((x) => x.retorno_id);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn btn-primary" onClick={() => setAberta(true)}>
+          <FileText className="size-4" /> Certidão de recebimento
+        </button>
+        <Link to="/fontes/retornos-google" className="btn">
+          <ExternalLink className="size-4" /> Retornos do Google
+        </Link>
+      </div>
+      {aberta && <CertidaoGoogle inicial={ids} onClose={() => setAberta(false)} />}
+      <pre className="overflow-x-auto rounded-xl bg-surface-2 p-3 font-mono text-[0.71875rem] text-muted">{JSON.stringify(r, null, 2)}</pre>
+    </div>
+  );
+}
+
 function Resultado({ t }: { t: Tarefa }) {
   // Cada condição testa a operação e o resultado juntos: assim o tipo do resultado é o da operação.
   if (t.operacao === "calibrar_janela" && t.resultado) return <ResultadoCalibracao r={t.resultado} tarefaId={t.id} />;
@@ -526,6 +548,7 @@ function Resultado({ t }: { t: Tarefa }) {
       </div>
     );
   }
+  if (t.operacao === "importar_google" && t.resultado?.retornos?.length) return <ResultadoGoogleCadastral r={t.resultado} />;
   if (!t.resultado) return null;
   return <pre className="overflow-x-auto rounded-xl bg-surface-2 p-3 font-mono text-[0.71875rem] text-muted">{JSON.stringify(t.resultado, null, 2)}</pre>;
 }

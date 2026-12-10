@@ -241,6 +241,36 @@ class _Base:
             r.font.size = Pt(9)
             r.font.color.rgb = CINZA
 
+    def linhas_certidao(self, blocos: list[str], tam: float | None = None) -> None:
+        """Texto da certidão do Google (export/google_cadastral.py) no DOCX, com o mesmo estilo por linha que o
+        "Copiar para o Word" da interface: negrito no rótulo da alínea e nos títulos, hashes em fonte monoespaçada,
+        recuo pelos espaços do começo."""
+        from kinsight.export.google_cadastral import estilo_da_linha
+
+        for bloco in blocos:
+            for linha in bloco.split("\n"):
+                e = estilo_da_linha(linha)
+                texto = linha.strip()
+                if not texto:
+                    continue
+                par = self.doc.add_paragraph()
+                par.paragraph_format.space_after = Pt(2 if e["recuo"] else 6)
+                if e["recuo"]:
+                    par.paragraph_format.left_indent = Cm(0.35 * e["recuo"])
+                if e["estilo"] in ("normal", "alinea"):
+                    par.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+                negrito = e["negrito"]
+                for pedaco, forte in ((negrito, True), (texto[len(negrito) :], False)):
+                    if not pedaco:
+                        continue
+                    r = par.add_run(pedaco)
+                    r.bold = forte
+                    if tam:
+                        r.font.size = Pt(tam)
+                    if e["estilo"] == "hash":
+                        r.font.name = "Consolas"
+                        r.font.size = Pt(7)
+
     def tabela(
         self, cabecalho: list[str], linhas: list[list[str]], larguras: list[float] | None = None, tam: float = 9
     ):

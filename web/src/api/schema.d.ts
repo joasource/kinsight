@@ -2820,6 +2820,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/google/retornos/certidao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Certidao
+         * @description Texto da certidão de recebimento dos ofícios escolhidos. Não grava no caso; registra na auditoria.
+         */
+        post: operations["certidao_api_google_retornos_certidao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/identificadores": {
         parameters: {
             query?: never;
@@ -7989,6 +8009,49 @@ export interface components {
             n: number;
             /** Relevancia */
             relevancia: number;
+        };
+        /**
+         * CertidaoGoogle
+         * @description Certidão de recebimento do retorno de dados cadastrais: o texto pronto (a interface deixa editar e copia).
+         */
+        CertidaoGoogle: {
+            /** Fuso */
+            fuso: string;
+            /** Oficios */
+            oficios: components["schemas"]["OficioCertidao"][];
+            /** Texto */
+            texto: string;
+        };
+        /**
+         * Certificante
+         * @description Quem certifica: a interface lembra nas preferências do usuário; o servidor só usa o que vem aqui.
+         */
+        Certificante: {
+            /**
+             * Cargo
+             * @default
+             */
+            cargo: string;
+            /**
+             * Cidade
+             * @default
+             */
+            cidade: string;
+            /**
+             * Lotacao
+             * @default
+             */
+            lotacao: string;
+            /**
+             * Matricula
+             * @default
+             */
+            matricula: string;
+            /**
+             * Nome
+             * @default
+             */
+            nome: string;
         };
         /** ChamadaProva */
         ChamadaProva: {
@@ -15910,6 +15973,15 @@ export interface components {
             /** Linha */
             linha: components["schemas"]["EnvioRepetido"][];
         };
+        /** OficioCertidao */
+        OficioCertidao: {
+            /** Id */
+            id: number;
+            /** Ref Interna */
+            ref_interna: string;
+            /** Rotulo */
+            rotulo: string;
+        };
         /**
          * OficioGoogle
          * @description Um ofício do retorno de dados cadastrais.
@@ -16712,6 +16784,27 @@ export interface components {
             parametros: {
                 [key: string]: unknown;
             };
+        };
+        /** PedidoCertidao */
+        PedidoCertidao: {
+            /**
+             * @default {
+             *       "cargo": "",
+             *       "cidade": "",
+             *       "lotacao": "",
+             *       "matricula": "",
+             *       "nome": ""
+             *     }
+             */
+            certificante: components["schemas"]["Certificante"];
+            /** Fuso */
+            fuso?: string | null;
+            /** Meio */
+            meio?: string | null;
+            /** Recebimento */
+            recebimento?: string | null;
+            /** Retornos */
+            retornos?: number[] | null;
         };
         /** Pendencia */
         Pendencia: {
@@ -28769,6 +28862,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RetornosGoogle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    certidao_api_google_retornos_certidao_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoCertidao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertidaoGoogle"];
                 };
             };
             /** @description Validation Error */

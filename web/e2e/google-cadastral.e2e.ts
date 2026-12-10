@@ -50,3 +50,24 @@ test("Integridade: carta, anexo e zip de cada ofício", async ({ page }) => {
   await expect(oficios.first().getByText("4 de 4 zips internos iguais à carta")).toBeVisible();
   await semSobra(page);
 });
+
+test("certidão de recebimento: escolhe os ofícios e o fuso, gera, edita e copia", async ({ page }) => {
+  await page.goto("/fontes/retornos-google");
+  await assentar(page);
+  await page.getByRole("button", { name: "Certidão de recebimento" }).click();
+  const janela = page.getByTestId("certidao-google");
+  await expect(janela.getByRole("checkbox")).toHaveCount(3);
+  await janela.getByRole("checkbox").nth(1).uncheck();
+  await janela.getByLabel("Nome").fill("Analista Sintético");
+  await janela.getByText(/Fuso do caso/).click();
+  await janela.getByRole("button", { name: "Gerar texto" }).click();
+  const caixa = janela.getByLabel("Texto da certidão");
+  await expect(caixa).toHaveValue(/CERTIDÃO DE RECEBIMENTO DE DADOS CADASTRAIS/);
+  await expect(caixa).toHaveValue(/aos seguintes ofícios:/);
+  await expect(caixa).toHaveValue(/Analista Sintético/);
+  await expect(caixa).not.toHaveValue(/Ref\. Interna Google 100000002/);
+  await caixa.fill("texto ajustado");
+  await janela.getByRole("button", { name: "Copiar para o Word" }).click();
+  await expect(caixa).toHaveValue("texto ajustado");
+  await semSobra(page);
+});

@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapa 1 (leitura) feita; próxima: 2 (telas).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) implementada em 10/12/2026.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -96,6 +96,18 @@ Botão **Certidão de recebimento** em Fontes › Retornos do Google (e no fim d
 
 O texto sai de um gerador só (`export/google_cadastral.py`), usado também pela seção do relatório, para os dois nunca divergirem. Datas no fuso do caso; o período vem do ExportSummary (UTC) convertido. Nada da IA entra.
 
+### 5.1 Decisões da etapa 3 (10/12/2026)
+
+- **Gerador**: `export/google_cadastral.py` devolve o texto em partes (título, abertura, alíneas a–f, fecho/assinatura, Anexo I, Anexo II); texto simples, HTML para o Word e DOCX saem das mesmas partes. O relatório usa o corpo e os anexos, sem fecho/assinatura.
+- **Contagens**: arquivos produzidos = zips internos, números de integridade de `retornos.custodia()` (os mesmos da Integridade), com sem hash na carta e pendentes ditos na alínea (a); consultas contadas uma vez por (tipo, valor) (preservado e IMEI em dois ofícios não dobram); contas = só as ligadas aos ofícios escolhidos; sem registro = consultas `nao_localizado` (fonte única para a alínea (e) e o Anexo II).
+- **Período**: o analista escolhe na janela entre **o original (UTC, como no ExportSummary)**, que é o padrão, e um fuso (o do caso ou outro). No relatório, o original em UTC. Por ofício quando diferem.
+- **Texto editado**: o "Copiar para o Word" monta o HTML a partir do texto editado (mesmas regras de negrito e fonte monoespaçada nos hashes); a edição nunca se perde.
+- **Modo "só marcadores"**: a seção entra (é material examinado). As fontes só cadastrais saem do quadro de conta do Google do "Material examinado" para não repetir.
+- **Auditoria**: cada certidão gerada registra `certidao_google` com os ofícios.
+- **API**: `POST /api/google/retornos/certidao` (não grava no caso); dados de quem certifica lembrados nas preferências pela interface e enviados no corpo (o servidor não os lê das preferências).
+- Números por extenso com gênero e meses por tabela própria (o contêiner pode não ter pt_BR).
+- Como ficou: o fuso escolhido vale para todos os instantes do texto (período, criação, últimos acessos, exclusão), dito em cada alínea; aparelhos contados por Android ID distinto (o dual SIM conta uma vez), com os IMEIs e contas que chegaram a cada um; alínea vazia sai e as letras seguintes sobem; no relatório a abertura diz "Em … foram recebidos" (sem "certifico") e os anexos são citados como do anexo técnico. O estilo por linha do Word (negrito, hashes monoespaçados, recuo) é a mesma regra no Python e no TypeScript, conferida pela tabela `web/src/lib/certidao.casos.json`.
+
 ### Modelo (exemplo sintético)
 
 ```
@@ -167,7 +179,7 @@ Regras do texto: números por extenso entre parênteses; plural e singular certo
 
 1. **Leitura** (feita): nomes, leitor da carta, pasta-mãe, inventário, consultas; v46; importação cria fontes cadastrais, retornos e consultas. Testes com `tests/google_sintetico.py` ampliado (ofício só de IMEI, preservado, carta com hashes quebrados, conta reduzida, não localizados).
 2. **Telas**: prévia, aba Conta cadastral, Aparelhos consultados, Integridade, filtro `imei`. OpenAPI e tipos regenerados; página nova em `paginas.e2e.ts`.
-3. **Certidão e relatório**: gerador único, janela da certidão com os dois "Copiar", seção e anexos no DOCX/XLSX. Testes do texto (singular/plural, divergência, campos ausentes).
+3. **Certidão e relatório** (feita): gerador único, janela da certidão com os dois "Copiar", seção e anexos no DOCX/XLSX. Testes do texto (singular/plural, divergência, campos ausentes).
 4. **Cruzamentos e Rede**: recuperação nos identificadores, IMEI/Android ID contra UFDR, nó de aparelho com vínculo.
 
 Prova real ao fim de cada etapa num caso isolado, só leitura dos arquivos, conferindo hashes par a par e contagens com o que a carta diz.

@@ -92,6 +92,9 @@ class Dados:
     # Retorno do Google (v40): por fonte, os dados cadastrais e o resumo dos acessos; a lista completa vai à planilha.
     google: list[dict] = field(default_factory=list)
     acessos_google: list[dict] = field(default_factory=list)
+    # Retorno de dados cadastrais do Google (v46): a seção do relatório, que sai do mesmo texto da certidão de
+    # recebimento (export/google_cadastral.py): corpo, anexos, linhas da planilha e as fontes só cadastrais.
+    cadastral: dict | None = None
     # Zips entregues pela Apple e pelo Google (fontes ativas): custódia e conferência no disco.
     arquivos_entregues: list[dict] = field(default_factory=list)
     zips: list[dict] = field(default_factory=list)

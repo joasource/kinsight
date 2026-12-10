@@ -8814,6 +8814,70 @@
         "title": "CategoriaRelevancia",
         "type": "object"
       },
+      "CertidaoGoogle": {
+        "description": "Certidão de recebimento do retorno de dados cadastrais: o texto pronto (a interface deixa editar e copia).",
+        "properties": {
+          "fuso": {
+            "title": "Fuso",
+            "type": "string"
+          },
+          "oficios": {
+            "items": {
+              "$ref": "#/components/schemas/OficioCertidao"
+            },
+            "title": "Oficios",
+            "type": "array"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "oficios",
+          "fuso"
+        ],
+        "title": "CertidaoGoogle",
+        "type": "object"
+      },
+      "Certificante": {
+        "description": "Quem certifica: a interface lembra nas preferências do usuário; o servidor só usa o que vem aqui.",
+        "properties": {
+          "cargo": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Cargo",
+            "type": "string"
+          },
+          "cidade": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Cidade",
+            "type": "string"
+          },
+          "lotacao": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Lotacao",
+            "type": "string"
+          },
+          "matricula": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Matricula",
+            "type": "string"
+          },
+          "nome": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "title": "Certificante",
+        "type": "object"
+      },
       "ChamadaProva": {
         "properties": {
           "itens": {
@@ -36841,6 +36905,29 @@
         "title": "OcorrenciasRepetido",
         "type": "object"
       },
+      "OficioCertidao": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ref_interna",
+          "rotulo"
+        ],
+        "title": "OficioCertidao",
+        "type": "object"
+      },
       "OficioGoogle": {
         "description": "Um ofício do retorno de dados cadastrais.",
         "properties": {
@@ -39658,6 +39745,73 @@
           "operacao"
         ],
         "title": "Pedido",
+        "type": "object"
+      },
+      "PedidoCertidao": {
+        "properties": {
+          "certificante": {
+            "$ref": "#/components/schemas/Certificante",
+            "default": {
+              "cargo": "",
+              "cidade": "",
+              "lotacao": "",
+              "matricula": "",
+              "nome": ""
+            }
+          },
+          "fuso": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuso"
+          },
+          "meio": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meio"
+          },
+          "recebimento": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recebimento"
+          },
+          "retornos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retornos"
+          }
+        },
+        "title": "PedidoCertidao",
         "type": "object"
       },
       "Pendencia": {
@@ -78262,6 +78416,68 @@
           }
         },
         "summary": "Listar Retornos",
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/api/google/retornos/certidao": {
+      "post": {
+        "description": "Texto da certidão de recebimento dos ofícios escolhidos. Não grava no caso; registra na auditoria.",
+        "operationId": "certidao_api_google_retornos_certidao_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoCertidao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertidaoGoogle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Certidao",
         "tags": [
           "google"
         ]

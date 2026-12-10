@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from kinsight.api.deps import Audit, CfgCaso, Conn, User
+from kinsight.api.deps import Audit, CasoAtual, CfgCaso, Conn, User
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.google import Acessos, IpsComuns, RetornosGoogle
+from kinsight.api.respostas.google import Acessos, CertidaoGoogle, IpsComuns, RetornosGoogle
+from kinsight.export import google_cadastral
 from kinsight.ingest.google import acessos, cruzar, retornos
 
 router = APIRouter(prefix="/api/google", tags=["google"])
@@ -63,6 +66,63 @@ def ips_comuns(conn: Conn, _u: User) -> dict:
 def listar_retornos(conn: Conn, _u: User) -> dict:
     """Ofícios do retorno de dados cadastrais e os identificadores consultados (aparelhos por IMEI, contas)."""
     return retornos.listar(conn)
+
+
+Curto = Annotated[str, Field(max_length=200)]
+
+
+class Certificante(BaseModel):
+    """Quem certifica: a interface lembra nas preferências do usuário; o servidor só usa o que vem aqui."""
+
+    nome: Curto = ""
+    cargo: Curto = ""
+    matricula: Curto = ""
+    lotacao: Curto = ""
+    cidade: Curto = ""
+
+
+class PedidoCertidao(BaseModel):
+    retornos: Annotated[list[int] | None, Field(max_length=500)] = None  # None = todos os ofícios do caso
+    fuso: Annotated[str | None, Field(max_length=64)] = None  # None ou "UTC" = como o Google entrega
+    recebimento: date | None = None  # padrão: a data da carta mais recente
+    meio: Annotated[str | None, Field(max_length=300)] = None
+    certificante: Certificante = Certificante()
+
+
+@router.post("/retornos/certidao", **contrato(CertidaoGoogle))
+def certidao(body: PedidoCertidao, conn: Conn, caso: CasoAtual, cfg_caso: CfgCaso, _u: User, auditar: Audit) -> dict:
+    """Texto da certidão de recebimento dos ofícios escolhidos. Não grava no caso; registra na auditoria."""
+    fuso = (body.fuso or "").strip() or None
+    if fuso and fuso != "UTC":
+        try:
+            ZoneInfo(fuso)
+        except (ZoneInfoNotFoundError, ValueError) as e:
+            raise HTTPException(422, f"Fuso desconhecido: {fuso}.") from e
+    try:
+        hoje = datetime.now(ZoneInfo(cfg_caso.timezone)).date()
+    except (ZoneInfoNotFoundError, ValueError):
+        hoje = date.today()
+    try:
+        c = google_cadastral.gerar(
+            conn,
+            caso=caso.nome,
+            procedimento=cfg_caso.procedimento,
+            ids=body.retornos,
+            fuso=fuso,
+            recebimento=body.recebimento,
+            meio=body.meio,
+            certificante=body.certificante.model_dump(),
+            hoje=hoje,
+        )
+    except KeyError as e:
+        raise HTTPException(404, e.args[0]) from e
+    refs = [o["ref_interna"] for o in c.oficios]
+    auditar(
+        "certidao_google",
+        ", ".join(refs),
+        json.dumps({"oficios": refs, "fuso": fuso or "UTC"}, ensure_ascii=False),
+    )
+    return {"texto": c.texto(), "oficios": c.oficios, "fuso": google_cadastral.rotulo_fuso(fuso)}
 
 
 @router.get("/acessos.xlsx")
