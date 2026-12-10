@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { type MetaExplorador, juntarBlocos } from "./listas";
 import {
   TIPO_ARQUIVO,
+  adotado,
+  adotar,
   apagarMarcador,
   contagem,
   criarMarcador,
+  esconder,
   ler,
   marcadorDaTecla,
   marcar,
@@ -12,6 +15,7 @@ import {
   mudarCor,
   nomeDoArquivo,
   renomear,
+  restaurar,
   serializar,
   teclaDoMarcador,
   vazias,
@@ -201,6 +205,65 @@ describe("importar marcações de outro pacote do mesmo caso", () => {
     expect(r.marcadores.map((m) => m.nome)).toEqual(["Suspeito", "Conferir", "Novo"]);
     expect(r.marcadores[0].cor).toBe("#C80000");
     expect(r.itens).toEqual({ "1": ["Suspeito", "Novo"] });
+  });
+});
+
+import { importarMarcas as importar } from "./marcasLocais";
+
+describe("marcadores do analista adotados", () => {
+  const adotada = () => adotar(base(), { nome: "Pagamento", cor: "#c80000" }, [10, 11]);
+
+  it("adotar copia o marcador no fim (as teclas não mudam), com a cor em maiúsculas, a origem e os itens; é idempotente", () => {
+    const m = adotada();
+    expect(m.marcadores.map((x) => x.nome)).toEqual(["Suspeito", "Conferir", "Pagamento"]);
+    expect(m.marcadores[2]).toEqual({ nome: "Pagamento", cor: "#C80000", origem: "Pagamento" });
+    expect(m.itens).toEqual({ "10": ["Pagamento"], "11": ["Pagamento"] });
+    expect(m.adotados).toEqual(["pagamento"]);
+    expect(adotado(m, "  PAGAMENTO ")).toBe(true);
+    expect(marcadorDaTecla(m, "1")).toBe("Suspeito");
+    expect(adotar(m, { nome: "Pagamento", cor: "#000000" }, [12])).toBe(m); // já adotado: nada se copia de novo
+  });
+  it("cor nula ou inválida cai no cinza", () => {
+    expect(adotar(base(), { nome: "X", cor: null }, []).marcadores[2].cor).toBe("#808080");
+    expect(adotar(base(), { nome: "X", cor: "vermelho" }, []).marcadores[2].cor).toBe("#808080");
+  });
+  it("esconder só acrescenta o nome a adotados, sem cópia", () => {
+    const m = esconder(base(), "Pagamento");
+    expect(m.adotados).toEqual(["pagamento"]);
+    expect(m.marcadores).toEqual(base().marcadores);
+    expect(esconder(m, "pagamento")).toBe(m);
+  });
+  it("restaurar tira de adotados e apaga a cópia (mesmo renomeada) com as marcas dela; recusa se há marcador próprio com o nome", () => {
+    const renomeada = ok(renomear(adotada(), "Pagamento", "Dinheiro"));
+    const r = ok(restaurar(renomeada));
+    expect(r.adotados).toBeUndefined();
+    expect(r.marcadores.map((x) => x.nome)).toEqual(["Suspeito", "Conferir"]);
+    expect(r.itens).toEqual({});
+    expect(ok(restaurar(esconder(base(), "Pagamento"), ["Pagamento"])).adotados).toBeUndefined();
+    const conflito = ok(renomear(adotada(), "Pagamento", "Dinheiro"));
+    const comProprio = ok(criarMarcador(conflito, "Pagamento")); // aceito: o original está escondido
+    expect(restaurar(comProprio)).toEqual({ erro: expect.stringContaining("Renomeie ou apague") });
+  });
+  it("o arquivo volta com adotados e origem; sem adotados sai igual ao de antes; adotados malformado é erro", () => {
+    const m = adotada();
+    const volta = ok(ler(serializar(m), "p1"));
+    expect(volta.adotados).toEqual(["pagamento"]);
+    expect(volta.marcadores[2].origem).toBe("Pagamento");
+    const sem = JSON.parse(serializar(base(), "t", null));
+    expect(Object.keys(sem)).toEqual(["tipo", "versao", "caso", "pacote", "marcadores", "itens", "gerado_em"]);
+    const bruto = JSON.parse(serializar(m));
+    for (const ruim of ["x", [1], ["a".repeat(61)]])
+      expect(ler(JSON.stringify({ ...bruto, adotados: ruim }), "p1")).toEqual({ erro: "O arquivo está incompleto." });
+    // adotados repetido e com caixa: normaliza; a origem da cópia entra sozinha
+    const norm = ok(ler(JSON.stringify({ ...bruto, adotados: [" PAGAMENTO", "pagamento"] }), "p1"));
+    expect(norm.adotados).toEqual(["pagamento"]);
+    expect(ok(ler(JSON.stringify({ ...bruto, adotados: undefined }), "p1")).adotados).toEqual(["pagamento"]);
+  });
+  it("importar só acrescenta: ignora adotados do arquivo e tira a origem dos marcadores que entram", () => {
+    const entrada = adotada();
+    const r = importar(base(), { ...entrada, pacote: "p2" }, [], null);
+    expect(r.adotados).toBeUndefined();
+    expect(r.marcadores[2]).toEqual({ nome: "Pagamento", cor: "#C80000" });
   });
 });
 

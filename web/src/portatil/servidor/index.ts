@@ -122,7 +122,7 @@ export async function responderEscritaAnalise(metodo: string, caminho: string, c
         : rota === "POST /marcadores"
           ? criarMarcadorLocal(meta, corpo)
           : rota === "PATCH /marcadores/{}"
-            ? editarMarcadorLocal(meta, nome, corpo)
-            : apagarMarcadorLocal(meta, nome);
+            ? editarMarcadorLocal(t, meta, nome, corpo)
+            : apagarMarcadorLocal(t, meta, nome);
   return "erro" in r ? { corpo: { detail: r.erro }, status: r.status } : { corpo: r.ok };
 }

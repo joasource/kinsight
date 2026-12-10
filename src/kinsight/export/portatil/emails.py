@@ -172,11 +172,23 @@ def gerar(
     for n, conteudo in sorted(blocos.items()):
         arquivos[f"dados/emails/b{n}.js"] = conteudo
     arquivos[ARQUIVO_LISTA] = {"itens": fios}
-    # os marcadores do analista que vão no pacote: quem lê não os muda e não pode criar outro com o mesmo nome
+    # os marcadores do analista que vão no pacote. O pacote não muda, mas quem lê pode adotá-los no navegador (editar,
+    # tirar, apagar): `itens` dá os e-mails de cada um para a cópia levar as mesmas marcas nos dois leitores
     no_pacote = {m["nome"] for m in caixas["marcadores"]}
+    por_marcador: dict[str, list[int]] = {}
+    if no_pacote:
+        for item, nomes in mk.marcas_por_item(conn).items():
+            if item in itens:
+                for nome in nomes:
+                    por_marcador.setdefault(nome, []).append(item)
     dados["/portatil/emails/marcadores"] = {
         "marcadores": [
-            {"nome": m["nome"], "cor": m["cor"], "comentario": m["comentario"]}
+            {
+                "nome": m["nome"],
+                "cor": m["cor"],
+                "comentario": m["comentario"],
+                "itens": sorted(por_marcador.get(m["nome"], [])),
+            }
             for m in mk.listar(conn)
             if m["nome"] in no_pacote
         ],

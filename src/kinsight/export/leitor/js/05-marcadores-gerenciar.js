@@ -1,27 +1,40 @@
 /* ─── Gerenciar marcadores: renomear, cor, comentário, tecla e apagar ─── */
 // Ao vivo (quem pode editar o caso) usa as mesmas rotas da página Análise (PATCH e DELETE em /api/marcadores, com auditoria). No Caso
-// portátil só se mexe nos marcadores próprios (os do analista são do pacote e ficam como vieram).
+// portátil mexe-se nos próprios e, adotando-os na primeira mudança, nos do analista (o pacote em si nunca muda).
 let gerAberto = false;
 let gerApagando = null; // nome do marcador à espera da confirmação de apagar
 let gerAviso = "";
+let gerRestaurando = false; // à espera da confirmação de restaurar os marcadores do analista
 let gerTrazer = null; // {entrada, previa} do arquivo lido, à espera de confirmar
 function marcadoresGerenciaveis() {
   if (VIVO) return (INFO?.marcadores || []).map((m) => ({ ...m, local: false }));
   const itens = Object.values(MARCAS_LOCAIS?.itens || {});
-  return marcadoresLocais().map((m) => ({
+  const locais = marcadoresLocais().map((m) => ({
     nome: m.nome,
     cor: m.cor,
     comentario: "",
     tecla: "",
     n: itens.filter((ns) => ns.includes(m.nome)).length,
     local: true,
+    origem: m.origem,
   }));
+  const doAnalista = (TEM("marcadores") ? infoAnalista() : []).map((m) => ({
+    nome: m.nome,
+    cor: m.cor,
+    comentario: "",
+    tecla: "",
+    n: new Set([...(m.itens || []), ...(P?.marcadores_email?.[m.nome] || [])]).size,
+    local: false,
+    analista: true,
+  }));
+  return [...locais, ...doAnalista];
 }
 function abrirGerenciadorMarc() {
   if (!podeMarcar()) return;
   gerAberto = true;
   gerApagando = null;
   gerAviso = "";
+  gerRestaurando = false;
   gerTrazer = null;
   gerImportar = null;
   renderGerenciadorMarc();
@@ -46,22 +59,33 @@ function renderGerenciadorMarc() {
   const linha = (m) => {
     const q = `${m.n} ${m.n === 1 ? "mensagem" : "mensagens"}`;
     if (gerApagando === m.nome)
-      return `<div class="gm-linha gm-conf" data-gm="${esc(m.nome)}"><span class="mm-cor" style="background:${esc(m.cor)}"></span><div class="gm-texto"><b>Apagar “${esc(m.nome)}”?</b> Sai das ${q} que o têm${VIVO ? " e fica na auditoria" : ""}. Não dá para desfazer.</div><button class="btn-barra perigo" data-gm-apagar-ok>Apagar</button><button class="btn-barra" data-gm-apagar-nao>Cancelar</button></div>`;
+      return `<div class="gm-linha gm-conf" data-gm="${esc(m.nome)}"><span class="mm-cor" style="background:${esc(m.cor)}"></span><div class="gm-texto"><b>Apagar “${esc(m.nome)}”?</b> ${
+        m.analista
+          ? `Some das ${q} que o têm, só neste navegador: o pacote não muda e dá para trazer de volta por “Restaurar marcadores do analista”.`
+          : `Sai das ${q} que o têm${VIVO ? " e fica na auditoria" : ""}. Não dá para desfazer.`
+      }</div><button class="btn-barra perigo" data-gm-apagar-ok>Apagar</button><button class="btn-barra" data-gm-apagar-nao>Cancelar</button></div>`;
     const teclas = ["", ..."1234567890"].map((t) => `<option value="${t}"${m.tecla === t ? " selected" : ""}>${t || "sem tecla"}</option>`).join("");
     return `<div class="gm-linha" data-gm="${esc(m.nome)}">
       <input type="color" data-gm-cor value="${esc(m.cor)}" aria-label="Cor de ${esc(m.nome)}">
       <input type="text" data-gm-nome value="${esc(m.nome)}" maxlength="60" aria-label="Nome">
+      ${m.analista ? `<span class="pequeno" title="Ao salvar, vira seu e fica só neste navegador">do analista</span>` : m.origem ? `<span class="pequeno" title="Era do analista (${esc(m.origem)}); agora é seu, só neste navegador">era do analista</span>` : ""}
       ${VIVO ? `<select data-gm-tecla aria-label="Tecla">${teclas}</select><input type="text" data-gm-coment value="${esc(m.comentario || "")}" placeholder="Comentário" maxlength="2000" aria-label="Comentário">` : ""}
       <span class="pequeno gm-n">${q}</span>
       <button class="btn-barra prim" data-gm-salvar>Salvar</button><button class="btn-barra perigo" data-gm-apagar>Apagar</button></div>`;
   };
-  const aviso =
-    !VIVO && (INFO?.marcadores || []).length
-      ? `<p class="pequeno">Os marcadores do analista são só leitura neste pacote: aqui aparecem só os seus, guardados neste navegador.</p>`
-      : "";
+  const aviso = !VIVO && (INFO?.marcadores || []).length ? `<p class="pequeno">Os do analista podem ser editados: viram seus, só neste navegador.</p>` : "";
   el.innerHTML = `<div class="gm-caixa"><div class="gm-cab"><b>Gerenciar marcadores</b><button class="iconbtn" data-gm-fechar aria-label="Fechar">✕</button></div>
     ${aviso}${gerAviso ? `<p class="gm-aviso">${esc(gerAviso)}</p>` : ""}
-    <div class="gm-lista">${lista.length ? lista.map(linha).join("") : `<p class="pequeno">Nenhum marcador ainda. Crie um pelo menu Marcador, com mensagens selecionadas.</p>`}</div>${VIVO ? rodapeMarcasVivo() : rodapeLevarMarcas()}</div>`;
+    <div class="gm-lista">${lista.length ? lista.map(linha).join("") : `<p class="pequeno">Nenhum marcador ainda. Crie um pelo menu Marcador, com mensagens selecionadas.</p>`}</div>${VIVO ? rodapeMarcasVivo() : rodapeLevarMarcas() + rodapeRestaurar()}</div>`;
+}
+// Devolve os marcadores do analista que a pessoa editou ou apagou, descartando as alterações (as cópias com «era do analista» somem).
+function rodapeRestaurar() {
+  const n = MARCAS_LOCAIS?.adotados?.length || 0;
+  if (!n) return "";
+  const corpo = gerRestaurando
+    ? `<div class="gm-aviso">Restaurar ${n === 1 ? "o marcador" : `os ${n} marcadores`} do analista? As cópias suas (nome, cor e marcas) são descartadas.</div><div class="gm-acoes"><button class="btn-barra perigo" data-gm-restaurar-ok>Restaurar</button><button class="btn-barra" data-gm-restaurar-nao>Cancelar</button></div>`
+    : `<div class="gm-acoes"><button class="btn-barra" data-gm-restaurar title="Devolve os marcadores do analista como vieram no pacote">Restaurar marcadores do analista (${n})</button></div>`;
+  return `<div class="gm-rodape">${corpo}</div>`;
 }
 // Levar e trazer as marcas em arquivo: no pacote, ver 05-marcas-locais.js; ao vivo, 05-marcadores-levar.js.
 function rodapeLevarMarcas() {
@@ -115,6 +139,7 @@ async function confirmarTrazer() {
 // Depois de mudar: reflete nas mensagens já carregadas, no painel e nos filtros.
 async function depoisDeGerenciar() {
   if (VIVO) await sincronizarMarcas(true);
+  else atualizarPainelPacote();
   limparFiltroMarc();
   if (CONV.has(S.conv)) manterRolagem(renderMensagens);
   const b = $("#btnFiltroMarc");
@@ -147,6 +172,11 @@ async function salvarMarcadorGer(linha) {
       gerAviso = r.tecla_de ? `A tecla ${r.tecla} passou para “${r.nome}” (antes era de “${r.tecla_de}”).` : "";
     } else {
       const n = normMarc(novo) !== normMarc(nome) ? novo : undefined;
+      if (m.analista) {
+        if (n === undefined && cor.toLowerCase() === String(m.cor).toLowerCase()) return toast("Nada mudou.");
+        if (n !== undefined) nomeLocalValido(n, nome); // confere antes de adotar: nome inválido não deve deixar o marcador adotado à toa
+        adotarDoAnalista(nome);
+      }
       editarMarcadorLocal(nome, { novoNome: n, cor });
       if (S.marcF.modo === "nomes" && n !== undefined) S.marcF.nomes = S.marcF.nomes.map((x) => (x === nome ? n.trim().replace(/\s+/g, " ") : x));
       gerAviso = "";
@@ -159,7 +189,11 @@ async function salvarMarcadorGer(linha) {
 }
 async function apagarMarcadorGer(nome) {
   try {
-    const n = VIVO ? (await api("DELETE", `/marcadores/${encodeURIComponent(nome)}`)).n : apagarMarcadorLocal(nome);
+    const n = VIVO
+      ? (await api("DELETE", `/marcadores/${encodeURIComponent(nome)}`)).n
+      : ehAnalistaVisivel(nome)
+        ? esconderDoAnalista(nome)
+        : apagarMarcadorLocal(nome);
     gerApagando = null;
     gerAviso = "";
     toast(`Marcador “${nome}” apagado (estava em ${n} ${n === 1 ? "mensagem" : "mensagens"}).`);
@@ -167,6 +201,15 @@ async function apagarMarcadorGer(nome) {
   } catch (e) {
     falhaAcao(e);
   }
+}
+async function restaurarGer() {
+  gerRestaurando = false;
+  const { restaurados, recusados } = restaurarDoAnalista();
+  gerAviso = recusados.length ? `Renomeie ou apague seu marcador ${recusados.map((x) => `“${x}”`).join(", ")} antes de restaurar o do analista.` : "";
+  toast(
+    restaurados ? `${restaurados} ${restaurados === 1 ? "marcador do analista restaurado" : "marcadores do analista restaurados"}.` : "Nada foi restaurado.",
+  );
+  await depoisDeGerenciar();
 }
 document.addEventListener("click", (e) => {
   if (!gerAberto) return;
@@ -190,6 +233,15 @@ document.addEventListener("click", (e) => {
     return renderGerenciadorMarc();
   }
   if (t.closest("[data-gm-apagar-ok]") && linha) return apagarMarcadorGer(linha.dataset.gm);
+  if (t.closest("[data-gm-restaurar]")) {
+    gerRestaurando = true;
+    return renderGerenciadorMarc();
+  }
+  if (t.closest("[data-gm-restaurar-nao]")) {
+    gerRestaurando = false;
+    return renderGerenciadorMarc();
+  }
+  if (t.closest("[data-gm-restaurar-ok]")) return restaurarGer();
 });
 document.addEventListener("change", (e) => {
   if (gerAberto && e.target.id === "gmArquivo") {

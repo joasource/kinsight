@@ -6,7 +6,7 @@ import type { MetaExplorador, TabelaExplorador } from "../listas";
 import { conteudoDoItem } from "./conteudo";
 import { idDaFonte, rotulosDeFonte } from "./ids";
 import { transcricaoEscrita } from "./transcricoesLocais";
-import { COMENTARIO_LOCAL, marcadoresLocais, tagsEfetivas, tecla } from "./revisaoLocal";
+import { comentarioLocal, marcadoresLocais, nomesAnalistaVisiveis, tagsEfetivas, tecla } from "./revisaoLocal";
 
 /** Fuso do caso: o pacote grava as datas já no fuso do caso (`dataLocal`); o padrão do kinsight é o que vale se não vier. */
 const FUSO = "America/Sao_Paulo";
@@ -51,7 +51,7 @@ export function metaDoCaso(t: TabelaExplorador, meta: MetaExplorador, caso: stri
       telefone: null,
       fontes: [...new Set(t.conta.flatMap((c, k) => (c === i ? [idDaFonte(meta, t.fonte[k])] : [])))].sort((a, b) => a - b),
     })),
-    tags: [...meta.marcadores, ...marcadoresLocais().map((m) => m.nome)],
+    tags: [...nomesAnalistaVisiveis(meta), ...marcadoresLocais().map((m) => m.nome)],
     periodo: { de: datas[0] ?? null, ate: datas.length ? datas[datas.length - 1] : null },
     fontes: rotulos.map((_, i) => dsFonte(i)),
     fontes_fora: [],
@@ -111,17 +111,24 @@ export function fontesDoCaso(t: TabelaExplorador, meta: MetaExplorador, geradoEm
 
 export function marcadoresDoCaso(t: TabelaExplorador, meta: MetaExplorador): ListaMarcadores {
   const n = contar(Array.from({ length: t.n }, (_, i) => tagsEfetivas(t, meta, i)).flat());
+  const visiveis = new Set(nomesAnalistaVisiveis(meta));
   return {
     marcadores: [
-      ...meta.marcadores.map((nome, i) => ({
-        nome,
-        cor: meta.marcadores_info[i]?.cor ?? "#808080",
-        comentario: meta.marcadores_info[i]?.comentario ?? null,
-        tecla: null,
-        n: n[nome] ?? 0,
-      })),
+      ...meta.marcadores.flatMap((nome, i) =>
+        visiveis.has(nome)
+          ? [
+              {
+                nome,
+                cor: meta.marcadores_info[i]?.cor ?? "#808080",
+                comentario: meta.marcadores_info[i]?.comentario ?? null,
+                tecla: null,
+                n: n[nome] ?? 0,
+              },
+            ]
+          : [],
+      ),
       // Os do leitor, depois dos do analista, com a tecla pela ordem entre eles.
-      ...marcadoresLocais().map((m) => ({ nome: m.nome, cor: m.cor, comentario: COMENTARIO_LOCAL, tecla: tecla(m.nome), n: n[m.nome] ?? 0 })),
+      ...marcadoresLocais().map((m) => ({ nome: m.nome, cor: m.cor, comentario: comentarioLocal(m), tecla: tecla(m.nome), n: n[m.nome] ?? 0 })),
     ],
     paleta: meta.marcadores_paleta,
   };

@@ -1,5 +1,5 @@
 /* ─── Marcadores do analista (página Análise): nome e cor de cada um vêm no cabeçalho ─── */
-const marcador = (nome) => (INFO?.marcadores || []).find((m) => m.nome === nome);
+const marcador = (nome) => infoAnalista().find((m) => m.nome === nome);
 // Texto legível sobre a cor do marcador (pela luminância, como na interface do kinsight).
 function corTextoMarc(c) {
   const n = parseInt(String(c || "").slice(1), 16);
@@ -11,14 +11,14 @@ function chipMarc(nome, idItem) {
   const m = marcador(nome),
     c = m?.cor || "#B4B4F0",
     x =
-      idItem != null && podeEditar()
+      idItem != null && (podeEditar() || podeMarcarLocal())
         ? `<button class="marca-x" data-tirar-marc="${esc(nome)}" data-id="${idItem}" title="Tirar o marcador desta mensagem" aria-label="Tirar o marcador ${esc(nome)}">×</button>`
         : "";
   return `<span class="marca" style="background:${esc(c)};color:${corTextoMarc(c)}" title="Marcador do analista${m?.comentario ? ": " + esc(m.comentario) : ""}">${esc(nome)}${x}</span>`;
 }
 function marcasHtml(it) {
   const chips = [
-    ...(V("marcadores") && it.marcadores?.length ? it.marcadores.map((n) => chipMarc(n, it.id)) : []),
+    ...(V("marcadores") ? analistaDe(it).map((n) => chipMarc(n, it.id)) : []),
     ...(V("minhas_marcas") ? marcasLocaisDe(it).map((m) => chipMarcaLocal(m, it.id)) : []),
   ];
   return chips.length ? `<div class="marcas">${chips.join("")}</div>` : "";
@@ -26,7 +26,7 @@ function marcasHtml(it) {
 // Pacote: os marcadores com os seus itens, no topo da lista de conversas (recolhido; cada item leva à mensagem).
 function painelMarcadores() {
   if (VIVO) return TEM("marcadores") ? painelMarcadoresVivo() : ""; // ao vivo: itens vêm do servidor (05-marcadores-edicao.js)
-  const ms = (INFO?.marcadores || []).filter((m) => m.itens?.length);
+  const ms = infoAnalista().filter((m) => m.itens?.length);
   if (VIVO || !ms.length || !TEM("marcadores")) return "";
   const total = new Set(ms.flatMap((m) => m.itens)).size;
   const grupos = ms
@@ -42,6 +42,17 @@ function painelMarcadores() {
     })
     .join("");
   return `<details class="painel-marc"><summary><b>Marcadores do analista</b> <span class="pequeno">${ms.length} ${ms.length === 1 ? "marcador" : "marcadores"} · ${total} ${total === 1 ? "item" : "itens"}</span></summary>${grupos}</details>`;
+}
+// Depois de adotar, apagar ou restaurar: o painel do pacote é refeito (e some se não sobrou marcador do analista), mantendo-o aberto.
+function atualizarPainelPacote() {
+  if (VIVO) return;
+  const atual = document.querySelector("details.painel-marc");
+  const aberto = !!atual?.open;
+  atual?.remove();
+  const html = painelMarcadores();
+  if (!html) return;
+  $(".busca")?.insertAdjacentHTML("beforebegin", html);
+  if (aberto) document.querySelector("details.painel-marc").open = true;
 }
 
 /* ─── Comentário do analista (revisoes.nota; o mesmo campo da nota no Explorador) ─── */

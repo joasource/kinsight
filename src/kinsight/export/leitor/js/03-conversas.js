@@ -221,7 +221,9 @@ function filtrosLista() {
 // O servidor devolve em cada conversa `marcas` (marcador → mensagens marcadas). No pacote só vem com a camada Marcadores e conta o que o recorte levou.
 function marcadoresDaLista() {
   const n = new Map();
-  for (const c of LISTA) for (const [m, q] of Object.entries(c.marcas || {})) if (q > 0) n.set(m, (n.get(m) || 0) + 1);
+  // c.marcas é pré-calculado só com os marcadores do analista: os adotados (que o navegador já escondeu) não contam; as cópias próprias
+  // não entram aqui (limitação: o chip "Com marcador…" da lista acompanha só o que veio no pacote).
+  for (const c of LISTA) for (const [m, q] of Object.entries(c.marcas || {})) if (q > 0 && !adotadoLocal(m)) n.set(m, (n.get(m) || 0) + 1);
   return [...n].sort((a, b) => a[0].localeCompare(b[0], "pt-BR")).map(([nome, conversas]) => ({ nome, conversas }));
 }
 function renderFiltroLista() {
@@ -257,7 +259,7 @@ function passaFiltro(c) {
       return c.tipo === "grupo";
     case "marcador": {
       // Sem marcador escolhido: qualquer um; com escolha: algum deles (OU), como no filtro das mensagens.
-      const m = c.marcas || {};
+      const m = Object.fromEntries(Object.entries(c.marcas || {}).filter(([n]) => !adotadoLocal(n)));
       return S.marcLista.length ? S.marcLista.some((n) => m[n] > 0) : Object.values(m).some((q) => q > 0);
     }
     default:

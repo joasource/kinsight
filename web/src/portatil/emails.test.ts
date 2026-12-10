@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CaixasEmail, FioAbertoEmail, ListaMarcadores, MensagemEmail } from "@/api/types";
+import { esquecerMarcasEmMemoria } from "./persistencia/marcasArmazenadas";
 import { aplicarMarcadores, criarMarcadorLocal, esquecerEstadoLocal } from "./servidor/revisaoLocal";
 import { alvoDasMarcas, analisarBusca, buscaVazia, dia, fioDaCategoria, localizar, mensagemPassa, responderEmails, type FioDoPacote } from "./emails";
 
@@ -147,6 +148,35 @@ describe("responderEmails", () => {
     window.K!.dados["/portatil/explorador"] = {};
     expect(await pede("/marcadores")).toBeNull(); // com a tabela, quem responde é a Análise
     esquecerEstadoLocal();
+    localStorage.clear();
+  });
+  it("sem o Explorador: marcador do analista adotado some de lista, fio, caixas e filtro; a cópia (com os itens) fica", async () => {
+    esquecerEstadoLocal();
+    esquecerMarcasEmMemoria();
+    localStorage.clear();
+    window.K!.carga = { "/portatil/emails": "dados/emails/lista.js" };
+    window.K!.dados["/emails/caixas"] = { contas, marcadores: [{ nome: "Prova", cor: "#f00", n: 2 }] };
+    window.K!.dados["/portatil/emails"] = {
+      itens: [
+        { ...(window.K!.dados["/portatil/emails"] as { itens: FioDoPacote[] }).itens[0], marcadores: ["Prova"] },
+        { ...(window.K!.dados["/portatil/emails"] as { itens: FioDoPacote[] }).itens[1], marcadores: ["Prova"] },
+        (window.K!.dados["/portatil/emails"] as { itens: FioDoPacote[] }).itens[2],
+      ],
+    };
+    window.K!.dados["/portatil/emails/marcadores"] = { marcadores: [{ nome: "Prova", cor: "#f00", comentario: null, itens: [1, 2, 99] }], paleta: [] };
+    // pacote só de e-mails: t.marc sai de `itens` (o id 99 não é de nenhum fio e fica de fora)
+    const { meta, t } = await alvoDasMarcas(ctx);
+    expect(t.id).toEqual([1, 2, 3]);
+    expect(t.marc).toEqual([[0], [0], []]);
+    expect(meta.marcadores_info).toEqual([{ cor: "#f00", comentario: null }]);
+    expect(aplicarMarcadores(t, meta, { ids: [1], marcadores: ["prova"], remover: true })).toEqual({ ok: { ok: true, ids: [1] } });
+    const m = (await pede("/marcadores"))!.corpo as ListaMarcadores;
+    expect(m.marcadores).toMatchObject([{ nome: "Prova", n: 1, comentario: expect.stringContaining("Era do analista") }]);
+    const filtrada = (await pede("/emails", "marcador=Prova"))!.corpo as { itens: { fio: string; marcadores: string[] }[] };
+    expect(filtrada.itens).toMatchObject([{ fio: "b", marcadores: ["Prova"] }]); // sem duplicar: o original está escondido
+    expect(((await pede("/emails/caixas"))!.corpo as CaixasEmail).marcadores.map((x) => [x.nome, x.n])).toEqual([["Prova", 1]]);
+    esquecerEstadoLocal();
+    esquecerMarcasEmMemoria();
     localStorage.clear();
   });
   it("sem o módulo no pacote, não responde (cai no 404 do adaptador)", async () => {

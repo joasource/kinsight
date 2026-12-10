@@ -10,6 +10,8 @@ vi.mock("../adaptador", () => ({ carregar: vi.fn() }));
 vi.mock("../servidor/revisaoLocal", () => ({
   estadoLocal: () => ({ marcas: { versao: 2, pacote: "p", marcadores: [], itens: {} } }),
   importarMarcacoes: vi.fn(),
+  nomesAnalistaVisiveis: (meta: { marcadores: string[] }) => meta.marcadores,
+  restaurarDoAnalista: vi.fn(() => ({ ok: { ok: true } })),
 }));
 
 afterEach(cleanup);

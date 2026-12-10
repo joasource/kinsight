@@ -108,3 +108,15 @@ def test_levar_do_caso_volta_pela_importacao_e_fica_na_auditoria(api, rico):
     r = imp.aplicar(rico, arquivo, {"pix": {"acao": "criar"}}, "ana")
     assert len(r["marcadores"][0]["ids"]) == marcados
     assert "levadas do kinsight" in mk.obter(rico, "pix")["comentario"]
+
+
+def test_arquivo_v2_com_adotados_e_origem_e_aceito_e_os_campos_sao_ignorados(rico):
+    """O destinatário que adota um marcador do analista grava `adotados` e `origem` no mesmo arquivo v2: o caso só
+    acrescenta, então os dois campos não entram na prévia nem mudam o que seria aplicado."""
+    base = imp.previa(rico, _arquivo(rico))
+    arq = _arquivo(
+        rico,
+        adotados=["pix"],
+        marcadores=[{"nome": "Pix", "cor": "#2F7DF6", "origem": "pix"}, {"nome": "Novo Tema", "cor": "#E5484D"}],
+    )
+    assert imp.previa(rico, arq) == base

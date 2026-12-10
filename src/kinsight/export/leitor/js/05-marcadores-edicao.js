@@ -7,9 +7,18 @@ const normMarc = (n) =>
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
-const marcadoresDe = (id) => (VIVO ? porId.get(id)?.it?.marcadores : MARCAS_LOCAIS?.itens[String(id)]) || [];
-// Ao vivo os marcadores são os do caso (API); no pacote portátil, os próprios de quem abre (05-marcas-locais.js, só neste navegador).
-const listaMarcadores = () => (VIVO ? INFO?.marcadores || [] : marcadoresLocais().map((m) => ({ ...m, tecla: teclaLocal(m.nome) })));
+// No pacote: os do analista que ainda não foram adotados (o item do cabeçalho é o da conversa já aberta) mais os próprios.
+const marcadoresDe = (id) =>
+  (VIVO ? porId.get(id)?.it?.marcadores : [...analistaDe(porId.get(id)?.it || {}), ...(MARCAS_LOCAIS?.itens[String(id)] || [])]) || [];
+// Ao vivo os marcadores são os do caso (API); no pacote portátil, os próprios de quem abre (05-marcas-locais.js, só neste navegador) e os do
+// analista ainda não adotados, sem tecla (a tecla só vem com a adoção: entra no fim da lista, as existentes não mudam).
+const listaMarcadores = () =>
+  VIVO
+    ? INFO?.marcadores || []
+    : [
+        ...marcadoresLocais().map((m) => ({ ...m, tecla: teclaLocal(m.nome) })),
+        ...(TEM("marcadores") ? infoAnalista() : []).map((m) => ({ nome: m.nome, cor: m.cor, tecla: "" })),
+      ];
 // Itens (de todas as conversas já abertas) com algum dos ids: o mesmo item pode estar numa conversa e numa coleção.
 function itensCarregados(ids) {
   const alvo = new Set(ids),
@@ -18,7 +27,7 @@ function itensCarregados(ids) {
   return achados;
 }
 function infoMarcador(nome) {
-  return (INFO?.marcadores || []).find((m) => m.nome === nome);
+  return infoAnalista().find((m) => m.nome === nome);
 }
 // Cria o marcador no caso (cor automática) se ainda não existe; devolve o nome normalizado.
 async function garantirMarcador(nome) {
@@ -43,7 +52,13 @@ async function garantirMarcador(nome) {
 async function marcarItens(ids, nomes, remover) {
   if (!podeMarcar() || !ids.length || !nomes.length) return;
   try {
+    // No pacote, pôr ou tirar um marcador do analista o adota antes (vira seu, só neste navegador).
+    const adotou = VIVO ? [] : nomes.filter((n) => ehAnalistaVisivel(n)).filter((n) => adotarDoAnalista(n));
     const r = VIVO ? await api("POST", "/marcadores/aplicar", { ids, marcadores: nomes, remover: !!remover }) : { ids: marcarLocal(ids, nomes, remover) };
+    if (adotou.length) {
+      await guardarMarcasLocais();
+      atualizarPainelPacote();
+    }
     const q = nomes.length === 1 ? `“${nomes[0]}”` : `${nomes.length} marcadores`;
     if (!r.ids.length) {
       toast(remover ? `Nenhuma das ${ids.length} mensagens tinha ${q}.` : `As ${ids.length} mensagens já tinham ${q}.`);

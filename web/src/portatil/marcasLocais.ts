@@ -15,6 +15,8 @@ export const MAX_ITENS_MARCADOS = 2_000_000;
 export interface MarcadorLocal {
   nome: string;
   cor: string;
+  /** Só na cópia adotada de um marcador do analista: o nome original dele (para o chip dizer "era do analista" e para Restaurar achá-la). */
+  origem?: string;
 }
 export interface MarcasLocais {
   versao: number;
@@ -23,12 +25,17 @@ export interface MarcasLocais {
   marcadores: MarcadorLocal[];
   /** id do item → nomes dos marcadores dele. */
   itens: Record<string, string[]>;
+  /** Nomes de marcadores do analista (`trim().toLowerCase()`) que o leitor adotou, editou ou apagou aqui: a interface os esconde da leitura
+   * do pacote. A cópia dele, se houver, é o marcador local com `origem`; nome adotado sem cópia = apagado. Opcional: pacote sem edição não o grava. */
+  adotados?: string[];
 }
 export type Resultado<T = MarcasLocais> = { ok: T } | { erro: string };
 
 export const vazias = (pacote: string): MarcasLocais => ({ versao: VERSAO_MARCAS, pacote, marcadores: [], itens: {} });
 
-const iguais = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** A forma do nome para comparar (e a guardada em `adotados`): sem espaços nas pontas e sem diferença de caixa, como o servidor do analista. */
+export const normNome = (n: string) => n.trim().toLowerCase();
+const iguais = (a: string, b: string) => normNome(a) === normNome(b);
 const corValida = (c: string) => /^#[0-9a-fA-F]{6}$/.test(c);
 
 function validarNome(m: MarcasLocais, nome: string, ignorar?: string): string | null {
@@ -122,6 +129,55 @@ export function mascaraDoMarcador(t: TabelaExplorador, m: MarcasLocais, nome: st
   return mascara;
 }
 
+// ─── Marcadores do analista adotados pelo leitor ────────────────────────────────────────────────────────────────────────────────────
+// O pacote não muda (SHA256SUMS): editar um marcador do analista o "adota" na primeira vez, copiando-o (nome, cor e itens) para os do leitor
+// e escondendo o original da leitura. Só o que é mexido vira dele, o resto do trabalho do analista segue como veio.
+
+export const adotado = (m: MarcasLocais, nome: string): boolean => !!m.adotados?.includes(normNome(nome));
+export const conjuntoAdotados = (m: MarcasLocais): Set<string> => new Set(m.adotados ?? []);
+
+const COR_SEM_COR = "#808080";
+
+/** Adota o marcador do analista `analista.nome`: acrescenta a cópia no fim (as teclas dos que já existem não mudam) com os itens `ids`.
+ * Idempotente: se já foi adotado devolve o mesmo estado, sem copiar de novo (o que o leitor tirou ou pôs depois vale). */
+export function adotar(m: MarcasLocais, analista: { nome: string; cor?: string | null }, ids: Iterable<number>): MarcasLocais {
+  if (adotado(m, analista.nome)) return m;
+  const nome = analista.nome;
+  const cor = analista.cor && corValida(analista.cor) ? analista.cor.toUpperCase() : COR_SEM_COR;
+  const jaTem = m.marcadores.some((x) => iguais(x.nome, nome)); // defensivo: nome igual ao de um próprio (arquivo antigo): só junta os itens
+  const itens: Record<string, string[]> = { ...m.itens };
+  for (const id of ids) {
+    const k = String(id);
+    const atual = itens[k] ?? [];
+    if (!atual.some((n) => iguais(n, nome))) itens[k] = [...atual, jaTem ? (m.marcadores.find((x) => iguais(x.nome, nome))?.nome ?? nome) : nome];
+  }
+  return {
+    ...m,
+    marcadores: jaTem ? m.marcadores : [...m.marcadores, { nome, cor, origem: nome }],
+    itens,
+    adotados: [...(m.adotados ?? []), normNome(nome)],
+  };
+}
+
+/** Apaga o marcador do analista só para o leitor: some da leitura, sem cópia. O pacote não muda e Restaurar o traz de volta. */
+export function esconder(m: MarcasLocais, nome: string): MarcasLocais {
+  return adotado(m, nome) ? m : { ...m, adotados: [...(m.adotados ?? []), normNome(nome)] };
+}
+
+/** Devolve os marcadores do analista (`nomes`, ou todos os adotados): tira de `adotados` e descarta a cópia, com as marcas dela. Recusa o
+ * nome que tem um marcador próprio comum (sem `origem`) igual, para a volta do original não se misturar com ele. */
+export function restaurar(m: MarcasLocais, nomes?: string[]): Resultado {
+  const alvo = new Set((nomes ?? m.adotados ?? []).map(normNome).filter((n) => adotado(m, n)));
+  if (!alvo.size) return { ok: m };
+  const conflito = m.marcadores.find((x) => !x.origem && alvo.has(normNome(x.nome)));
+  if (conflito) return { erro: `Renomeie ou apague seu marcador “${conflito.nome}” antes de restaurar o do analista.` };
+  let novo: MarcasLocais = m;
+  for (const x of m.marcadores) if (x.origem && alvo.has(normNome(x.origem))) novo = apagarMarcador(novo, x.nome);
+  const resto = (novo.adotados ?? []).filter((n) => !alvo.has(n));
+  const { adotados: _a, ...semAdotados } = novo;
+  return { ok: resto.length ? { ...semAdotados, adotados: resto } : semAdotados };
+}
+
 export const chaveMarcaLocal = (nome: string) => `minha:${nome}`;
 
 // ─── Arquivo de marcações (cópia de segurança e jeito de passar a outro computador) ─────────────────────────────────────────────────
@@ -132,7 +188,17 @@ export const nomeDoArquivo = (pacote: string) => `marcacoes-${pacote}.json`;
 /** O arquivo v2: `caso` é o `caso_uid` do manifesto (null em pacote antigo, que não o traz); `pacote`, o de onde as marcações saem. */
 export function serializar(m: MarcasLocais, geradoEm: string = new Date().toISOString(), caso: string | null = null): string {
   return JSON.stringify(
-    { tipo: TIPO_ARQUIVO, versao: VERSAO_MARCAS, caso, pacote: m.pacote, marcadores: m.marcadores, itens: m.itens, gerado_em: geradoEm },
+    {
+      tipo: TIPO_ARQUIVO,
+      versao: VERSAO_MARCAS,
+      caso,
+      pacote: m.pacote,
+      marcadores: m.marcadores,
+      itens: m.itens,
+      // só quando há: o arquivo de quem nunca editou um marcador do analista sai igual ao de antes
+      ...(m.adotados?.length ? { adotados: m.adotados } : {}),
+      gerado_em: geradoEm,
+    },
     null,
     2,
   );
@@ -172,7 +238,13 @@ export function ler(texto: string, destino: string | Destino): Resultado {
     if (!mk || typeof mk.nome !== "string" || typeof mk.cor !== "string" || !corValida(mk.cor) || !mk.nome.trim() || mk.nome.length > MAX_NOME)
       return { erro: "Há um marcador inválido no arquivo." };
     if (marcadores.some((y) => iguais(y.nome, mk.nome as string))) return { erro: "O arquivo repete o nome de um marcador." };
-    marcadores.push({ nome: mk.nome.trim(), cor: mk.cor.toUpperCase() });
+    const origem = typeof mk.origem === "string" && mk.origem.trim() && mk.origem.length <= MAX_NOME ? mk.origem.trim() : undefined;
+    marcadores.push({ nome: mk.nome.trim(), cor: mk.cor.toUpperCase(), ...(origem ? { origem } : {}) });
+  }
+  let adotados: string[] | undefined;
+  if (o.adotados !== undefined) {
+    if (!Array.isArray(o.adotados) || o.adotados.some((n) => typeof n !== "string" || n.length > MAX_NOME)) return { erro: "O arquivo está incompleto." };
+    adotados = [...new Set((o.adotados as string[]).map(normNome).filter(Boolean))];
   }
   const itens: Record<string, string[]> = {};
   const entradas = Object.entries(o.itens as Record<string, unknown>);
@@ -183,7 +255,9 @@ export function ler(texto: string, destino: string | Destino): Resultado {
     if (validos.length !== nomes.length) return { erro: "Um item usa um marcador que o arquivo não define." };
     if (validos.length) itens[id] = [...new Set(validos)];
   }
-  return { ok: { versao: VERSAO_MARCAS, pacote, marcadores, itens } };
+  // a cópia adotada só faz sentido com o original escondido: a origem sempre entra em `adotados`
+  const todos = new Set([...(adotados ?? []), ...marcadores.flatMap((x) => (x.origem ? [normNome(x.origem)] : []))]);
+  return { ok: { versao: VERSAO_MARCAS, pacote, marcadores, itens, ...(todos.size ? { adotados: [...todos] } : {}) } };
 }
 
 // ─── Importar o arquivo de outro pacote do mesmo caso (fase 5): prévia e junção ────────────────────────────────────────────────────
@@ -239,7 +313,9 @@ export function previaImportacao(atual: MarcasLocais, entrada: MarcasLocais, nom
 /** O resultado da junção (sem tirar nada do que já há). A ordem dos marcadores daqui não muda; os novos entram no fim. */
 export function importarMarcas(atual: MarcasLocais, entrada: MarcasLocais, nomesAnalista: string[], idsPacote: Set<number> | null = null): MarcasLocais {
   const { recusados, pares, aqui } = marcasQueEntram(atual, entrada, nomesAnalista, idsPacote);
-  const marcadores = [...atual.marcadores, ...entrada.marcadores.filter((m) => !recusados.includes(m.nome) && !aqui.has(m.nome.trim().toLowerCase()))];
+  // Só acrescenta: `adotados` do arquivo não entra (a escolha de esconder é de cada navegador) e o que vem não leva `origem`: é marcador comum.
+  const novos = entrada.marcadores.filter((m) => !recusados.includes(m.nome) && !aqui.has(m.nome.trim().toLowerCase())).map(({ origem: _o, ...m }) => m);
+  const marcadores = [...atual.marcadores, ...novos];
   const itens: Record<string, string[]> = Object.fromEntries(Object.entries(atual.itens).map(([id, ns]) => [id, [...ns]]));
   for (const [nome, ids] of [...pares].sort(([a], [b]) => a.localeCompare(b))) for (const id of ids) (itens[id] ??= []).push(nome);
   return { ...atual, marcadores, itens };

@@ -98,8 +98,8 @@ async function bolhaPdf(it, c, primeira, falhas) {
     h += `<div class="quem" style="color:${cor(quem)}">${esc(quem)}</div>`;
   const selos = selosItem(it);
   if (selos.length) h += `<div class="aviso-it">${selos.map((x) => esc(x[1])).join(" · ")}</div>`;
-  if (V("marcadores") && it.marcadores?.length)
-    h += `<div>${it.marcadores
+  if (V("marcadores") && analistaDe(it).length)
+    h += `<div>${analistaDe(it)
       .map((n) => {
         const k = marcador(n)?.cor || "#B4B4F0";
         return `<span class="marc" style="background:${esc(k)};color:${corTextoMarc(k)}">${esc(n)}</span>`;

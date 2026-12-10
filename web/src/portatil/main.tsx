@@ -11,6 +11,7 @@ import { armazemDoPacote } from "./persistencia/armazem";
 import { hidratarMarcas } from "./persistencia/marcasArmazenadas";
 import { hidratarTranscricoes } from "./persistencia/transcricoesArmazenadas";
 import { lerManifesto } from "./manifesto";
+import { reidratarMarcas } from "./servidor/revisaoLocal";
 import AppPortatil from "./AppPortatil";
 
 instalarAdaptador();
@@ -19,6 +20,17 @@ instalarAdaptador();
 
 const qc = new QueryClient({
   defaultOptions: { queries: { staleTime: Infinity, refetchOnWindowFocus: false, retry: 0, networkMode: "always" }, mutations: { networkMode: "always" } },
+});
+
+// O Leitor (outra aba do mesmo pacote) grava as mesmas marcações, adoção de marcador do analista inclusive: ao voltar para esta aba, relê o que
+// foi guardado; senão a próxima marcação aqui gravaria o estado velho por cima.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible")
+    void reidratarMarcas()
+      .then((mudou) => {
+        if (mudou) void qc.invalidateQueries();
+      })
+      .catch(() => undefined);
 });
 
 (window.Cofre?.pronto ?? Promise.resolve())

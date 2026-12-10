@@ -63,6 +63,7 @@ def escrever_paginas_e_manifesto(
     anexos_email = p.anexos_email
     marcados = p.marcados
     so_marcadores = p.so_marcadores
+    marcadores_email = p.marcadores_email
     omitidas = p.omitidas
     fatos_fora = p.fatos_fora
     itens_n = p.itens_n
@@ -120,6 +121,9 @@ def escrever_paginas_e_manifesto(
             "pacote_id": pacote_id,
             "fuso": config.timezone,  # datas dos blocos do Google (UTC) no fuso do caso
             "caso_uid": caso_uid(conn),
+            # ids dos e-mails por marcador do analista (o cabeçalho só conta os das conversas): o leitor copia todos
+            # os itens do marcador quando quem abre o pacote o adota (editar, tirar ou apagar), igual à Análise
+            "marcadores_email": marcadores_email if r.tem("marcadores") else {},
             "levar_marcas": True,  # Levar/Trazer marcas também em Gerenciar marcadores, sem sair do leitor
             "gerado_em": gerado_em,
             "gerado_por": usuario,

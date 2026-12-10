@@ -277,10 +277,10 @@ async function bolhaWord(it, c, primeira, falhas) {
     rosto = todos.find((x) => x[0] === "rosto");
   if (selos.length) h += p(`font-size:8pt;font-weight:bold;color:#b3261e`, selos.map((x) => esc(x[1])).join(" · "));
   if (rosto) h += p(peq, esc(`${rosto[1]} (confirmado por analista; pista, não perícia)`));
-  if (V("marcadores") && it.marcadores?.length)
+  if (V("marcadores") && analistaDe(it).length)
     h += p(
       "font-size:8pt",
-      it.marcadores
+      analistaDe(it)
         .map((n) => {
           const c = marcador(n)?.cor || "#B4B4F0";
           return `<span style="background:${esc(c)};color:${corTextoMarc(c)};font-weight:bold">&nbsp;${esc(n)}&nbsp;</span>`;
@@ -476,7 +476,7 @@ function textoPlano(it) {
   }
   partes.push(...hs);
   if (V("coment") && it.coment) partes.push(`[Comentário do analista: ${it.coment.texto}]`);
-  if (V("marcadores") && it.marcadores?.length) partes.push(`[Marcadores: ${it.marcadores.join(", ")}]`);
+  if (V("marcadores") && analistaDe(it).length) partes.push(`[Marcadores: ${analistaDe(it).join(", ")}]`);
   const quem = it.tipo === "sistema" ? "" : (autor(it) || "?") + ": ";
   return `[${dataBr(it.ts)} ${hora(it.ts)}]${V("id") ? " #" + it.id : ""} ${quem}${partes.join(" ")}`;
 }
