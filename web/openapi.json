@@ -21988,6 +21988,21 @@
             ],
             "title": "Rotulo"
           },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
+          },
           "sha256": {
             "anyOf": [
               {
@@ -22033,6 +22048,8 @@
           "id",
           "tipo",
           "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe",
           "caminho",
           "sha256",
           "tamanho",
@@ -23033,6 +23050,21 @@
             ],
             "title": "Rotulo"
           },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
+          },
           "tipo": {
             "title": "Tipo",
             "type": "string"
@@ -23042,6 +23074,8 @@
           "id",
           "tipo",
           "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe",
           "caminho",
           "itens",
           "fora_em"
@@ -33109,11 +33143,28 @@
               }
             ],
             "title": "Rotulo"
+          },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
           }
         },
         "required": [
           "fonte_id",
           "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe",
           "lido_em",
           "ex_membros"
         ],
@@ -49993,6 +50044,21 @@
             ],
             "title": "Rotulo"
           },
+          "rotulo_curto": {
+            "title": "Rotulo Curto",
+            "type": "string"
+          },
+          "rotulo_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Detalhe"
+          },
           "sintese": {
             "$ref": "#/components/schemas/EtapaSintese"
           },
@@ -50017,7 +50083,9 @@
           "classificacao",
           "sintese",
           "fonte_id",
-          "rotulo"
+          "rotulo",
+          "rotulo_curto",
+          "rotulo_detalhe"
         ],
         "title": "SituacaoDaFonte",
         "type": "object"

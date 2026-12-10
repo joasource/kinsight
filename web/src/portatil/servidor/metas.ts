@@ -25,6 +25,9 @@ export function metaDoCaso(t: TabelaExplorador, meta: MetaExplorador, caso: stri
     id: idDaFonte(meta, i),
     tipo: "pacote",
     rotulo: rotulos[i],
+    // o pacote leva o rótulo gravado (as entregas não usam o nome curto da interface)
+    rotulo_curto: rotulos[i],
+    rotulo_detalhe: null,
     caminho: "",
     itens: porFonte[i] ?? 0,
     fora_em: null,
@@ -78,6 +81,8 @@ export function fontesDoCaso(t: TabelaExplorador, meta: MetaExplorador, geradoEm
       id: idDaFonte(meta, i),
       tipo: tipos.get(idDaFonte(meta, i)) ?? "pacote",
       rotulo,
+      rotulo_curto: rotulo,
+      rotulo_detalhe: null,
       caminho: "",
       sha256: null,
       tamanho: null,

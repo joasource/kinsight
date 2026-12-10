@@ -34,6 +34,7 @@ from collections import Counter
 from collections.abc import Callable
 
 from kinsight.anexos_io import tem_arquivo_sql
+from kinsight.fontes_ativas import rotulos as rotulos_das_fontes
 from kinsight.pipeline.conteudo import impressoes
 from kinsight.query import SQL_ATIVIDADE_FORA, SQL_GMAIL_PROMOCOES, SQL_GOOGLE_FOTOS, ativa
 
@@ -409,7 +410,17 @@ def _sem_listas(s: dict) -> dict:
 
 
 def fontes_ativas(conn: sqlite3.Connection) -> list[dict]:
-    return [dict(r) for r in conn.execute("SELECT id, rotulo FROM fontes WHERE fora_em IS NULL ORDER BY id")]
+    """Fontes ativas com o rótulo gravado e o nome curto da interface (o mesmo do seletor de fontes)."""
+    nomes = rotulos_das_fontes(conn)
+    return [
+        {"id": r["id"], "rotulo": r["rotulo"]} | _nome(nomes, r["id"])
+        for r in conn.execute("SELECT id, rotulo FROM fontes WHERE fora_em IS NULL ORDER BY id")
+    ]
+
+
+def _nome(nomes: dict[int, dict], fonte_id: int) -> dict:
+    n = nomes.get(fonte_id) or {}
+    return {"rotulo_curto": n.get("curto") or f"fonte #{fonte_id}", "rotulo_detalhe": n.get("detalhe")}
 
 
 def situacao(
@@ -482,7 +493,10 @@ def situacao(
     ativas = [f for f in ativas if escolhidas is None or f["id"] in escolhidas]
     if len(ativas) > 1:
         out["por_fonte"] = [
-            {"fonte_id": f["id"], "rotulo": f["rotulo"]} | _sem_listas(montar(frozenset({f["id"]}))) for f in ativas
+            {"fonte_id": f["id"]}
+            | {k: f[k] for k in ("rotulo", "rotulo_curto", "rotulo_detalhe")}
+            | _sem_listas(montar(frozenset({f["id"]})))
+            for f in ativas
         ]
         for f in out["por_fonte"]:
             f["sintese"].pop("conversas_ids", None)
@@ -493,12 +507,15 @@ def membros_lidos(conn: sqlite3.Connection) -> list[dict]:
     """Fontes UFDR ativas e se o banco do WhatsApp já foi lido para completar os membros dos grupos (tarefa
     ``completar_membros``; a importação desde a v28 já lê)."""
     out = []
+    nomes = rotulos_das_fontes(conn)
     for f in conn.execute(
         "SELECT id, rotulo, parametros FROM fontes WHERE tipo = 'ufdr' AND fora_em IS NULL ORDER BY id"
     ):
         m = json.loads(f["parametros"] or "{}").get("membros_banco") or {}
         out.append(
-            {"fonte_id": f["id"], "rotulo": f["rotulo"], "lido_em": m.get("lido_em"), "ex_membros": m.get("ex_membros")}
+            {"fonte_id": f["id"], "rotulo": f["rotulo"]}
+            | _nome(nomes, f["id"])
+            | {"lido_em": m.get("lido_em"), "ex_membros": m.get("ex_membros")}
         )
     return out
 

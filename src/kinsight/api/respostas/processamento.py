@@ -125,6 +125,8 @@ class EtapaMiniaturas(Resposta):
 class MembrosDaFonte(Resposta):
     fonte_id: int
     rotulo: str | None
+    rotulo_curto: str  # o nome da fonte na interface (fontes_ativas.rotulos)
+    rotulo_detalhe: str | None
     lido_em: str | None  # None: o banco do WhatsApp ainda não foi lido nesta fonte
     ex_membros: int | None
 
@@ -148,6 +150,8 @@ class Etapas(Resposta):
 class SituacaoDaFonte(Etapas):
     fonte_id: int
     rotulo: str | None
+    rotulo_curto: str  # o nome da fonte na interface (fontes_ativas.rotulos)
+    rotulo_detalhe: str | None
 
 
 class SituacaoEtapas(Etapas):

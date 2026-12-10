@@ -9,7 +9,7 @@ import { Contador, type Etapas, NaFila } from "./comum";
 export type EtapaLinha = Etapa | "miniaturas";
 
 /** Feito, total, pendentes e desatualizados de uma etapa (os mesmos números do cartão dela). */
-function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend: number; desat: number; senha?: number; erros?: number } {
+export function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend: number; desat: number; senha?: number; erros?: number } {
   switch (e) {
     case "transcricao":
       return { feito: s.transcricao.com_texto, total: s.transcricao.com_texto + s.transcricao.pendentes, pend: s.transcricao.pendentes, desat: 0 };
@@ -41,7 +41,7 @@ function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend
   }
 }
 
-const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
+export const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
   transcricao: { pend: "sem texto", verbo: "Transcrever" },
   midia: { pend: "sem texto", verbo: "Processar" },
   descricao: { pend: "sem descrição", verbo: "Descrever" },
@@ -54,7 +54,32 @@ const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
   miniaturas: { pend: "a fazer", verbo: "Preparar" },
 };
 
-type PorFonte = NonNullable<SituacaoEtapas["por_fonte"]>;
+export type PorFonte = NonNullable<SituacaoEtapas["por_fonte"]>;
+
+/** No cartão da etapa, no lugar de uma linha por fonte: quantas têm pendência, com o atalho para a tabela. */
+export function ResumoFontes({ etapa, fontes, verPorFonte }: { etapa: EtapaLinha; fontes: PorFonte; verPorFonte: () => void }) {
+  const com = fontes.filter((f) => {
+    const x = numeros(f, etapa);
+    return x.pend + x.desat > 0;
+  }).length;
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-dashed border-border pt-2.5 text-xs text-muted">
+      {com ? (
+        <span>
+          <b className="tabular-nums text-text">{com}</b> {com === 1 ? "fonte com pendência" : "fontes com pendência"} de {fontes.length}
+        </span>
+      ) : (
+        <span className="flex items-center gap-1 text-ok">
+          <Check className="size-3" /> nada pendente em nenhuma das {fontes.length} fontes
+        </span>
+      )}
+      <span aria-hidden>·</span>
+      <button type="button" className="text-accent hover:underline" onClick={verPorFonte}>
+        ver por fonte
+      </button>
+    </div>
+  );
+}
 
 /** Uma linha por fonte dentro do cartão da etapa (caso todo, com mais de uma fonte). */
 export function LinhasFonte({
@@ -90,7 +115,7 @@ export function LinhasFonte({
       {fontes.map((f) => {
         const x = numeros(f, etapa);
         const falta = x.pend + x.desat;
-        const nome = f.rotulo || `fonte #${f.fonte_id}`;
+        const nome = f.rotulo_curto;
         const fila = etapa !== "miniaturas" ? naFila(etapa, f.fonte_id) : undefined;
         return (
           <div

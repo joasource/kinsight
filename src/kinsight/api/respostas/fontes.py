@@ -239,6 +239,10 @@ class Fonte(Resposta):
     id: int
     tipo: str
     rotulo: str | None
+    # O nome na interface: primeiro o que distingue (conta, Apple ID, aparelho), o resto do rótulo ou o arquivo no
+    # detalhe (fontes_ativas.rotulos). Relatório, leitor e pacotes continuam com o rótulo.
+    rotulo_curto: str
+    rotulo_detalhe: str | None
     caminho: str
     sha256: str | None
     tamanho: int | None

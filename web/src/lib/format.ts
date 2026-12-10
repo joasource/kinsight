@@ -2,6 +2,13 @@ import type { StatusTranscricao, TipoConversa } from "@/api/types";
 
 const nf = new Intl.NumberFormat("pt-BR");
 export const num = (n: number | null | undefined) => (n == null ? "—" : nf.format(n));
+/** Corta o texto no meio ("PROTOCOLO 12…5678"): o começo e o fim de protocolos e nomes de arquivo é o que os
+ * distingue, e o CSS só corta no fim. */
+export function cortarNoMeio(s: string, max = 32): string {
+  if (s.length <= max) return s;
+  const fim = Math.floor((max - 1) / 2);
+  return `${s.slice(0, max - 1 - fim)}…${s.slice(s.length - fim)}`;
+}
 export const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1).replace(".", ",")}%` : "—");
 
 export function dur(seg: number | null | undefined): string {
