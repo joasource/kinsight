@@ -8,14 +8,16 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from kinsight import tarefas
-from kinsight.api.deps import Acesso, CasoAtual, Cfg, Conn, Inst, User, client_ip, lista_int
+from kinsight.api.deps import Acesso, CasoAtual, Cfg, CfgCaso, Conn, Inst, User, client_ip, lista_int
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.processamento import SituacaoEtapas
+from kinsight.api.respostas.processamento import Requisito, SituacaoEtapas
 from kinsight.api.respostas.tarefas import Tarefa
 
 router = APIRouter(prefix="/api/processamento", tags=["processamento"])
 
-Etapa = Literal["transcricao", "midia", "descricao", "classificacao", "sintese"]
+Etapa = Literal[
+    "transcricao", "midia", "descricao", "classificacao", "rostos", "vozes", "identificadores", "busca", "sintese"
+]
 
 
 @router.get("", **contrato(SituacaoEtapas))
@@ -43,6 +45,15 @@ def situacao(
     )
 
 
+@router.get("/requisitos", **contrato(list[Requisito]))
+def requisitos(cfg: Cfg, cc: CfgCaso, _u: User) -> list[dict]:
+    """Ollama, modelo da busca, Whisper, rostos e GPU: o que falta na máquina e o comando que resolve. Só lista os
+    modelos do Ollama (não carrega nenhum); o perfil remoto do caso não é consultado."""
+    from kinsight.requisitos import requisitos as req
+
+    return req(cfg, cc.llm_perfil)
+
+
 class Lancamento(BaseModel):
     # Campo desconhecido é recusado: uma aba aberta antes da atualização mandava ``fonte``, e ignorá-lo faria o
     # "Refazer" de uma fonte valer para o caso todo.
@@ -56,7 +67,7 @@ class Lancamento(BaseModel):
     refazer: bool = False  # todos os elegíveis, sobrescrevendo o resultado anterior
     promocoes: bool = False  # classificar também Promoções e Social do Gmail
     atividade: bool = False  # classificar também navegação, apps e vídeos da Minha Atividade
-    google_fotos: bool = False  # incluir o Google Fotos (texto, descrição e classificação)
+    google_fotos: bool = False  # incluir o Google Fotos (texto, descrição, classificação e rostos)
 
 
 @router.post("/lancar", **contrato(list[Tarefa]))
@@ -64,14 +75,20 @@ def lancar(
     body: Lancamento, request: Request, caso: CasoAtual, conn: Conn, inst: Inst, cfg: Cfg, u: User, acesso: Acesso
 ) -> list[dict]:
     """Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa
-    tarefa "Processar itens" e, se pedido, os dossiês pendentes/desatualizados numa tarefa de síntese, depois.
-    ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar
-    respostas (cada conversa lida em ordem) e a síntese redige todos os dossiês."""
-    from kinsight.processamento import conversas_das_fontes, itens_da_etapa
+    tarefa "Processar itens"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,
+    os dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da
+    fila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem
+    reaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de
+    novo só os que deram erro."""
+    from kinsight.processamento import ETAPAS_TAREFA, conversas_das_fontes, itens_da_etapa, tarefas_das_etapas
     from kinsight.processamento import situacao as sit
 
     if acesso != "escrita":
         raise HTTPException(403, "Sem permissão para esta operação.")
+    das_tarefas = [e for e in body.etapas if e in ETAPAS_TAREFA]
+    if body.conversa and das_tarefas:
+        # Rodam no caso todo ou por fonte; numa conversa, rodariam no caso todo sem ninguém perceber.
+        raise HTTPException(400, "Busca, vozes, rostos e identificadores não rodam numa conversa só.")
     conversas = [body.conversa] if body.conversa else None
     criadas: list[dict] = []
 
@@ -83,7 +100,16 @@ def lancar(
         )
 
     try:
-        de_itens = [e for e in body.etapas if e != "sintese" and not (body.refazer and e == "classificacao")]
+        # Antes de pôr qualquer coisa na fila: uma recusa (busca por fonte com o índice a refazer) não deixa a
+        # sequência pela metade.
+        extras = tarefas_das_etapas(
+            conn, cfg, das_tarefas, fontes=body.fontes, refazer=body.refazer, google_fotos=body.google_fotos
+        )
+        de_itens = [
+            e
+            for e in body.etapas
+            if e != "sintese" and e not in ETAPAS_TAREFA and not (body.refazer and e == "classificacao")
+        ]
         if de_itens:
             itens, passos = itens_da_etapa(
                 conn,
@@ -124,6 +150,8 @@ def lancar(
                         "incluir_google_fotos": body.google_fotos,
                     },
                 )
+        for operacao, parametros in extras:
+            criar(operacao, parametros)
         if "sintese" in body.etapas:
             si = sit(conn, cfg, conversas=conversas, fontes=body.fontes, ids=True, por_fonte=False)["sintese"]
             convs = si["todas_ids" if body.refazer else "conversas_ids"]

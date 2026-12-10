@@ -32,6 +32,8 @@ class FonteResumo(Resposta):
     id: int
     tipo: str
     rotulo: str | None
+    rotulo_curto: str  # o nome na interface (fontes_ativas.rotulos)
+    rotulo_detalhe: str | None
     caminho: str
     itens: int | None
     fora_em: str | None

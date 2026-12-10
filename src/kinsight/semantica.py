@@ -117,6 +117,12 @@ def dividir(texto: str, palavras: int, sobreposicao: int) -> list[tuple[int, int
         i += passo
 
 
+PARAMETROS_MUDARAM = (
+    "O modelo ou os parâmetros da busca mudaram: o índice inteiro precisa ser refeito. Indexe o caso todo, sem "
+    "escolher fontes."
+)
+
+
 def _assinatura(cfg: Embeddings) -> str:
     return json.dumps(
         {"modelo": cfg.modelo, "palavras": cfg.palavras_por_trecho, "sobreposicao": cfg.sobreposicao}, sort_keys=True
@@ -137,13 +143,17 @@ _TEXTO = (
 )
 
 
-def textos_indexaveis(conn: sqlite3.Connection, ids: list[int] | None = None) -> Iterable[tuple[int, str]]:
-    """(id, texto indexável) dos itens com texto (``ids``: só estes)."""
+def textos_indexaveis(
+    conn: sqlite3.Connection, ids: list[int] | None = None, fontes: list[int] | None = None
+) -> Iterable[tuple[int, str]]:
+    """(id, texto indexável) dos itens com texto (``ids``: só estes; ``fontes``: só os itens delas)."""
     from kinsight.pipeline.conteudo import TIPOS_MIDIA, conteudos, trivial
 
     w, p = "", []
     if ids is not None:
-        w, p = f" AND id IN ({','.join('?' * len(ids))})", ids
+        w, p = f" AND id IN ({','.join('?' * len(ids))})", list(ids)
+    if fontes:
+        w, p = w + f" AND fonte_id IN ({','.join('?' * len(fontes))})", p + list(fontes)
     midia = ",".join(f"'{t}'" for t in TIPOS_MIDIA)
     for aid, tipo, texto in conn.execute(
         f"SELECT id, tipo, {_TEXTO} FROM audios WHERE {_TEXTO} IS NOT NULL AND tipo NOT IN ({midia}){w}", p
@@ -167,9 +177,16 @@ def textos_indexaveis(conn: sqlite3.Connection, ids: list[int] | None = None) ->
                 yield r["id"], texto
 
 
-def situacao(conn: sqlite3.Connection, cfg: Embeddings, *, reindexar: bool = False, com_ids: bool = False) -> dict:
+def situacao(
+    conn: sqlite3.Connection,
+    cfg: Embeddings,
+    *,
+    reindexar: bool = False,
+    com_ids: bool = False,
+    fontes: list[int] | None = None,
+) -> dict:
     """Quantos áudios têm transcrição, quantos estão indexados e quais faltam (ids). ``com_ids``: também os ids de
-    todos os indexáveis (``ids_indexaveis``; a Central conta por fonte)."""
+    todos os indexáveis (``ids_indexaveis``; a Central conta por fonte). ``fontes``: só os itens delas."""
     trocou = get_meta(conn, "emb_assinatura") not in (None, _assinatura(cfg))
     feitos = dict(
         conn.execute(
@@ -177,7 +194,7 @@ def situacao(conn: sqlite3.Connection, cfg: Embeddings, *, reindexar: bool = Fal
         ).fetchall()
     )
     com_texto, pendentes, indexaveis = 0, [], []
-    for aid, texto in textos_indexaveis(conn):
+    for aid, texto in textos_indexaveis(conn, fontes=fontes):
         com_texto += 1
         indexaveis.append(aid)
         if reindexar or trocou or feitos.get(aid) != sha_texto(texto):
@@ -198,10 +215,16 @@ def indexar(
     cfg: Embeddings,
     *,
     reindexar: bool = False,
+    fontes: list[int] | None = None,
     progresso: Callable[[int, int], None] | None = None,
 ) -> dict:
-    """Calcula e grava os vetores dos áudios pendentes. Grava a cada lote (pode ser interrompida)."""
-    sit = situacao(conn, cfg, reindexar=reindexar)
+    """Calcula e grava os vetores dos áudios pendentes (``fontes``: só os itens delas). Grava a cada lote (pode ser
+    interrompida)."""
+    sit = situacao(conn, cfg, reindexar=reindexar, fontes=fontes)
+    if fontes and sit["parametros_mudaram"]:
+        # A assinatura dos parâmetros vale para o índice todo: gravá-la depois de indexar uma fonte só faria os
+        # vetores antigos das outras passarem por atualizados.
+        raise ValueError(PARAMETROS_MUDARAM)
     if sit["parametros_mudaram"] or reindexar:
         conn.execute("DELETE FROM emb_trechos WHERE modelo != ?", (cfg.modelo,))
     # textos que ficaram vazios ou itens removidos
@@ -264,7 +287,12 @@ def indexar(
         "trechos": n_trechos,
         "reaproveitados": reaproveitados,
         "removidos": removidos,
-        "total_indexado": sit["indexados"] + feitos,
+        # com fontes escolhidas, o índice tem também os itens das outras
+        "total_indexado": sit["indexados"] + feitos
+        if not fontes
+        else conn.execute(
+            "SELECT count(DISTINCT audio_id) FROM emb_trechos WHERE modelo = ? AND seq = 0", (cfg.modelo,)
+        ).fetchone()[0],
     }
 
 

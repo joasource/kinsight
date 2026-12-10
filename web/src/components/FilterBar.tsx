@@ -3,7 +3,7 @@ import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Filtros } from "@/lib/filtros";
 import { type Alvo, lerAlvoExplicito } from "./IrParaItem";
-import { nomeFonte, useFontes } from "@/lib/fontes";
+import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
 import { FontesSuspenso, corDaFonte, lerFontes } from "@/components/FontesChips";
 import { CaixaBusca } from "@/components/CaixaBusca";
 import FiltrosSalvos from "@/components/FiltrosSalvos";
@@ -82,7 +82,7 @@ export default function FilterBar({
 
   const nomeValor = useNomeFiltro();
   const modo = MODOS.find((m) => m.v === filtros.modo) ?? MODOS[0];
-  const opcoesFonte = [...fontes].sort((a, b) => a.id - b.id).map((f) => ({ id: f.id, nome: nomeFonte(f, f.id) }));
+  const opcoesFonte = [...fontes].sort((a, b) => a.id - b.id).map((f) => ({ id: f.id, nome: nomeFonte(f, f.id), detalhe: detalheFonte(f) }));
   const idsFonte = lerFontes(filtros.fontes ?? null);
   const setFontes = (ids: number[]) => set({ fontes: ids.length ? ids.join(",") : undefined });
   const [listaFontes, setListaFontes] = useState(false);

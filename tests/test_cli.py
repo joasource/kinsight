@@ -43,6 +43,7 @@ CONSULTAS = [
     ["portatil", "previa"],
     ["midia", "situacao"],
     ["rostos", "situacao"],
+    ["rostos", "situacao", "--google-fotos"],
     ["rostos", "grupos"],
     ["rostos", "buscas"],
     ["processamento", "situacao"],
@@ -57,6 +58,7 @@ CONSULTAS = [
     ["sintetizar", "--simular"],
     ["midia", "extrair", "--simular"],
     ["rostos", "detectar", "--simular"],
+    ["rostos", "detectar", "--simular", "--google-fotos"],
     ["vozes", "--simular"],
 ]
 

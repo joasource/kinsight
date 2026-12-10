@@ -31,7 +31,7 @@ import {
   trocar,
 } from "@/lib/combinado";
 import { type Filtros, filtrosParaQuery, salvosDoCaso } from "@/lib/filtros";
-import { nomeFonte, useFontes } from "@/lib/fontes";
+import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
 import { num } from "@/lib/format";
 import { travada, usePreferencia } from "@/lib/preferencias";
 import { Secao } from "./FiltroCampos";
@@ -391,7 +391,7 @@ function EditorCondicao({ inicial, onCancelar, onPronto }: { inicial: Filtros; o
         {varias && (
           <FontesSuspenso
             embutido
-            fontes={[...fontes].sort((a, b) => a.id - b.id).map((x) => ({ id: x.id, nome: nomeFonte(x, x.id) }))}
+            fontes={[...fontes].sort((a, b) => a.id - b.id).map((x) => ({ id: x.id, nome: nomeFonte(x, x.id), detalhe: detalheFonte(x) }))}
             valor={lerFontes(f.fontes ?? null)}
             onChange={(ids) => set({ fontes: ids.length ? ids.join(",") : undefined })}
           />

@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 
 from kinsight import colecoes as col
 from kinsight import entidades as ent
+from kinsight import fontes_ativas, pix, stats
 from kinsight import membros as mb
-from kinsight import pix, stats
 from kinsight import vozes as vz
 from kinsight.api.deps import Audit, CasoAtual, CfgCaso, Conn, PodeEditar, User, client_ip
 from kinsight.api.respostas import Ok, contrato
@@ -80,7 +80,11 @@ def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
     periodo = conn.execute(
         f"SELECT min(substr(ts_local,1,10)), max(substr(ts_local,1,10)) FROM audios a WHERE {ativa()}"
     ).fetchone()
-    todas = [dict(r) for r in conn.execute("SELECT id, tipo, rotulo, caminho, itens, fora_em FROM fontes ORDER BY id")]
+    nomes = fontes_ativas.rotulos(conn)
+    todas = [
+        dict(r) | {"rotulo_curto": nomes[r["id"]]["curto"], "rotulo_detalhe": nomes[r["id"]]["detalhe"]}
+        for r in conn.execute("SELECT id, tipo, rotulo, caminho, itens, fora_em FROM fontes ORDER BY id")
+    ]
     # Os números dos filtros contam como a lista: a mensagem que várias fontes têm vale uma vez.
     conta = f"{ativa()} AND {principal()}"
     return {

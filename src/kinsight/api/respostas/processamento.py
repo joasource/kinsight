@@ -79,10 +79,18 @@ class AvisoRostos(Resposta):
     comando: str
 
 
+class PendentesRostos(Resposta):
+    imagem: int
+    video: int
+    perfil: int
+
+
 class EtapaRostos(Resposta):
-    com_arquivo: int
+    com_arquivo: int  # anexos de imagem e vídeo com arquivo (solto ou em zip) e fotos de perfil
     feitos: int
     pendentes: int
+    erros: int  # examinados com erro: o que o Refazer da Central examina de novo (além dos pendentes)
+    por_tipo: PendentesRostos  # pendentes de cada tipo, para as caixas da Central
     rostos: int
     avisos: list[AvisoRostos]
 
@@ -117,6 +125,8 @@ class EtapaMiniaturas(Resposta):
 class MembrosDaFonte(Resposta):
     fonte_id: int
     rotulo: str | None
+    rotulo_curto: str  # o nome da fonte na interface (fontes_ativas.rotulos)
+    rotulo_detalhe: str | None
     lido_em: str | None  # None: o banco do WhatsApp ainda não foi lido nesta fonte
     ex_membros: int | None
 
@@ -127,7 +137,7 @@ class Etapas(Resposta):
     descricao: EtapaDescricao
     classificacao: EtapaClassificacao
     sintese: EtapaSintese
-    # Só no caso todo (sem filtro de conversa); por fonte, só as contagens (rodam sempre no caso todo):
+    # Só no caso todo ou por fonte (sem filtro de conversa):
     busca: EtapaBusca | None = None
     vozes: EtapaVozes | None = None
     rostos: EtapaRostos | None = None
@@ -140,9 +150,21 @@ class Etapas(Resposta):
 class SituacaoDaFonte(Etapas):
     fonte_id: int
     rotulo: str | None
+    rotulo_curto: str  # o nome da fonte na interface (fontes_ativas.rotulos)
+    rotulo_detalhe: str | None
 
 
 class SituacaoEtapas(Etapas):
     # Caso com mais de uma fonte ativa, sem filtro de fonte nem de conversa: a situação de cada fonte.
     por_fonte: list[SituacaoDaFonte] | None = None
     google_fotos: int  # mídias do Google Fotos no escopo, fora do que roda sozinho (0 numa conversa)
+
+
+class Requisito(Resposta):
+    """O que uma etapa precisa na máquina (``kinsight.requisitos``), com o comando que resolve o que falta."""
+
+    chave: Literal["ollama", "busca", "whisper", "rostos", "gpu"]
+    titulo: str
+    ok: bool
+    mensagem: str
+    comando: str | None

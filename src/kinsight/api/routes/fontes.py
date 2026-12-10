@@ -37,9 +37,12 @@ def listar(conn: Conn, _u: User) -> list[dict]:
         GROUP BY f.id ORDER BY f.id
     """).fetchall()
     google = aparelhos_google(conn) if any(r["tipo"] == "google_telematico" for r in rows) else []
+    nomes = fontes_ativas.rotulos(conn)
     out = []
     for r in rows:
         d = dict(r)
+        d["rotulo_curto"] = nomes[d["id"]]["curto"]
+        d["rotulo_detalhe"] = nomes[d["id"]]["detalhe"]
         d["parametros"] = json.loads(d["parametros"]) if d["parametros"] else {}
         if d["tipo"] == "ufdr":
             d |= _ufdr(conn, d["id"])

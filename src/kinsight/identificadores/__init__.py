@@ -66,17 +66,23 @@ SERVICO = (
 # ─── Leitura ──────────────────────────────────────────────────────────────────
 
 
-def _a_ler(conn: sqlite3.Connection) -> str:
+def _das_fontes(fontes: list[int] | None) -> str:
+    # ids inteiros (validados pelo pydantic na operação): entram direto no SQL, como a VERSAO
+    return f" AND a.fonte_id IN ({','.join(str(int(f)) for f in fontes)})" if fontes else ""
+
+
+def _a_ler(conn: sqlite3.Connection, fontes: list[int] | None = None) -> str:
     return (
         f"FROM audios a LEFT JOIN identificadores_lidos l ON l.audio_id = a.id "
-        f"WHERE {_COM_TEXTO} AND (l.audio_id IS NULL OR l.versao != '{VERSAO}')"
+        f"WHERE {_COM_TEXTO} AND (l.audio_id IS NULL OR l.versao != '{VERSAO}'){_das_fontes(fontes)}"
     )
 
 
-def situacao(conn: sqlite3.Connection) -> dict:
-    """Quantos itens com texto já foram lidos e quantos faltam (novos, com texto mudado ou de regras antigas)."""
-    com_texto = conn.execute(f"SELECT count(*) FROM audios a WHERE {_COM_TEXTO}").fetchone()[0]
-    pendentes = conn.execute(f"SELECT count(*) {_a_ler(conn)}").fetchone()[0]
+def situacao(conn: sqlite3.Connection, fontes: list[int] | None = None) -> dict:
+    """Quantos itens com texto já foram lidos e quantos faltam (novos, com texto mudado ou de regras antigas).
+    ``fontes``: só os itens delas (as ocorrências são sempre as do caso todo)."""
+    com_texto = conn.execute(f"SELECT count(*) FROM audios a WHERE {_COM_TEXTO}{_das_fontes(fontes)}").fetchone()[0]
+    pendentes = conn.execute(f"SELECT count(*) {_a_ler(conn, fontes)}").fetchone()[0]
     total = conn.execute("SELECT count(*) FROM identificadores").fetchone()[0]
     return {"com_texto": com_texto, "lidos": com_texto - pendentes, "pendentes": pendentes, "ocorrencias": total}
 
@@ -93,16 +99,24 @@ def situacao_por_fonte(conn: sqlite3.Connection) -> dict[int, dict]:
 
 
 def atualizar(
-    conn: sqlite3.Connection, progresso: Callable[[int, int], None] | None = None, *, refazer: bool = False
+    conn: sqlite3.Connection,
+    progresso: Callable[[int, int], None] | None = None,
+    *,
+    refazer: bool = False,
+    fontes: list[int] | None = None,
 ) -> dict:
-    """Lê os itens que faltam (``refazer``: todos) e grava as ocorrências. Devolve as contagens."""
+    """Lê os itens que faltam (``refazer``: todos) e grava as ocorrências. ``fontes``: só os itens delas (refazer
+    numa fonte não relê as outras). Devolve as contagens."""
     if refazer:
-        conn.execute("DELETE FROM identificadores_lidos")
+        conn.execute(
+            "DELETE FROM identificadores_lidos"
+            + (f" WHERE audio_id IN (SELECT a.id FROM audios a WHERE 1{_das_fontes(fontes)})" if fontes else "")
+        )
     # o que deixou de ser lido (mensagem de sistema, versão anterior das regras) não fica para trás
     conn.execute("DELETE FROM identificadores WHERE audio_id IN (SELECT id FROM audios WHERE tipo = 'sistema')")
     conn.execute("DELETE FROM identificadores_lidos WHERE audio_id IN (SELECT id FROM audios WHERE tipo = 'sistema')")
     conn.commit()
-    ids = [r[0] for r in conn.execute(f"SELECT a.id {_a_ler(conn)} ORDER BY a.id")]
+    ids = [r[0] for r in conn.execute(f"SELECT a.id {_a_ler(conn, fontes)} ORDER BY a.id")]
     achados = 0
     for k in range(0, len(ids), LOTE):
         lote = ids[k : k + LOTE]
@@ -125,7 +139,7 @@ def atualizar(
         achados += len(novos)
         if progresso:
             progresso(min(k + LOTE, len(ids)), len(ids))
-    return {"lidos_agora": len(ids), "ocorrencias_agora": achados, **situacao(conn)}
+    return {"lidos_agora": len(ids), "ocorrencias_agora": achados, **situacao(conn, fontes)}
 
 
 # ─── Ligações com o resto do caso ─────────────────────────────────────────────
