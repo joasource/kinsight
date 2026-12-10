@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from kinsight import tarefas
 from kinsight.api.deps import Acesso, CasoAtual, Cfg, CfgCaso, Conn, Inst, User, client_ip, lista_int
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.processamento import Requisito, SituacaoEtapas
+from kinsight.api.respostas.processamento import Andamento, Requisito, SituacaoEtapas
 from kinsight.api.respostas.tarefas import Tarefa
 
 router = APIRouter(prefix="/api/processamento", tags=["processamento"])
@@ -52,6 +52,22 @@ def requisitos(cfg: Cfg, cc: CfgCaso, _u: User) -> list[dict]:
     from kinsight.requisitos import requisitos as req
 
     return req(cfg, cc.llm_perfil)
+
+
+@router.get("/andamento", **contrato(Andamento))
+def andamento(conn: Conn, inst: Inst, caso: CasoAtual, cfg: Cfg, _u: User) -> dict:
+    """Última execução e ritmo de cada etapa, e as etapas que cada tarefa ativa do caso atende."""
+    from kinsight.andamento import andamento as and_
+
+    ativas = [
+        dict(r)
+        for r in inst.execute(
+            "SELECT id, operacao, parametros FROM tarefas WHERE caso_id = ? AND estado IN ('fila', 'executando') "
+            "ORDER BY id",
+            (caso.id,),
+        )
+    ]
+    return and_(conn, inst, caso.id, cfg, ativas)
 
 
 class Lancamento(BaseModel):

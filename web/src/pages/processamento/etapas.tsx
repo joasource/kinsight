@@ -83,6 +83,7 @@ export function Etapa({
   alerta = false,
   aberto: abertoFora,
   onAberto,
+  andamento,
 }: {
   /** Sem número: tarefa de manutenção, fora da ordem das etapas. */
   n?: number;
@@ -104,6 +105,8 @@ export function Etapa({
   /** Aberto ou recolhido, quando quem usa controla (a trilha abre o cartão ao levar até ele). */
   aberto?: boolean;
   onAberto?: (v: boolean) => void;
+  /** A tarefa que roda nesta etapa e a última execução, abaixo do que o cartão conta. */
+  andamento?: ReactNode;
 }) {
   const completo = total > 0 && feito >= total;
   // Concluído (ou sem nada a fazer) e sem alerta: recolhido numa linha, até o analista abrir.
@@ -160,6 +163,7 @@ export function Etapa({
             <span className="text-xs tabular-nums text-muted">{total ? `${num(feito)} de ${num(total)}` : "nada a fazer"}</span>
           </div>
           {children && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">{children}</div>}
+          {andamento}
         </div>
         {acoes && !acoesAbaixo && <div className="flex flex-wrap items-center gap-2">{acoes}</div>}
         <div className="flex items-center gap-1">
