@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapa 1 (leitura) feita; próxima: 2 (telas).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório) com plano aprovado em 10/12/2026 (item 5.1).** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -95,6 +95,17 @@ Botão **Certidão de recebimento** em Fontes › Retornos do Google (e no fim d
 - **Copiar texto** (simples, sem formatação) e **Copiar para o Word** (HTML com negrito e tabelas, quando o navegador permitir). Fora de HTTPS o `navigator.clipboard` não existe: seleciona o texto da caixa e usa `execCommand('copy')`.
 
 O texto sai de um gerador só (`export/google_cadastral.py`), usado também pela seção do relatório, para os dois nunca divergirem. Datas no fuso do caso; o período vem do ExportSummary (UTC) convertido. Nada da IA entra.
+
+### 5.1 Decisões da etapa 3 (10/12/2026)
+
+- **Gerador**: `export/google_cadastral.py` devolve o texto em partes (título, abertura, alíneas a–f, fecho/assinatura, Anexo I, Anexo II); texto simples, HTML para o Word e DOCX saem das mesmas partes. O relatório usa o corpo e os anexos, sem fecho/assinatura.
+- **Contagens**: arquivos produzidos = zips internos, números de integridade de `retornos.custodia()` (os mesmos da Integridade), com sem hash na carta e pendentes ditos na alínea (a); consultas contadas uma vez por (tipo, valor) (preservado e IMEI em dois ofícios não dobram); contas = só as ligadas aos ofícios escolhidos; sem registro = consultas `nao_localizado` (fonte única para a alínea (e) e o Anexo II).
+- **Período**: o analista escolhe na janela entre **o original (UTC, como no ExportSummary)**, que é o padrão, e um fuso (o do caso ou outro). No relatório, o original em UTC. Por ofício quando diferem.
+- **Texto editado**: o "Copiar para o Word" monta o HTML a partir do texto editado (mesmas regras de negrito e fonte monoespaçada nos hashes); a edição nunca se perde.
+- **Modo "só marcadores"**: a seção entra (é material examinado). As fontes só cadastrais saem do quadro de conta do Google do "Material examinado" para não repetir.
+- **Auditoria**: cada certidão gerada registra `certidao_google` com os ofícios.
+- **API**: `POST /api/google/retornos/certidao` (não grava no caso); dados de quem certifica lembrados nas preferências pela interface e enviados no corpo (o servidor não os lê das preferências).
+- Números por extenso com gênero e meses por tabela própria (o contêiner pode não ter pt_BR).
 
 ### Modelo (exemplo sintético)
 
