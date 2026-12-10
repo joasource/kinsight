@@ -19,13 +19,13 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const rostos = { com_arquivo: 40, feitos: 10, pendentes: 30, por_tipo: { imagem: 20, video: 10, perfil: 0 }, rostos: 5, avisos: [] };
+const rostos = { com_arquivo: 40, feitos: 10, pendentes: 30, erros: 0, por_tipo: { imagem: 20, video: 10, perfil: 0 }, rostos: 5, avisos: [] };
 
-function montar(googleFotos: boolean, r = rostos) {
+function montar(googleFotos: boolean, r = rostos, fontes?: number[]) {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <AcoesRostos rostos={r} googleFotos={googleFotos} />
+        <AcoesRostos rostos={r} googleFotos={googleFotos} fontes={fontes} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -52,6 +52,13 @@ describe("AcoesRostos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Agrupar rostos" }));
     await waitFor(() => expect(chamadas).toHaveLength(2));
     expect(chamadas[1].corpo).toEqual({ operacao: "agrupar_rostos", parametros: {} });
+  });
+
+  it("com fontes escolhidas no seletor, a detecção roda só nelas", async () => {
+    montar(false, rostos, [2, 5]);
+    fireEvent.click(screen.getByRole("button", { name: "Rostos de 30" }));
+    await waitFor(() => expect(chamadas).toHaveLength(1));
+    expect(chamadas[0].corpo).toEqual({ operacao: "detectar_rostos", parametros: { imagens: true, videos: true, perfis: true, fontes: [2, 5] } });
   });
 
   it("tudo desmarcado desliga o botão; sem rostos achados não há Agrupar", () => {

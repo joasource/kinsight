@@ -18471,6 +18471,10 @@
             "title": "Com Arquivo",
             "type": "integer"
           },
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
           "feitos": {
             "title": "Feitos",
             "type": "integer"
@@ -18491,6 +18495,7 @@
           "com_arquivo",
           "feitos",
           "pendentes",
+          "erros",
           "por_tipo",
           "rostos",
           "avisos"
@@ -30152,6 +30157,10 @@
                 "midia",
                 "descricao",
                 "classificacao",
+                "rostos",
+                "vozes",
+                "identificadores",
+                "busca",
                 "sintese"
               ],
               "type": "string"
@@ -80942,7 +80951,7 @@
     },
     "/api/processamento/lancar": {
       "post": {
-        "description": "Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa\ntarefa \"Processar itens\" e, se pedido, os dossiês pendentes/desatualizados numa tarefa de síntese, depois.\n``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar\nrespostas (cada conversa lida em ordem) e a síntese redige todos os dossiês.",
+        "description": "Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa\ntarefa \"Processar itens\"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,\nos dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da\nfila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem\nreaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de\nnovo só os que deram erro.",
         "operationId": "lancar_api_processamento_lancar_post",
         "parameters": [
           {

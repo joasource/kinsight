@@ -89,6 +89,7 @@ class EtapaRostos(Resposta):
     com_arquivo: int  # anexos de imagem e vídeo com arquivo (solto ou em zip) e fotos de perfil
     feitos: int
     pendentes: int
+    erros: int  # examinados com erro: o que o Refazer da Central examina de novo (além dos pendentes)
     por_tipo: PendentesRostos  # pendentes de cada tipo, para as caixas da Central
     rostos: int
     avisos: list[AvisoRostos]
@@ -134,7 +135,7 @@ class Etapas(Resposta):
     descricao: EtapaDescricao
     classificacao: EtapaClassificacao
     sintese: EtapaSintese
-    # Só no caso todo (sem filtro de conversa); por fonte, só as contagens (rodam sempre no caso todo):
+    # Só no caso todo ou por fonte (sem filtro de conversa):
     busca: EtapaBusca | None = None
     vozes: EtapaVozes | None = None
     rostos: EtapaRostos | None = None

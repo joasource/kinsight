@@ -1,6 +1,7 @@
 // Rostos na Central: caixas Imagens, Vídeos e Fotos de perfil, com o que falta em cada; o botão detecta só os
 // tipos marcados (e o Google Fotos, se a caixa do topo estiver marcada: a contagem já vem com ele). O agrupamento
-// tem botão próprio, para refazê-lo depois de decisões do analista sem detectar de novo.
+// tem botão próprio, para refazê-lo depois de decisões do analista sem detectar de novo. Com fontes escolhidas no
+// seletor, a detecção roda só nelas (o agrupamento junta sempre o caso todo).
 import { ScanFace, Users } from "lucide-react";
 import { useState } from "react";
 import type { SituacaoEtapas } from "@/api/types";
@@ -16,7 +17,7 @@ const TIPOS: { tipo: Tipo; rotulo: string; parametro: "imagens" | "videos" | "pe
   { tipo: "perfil", rotulo: "Fotos de perfil", parametro: "perfis" },
 ];
 
-export function AcoesRostos({ rostos, googleFotos }: { rostos: Rostos; googleFotos: boolean }) {
+export function AcoesRostos({ rostos, googleFotos, fontes = [] }: { rostos: Rostos; googleFotos: boolean; fontes?: number[] }) {
   const operacao = useOperacao();
   const [marcados, setMarcados] = useState<Record<Tipo, boolean>>({ imagem: true, video: true, perfil: true });
   const comPendente = TIPOS.filter((t) => rostos.por_tipo[t.tipo] > 0);
@@ -27,6 +28,7 @@ export function AcoesRostos({ rostos, googleFotos }: { rostos: Rostos; googleFot
       parametros: {
         ...Object.fromEntries(TIPOS.map((t) => [t.parametro, marcados[t.tipo]])),
         ...(googleFotos ? { incluir_google_fotos: true } : {}),
+        ...(fontes.length ? { fontes } : {}),
       },
     });
   return (

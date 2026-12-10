@@ -61,3 +61,22 @@ test("seletor de fontes na Central de processamento", async ({ page }) => {
   await page.getByRole("button", { name: /^Tirar / }).click();
   await expect(page).not.toHaveURL(/fontes=/);
 });
+
+// A antiga etapa 5 em quatro cartões, cada um com as linhas por fonte; marcando uma fonte, os botões seguem (rodam só
+// nela) e some o aviso de que rodavam no caso todo. Vídeos, miniaturas e membros ficam em Manutenção, sem número.
+test("Central: busca, vozes, rostos e identificadores em cartões próprios", async ({ page }) => {
+  await page.goto("/processamento");
+  await assentar(page);
+  const cartao = (titulo: string) => page.locator("section.card").filter({ has: page.getByText(titulo, { exact: true }) });
+  for (const t of ["Busca por significado", "Vozes", "Rostos", "Identificadores citados", "Síntese (dossiês das conversas)"])
+    await expect(cartao(t)).toHaveCount(1);
+  await expect(cartao("Identificadores citados").getByText("Por fonte")).toBeVisible();
+  await expect(page.getByText("Busca por significado, vozes, rostos e identificadores")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Fontes: todas/ }).click();
+  await page.getByRole("listbox", { name: "Fontes da lista" }).getByRole("option").nth(1).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/^Só a fonte /)).toBeVisible();
+  await assentar(page);
+  await expect(cartao("Rostos")).toHaveCount(1);
+  await expect(page.getByText(/rodam no caso todo/)).toHaveCount(0);
+});

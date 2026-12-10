@@ -6,7 +6,7 @@ import { api } from "@/api/client";
 import type { SituacaoEtapas, Tarefa } from "@/api/types";
 import { useToast } from "@/components/ui";
 import { num } from "@/lib/format";
-import type { Etapa } from "./etapas";
+import type { Etapa, EtapaItens } from "./etapas";
 
 export type Etapas = Omit<SituacaoEtapas, "por_fonte" | "google_fotos">;
 
@@ -62,7 +62,7 @@ export function Contador({ n, rotulo, cor }: { n: number; rotulo: string; cor?: 
 }
 
 /** Abre no Explorador os itens que faltam na etapa (no caso todo, na conversa ou nas fontes escolhidas). */
-export function VerItens({ etapa, n, conversa, fontes }: { etapa: Etapa; n: number } & Escopo) {
+export function VerItens({ etapa, n, conversa, fontes }: { etapa: EtapaItens; n: number } & Escopo) {
   if (!n) return null;
   const p = new URLSearchParams({ pendente: etapa });
   if (conversa) p.set("conversas", String(conversa));

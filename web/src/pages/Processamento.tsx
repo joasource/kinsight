@@ -17,6 +17,7 @@ import {
   Mic,
   Play,
   RotateCcw,
+  ScanFace,
   Search,
   Sparkles,
   Users,
@@ -37,7 +38,7 @@ import { Carregando, Erro } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { nomeConversa, num } from "@/lib/format";
 import { nomeFonte, useFontes } from "@/lib/fontes";
-import { Etapa, Sequencia } from "./processamento/etapas";
+import { Etapa, pendentesDe, Sequencia } from "./processamento/etapas";
 import { Contador, NaFila, useLancar, useOperacao, VerBaixaConfianca, VerItens } from "./processamento/comum";
 import { TarefasAtivas } from "./processamento/TarefasAtivas";
 import { type Alvo, ConfirmarRefazer } from "./processamento/refazer";
@@ -137,10 +138,11 @@ export default function Processamento() {
       </button>
     );
   };
-  const linhas = (etapa: EtapaLinha) =>
+  const linhas = (etapa: EtapaLinha, semBotao = false) =>
     s?.por_fonte ? (
       <LinhasFonte
         etapa={etapa}
+        semBotao={semBotao}
         fontes={s.por_fonte}
         opcoes={opcoesFonte}
         escolher={(f) => escolherFontes([f])}
@@ -424,76 +426,122 @@ export default function Processamento() {
                 )}
               </Etapa>
 
-              {s.busca && s.vozes && (
+              {s.busca && (
                 <Etapa
                   n={5}
-                  titulo="Busca por significado, vozes, rostos e identificadores"
-                  acoesAbaixo
-                  porFonte={linhas("busca")}
+                  titulo="Busca por significado"
+                  porFonte={linhas("busca", s.busca.parametros_mudaram)}
                   icone={<Search />}
-                  descricao="Índice da busca por significado (textos), impressão de voz dos áudios (agrupamento de falantes), rostos das imagens, vídeos e fotos de perfil, e os identificadores citados no texto (telefones, CPF/CNPJ, chaves PIX…; por regra, sem IA, e sozinhos no fim da importação, da transcrição e do texto das mídias)."
-                  feito={s.busca.indexados + s.vozes.feitos + (s.rostos?.feitos ?? 0) + (s.identificadores?.lidos ?? 0)}
-                  total={s.busca.com_transcricao + s.vozes.com_arquivo + (s.rostos?.com_arquivo ?? 0) + (s.identificadores?.com_texto ?? 0)}
+                  descricao="Vetores de significado (embeddings) do texto dos itens, pelo modelo local, para a busca por significado e para achar itens parecidos. Lê o texto que as etapas 1 a 3 produzem."
+                  feito={s.busca.indexados}
+                  total={s.busca.com_transcricao}
                   acoes={
-                    // Rodam no caso todo: com fontes marcadas, só as contagens.
-                    podeEditar &&
-                    !filtrado && (
+                    <>
+                      {!(filtrado && s.busca.parametros_mudaram) && botao("busca", `Indexar ${num(pendentesDe(s).busca)}`, pendentesDe(s).busca)}
+                      {!(filtrado && s.busca.parametros_mudaram) && refazerTudo("busca", s.busca.com_transcricao, s.busca.indexados)}
+                    </>
+                  }
+                >
+                  <Contador n={s.busca.pendentes} rotulo="a indexar" cor="accent" />
+                  {s.busca.parametros_mudaram && (
+                    <span className="chip border-warn/50 text-warn" title="O índice inteiro será refeito; por fonte, não roda até lá">
+                      <AlertTriangle className="size-3" /> modelo ou parâmetros mudaram: indexe o caso todo
+                    </span>
+                  )}
+                  <span className="chip">modelo {s.busca.modelo}</span>
+                </Etapa>
+              )}
+
+              {s.vozes && (
+                <Etapa
+                  n={6}
+                  titulo="Vozes"
+                  porFonte={linhas("vozes")}
+                  icone={<Mic />}
+                  descricao="Impressão de voz de cada áudio (local, na GPU) e agrupamento dos áudios pela voz, com sugestão de quem fala. Por fonte, calcula só as impressões dela; o agrupamento junta sempre o caso todo, porque o mesmo falante aparece em várias fontes."
+                  feito={s.vozes.feitos}
+                  total={s.vozes.com_arquivo}
+                  acoes={
+                    <>
+                      {botao("vozes", `Vozes de ${num(s.vozes.pendentes)}`, s.vozes.pendentes)}
+                      {refazerTudo("vozes", s.vozes.com_arquivo, s.vozes.feitos)}
+                    </>
+                  }
+                >
+                  <Contador n={s.vozes.pendentes} rotulo="sem impressão de voz" cor="accent" />
+                  <Link to="/vozes" className="chip hover:border-accent">
+                    Vozes <ArrowRight className="size-3" />
+                  </Link>
+                </Etapa>
+              )}
+
+              {s.rostos && (
+                <Etapa
+                  n={7}
+                  titulo="Rostos"
+                  acoesAbaixo
+                  porFonte={linhas("rostos")}
+                  icone={<ScanFace />}
+                  descricao="Rostos das imagens, dos vídeos e das fotos de perfil (local, GPU se houver), com a qualidade de cada um, para a busca e o agrupamento. Pista para orientar a análise, não perícia de comparação facial."
+                  feito={s.rostos.feitos}
+                  total={s.rostos.com_arquivo}
+                  acoes={
+                    podeEditar && (
                       <>
-                        {(s.busca.pendentes > 0 || s.busca.parametros_mudaram) && (
-                          <button className="btn" disabled={operacao.isPending} onClick={() => operacao.mutate({ operacao: "indexar_busca" })}>
-                            <Search className="size-3.5" /> Indexar {num(s.busca.pendentes)}
-                          </button>
-                        )}
-                        {s.vozes.pendentes > 0 && (
-                          <button className="btn" disabled={operacao.isPending} onClick={() => operacao.mutate({ operacao: "agrupar_vozes" })}>
-                            <Mic className="size-3.5" /> Vozes de {num(s.vozes.pendentes)}
-                          </button>
-                        )}
-                        {refazerTudo("vozes", s.vozes.com_arquivo, s.vozes.feitos)}
-                        {s.rostos && <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} />}
-                        {s.identificadores && s.identificadores.pendentes > 0 && (
-                          <button className="btn" disabled={operacao.isPending} onClick={() => operacao.mutate({ operacao: "extrair_identificadores" })}>
-                            <Fingerprint className="size-3.5" /> Identificadores de {num(s.identificadores.pendentes)}
+                        <AcoesRostos rostos={s.rostos} googleFotos={googleFotos} fontes={ids} />
+                        {s.rostos.erros > 0 && (
+                          <button
+                            className="btn btn-ghost"
+                            onClick={() => setRefazer({ alvo: "rostos", n: s.rostos!.erros + s.rostos!.pendentes })}
+                            title="Examina de novo os que deram erro; os que deram certo ficam"
+                          >
+                            <RotateCcw className="size-3.5" /> Refazer os {num(s.rostos.erros)} com erro…
                           </button>
                         )}
                       </>
                     )
                   }
                 >
-                  <span className="chip">
-                    busca: {num(s.busca.indexados)}/{num(s.busca.com_transcricao)}
-                  </span>
-                  <span className="chip">
-                    vozes: {num(s.vozes.feitos)}/{num(s.vozes.com_arquivo)}
-                  </span>
-                  {s.rostos && (
-                    <span className="chip" title="Imagens, vídeos e fotos de perfil examinados · rostos achados">
-                      rostos: {num(s.rostos.feitos)}/{num(s.rostos.com_arquivo)}
-                      {!filtrado && ` · ${num(s.rostos.rostos)} achados`}
+                  <Contador n={s.rostos.pendentes} rotulo="a examinar" cor="accent" />
+                  <Contador n={s.rostos.erros} rotulo="com erro" cor="warn" />
+                  {!filtrado && (
+                    <span className="chip" title="Rostos achados no caso todo (o agrupamento junta as fontes)">
+                      <b className="tabular-nums">{num(s.rostos.rostos)}</b> rostos achados
                     </span>
                   )}
-                  {s.identificadores && (
-                    <span className="chip" title="Itens com texto já lidos · ocorrências de identificadores achadas">
-                      identificadores: {num(s.identificadores.lidos)}/{num(s.identificadores.com_texto)}
-                      {s.identificadores.ocorrencias != null && ` · ${num(s.identificadores.ocorrencias)} ocorrências`}
-                    </span>
-                  )}
-                  {filtrado && (
-                    <span className="chip" title="Indexar a busca, agrupar as vozes, detectar rostos e ler os identificadores rodam no caso todo">
-                      rodam no caso todo: os botões ficam em Todas as fontes
-                    </span>
-                  )}
-                  {s.rostos?.avisos?.map((a) => (
+                  {s.rostos.avisos.map((a) => (
                     <span key={a.tipo} className="chip border-warn/50 text-warn whitespace-normal" title={a.mensagem}>
                       <AlertTriangle className="size-3 shrink-0" /> {a.mensagem} No servidor: <code className="font-mono">{a.comando}</code>
                     </span>
                   ))}
-                  <Link to="/vozes" className="chip hover:border-accent">
-                    Vozes <ArrowRight className="size-3" />
-                  </Link>
                   <Link to="/pessoas" className="chip hover:border-accent">
                     Identificar pessoas <ArrowRight className="size-3" />
                   </Link>
+                </Etapa>
+              )}
+
+              {s.identificadores && (
+                <Etapa
+                  n={8}
+                  titulo="Identificadores citados"
+                  porFonte={linhas("identificadores")}
+                  icone={<Fingerprint />}
+                  descricao="Telefones, CPF/CNPJ, chaves PIX, e-mails, placas e outros identificadores citados no texto, para cruzar conversas e aparelhos. Por regra, sem IA; roda sozinho no fim da importação, da transcrição e do texto das mídias."
+                  feito={s.identificadores.lidos}
+                  total={s.identificadores.com_texto}
+                  acoes={
+                    <>
+                      {botao("identificadores", `Ler ${num(s.identificadores.pendentes)}`, s.identificadores.pendentes)}
+                      {refazerTudo("identificadores", s.identificadores.com_texto, s.identificadores.lidos)}
+                    </>
+                  }
+                >
+                  <Contador n={s.identificadores.pendentes} rotulo="a ler" cor="accent" />
+                  {s.identificadores.ocorrencias != null && (
+                    <span className="chip">
+                      <b className="tabular-nums">{num(s.identificadores.ocorrencias)}</b> ocorrências no caso
+                    </span>
+                  )}
                   <Link to="/identificadores" className="chip hover:border-accent">
                     Identificadores citados <ArrowRight className="size-3" />
                   </Link>
@@ -501,7 +549,7 @@ export default function Processamento() {
               )}
 
               <Etapa
-                n={s.busca ? 6 : 5}
+                n={s.busca ? 9 : 5}
                 titulo="Síntese (dossiês das conversas)"
                 porFonte={linhas("sintese")}
                 icone={<ListChecks />}
@@ -526,9 +574,12 @@ export default function Processamento() {
                 </Link>
               </Etapa>
 
+              {((s.exibicao?.videos ?? 0) > 0 || !!s.miniaturas?.midias || !!s.membros?.length) && (
+                <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-faint">Manutenção</h2>
+              )}
+
               {s.exibicao && s.exibicao.videos > 0 && (
                 <Etapa
-                  n={s.busca ? 7 : 6}
                   titulo="Vídeos para o navegador"
                   icone={<Film />}
                   descricao="O navegador não toca alguns vídeos (HEVC do iPhone, MPEG-4 antigo, 10 bits, HDR). Para esses, o kinsight faz uma cópia H.264 só para assistir; o original não muda (hash, download e relatório seguem com ele). Sem esta tarefa, a cópia é feita quando alguém abre o vídeo."
@@ -573,7 +624,6 @@ export default function Processamento() {
 
               {!!s.miniaturas?.midias && (
                 <Etapa
-                  n={(s.busca ? 7 : 6) + (s.exibicao && s.exibicao.videos > 0 ? 1 : 0)}
                   titulo="Miniaturas da galeria"
                   icone={<Images />}
                   porFonte={linhas("miniaturas")}
@@ -597,7 +647,6 @@ export default function Processamento() {
 
               {!!s.membros?.length && (
                 <Etapa
-                  n={(s.busca ? 7 : 6) + (s.exibicao && s.exibicao.videos > 0 ? 1 : 0) + (s.miniaturas?.midias ? 1 : 0)}
                   titulo="Membros dos grupos"
                   icone={<Users />}
                   descricao="O relatório da extração lista os participantes dos grupos misturando quem já tinha saído. O banco do WhatsApp dentro do UFDR diz quem saiu ou foi removido (com a data, no Android), quando cada um entrou e quem criou o grupo. Fontes importadas daqui em diante já vêm lidas; as importadas antes precisam desta tarefa (relê o UFDR, que precisa estar conectado)."
