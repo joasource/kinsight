@@ -73,6 +73,18 @@
         "tipo": "citado",
         "titular": false,
         "comunidade": null
+      },
+      {
+        "id": "gc:1",
+        "tipo": "conta_google",
+        "titular": false,
+        "comunidade": null
+      },
+      {
+        "id": "ad:1",
+        "tipo": "aparelho_android",
+        "titular": false,
+        "comunidade": null
       }
     ],
     "arestas": [
@@ -159,6 +171,24 @@
         "target": "t:d",
         "camada": "agenda",
         "n": 0
+      },
+      {
+        "source": "ad:1",
+        "target": "gc:1",
+        "camada": "google",
+        "n": 2
+      },
+      {
+        "source": "ad:1",
+        "target": "t:2",
+        "camada": "google",
+        "n": 1
+      },
+      {
+        "source": "gc:1",
+        "target": "t:e",
+        "camada": "google",
+        "n": 1
       }
     ]
   },
@@ -307,6 +337,47 @@
       "esperado": {
         "nos": ["g:1", "t:a", "t:b", "t:c"],
         "arestas": ["g:1|t:a|grupo", "g:1|t:c|grupo", "t:b|t:c|resposta"]
+      }
+    },
+    {
+      "nome": "com a camada Google",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix", "google"],
+      "minimo": 1,
+      "foco": null,
+      "comunidade": null,
+      "esperado": {
+        "nos": ["ad:1", "f:1", "g:1", "gc:1", "h:1", "t:1", "t:2", "t:a", "t:b", "t:c", "t:d", "t:e"],
+        "arestas": [
+          "ad:1|gc:1|google",
+          "ad:1|t:2|google",
+          "f:1|t:a|pix",
+          "g:1|t:a|grupo",
+          "g:1|t:c|grupo",
+          "gc:1|t:e|google",
+          "h:1|t:a|conteudo",
+          "h:1|t:b|conteudo",
+          "t:1|t:a|direta",
+          "t:1|t:b|direta",
+          "t:1|t:d|direta",
+          "t:1|t:e|direta",
+          "t:a|t:d|mencao",
+          "t:b|t:c|resposta"
+        ]
+      }
+    },
+    {
+      "nome": "rede de E, 2 passos, com a camada Google",
+      "camadas": ["direta", "grupo", "resposta", "mencao", "repasse", "conteudo", "pix", "google"],
+      "minimo": 1,
+      "foco": {
+        "no": "t:e",
+        "saltos": 2,
+        "titular": false
+      },
+      "comunidade": null,
+      "esperado": {
+        "nos": ["ad:1", "gc:1", "t:1", "t:e"],
+        "arestas": ["ad:1|gc:1|google", "gc:1|t:e|google", "t:1|t:e|direta"]
       }
     }
   ]

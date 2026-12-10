@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { CamadaRede } from "@/api/types";
+import type { CamadaRede, NoRede } from "@/api/types";
 import { type FocoRede, caminhosRede, recortarRede } from "./rede";
 import caminho from "./rede_caminho.fixture.json";
 import fixture from "./rede_recorte.fixture.json";
 
-type No = { id: string; tipo: "titular" | "pessoa" | "grupo" | "conteudo" | "citado" | "financeiro"; titular: boolean; comunidade: number | null };
+type No = { id: string; tipo: NoRede["tipo"]; titular: boolean; comunidade: number | null };
 type Aresta = { source: string; target: string; camada: CamadaRede; n: number };
 
 // O mesmo caso de teste do servidor (tests/test_rede_saidas.py): a figura da tela e a exportada são iguais.
@@ -37,5 +37,14 @@ describe("caminhosRede", () => {
     expect(passo.ligacoes.map((l) => [l.camada, l.origem, l.conversas])).toEqual([["citacao", "ia", [7]]]);
     expect(r.caminhos[0].passos[0].ligacoes.map((l) => l.camada)).toEqual(["direta", "grupo"]);
     expect(r.rotulos.A).toBe("nome A");
+  });
+
+  it("nunca passa pela camada Google, nem pedida (como o servidor)", () => {
+    const arestas = [
+      { source: "ad:1", target: "t:a", camada: "google", n: 1 },
+      { source: "ad:1", target: "t:b", camada: "google", n: 1 },
+    ].map((e) => ({ ...e, conversas: [], primeiro: null, ultimo: null })) as unknown as Parameters<typeof caminhosRede>[0]["arestas"];
+    const nos = ["ad:1", "t:a", "t:b"].map((id) => ({ id, label: id }));
+    expect(caminhosRede({ nos, arestas }, "t:a", "t:b", ["google", "direta"]).caminhos).toEqual([]);
   });
 });

@@ -40,6 +40,7 @@ class _Aresta:
     pix: list[dict] = field(default_factory=list)  # pix: as chaves
     fatos: list[dict] = field(default_factory=list)  # fato: os fatos extraídos pela IA
     valor: float = 0.0  # fato: soma dos valores interpretados (R$)
+    google: list[dict] = field(default_factory=list)  # google: por que a conta ou o aparelho se liga ({texto, …})
 
     def datar(self, ts: str | None) -> None:
         if ts:

@@ -41,7 +41,8 @@ export function PainelCaminho({
 }) {
   const [soObservado, setSoObservado] = useState(true);
   const [aberto, setAberto] = useState(0);
-  const usar = [...camadas].filter((c) => !soObservado || !CAMADAS[c].ia).sort();
+  // a camada Google nunca entra no caminho (o servidor também a tira): conta e aparelho não são pessoas
+  const usar = [...camadas].filter((c) => c !== "google" && (!soObservado || !CAMADAS[c].ia)).sort();
   const pronto = !!de && !!ate && de !== ate && usar.length > 0;
   // No Caso portátil não há servidor: o caminho se calcula aqui, sobre a rede que o pacote traz (mesma regra do servidor).
   const local = useMemo(

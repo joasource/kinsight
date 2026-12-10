@@ -1,5 +1,5 @@
-"""As camadas da rede (marcações, repasses, citações, fatos, Pix, agenda, respostas, membros, conteúdo), os nós e
-os aparelhos."""
+"""As camadas da rede (marcações, repasses, citações, fatos, Pix, agenda, respostas, membros, conteúdo, Google), os
+nós e os aparelhos."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from collections import Counter, defaultdict
 
 from kinsight.identificadores.extrair import ROTULOS as ROTULO_IDENTIFICADOR
 from kinsight.identificadores.extrair import exibir as exibir_identificador
+from kinsight.ingest.google import cruzar
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.sobreposicao import telefone_da_conta
 from kinsight.pipeline.analise import normalizar
@@ -362,6 +363,164 @@ def _conteudo(
             ligar(e, por_no[no], circula)
             for i in por_no[no]:
                 e.datar(item_do_id[i]["ts_local"])
+
+
+def _motivo(texto: str, valor: str | None = None, oficio: str | None = None, fonte_id: int | None = None) -> dict:
+    """Por que a conta ou o aparelho do Google se liga ao outro nó: o texto, o valor que bateu (telefone, e-mail, IMEI
+    ou Android ID), o ofício e a fonte de onde veio o dado."""
+    return {"texto": texto, "valor": valor, "oficio": oficio, "fonte_id": fonte_id}
+
+
+def _google(r: _Rede, f: Filtros) -> None:
+    """Contas Google (``gc:<ID da conta>``) e aparelhos Android (``ad:<Android ID>``) dos retornos do Google, na camada
+    ``google`` (sem itens: cada ligação diz o motivo). Ligam-se entre si (o aparelho da conta, pela ficha, pelo nome dos
+    arquivos ou pelo IMEI consultado num ofício; a conta cuja recuperação é o e-mail de outra) e ao resto da rede: à
+    pessoa que já está nela pelo telefone da conta ou de recuperação (a regra do Pix), à pessoa confirmada com o e-mail,
+    ao titular do aparelho extraído por UFDR com o mesmo IMEI e ao titular das conversas do próprio retorno.
+
+    **Entra só o que toca o resto da rede**: o pedaço só de Google (a conta com o aparelho dela, o aparelho de dois
+    chips que nenhuma conta usa) fica fora, e está em Retornos do Google. É aviso, nada é juntado: a conta não vira a
+    pessoa, e fica fora das comunidades, dos caminhos, da intermediação e da IA. Respeita o filtro de fontes."""
+    filtro = set(f.fontes)
+
+    def no_filtro(fid: int) -> bool:
+        return not filtro or fid in filtro
+
+    ancoras = {x for e in r.arestas.values() for x in (e.a, e.b)}
+    ancoras |= set(r.ident.titular_conta.values()) & set(r.fontes)
+    nos: dict[str, dict] = {}
+    motivos: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    contas: dict[int, str] = {}  # fonte Google → nó da conta
+    email_da_fonte: dict[int, str] = {}
+    conta_do_email: dict[str, str] = {}
+
+    def ligar(x: str, y: str, m: dict) -> None:
+        par = (x, y) if x < y else (y, x)
+        if m not in motivos[par]:
+            motivos[par].append(m)
+
+    def aparelho(android: str) -> dict:
+        no = f"ad:{android}"
+        return nos.setdefault(no, {"tipo": "aparelho_android", "android_id": android, "imeis": {}, "oficios": set()})
+
+    def imei(a: dict, valor: str) -> None:
+        if (k := cruzar.imei14(valor)) and len(valor) > len(a["imeis"].get(k, "")):
+            a["imeis"][k] = valor
+
+    fontes = [(fl, par) for fl, par in cruzar.fontes_google(r.conn) if no_filtro(fl["id"])]
+    repetidos = Counter((par.get("email") or "").casefold() for _, par in fontes)
+    for fl, par in fontes:
+        email = par.get("email") or (par.get("conta") or {}).get("email") or fl["rotulo"] or f"Fonte {fl['id']}"
+        gaia = str(par.get("gaia") or "").strip()
+        no = f"gc:{gaia or 'fonte-' + str(fl['id'])}"
+        conta = nos.setdefault(no, {"tipo": "conta_google", "email": email, "id_google": gaia or None, "fontes": set()})
+        conta["fontes"].add(fl["id"])
+        if repetidos[email.casefold()] > 1 and gaia:  # o mesmo e-mail em duas contas (uma apagada e recriada)
+            conta["label"] = f"{email} (ID {gaia})"
+        contas[fl["id"]], email_da_fonte[fl["id"]] = no, email
+        if "@" in email:
+            conta_do_email.setdefault(email.strip().casefold(), no)
+        androids = [(str(ap.get("android_id") or "").strip(), ap) for ap in par.get("aparelhos") or []]
+        androids += [(str(x).strip(), {}) for x in par.get("android_ids") or []]
+        for android, ap in androids:
+            if not android:
+                continue
+            a = aparelho(android)
+            a.setdefault("fontes", set()).add(fl["id"])
+            a["modelo"] = a.get("modelo") or ap.get("modelo")
+            for v in ap.get("imeis") or []:
+                imei(a, str(v))
+            texto = f"aparelho (Android ID {android}) no retorno da conta Google {email}"
+            ligar(no, f"ad:{android}", _motivo(texto, android, None, fl["id"]))
+    for consultas in cruzar.imeis_consultados(r.conn).values():
+        for c in consultas:
+            if not c["android_id"]:
+                continue
+            a = aparelho(c["android_id"])
+            imei(a, c["valor"])
+            a["oficios"].add(c["oficio"])
+            if c["fonte_id"] in contas:
+                # a frase dos identificadores citados e de Retornos do Google, com o IMEI
+                texto = cruzar.rotulo_consulta(c | {"email": email_da_fonte[c["fonte_id"]]})
+                texto = texto.replace("IMEI consultado", f"IMEI {c['valor']} consultado", 1)
+                m = _motivo(texto, c["valor"], c["oficio"], c["fonte_id"])
+                ligar(contas[c["fonte_id"]], f"ad:{c['android_id']}", m)
+
+    # o que liga ao resto da rede (e uma conta à outra)
+    pessoas_email: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for x in r.conn.execute(
+        "SELECT i.valor_norm, e.id, e.nome FROM entidade_ids i JOIN entidades e ON e.id = i.entidade_id "
+        "WHERE i.tipo = 'email' AND i.estado = 'confirmado' AND e.estado = 'ativa' ORDER BY e.id"
+    ):
+        pessoas_email[(x["valor_norm"] or "").strip().casefold()].append((x["id"], x["nome"]))
+    for v in cruzar.valores_contas(r.conn):
+        if not (gc := contas.get(v.fonte_id)):
+            continue
+        if v.tipo == "telefone":
+            if (alvo := r.ident.no_tel(chave_tel(v.valor) or v.chave)) in ancoras:
+                ligar(gc, alvo, _motivo(v.rotulo, v.valor, None, v.fonte_id))
+            continue
+        if v.papel != "email_conta" and (outra := conta_do_email.get(v.chave)) and outra != gc:
+            texto = f"{v.rotulo} é a conta Google {nos[outra]['email']}"
+            ligar(gc, outra, _motivo(texto, v.valor, None, v.fonte_id))
+        for eid, nome in pessoas_email.get(v.chave, ()):
+            if (alvo := r.ident.ver(f"e:{eid}")) in ancoras:
+                ligar(gc, alvo, _motivo(f"{v.rotulo}, e-mail confirmado de {nome}", v.valor, None, v.fonte_id))
+    for fid, gc in contas.items():
+        if (t := r.ident.titular_fonte.get(fid)) in ancoras:
+            ligar(
+                gc,
+                t,
+                _motivo(f"titular das conversas do retorno da conta Google {email_da_fonte[fid]}", None, None, fid),
+            )
+    ufdr = cruzar.imeis_ufdr(r.conn)
+    for no, a in nos.items():
+        for k, valor in sorted(a.get("imeis", {}).items()):
+            for x in ufdr.get(k, ()):
+                if no_filtro(x["fonte_id"]) and (t := r.ident.titular_fonte.get(x["fonte_id"])) in ancoras:
+                    ligar(no, t, _motivo(f"IMEI {valor} é do {cruzar.rotulo_ufdr(x)}", valor, None, x["fonte_id"]))
+
+    # só os pedaços do Google que tocam o resto da rede
+    pai = {no: no for no in nos}
+
+    def raiz(x: str) -> str:
+        while pai[x] != x:
+            pai[x] = pai[pai[x]]
+            x = pai[x]
+        return x
+
+    for x, y in motivos:
+        if x in nos and y in nos and (a := raiz(x)) != (b := raiz(y)):
+            pai[max(a, b)] = min(a, b)
+    ancorados = {raiz(x if x in nos else y) for x, y in motivos if (x in nos) != (y in nos)}
+    ficam = {no for no in nos if raiz(no) in ancorados}
+    for (x, y), ms in sorted(motivos.items()):
+        if any(p in nos and p not in ficam for p in (x, y)):
+            continue
+        e = r.aresta(x, y, "google")
+        e.google = sorted(ms, key=lambda m: (m["texto"], m["valor"] or ""))
+        e.n = len(e.google)
+    for no in sorted(ficam):
+        d = nos[no]
+        base = {"id": no, "titular": False, "alvo": False, "entidade_id": None, "sugestao": None, "telefones": []}
+        if d["tipo"] == "conta_google":
+            r.nos[no] = base | {
+                "tipo": "conta_google",
+                "label": d.get("label") or d["email"],
+                "fontes": sorted(d["fontes"]),
+                "email": d["email"],
+                "id_google": d["id_google"],
+            }
+        else:
+            android = d["android_id"]
+            r.nos[no] = base | {
+                "tipo": "aparelho_android",
+                "label": d.get("modelo") or f"Android …{android[-4:]}",
+                "fontes": sorted(d.get("fontes", ())),
+                "android_id": android,
+                "imeis": [d["imeis"][k] for k in sorted(d["imeis"])],
+                "oficios": sorted(d["oficios"]),
+            }
 
 
 def _nos(r: _Rede) -> None:

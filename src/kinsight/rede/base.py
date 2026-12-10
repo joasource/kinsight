@@ -26,9 +26,12 @@ CAMADAS = (
     "citou",
     "agenda",
     "pix",
+    "google",
     "citacao",
     "fato",
 )
+# Nós dos retornos do Google (camada ``google``): conta (``gc:<ID da conta>``) e aparelho Android (``ad:<Android ID>``).
+TIPOS_GOOGLE = frozenset(("conta_google", "aparelho_android"))
 EstadoConta = Literal["junta", "separada", "oculta"]
 ESTADOS_CONTA: tuple[EstadoConta, ...] = ("junta", "separada", "oculta")
 Escolha = tuple[tuple[int, EstadoConta], ...]  # contas com estado escolhido pelo analista, em ordem (chave de cache)
@@ -63,6 +66,9 @@ RODADAS_ESTABILIDADE_REDE_GRANDE = 8  # redes acima de NOS_REDE_GRANDE: o Louvai
 NOS_REDE_GRANDE = 2000
 LIMIAR_FRONTEIRA = 0.7  # estabilidade abaixo disso = nó de fronteira
 CAMADAS_CAMINHO = ("direta", "grupo", "resposta", "mencao", "repasse")  # padrão do caminho A→B: o observado de conversa
+# Nunca no caminho, nem se a página pedir (ela manda as camadas ligadas na legenda): a conta e o aparelho do Google
+# não são pessoas, e passar por eles juntaria quem só tem o mesmo telefone de recuperação.
+CAMADAS_SEM_CAMINHO = frozenset(("google",))
 MAX_PASSOS_CAMINHO = 8
 _RE_TEL = re.compile(r"^\+?[\d\s().-]{6,}$")
 _SUFIXOS_TEL = ("@s.whatsapp.net", "@c.us")

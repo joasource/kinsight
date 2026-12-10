@@ -16,6 +16,7 @@ from kinsight.rede.camadas import (
     _citou,
     _conteudo,
     _fatos,
+    _google,
     _marcacoes,
     _membros,
     _nos,
@@ -239,6 +240,7 @@ def _construir(
     _conteudo(r, por_sha, max_direto, item_do_id, _encaminhados(conn, por_sha))
     _pix(r)
     _agenda(r, f)
+    _google(r, f)
     _nos(r)
     r.conn = None  # a rede pode ficar no cache além da conexão que a montou
     return r

@@ -127,6 +127,22 @@ export function PainelVinculo({
               )}
             </div>
           )}
+          {(e.google?.length ?? 0) > 0 && (
+            <div className="mt-3 space-y-1">
+              <div className="label mb-1">Por que estão ligados</div>
+              {e.google!.map((x, i) => (
+                <div key={i} className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-sm">
+                  {x.texto}
+                  {x.oficio && <div className="text-[0.6875rem] text-faint">ofício {x.oficio}</div>}
+                </div>
+              ))}
+              {!emPacote() && (
+                <Link to="/fontes/retornos-google" className="text-xs text-accent hover:underline">
+                  Ver os ofícios em Retornos do Google
+                </Link>
+              )}
+            </div>
+          )}
           {e.fatos.length > 0 && (
             <div className="mt-3 space-y-1">
               <div className="label mb-1">Fatos extraídos pela IA</div>

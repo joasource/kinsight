@@ -10,7 +10,8 @@ Regras do recorte (``docs/caso-portatil.md``, seção 12, Rede):
 
 1. **Camadas.** Sem a camada ``ia`` não há ligação por citação da IA; sem ``fatos``, não há ligação por fato; sem
    ``membros``, não há o membro calado do grupo. Tirada a aresta, o nó que ficou solto some e a intermediação, as
-   comunidades e o período são refeitos (``rd.refazer``): a rede é a que o servidor montaria sem aquela camada.
+   comunidades e o período são refeitos (``rd.refazer``): a rede é a que o servidor montaria sem aquela camada. A
+   camada ``google`` (conta e aparelho dos retornos do Google) nunca vai.
 2. **Agenda.** Pacote parcial só leva a ligação "salvo na agenda" de quem já está na rede por outra camada: a agenda
    inteira do aparelho (e quem está salvo em dois aparelhos) descreve o caso, não o recorte.
 3. **Visão.** Quem a criou não vai (``autor`` vazio). A visão que aponta para filtro de conta, fonte ou conversa de fora
@@ -58,7 +59,7 @@ def _limitar(g: dict, r: Recorte, parcial: bool) -> dict:
     """A rede só com o que as camadas e o recorte do pacote deixam levar (regras 1 e 2 do módulo)."""
     fora = {
         c for c, tem in (("citacao", r.tem("ia")), ("fato", r.tem("fatos")), ("membro", r.tem("membros"))) if not tem
-    }
+    } | {"google"}  # a conta e o aparelho do Google descrevem o caso, não o recorte (como os avisos do Cruzamento)
     arestas = [e for e in g["arestas"] if e["camada"] not in fora]
     if parcial:
         titulares = {n["id"] for n in g["nos"] if n.get("titular")}

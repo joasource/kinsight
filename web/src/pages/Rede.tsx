@@ -22,13 +22,32 @@ import { PainelNo } from "./rede/PainelNo";
 import { PainelVinculo } from "./rede/PainelVinculo";
 import { PainelVisoes } from "./rede/PainelVisoes";
 import { type EscolhaContas, type EstadoConta, EscolhaRede, MenuAparelhos, comEscolha, escolherConta, paramContas, todasDoAparelho } from "./rede/Aparelhos";
-import { CAMADAS, COM_SETA, EscolherNo, Gaveta, NOS, PADRAO, type TipoNo, apagarForaDe, chaveAresta, corComunidade, tipoNo, traco } from "./rede/comum";
+import {
+  CAMADAS,
+  COM_SETA,
+  EscolherNo,
+  Gaveta,
+  NOS,
+  PADRAO,
+  TIPOS_GOOGLE,
+  type TipoNo,
+  apagarForaDe,
+  chaveAresta,
+  corComunidade,
+  tipoNo,
+  traco,
+} from "./rede/comum";
 
 cytoscape.use(fcose);
 
 // No Caso portátil não há servidor para refazer a rede com outros filtros, aparelhos ou exportações: a página abre a rede do recorte e
 // as visões salvas, e o resto da figura (camadas, mínimo, rede de uma pessoa, comunidade) continua no navegador.
 const PACOTE = emPacote();
+// Pentágono (conta Google) e triângulo (aparelho Android) na legenda, como no gráfico.
+const FORMA_LEGENDA: Record<string, string | undefined> = {
+  conta_google: "polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%)",
+  aparelho_android: "polygon(50% 0, 100% 100%, 0 100%)",
+};
 
 export default function Rede() {
   const { filtros, set, limpar } = useFiltros();
@@ -184,12 +203,15 @@ export default function Rede() {
           style: { "line-style": "dotted", "line-color": cor("accent-2"), opacity: 0.3, width: 1, "curve-style": "bezier" },
         },
         { selector: "node[tipo='financeiro']", style: { shape: "hexagon", label: "data(label)" } },
+        { selector: "node[tipo='conta_google']", style: { shape: "pentagon", label: "data(label)" } },
+        { selector: "node[tipo='aparelho_android']", style: { shape: "round-triangle", label: "data(label)" } },
         { selector: "node[tipo='citado']", style: { shape: "ellipse", "border-style": "dashed", "border-color": cor("warn"), "border-width": 1 } },
         { selector: "edge[camada='mencao']", style: { "line-color": cor("accent"), "line-style": "dotted", "curve-style": "bezier", opacity: 0.7 } },
         { selector: "edge[camada='citou']", style: { "line-color": cor("accent"), "line-style": "dashed", "curve-style": "bezier", opacity: 0.55 } },
         { selector: "edge[camada='repasse']", style: { "line-color": cor("danger"), "curve-style": "bezier", opacity: 0.75 } },
         { selector: "edge[camada='agenda']", style: { "line-color": cor("muted"), "line-style": "dotted", width: 1, "curve-style": "bezier", opacity: 0.4 } },
         { selector: "edge[camada='pix']", style: { "line-color": cor("rel-1"), "curve-style": "bezier", width: 2, opacity: 0.8 } },
+        { selector: "edge[camada='google']", style: { "line-color": cor("accent-2"), "curve-style": "bezier", width: 1.5, opacity: 0.6 } },
         { selector: "edge[camada='citacao']", style: { "line-color": cor("warn"), "line-style": "dashed", "curve-style": "bezier", opacity: 0.55 } },
         { selector: "edge[camada='fato']", style: { "line-color": cor("warn"), "curve-style": "bezier", opacity: 0.7 } },
         {
@@ -666,28 +688,33 @@ export default function Rede() {
                   </div>
                 </div>
               )}
-              {Object.entries(NOS).map(([k, t]) => (
-                <div key={k} className="flex items-center gap-2">
-                  <span
-                    className={
-                      k === "grupo"
-                        ? "size-2.5 rounded-sm"
-                        : k === "conteudo"
-                          ? "size-2 rotate-45"
-                          : k === "financeiro"
-                            ? "size-2.5 rotate-45 rounded-[3px]"
-                            : "size-2.5 rounded-full"
-                    }
-                    style={{ background: `var(--${t.cor})` }}
-                  />
-                  {t.rotulo}
-                </div>
-              ))}
+              {Object.entries(NOS)
+                // a conta e o aparelho do Google só aparecem com a camada deles ligada
+                .filter(([k]) => !TIPOS_GOOGLE.has(k as TipoNo) || camadas.has("google"))
+                .map(([k, t]) => (
+                  <div key={k} className="flex items-center gap-2">
+                    <span
+                      className={
+                        k === "grupo"
+                          ? "size-2.5 rounded-sm"
+                          : k === "conteudo"
+                            ? "size-2 rotate-45"
+                            : k === "financeiro"
+                              ? "size-2.5 rotate-45 rounded-[3px]"
+                              : TIPOS_GOOGLE.has(k as TipoNo)
+                                ? "size-2.5"
+                                : "size-2.5 rounded-full"
+                      }
+                      style={{ background: `var(--${t.cor})`, clipPath: FORMA_LEGENDA[k] }}
+                    />
+                    {t.rotulo}
+                  </div>
+                ))}
               {([false, true] as const).map((ia) => (
                 <div key={String(ia)} className="space-y-1 border-t border-border pt-1.5">
                   <div className="label">{ia ? "Inferido pela IA (sugestão)" : "Observado no material"}</div>
                   {(Object.keys(CAMADAS) as CamadaRede[])
-                    .filter((k) => !!CAMADAS[k].ia === ia)
+                    .filter((k) => !!CAMADAS[k].ia === ia && !(PACOTE && k === "google"))
                     .map((k) => (
                       <label key={k} className="flex cursor-pointer items-center gap-2" title={CAMADAS[k].dica}>
                         <input
