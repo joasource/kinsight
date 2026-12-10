@@ -1,6 +1,6 @@
 # Retorno de dados cadastrais do Google (plano)
 
-**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) implementada em 10/12/2026.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
+**Situação: plano aprovado em 09/12/2026 (as 8 recomendações do item 3). Etapas 1 (leitura) e 2 (telas) feitas; etapa 3 (certidão e relatório, item 5.1) feita em 10/12/2026; etapa 4 (cruzamentos e Rede) planejada no item 4.6, aguardando aprovação.** Complementa `docs/google.md`, que trata da quebra telemática. Exemplos e números deste texto são sintéticos.
 
 Protótipo das telas e da certidão: artifact "kinsight — Dados cadastrais do Google (como vai ficar)".
 
@@ -83,6 +83,56 @@ O que já funciona: `conta.ler_subscriber` lê o cadastro sem aviso; `aparelhos.
 
 ### 4.5 Cruzamentos
 SMS e e-mail de recuperação vão para os identificadores do caso (`identificadores/`), cruzando com contatos e textos dos UFDR. IMEI e Android ID das consultas cruzam com os aparelhos do UFDR e das fontes telemáticas (o aviso "mesmo aparelho" que já existe).
+
+### 4.6 Etapa 4: cruzamentos e Rede (plano de 10/12/2026)
+
+**Ponto de partida.** O Cruzamento de fontes só compara os aparelhos com ficha das fontes Google (`cruzar.aparelhos_google`); as cadastrais vêm todas sem registros e guardam só `android_ids`, então ali não aparece nada delas. Retornos do Google já conta os itens que citam cada IMEI consultado, mas não compara o IMEI com os UFDR do caso. A recuperação (SMS, e-mail) aparece na aba Conta sem cruzar com nada. A Rede não tem nada do Google. Os últimos acessos são instantes em UTC (data e hora), ainda fora da linha do tempo e do "No mesmo momento" (decisão 8).
+
+**Android ID não é ponte com o UFDR.** O kinsight não lê Android ID do UFDR, e o que a Cellebrite costuma chamar de "Android ID" é o das Configurações (16 hexadecimais); o Google informa o identificador do Google Services Framework (19 dígitos decimais). A ponte é o **IMEI** (14 primeiros dígitos, `imei14`). Na prova real confere-se se algum UFDR traz o identificador do GSF; só então ele entra, comparado em hexadecimal↔decimal.
+
+**Regras gerais.** Tudo calculado na leitura: sem esquema novo (fica a v46). Cruzamento é aviso: nada é juntado, nada vai ao relatório sem confirmação. Certidão e seção do relatório não mudam (certificam o recebimento, não são análise). Só fontes ativas (`ativa`), fora do Caso portátil como os avisos que já existem (`not pacote`). Saídas determinísticas, com desempate explícito. Contas: todas as fontes `google_telematico` ativas, cadastrais e telemáticas (o SubscriberInfo das duas tem os mesmos campos).
+
+Normalização dos valores da conta: `sms_recuperacao` sem o sufixo `[…]` e os `telefones` por `chave_telefone`; `email_recuperacao` e `emails_alternativos` em minúsculas, comparação exata; o e-mail da própria conta (`parametros.email`) também conta.
+
+#### A. Identificadores (na leitura, não na tabela)
+A tabela `identificadores` só guarda trechos de itens (`audio_id NOT NULL`); a recuperação entra em `identificadores.ligacoes()`, como as chaves Pix:
+- telefone citado = recuperação/telefone de uma conta → ligação `google`: "telefone de recuperação da conta Google fulano@…";
+- e-mail citado = e-mail da conta, de recuperação ou alternativo → "é a conta Google …" / "e-mail de recuperação da conta Google …";
+- IMEI citado = IMEI consultado (`consultas_google`, `imei14` dos dois lados) → "IMEI consultado no ofício …" (com o resultado); e = IMEI de aparelho de UFDR → "aparelho extraído em <fonte>".
+- Cuidados: a lista de ordem dos tipos (`[...].index(d["tipo"])`) ganha `google` e `aparelho`; o `Literal` do modelo de resposta muda → OpenAPI e tipos regenerados; `Identificadores.tsx` mostra os rótulos novos (com link para a fonte ou para Retornos do Google).
+
+#### B. "O que bate no caso" na aba Conta
+O caminho inverso, prometido no item 4.4: para cada telefone e e-mail de recuperação da conta, onde ele aparece — conta de aparelho do UFDR, conversa individual, membro de grupo, agenda, Pix, pessoa confirmada, outra conta Google — e quantos itens o citam, com link para `/explorar?identificador=…`. Reaproveita a mesma função de A (`ligacoes` + contagem de citações). Campo novo na resposta da fonte Google; linha "No caso:" sob cada valor; sem nada que bata, nada aparece.
+
+#### C. Cruzamento de fontes e Retornos do Google
+- Cruzamento ganha o quadro **"Dados do Google"** com três avisos: IMEI consultado que é de aparelho extraído por UFDR no caso (`imeis_ufdr`); duas contas com o mesmo telefone ou e-mail de recuperação; recuperação de uma conta que é o e-mail de outra conta do caso. Aparece também com uma só fonte de aparelho (como `aparelhos_google` hoje).
+- Retornos do Google: em cada consulta por IMEI, a coluna "No caso" passa a dizer também "aparelho extraído em <fonte>"; indício novo "O IMEI … é do aparelho extraído em <fonte>".
+
+#### D. Rede de vínculos: camada "Google"
+- Nós novos: **conta Google** (`gc:<ID da conta>`, rótulo = e-mail, tipo `conta_google`) e **aparelho Android** (`ad:<Android ID>`, rótulo = modelo ou "Android …<final>", tipo `aparelho_android`; o aparelho com dois chips é um nó só, com os IMEIs no painel).
+- Ligações (camada `google`, sem itens): conta ↔ aparelho (ExportSummary/consultas e `parametros.aparelhos`); conta ↔ pessoa pelo telefone de recuperação ou da conta, só se o telefone já está na rede (regra do Pix); conta ↔ pessoa confirmada com o e-mail (`entidade_ids`); aparelho ↔ titular do UFDR quando o IMEI bate (`titular_fonte` da fonte do UFDR, ou `a:<fonte>` se o aparelho está juntado); conta ↔ conta quando a recuperação de uma é o e-mail da outra.
+- **Entra só o que se liga ao resto da rede**: conta e aparelho aparecem quando o componente Google deles toca um nó que já está na rede (pessoa, titular, aparelho de UFDR). Ilhas só de Google (conta + aparelho, dual SIM sem conta) ficam fora; estão em Retornos do Google. Isso cumpre a decisão 5 sem encher a rede de pares soltos.
+- Respeita o filtro de fontes (como `_agenda`): a fonte Google fora do filtro não entra.
+- Camada fora de `CAMADAS_COMUNIDADE`, `CAMADAS_CAMINHO` e `CAMADAS_IA`; desligada por padrão (fora de `CAMADAS_PADRAO`/`PADRAO`), em `SEM_ITENS`. `rede/ia/papel.py` não infere papel para os dois tipos novos.
+- Onde mexe: `rede/base.py` (CAMADAS), `rede/camadas.py` (`_google` e `_nos`), `rede/saida.py` (dados da ligação: e-mail, IMEIs, ofício), `rede/saidas.py` (rótulos, cores, marcadores, fixos), `rede/i2.py` e `kinsight.cfs` (tipos de entidade), `Rede.tsx` (seletor de forma), `rede/comum.tsx`, `rede/PainelNo.tsx` (conta: e-mail, ID, link para a fonte; aparelho: Android ID, IMEIs, ofícios, link para Retornos do Google), `lib/rede.test.ts` e o fixture do recorte.
+
+#### E. Últimos acessos no tempo
+Os `ultimos_logins` (UTC, com hora) entram na linha do tempo da conta e no "No mesmo momento" (`momento.py`) como evento "acesso à conta Google", sem IP, sem ir para `acessos_conta`. Exibidos no fuso do caso.
+
+#### F. Pendências da etapa 3
+Teste (vitest) do botão Certidão de recebimento no resultado da tarefa `importar_google` (`Tarefas.tsx`); conferência da janela no navegador na prova real.
+
+#### Testes
+- `tests/ufdr_sintetico.py` e `tests/google_sintetico.py` com um IMEI e um telefone sintéticos em comum (o aparelho do UFDR consultado num ofício; o telefone do titular como SMS de recuperação), mais duas contas com a mesma recuperação.
+- Unidade: normalização, ligações novas (A), "no caso" (B), três avisos (C), camada `google` com a regra das ilhas e do filtro de fontes, determinismo (D), eventos no momento (E).
+- e2e: o caso "Retorno Google cadastral" não tem UFDR; o lado UFDR fica nos testes de unidade, e o e2e confere que Rede (com a camada ligada), Cruzamento, Identificadores e aba Conta abrem sem erro.
+
+#### Entrega em dois PRs
+- **4a**: A, B, C, E e F (cruzamentos e tempo).
+- **4b**: D (Rede), que mexe em muitos arquivos da web e da exportação.
+
+#### Prova real
+Caso isolado no scratchpad, só leitura. Com o material cadastral conhecido (sem UFDR junto) provam-se os cruzamentos entre contas Google e o tempo; IMEI ↔ UFDR só fica provado com caso real que tenha UFDR e retorno do Google — se houver, entra na prova; senão fica a prova sintética.
 
 ## 5. Certidão de recebimento
 
@@ -180,6 +230,6 @@ Regras do texto: números por extenso entre parênteses; plural e singular certo
 1. **Leitura** (feita): nomes, leitor da carta, pasta-mãe, inventário, consultas; v46; importação cria fontes cadastrais, retornos e consultas. Testes com `tests/google_sintetico.py` ampliado (ofício só de IMEI, preservado, carta com hashes quebrados, conta reduzida, não localizados).
 2. **Telas**: prévia, aba Conta cadastral, Aparelhos consultados, Integridade, filtro `imei`. OpenAPI e tipos regenerados; página nova em `paginas.e2e.ts`.
 3. **Certidão e relatório** (feita): gerador único, janela da certidão com os dois "Copiar", seção e anexos no DOCX/XLSX. Testes do texto (singular/plural, divergência, campos ausentes).
-4. **Cruzamentos e Rede**: recuperação nos identificadores, IMEI/Android ID contra UFDR, nó de aparelho com vínculo.
+4. **Cruzamentos e Rede** (plano no item 4.6), em dois PRs: **4a** recuperação e IMEI nos identificadores, "o que bate no caso" na aba Conta, avisos no Cruzamento, últimos acessos no tempo, teste do botão da certidão; **4b** camada Google na Rede (conta e aparelho Android, só ligados ao resto da rede).
 
 Prova real ao fim de cada etapa num caso isolado, só leitura dos arquivos, conferindo hashes par a par e contagens com o que a carta diz.
