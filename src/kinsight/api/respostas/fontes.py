@@ -200,6 +200,17 @@ class AtividadeFonte(Resposta):
     configuracoes: list[ConfiguracaoGoogle]
 
 
+class ConsultaDaConta(Resposta):
+    """Pedido de um ofício que chegou à conta (ela mesma ou um aparelho dela), com o caminho que o Google resolveu."""
+
+    oficio: str
+    tipo: str
+    valor: str
+    android_id: str | None
+    caminho: list[list[str]]  # [[valor, tipo], ...]
+    resultado: str
+
+
 class GoogleFonte(Resposta):
     arquivos: int  # zips internos e arquivos soltos cadastrados
     iguais_pdf: int
@@ -219,6 +230,7 @@ class GoogleFonte(Resposta):
     atividade: AtividadeFonte | None = None
     fotos: FotosFonte | None = None
     aparelhos: list[AparelhoGoogle]
+    consultas: list[ConsultaDaConta]  # do retorno de dados cadastrais que chegaram a esta conta
 
 
 class GrupoFonte(Resposta):

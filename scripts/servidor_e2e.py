@@ -458,6 +458,36 @@ def _caso_gmail(cfg, inst, pasta: Path, leitor: Path | None = None) -> None:
         _leitor_google(caso, leitor)
 
 
+def _caso_cadastral(cfg, inst, pasta: Path) -> None:
+    """Terceiro caso, só com o retorno de dados cadastrais do Google (três ofícios, um deles só de IMEI)."""
+    from pathlib import Path as _P
+    from unittest import mock
+
+    from tests.google_sintetico import gerar_oficios
+
+    from kinsight import tarefas
+    from kinsight.casos import abrir_caso, criar_caso
+    from kinsight.ingest.google import inventario
+    from kinsight.ingest.google.hashes_pdf import interpretar_carta
+
+    caso = criar_caso(
+        cfg, inst, "Retorno Google cadastral"
+    )  # depois de "Caso E2E" na ordem: o padrão segue sendo o dele
+    gerar_oficios(pasta / "cadastral")
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(
+            inst, caso, conn, "importar_google", {"pasta": str(pasta / "cadastral")}, usuario="e2e", origem="cli"
+        )
+    finally:
+        conn.close()
+    # a carta sintética é o próprio texto do pdftotext: o pdftotext fica de fora
+    with mock.patch.object(inventario, "ler_carta", lambda c: interpretar_carta(_P(c).read_text(encoding="utf-8"))):
+        fim = tarefas.executar(cfg, t["id"])
+    if fim["estado"] != "concluida":
+        raise SystemExit(f"importar_google (cadastral) não concluiu: {fim}")
+
+
 def _leitor_google(caso, destino: Path) -> None:
     """O pacote do leitor do "Caso Gmail" em ``destino/pacote/``, com todas as conversas: o teste o abre por file://."""
     from kinsight.casos import abrir_caso, ler_config
@@ -543,6 +573,7 @@ def montar(
         preparar_portatil(caso, portatil)
     _fonte_google(cfg, inst, caso, pasta)  # depois dos pacotes, que não a levam
     _caso_gmail(cfg, inst, pasta, leitor_google)
+    _caso_cadastral(cfg, inst, pasta)
     inst.close()
 
 

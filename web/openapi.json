@@ -3504,6 +3504,31 @@
         "title": "Arquivar",
         "type": "object"
       },
+      "ArquivoCartaGoogle": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "required": [
+          "nome",
+          "sha256"
+        ],
+        "title": "ArquivoCartaGoogle",
+        "type": "object"
+      },
       "ArquivoCruzado": {
         "properties": {
           "fontes": {
@@ -10038,6 +10063,237 @@
         "title": "Conflitos",
         "type": "object"
       },
+      "ConsultaDaConta": {
+        "description": "Pedido de um ofício que chegou à conta (ela mesma ou um aparelho dela), com o caminho que o Google resolveu.",
+        "properties": {
+          "android_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Android Id"
+          },
+          "caminho": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Caminho",
+            "type": "array"
+          },
+          "oficio": {
+            "title": "Oficio",
+            "type": "string"
+          },
+          "resultado": {
+            "title": "Resultado",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "oficio",
+          "tipo",
+          "valor",
+          "android_id",
+          "caminho",
+          "resultado"
+        ],
+        "title": "ConsultaDaConta",
+        "type": "object"
+      },
+      "ConsultaGoogle": {
+        "description": "Um identificador consultado: o aparelho por IMEI, a conta por e-mail ou o que a carta diz não ter localizado.",
+        "properties": {
+          "android_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Android Id"
+          },
+          "arquivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arquivo"
+          },
+          "caminho": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Caminho",
+            "type": "array"
+          },
+          "citado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImeiCitado"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "fonte_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Id"
+          },
+          "fonte_rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Rotulo"
+          },
+          "gaia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gaia"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "oficio": {
+            "title": "Oficio",
+            "type": "string"
+          },
+          "preservado": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preservado"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "resultado": {
+            "enum": [
+              "com_registros",
+              "sem_registros",
+              "nao_localizado"
+            ],
+            "title": "Resultado",
+            "type": "string"
+          },
+          "retorno_id": {
+            "title": "Retorno Id",
+            "type": "integer"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "retorno_id",
+          "oficio",
+          "ref_interna",
+          "tipo",
+          "valor",
+          "android_id",
+          "gaia",
+          "caminho",
+          "resultado",
+          "preservado",
+          "arquivo",
+          "fonte_id",
+          "fonte_rotulo",
+          "email",
+          "citado",
+          "inicio",
+          "fim"
+        ],
+        "title": "ConsultaGoogle",
+        "type": "object"
+      },
       "ConsultasRetornoGoogle": {
         "description": "Identificadores pedidos num ofício do retorno de dados cadastrais.",
         "properties": {
@@ -14172,6 +14428,117 @@
           "sem_informacao"
         ],
         "title": "CustodiaGoogle",
+        "type": "object"
+      },
+      "CustodiaOficioGoogle": {
+        "description": "Retorno de dados cadastrais: um ofício, com carta, anexo e zip externo e a conferência dos internos.",
+        "properties": {
+          "anexo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArquivoCartaGoogle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArquivoCartaGoogle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conferidos": {
+            "title": "Conferidos",
+            "type": "integer"
+          },
+          "data_carta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Carta"
+          },
+          "divergentes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Divergentes",
+            "type": "array"
+          },
+          "externos": {
+            "items": {
+              "$ref": "#/components/schemas/ExternoOficioGoogle"
+            },
+            "title": "Externos",
+            "type": "array"
+          },
+          "hashes_carta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hashes Carta"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "iguais": {
+            "title": "Iguais",
+            "type": "integer"
+          },
+          "internos": {
+            "title": "Internos",
+            "type": "integer"
+          },
+          "pendentes": {
+            "title": "Pendentes",
+            "type": "integer"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "sem_hash_carta": {
+            "title": "Sem Hash Carta",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "ref_interna",
+          "rotulo",
+          "data_carta",
+          "carta",
+          "anexo",
+          "hashes_carta",
+          "externos",
+          "internos",
+          "conferidos",
+          "iguais",
+          "sem_hash_carta",
+          "pendentes",
+          "divergentes"
+        ],
+        "title": "CustodiaOficioGoogle",
         "type": "object"
       },
       "DadosDoPacote": {
@@ -19727,6 +20094,53 @@
         "title": "ExtensaoApple",
         "type": "object"
       },
+      "ExternoOficioGoogle": {
+        "properties": {
+          "no_disco": {
+            "enum": [
+              "presente",
+              "ausente",
+              "tamanho_diferente"
+            ],
+            "title": "No Disco",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "tamanho": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho"
+          }
+        },
+        "required": [
+          "nome",
+          "tamanho",
+          "sha256",
+          "no_disco"
+        ],
+        "title": "ExternoOficioGoogle",
+        "type": "object"
+      },
       "Extracao": {
         "description": "Texto extraído de um anexo (OCR, PDF, fala do vídeo, descrição pela IA), com a proveniência.",
         "properties": {
@@ -23873,6 +24287,13 @@
             "title": "Compartilhados",
             "type": "integer"
           },
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaDaConta"
+            },
+            "title": "Consultas",
+            "type": "array"
+          },
           "divergentes": {
             "title": "Divergentes",
             "type": "integer"
@@ -23937,7 +24358,8 @@
           "acoes_email",
           "acoes_drive",
           "a_ler",
-          "aparelhos"
+          "aparelhos",
+          "consultas"
         ],
         "title": "GoogleFonte",
         "type": "object"
@@ -36344,6 +36766,132 @@
         "title": "OcorrenciasRepetido",
         "type": "object"
       },
+      "OficioGoogle": {
+        "description": "Um ofício do retorno de dados cadastrais.",
+        "properties": {
+          "anexo_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anexo Nome"
+          },
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "autos": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autos"
+          },
+          "carta_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carta Nome"
+          },
+          "consultas": {
+            "title": "Consultas",
+            "type": "integer"
+          },
+          "data_carta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Carta"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "hashes_carta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hashes Carta"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "nao_localizados": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Nao Localizados",
+            "type": "array"
+          },
+          "ref_interna": {
+            "title": "Ref Interna",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ref_interna",
+          "rotulo",
+          "autos",
+          "data_carta",
+          "inicio",
+          "fim",
+          "carta_nome",
+          "anexo_nome",
+          "hashes_carta",
+          "nao_localizados",
+          "arquivos",
+          "consultas"
+        ],
+        "title": "OficioGoogle",
+        "type": "object"
+      },
       "Ok": {
         "properties": {
           "ok": {
@@ -37840,6 +38388,13 @@
             "title": "Relatorios",
             "type": "array"
           },
+          "retornos_google": {
+            "items": {
+              "$ref": "#/components/schemas/CustodiaOficioGoogle"
+            },
+            "title": "Retornos Google",
+            "type": "array"
+          },
           "zips": {
             "items": {
               "$ref": "#/components/schemas/ZipsApple"
@@ -37853,6 +38408,7 @@
           "fontes",
           "zips",
           "google",
+          "retornos_google",
           "divergentes",
           "relatorios"
         ],
@@ -41644,6 +42200,13 @@
             "title": "Ignorados",
             "type": "array"
           },
+          "indicios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Indicios",
+            "type": "array"
+          },
           "pasta": {
             "title": "Pasta",
             "type": "string"
@@ -41678,6 +42241,7 @@
           "pasta",
           "valido",
           "retornos",
+          "indicios",
           "contas",
           "externos",
           "tamanho",
@@ -48857,6 +49421,38 @@
           "consultas"
         ],
         "title": "RetornoPreviaGoogle",
+        "type": "object"
+      },
+      "RetornosGoogle": {
+        "properties": {
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaGoogle"
+            },
+            "title": "Consultas",
+            "type": "array"
+          },
+          "indicios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Indicios",
+            "type": "array"
+          },
+          "retornos": {
+            "items": {
+              "$ref": "#/components/schemas/OficioGoogle"
+            },
+            "title": "Retornos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "retornos",
+          "consultas",
+          "indicios"
+        ],
+        "title": "RetornosGoogle",
         "type": "object"
       },
       "RetratoGrupo": {
@@ -77449,6 +78045,58 @@
           }
         },
         "summary": "Ips Comuns",
+        "tags": [
+          "google"
+        ]
+      }
+    },
+    "/api/google/retornos": {
+      "get": {
+        "description": "Ofícios do retorno de dados cadastrais e os identificadores consultados (aparelhos por IMEI, contas).",
+        "operationId": "listar_retornos_api_google_retornos_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetornosGoogle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Retornos",
         "tags": [
           "google"
         ]

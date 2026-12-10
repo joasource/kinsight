@@ -15,6 +15,10 @@ const TIPO_FONTE: Record<string, string> = {
   iphone: "iPhone",
 };
 
+// O Google costuma nomear os PDFs "Carta <ref>.pdf" e "Anexo <ref>.pdf": o rótulo só entra quando o nome não o traz
+// (senão a linha dizia "Carta Carta <ref>.pdf").
+const comRotulo = (rotulo: string, nome: string) => (nome.toLowerCase().startsWith(rotulo.toLowerCase()) ? nome : `${rotulo} ${nome}`);
+
 function CartaoHash({ titulo, h }: { titulo: string; h: Hashes }) {
   const partes = [
     { n: h.conferem, c: cor("ok"), r: "conferem" },
@@ -419,12 +423,74 @@ function RetornoDoGoogle({ d }: { d: PainelCustodia }) {
   );
 }
 
+const NO_DISCO = { ausente: "ausente do disco", tamanho_diferente: "tamanho diferente do gravado" } as const;
+
+/** Retorno de dados cadastrais do Google: por ofício, a carta, o anexo e o zip externo (SHA-256) e a conferência dos internos. */
+function OficiosDoGoogle({ d }: { d: PainelCustodia }) {
+  return (
+    <Bloco titulo="Retorno de dados cadastrais do Google" sub="Por ofício: carta, anexo e zip externo, e os zips internos conferidos com a carta" todoCaso>
+      {d.retornos_google.map((o) => {
+        const problemas = [
+          ...o.externos.filter((e) => e.no_disco !== "presente").map((e) => `${e.nome}: ${NO_DISCO[e.no_disco as keyof typeof NO_DISCO]}`),
+          ...o.divergentes.map((n) => `${n}: SHA-512 diferente da carta`),
+          ...(o.carta ? [] : ["sem a carta do Google: nada foi conferido"]),
+          ...(o.pendentes ? [`${num(o.pendentes)} zips internos ainda sem SHA-512 (importação interrompida)`] : []),
+        ];
+        return (
+          <div key={o.id} className="space-y-1 rounded-xl border border-border p-3 text-sm" data-testid="custodia-oficio">
+            <div className="flex flex-wrap items-center gap-2">
+              <ShieldCheck className={problemas.length ? "size-4 text-danger" : "size-4 text-ok"} />
+              <span className="font-medium break-all">{o.rotulo}</span>
+              <span className="text-xs text-muted">
+                ref. {o.ref_interna}
+                {o.data_carta ? ` · carta de ${o.data_carta.split("-").reverse().join("/")}` : ""}
+              </span>
+            </div>
+            <div className="text-xs">
+              {num(o.iguais)} de {num(o.internos)} zips internos iguais à carta (SHA-512)
+              {o.hashes_carta != null ? ` · ${num(o.hashes_carta)} hashes na carta` : ""}
+              {o.sem_hash_carta ? ` · ${num(o.sem_hash_carta)} fora da carta` : ""}
+            </div>
+            {o.carta && (
+              <div className="text-xs break-all">
+                {comRotulo("Carta", o.carta.nome)} · SHA-256 <span className="font-mono">{o.carta.sha256 ?? "—"}</span>
+              </div>
+            )}
+            {o.anexo && (
+              <div className="text-xs break-all">
+                {comRotulo("Anexo", o.anexo.nome)} · SHA-256 <span className="font-mono">{o.anexo.sha256 ?? "—"}</span>
+              </div>
+            )}
+            {o.externos.map((e) => (
+              <div key={e.nome} className="text-xs break-all">
+                Zip {e.nome} · SHA-256 <span className="font-mono">{e.sha256 ?? "—"}</span>
+              </div>
+            ))}
+            {problemas.map((p) => (
+              <div key={p} className="text-xs break-all text-danger">
+                {p}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </Bloco>
+  );
+}
+
 export const BLOCOS_CUSTODIA = blocos<PainelCustodia>("custodia", [
   { id: "custodia-hashes", rotulo: "Conferência de hashes", largura: 6, el: HashesBloco },
   { id: "custodia-divergentes", rotulo: "Arquivos com hash divergente", largura: 6, mostrar: (d) => d.divergentes.length > 0, el: Divergentes },
   { id: "custodia-fontes", rotulo: "Fontes e aparelhos", largura: 6, el: Fontes },
   { id: "custodia-zips", rotulo: "Zips do retorno da Apple", largura: 6, mostrar: (d) => d.zips.length > 0, el: ZipsDaApple },
   { id: "custodia-google", rotulo: "Retorno do Google", largura: 6, mostrar: (d) => d.google.length > 0, el: RetornoDoGoogle },
+  {
+    id: "custodia-oficios-google",
+    rotulo: "Retorno de dados cadastrais do Google",
+    largura: 6,
+    mostrar: (d) => d.retornos_google.length > 0,
+    el: OficiosDoGoogle,
+  },
   { id: "custodia-relatorios", rotulo: "Relatórios gerados", largura: 6, el: Relatorios },
   { id: "custodia-auditoria", rotulo: "Auditoria: ações mais recentes (só administradores)", largura: 4, mostrar: (d) => !!d.auditoria, el: Auditoria },
   { id: "custodia-acoes", rotulo: "Ações mais frequentes (só administradores)", largura: 2, mostrar: (d) => !!d.auditoria, el: Acoes },

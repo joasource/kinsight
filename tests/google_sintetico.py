@@ -1103,7 +1103,7 @@ def gerar_oficios(
     """Pasta-mãe com os três ofícios, cada um com externo, carta (texto), anexo e ``Dados extraidos/`` (cópia do
     analista, a ignorar). ``errados``: nomes cujo hash na carta não confere."""
     todos = internos_oficios()
-    nao_loc = {"imei": [IMEI_SEM, IMEI_SEM_2], "conta": [CAD_SEM_CONTA], "repetido": []}
+    nao_loc = {"imei": [IMEI_SEM, IMEI_SEM_2], "conta": [CAD_SEM_CONTA], "repetido": [IMEI_SEM]}
     for chave, (pasta, ref, protocolo) in OFICIOS.items():
         d = pasta_mae / pasta
         (d / "Dados extraidos").mkdir(parents=True, exist_ok=True)

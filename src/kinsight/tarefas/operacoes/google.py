@@ -33,6 +33,7 @@ from kinsight.ingest.google.fotos import ler_fotos
 from kinsight.ingest.google.gmail import ler_gmail
 from kinsight.ingest.google.minha_atividade import ler_atividade
 from kinsight.ingest.google.nomes import CADASTRO, GRUPOS, PRODUTO_APARELHO
+from kinsight.ingest.google.retornos import indicios
 from kinsight.tarefas.base import Contexto, Operacao
 from kinsight.tarefas.base import registrar as registrar_operacao
 from kinsight.tarefas.operacoes.apple import _medir_vazao
@@ -262,6 +263,16 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
 def _sha256_arquivo(caminho: str) -> str:
     with open(caminho, "rb") as arq:
         return hashlib.file_digest(arq, "sha256").hexdigest()
+
+
+def retornos_indicios(inv: Inventario) -> list[str]:
+    """Os indícios dos IMEIs pedidos, com a conta pelo e-mail (a chave é o ID quando o e-mail se repete). Entram
+    também os que a carta diz não ter localizado, como na página Retornos do Google: o mesmo IMEI pedido em dois
+    ofícios é indício mesmo quando o Google não achou nada."""
+    return indicios(
+        (c.entrega, c.tipo, c.valor, c.android_id, inv.contas[c.conta].email if c.conta else None)
+        for c in inv.consultas
+    )
 
 
 def _tipo_contagem(consultas: list) -> dict:
@@ -585,6 +596,8 @@ class ImportarGoogle(Operacao):
     def prever(self, p: ParamsGoogle, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         inv = varrer(p.pasta, p.contas)
         com = {i.externo for c in inv.contas.values() for i in c.internos}
+        # o ofício só de IMEI não tem conta: os zips dele contam do mesmo jeito
+        com |= {e.nome for g in inv.entregas if g.registrar for e in g.externos}
         externos = [e for e in inv.externos if e.nome in com]
         ler = _a_ler(conn, None, inv, p)
         a_ler = sum(e.tamanho for e in ler)
@@ -647,6 +660,7 @@ class ImportarGoogle(Operacao):
             "pasta": inv.pasta,
             "valido": bool(contas) or any(c.interno for c in inv.consultas),
             "retornos": retornos,
+            "indicios": retornos_indicios(inv),
             "contas": contas,
             "externos": len(externos),
             "tamanho": sum(e.tamanho for e in externos),

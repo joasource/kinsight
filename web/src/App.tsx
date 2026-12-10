@@ -41,6 +41,7 @@ const Fontes = lazy(() => import("@/pages/Fontes"));
 const Cruzamento = lazy(() => import("@/pages/Cruzamento"));
 const Identificadores = lazy(() => import("@/pages/Identificadores"));
 const Importar = lazy(() => import("@/pages/Importar"));
+const RetornosGoogle = lazy(() => import("@/pages/RetornosGoogle"));
 const Processamento = lazy(() => import("@/pages/Processamento"));
 const Tarefas = lazy(() => import("@/pages/Tarefas"));
 const ConfigCaso = lazy(() => import("@/pages/ConfigCaso"));
@@ -200,6 +201,7 @@ function Rotas() {
         <Route path="transcricoes" element={<Navigate to="/processamento" replace />} />
         <Route path="fontes" element={<Fontes />} />
         <Route path="fontes/importar" element={<Importar />} />
+        <Route path="fontes/retornos-google" element={<RetornosGoogle />} />
         <Route path="processamento" element={<Processamento />} />
         <Route path="tarefas" element={<Tarefas />} />
         <Route path="tarefas/:id" element={<Tarefas />} />

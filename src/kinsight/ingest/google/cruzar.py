@@ -64,6 +64,11 @@ def _citacoes(conn: sqlite3.Connection, chave: str) -> tuple[int, str | None]:
     return r[0], r[1]
 
 
+def citacoes_imei(conn: sqlite3.Connection, chave: str) -> tuple[int, str | None]:
+    """Quantos itens citam o IMEI (14 dígitos) e o valor como está no filtro ``identificador=imei:…``."""
+    return _citacoes(conn, chave)
+
+
 def aparelhos_google(conn: sqlite3.Connection) -> list[dict]:
     """Cada aparelho de cada fonte Google ativa, com o que se achou dele no resto do caso."""
     ufdr = imeis_ufdr(conn)

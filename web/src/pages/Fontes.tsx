@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Database, FileSearch, FolderSync, Plus, Shuffle } from "lucide-react";
+import { Database, FileSearch, FolderSync, Plus, Shuffle, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "@/api/client";
-import type { Fonte } from "@/api/types";
+import type { Fonte, RetornosGoogle } from "@/api/types";
 import { Cabecalho } from "@/components/Layout";
 import { Carregando, Erro } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -15,6 +15,8 @@ export default function Fontes() {
   const { podeEditar, admin } = useAuth();
   const [janela, setJanela] = useState<"caminhos" | "resultados" | "formatos" | null>(null);
   const { data, isLoading, error } = useQuery({ queryKey: ["fontes"], queryFn: () => api.get<Fonte[]>("/fontes") });
+  // só para saber se há retorno de dados cadastrais (o ofício só de IMEI não tem fonte): mostra o atalho da página
+  const retornos = useQuery({ queryKey: ["google-retornos"], queryFn: () => api.get<RetornosGoogle>("/google/retornos") });
   return (
     <div className="flex h-full flex-col">
       <Cabecalho titulo="Fontes de dados" sub="O que foi importado neste caso, com origem, hash e situação dos arquivos.">
@@ -27,6 +29,11 @@ export default function Fontes() {
               <Shuffle className="size-4" /> Levar resultados
             </button>
           </>
+        )}
+        {!!retornos.data?.retornos.length && (
+          <Link to="/fontes/retornos-google" className="btn" title="Ofícios de dados cadastrais do Google e os aparelhos e contas consultados">
+            <Smartphone className="size-4" /> Retornos do Google
+          </Link>
         )}
         {podeEditar && (
           <button

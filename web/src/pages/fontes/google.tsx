@@ -23,6 +23,7 @@ type Conta = {
   emails_alternativos?: string[];
   telefones?: { numero?: string }[];
   exclusao?: string;
+  ultimos_logins?: string[];
   diferencas?: Record<string, unknown[]>;
 };
 type Ficha = {
@@ -96,6 +97,32 @@ function ResumoAtividade({ fonte, d }: { fonte: number; d: AtividadeFonte }) {
           {d.configuracoes.map((c) => `${c.nome}: ${c.estado === "On" ? "ligada" : (c.estado ?? "—")}${c.data ? ` em ${dia(c.data)}` : ""}`).join(" · ")}
         </div>
       )}
+    </div>
+  );
+}
+
+const RESULTADO: Record<string, string> = {
+  com_registros: "com registros",
+  sem_registros: "sem registros",
+  nao_localizado: "não localizado",
+};
+
+/** Os pedidos dos ofícios que chegaram a esta conta, com o caminho que o Google resolveu (IMEI → Android ID → conta). */
+function PedidosDaConta({ consultas }: { consultas: NonNullable<Fonte["google"]>["consultas"] }) {
+  return (
+    <div className="border-t border-border pt-3">
+      <div className="label mb-1">Pedidos que chegaram a esta conta</div>
+      <div className="space-y-1.5">
+        {consultas.map((c) => (
+          <div key={`${c.oficio}-${c.tipo}-${c.valor}-${c.android_id}`} className="text-xs break-all">
+            <span className="font-medium">{c.tipo === "imei" ? `IMEI ${c.valor}` : c.valor}</span> · {c.oficio} · {RESULTADO[c.resultado] ?? c.resultado}
+            {c.caminho.length > 0 && <div className="text-muted">{c.caminho.map(([v, t]) => `${t} ${v}`).join(" → ")}</div>}
+          </div>
+        ))}
+      </div>
+      <Link to="/fontes/retornos-google" className="mt-1 inline-block text-xs text-accent hover:underline">
+        Ver todos os aparelhos e contas consultados
+      </Link>
     </div>
   );
 }
@@ -274,6 +301,7 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
     google_fotos?: { recusados?: string[] };
   };
   const c = p.conta;
+  const cadastral = f.parametros.modalidade === "cadastral"; // só conta e aparelhos: sem Gmail para ler
   const loc = p.localizacao;
   const ligacoes = new Map((g?.aparelhos ?? []).map((a) => [a.android_id, a]));
   const periodos = Object.entries(p.periodos ?? {}).filter(([, v]) => v.inicio || v.fim);
@@ -324,7 +352,7 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
         )}
         {podeEditar &&
           (!p.dados_lidos ||
-            !p.gmail ||
+            (!cadastral && !p.gmail) ||
             g?.a_ler ||
             [p.dados_lidos, p.gmail, p.drive, p.backup_google, p.atividade, p.google_fotos].some((x) => x?.recusados?.length)) && (
             <button
@@ -389,6 +417,12 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
             {c.exclusao ? <div className="text-xs text-danger">excluída em {quando(c.exclusao)}</div> : null}
           </Campo>
           <Campo rotulo="E-mails de recuperação">{[c.email_recuperacao, ...(c.emails_alternativos ?? [])].filter(Boolean).join(", ") || "—"}</Campo>
+          {!!c.ultimos_logins?.length && (
+            <Campo rotulo="Últimos acessos">
+              {c.ultimos_logins.map((d) => quando(d)).join(" · ")}
+              <div className="text-xs text-muted">só as datas: o retorno cadastral não traz o IP</div>
+            </Campo>
+          )}
           {c.diferencas && (
             <div className="text-xs text-warn sm:col-span-2 lg:col-span-4">
               A conta veio em mais de uma exportação; vale a mais recente. Mudou: {Object.keys(c.diferencas).join(", ")}.
@@ -396,6 +430,8 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
           )}
         </div>
       )}
+
+      {!!g?.consultas.length && <PedidosDaConta consultas={g.consultas} />}
 
       {!!p.aparelhos?.length && (
         <div className="border-t border-border pt-3">
