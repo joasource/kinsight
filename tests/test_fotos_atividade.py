@@ -4,16 +4,17 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
 
-from kinsight import atividade, fotos_acervo
+from kinsight import atividade, fotos_acervo, tarefas
 from kinsight.ingest.google import inventario
 from kinsight.ingest.google.hashes_pdf import interpretar
 from tests import google_sintetico as s
-from tests.test_apple_fotos import fotos  # noqa: F401 — fixture (fototeca do iCloud sintética)
+from tests.apple_sintetico import gerar_fotos, gerar_retorno
 from tests.test_google_dados import importar
 
 SP, TOQUIO = ZoneInfo("America/Sao_Paulo"), ZoneInfo("Asia/Tokyo")
@@ -407,7 +408,15 @@ def test_google_atividade_importada(google):
     assert any(x["url"] and x["dominio"] for x in todos["itens"]) and json.dumps(todos)
 
 
-def test_icloud_importado(fotos, conn):  # noqa: F811
+def _importar_icloud(cfg, inst, caso, conn, tmp_path, *, com_heic):
+    pasta = gerar_retorno(tmp_path / "r")
+    gerar_fotos(pasta, com_heic=com_heic)
+    t = tarefas.criar(inst, caso, conn, "importar_apple", {"pasta": str(pasta)}, usuario="teste", origem="cli")
+    assert tarefas.executar(cfg, t["id"])["estado"] == "concluida"
+
+
+def test_icloud_importado(cfg, inst, caso, conn, tmp_path):
+    _importar_icloud(cfg, inst, caso, conn, tmp_path, com_heic=False)  # sem HEIC de verdade: não depende do pillow-heif
     p = fotos_acervo.listar(conn, SP, limite=100)
     por = {x["nome"]: x for x in p["itens"]}
     assert {x["origem"] for x in p["itens"]} == {"fotos_icloud"} and p["total"] >= 6
@@ -418,3 +427,19 @@ def test_icloud_importado(fotos, conn):  # noqa: F811
         por["foto.jpg"]["mes"] == "2021-01" and fotos_acervo.filtros(conn)["albuns"] == []
     )  # álbum por foto: só no Google
     assert [x["nome"] for x in fotos_acervo.listar(conn, SP, tipo="video")["itens"]] == ["IMG_0001.MOV"]
+
+
+def test_icloud_heic_tem_miniatura_e_imagem_para_o_navegador(api, cfg, inst, caso, conn, tmp_path):
+    pytest.importorskip("pillow_heif")
+    if shutil.which("ffmpeg") is None:
+        pytest.skip("sem ffmpeg")
+    _importar_icloud(cfg, inst, caso, conn, tmp_path, com_heic=True)
+    heic = next(
+        x for x in api.get("/api/fotos-acervo", params={"limite": 100}).json()["itens"] if x["nome"] == "IMG_0001.HEIC"
+    )
+    # a galeria mostra a miniatura (JPEG gerado do HEIC) e o visualizador a cópia JPEG; o original segue em /arquivo
+    r = api.get(f"/api/anexos/{heic['anexo_id']}/miniatura")
+    assert r.status_code == 200 and r.content[:2] == b"\xff\xd8"
+    r = api.get(f"/api/anexos/{heic['anexo_id']}/imagem")
+    assert r.status_code == 200 and r.content[:2] == b"\xff\xd8"
+    assert api.get(f"/api/anexos/{heic['anexo_id']}/arquivo").content[4:8] == b"ftyp"

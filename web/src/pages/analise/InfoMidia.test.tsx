@@ -30,11 +30,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function montar() {
+function montar(itens: AudioItem[] = [item]) {
   fetchFalso({ "/api/audios/5": detalhe });
   render(
     <MidiaAberta
-      itens={[item]}
+      itens={itens}
       aberta={{ item: 5, k: 0 }}
       total={1}
       termos={[]}
@@ -61,5 +61,17 @@ describe("informações da mídia aberta", () => {
     expect(screen.getByText("Moto G53")).toBeTruthy();
     fireEvent.keyDown(window, { key: "i" });
     expect(screen.queryByLabelText("Informações da mídia")).toBeNull();
+  });
+
+  it("o HEIC do iPhone/iCloud abre pela cópia JPEG que o servidor gera; o original segue no botão Original", () => {
+    const heic = { ...item, anexos: [{ ...anexo, nome: "IMG_0001.HEIC", mime: "image/heic" }] } as unknown as AudioItem;
+    montar([heic]);
+    expect(screen.getByRole("img").getAttribute("src")).toContain("/api/anexos/7/imagem");
+    expect(screen.getByRole("link", { name: /Original/ }).getAttribute("href")).toContain("/api/anexos/7/arquivo");
+  });
+
+  it("a foto comum abre pelo próprio arquivo", () => {
+    montar();
+    expect(screen.getByRole("img").getAttribute("src")).toContain("/api/anexos/7/arquivo");
   });
 });

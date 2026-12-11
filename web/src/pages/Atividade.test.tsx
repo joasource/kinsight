@@ -75,7 +75,10 @@ function montar(url = "/atividade", { vazio = false } = {}) {
           marcadores: [],
         });
       }
-      if (caminho === "/api/atividade/localizar") return resposta({ item: null, produto: "Chrome", dia: null, todos: true });
+      if (caminho === "/api/atividade/localizar")
+        return p.get("item")
+          ? resposta({ item: 4, produto: "Chrome", dia: "2023-11-13", todos: true })
+          : resposta({ item: null, produto: "Chrome", dia: null, todos: true });
       if (caminho.startsWith("/api/audios/"))
         return resposta({
           id: Number(caminho.split("/").pop()),
@@ -165,6 +168,19 @@ describe("Atividade", () => {
     expect(screen.getByTestId("rota").textContent).toContain("todos=1");
     expect(screen.getByTestId("rota").textContent).not.toContain("conversa=");
     expect(chamadas.some((c) => c.startsWith("/api/atividade/localizar"))).toBe(true);
+  });
+
+  it("link antigo com conversa e item: localiza pelo item (o dia dele) e não deixa o produto filtrando", async () => {
+    const chamadas = montar("/atividade?conversa=9&item=4");
+    await waitFor(() => expect(screen.getByTestId("rota").textContent).toContain("de=2023-11-13&ate=2023-11-13"));
+    const rota = screen.getByTestId("rota").textContent ?? "";
+    expect(rota).toContain("item=4");
+    expect(rota).toContain("todos=1");
+    expect(rota).not.toContain("produto=");
+    expect(rota).not.toContain("conversa=");
+    const loc = chamadas.find((c) => c.startsWith("/api/atividade/localizar"));
+    expect(loc).toContain("item=4");
+    expect(loc).not.toContain("conversa=");
   });
 
   it("caso sem atividade: estado vazio amigável", async () => {

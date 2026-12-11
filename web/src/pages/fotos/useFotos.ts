@@ -1,6 +1,6 @@
 // Estado da página Fotos: filtros e foto aberta na URL, a galeria em páginas, o resumo por mês e a janela de itens do visualizador.
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/api/client";
 import type { AudioItem, FiltrosFotos, FotoAcervo, LocalFotos, PaginaFotos } from "@/api/types";
 import { useAlvoDeMarcador, useBuscaNaUrl, useEstadoNaUrl } from "@/lib/acervoUrl";
@@ -78,12 +78,10 @@ export function useFotos() {
     enabled: janela.ids.length > 0,
     placeholderData: (anterior) => anterior,
   });
-  const [k, setK] = useState(0); // qual das mídias do item (a Live Photo tem a foto e o vídeo)
-  const itemAnterior = useRef(item);
-  if (itemAnterior.current !== item) {
-    itemAnterior.current = item;
-    if (k !== 0) setK(0);
-  }
+  // qual das mídias do item está aberta (a Live Photo tem a foto e o vídeo); vale só para o item em que foi escolhida
+  const [midia, setMidia] = useState<{ item: number | null; k: number }>({ item: null, k: 0 });
+  const k = midia.item === item ? midia.k : 0;
+  const setK = useCallback((n: { item: number; k: number }) => setMidia(n), []);
   const abrirFoto = useCallback((id: number | null) => ir({ item: id ? String(id) : null }), [ir]);
   return {
     params,

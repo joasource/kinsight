@@ -102,3 +102,26 @@ describe("redirecionamento da conversa de acervo", () => {
     expect(screen.getByTestId("rota").textContent).toBe("/conversas/12");
   });
 });
+
+describe("atalho 'Abrir em…' (LinkAcervo)", () => {
+  it("leva o item de acervo para a página dele, e não no Caso portátil (que não tem as páginas)", async () => {
+    const { LinkAcervo } = await import("@/components/LinkAcervo");
+    const { render: montar } = await import("@testing-library/react");
+    const desenhar = () =>
+      montar(
+        <MemoryRouter initialEntries={["/analise"]}>
+          <LinkAcervo app="google_fotos" id={7} className="x" />
+        </MemoryRouter>,
+      );
+    const { container, unmount } = desenhar();
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/fotos?item=7");
+    expect(container.textContent).toContain("Abrir em Fotos");
+    unmount();
+    (window as unknown as { K: object }).K = {};
+    try {
+      expect(desenhar().container.querySelector("a")).toBeNull();
+    } finally {
+      delete (window as unknown as { K?: object }).K;
+    }
+  });
+});

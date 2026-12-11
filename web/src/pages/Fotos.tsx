@@ -71,6 +71,7 @@ export default function Fotos() {
       return;
     }
     ancora.id = x.id;
+    if (sel.size) setSel(new Set()); // as teclas de marcador valem para a foto aberta, não para uma seleção antiga
     f.abrirFoto(x.id);
   };
   const teclaGrade = (e: React.KeyboardEvent) => {
@@ -254,7 +255,7 @@ export default function Fotos() {
           temMais={!!lista.hasNextPage && f.janela.ids.length > 1}
           onMais={proxima}
           onTrocar={(n) => {
-            f.setK(n.k);
+            f.setK(n);
             if (n.item !== item) f.abrirFoto(n.item);
           }}
           onClose={() => f.abrirFoto(null)}

@@ -25,7 +25,7 @@ export function useAtividade() {
   const entrou = useRef(conversa != null || (item != null && !produto && !grupo && !de && !ate && !q));
   const local = useQuery({
     queryKey: ["atividade", "localizar", conversa, item],
-    queryFn: () => api.get<LocalAtividade>("/atividade/localizar", conversa ? { conversa } : { item: item! }),
+    queryFn: () => api.get<LocalAtividade>("/atividade/localizar", item != null ? { item } : { conversa: conversa! }), // com o item, o dia dele
     enabled: conversa != null || entrou.current,
     retry: false,
   });

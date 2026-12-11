@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, Download, Eye, EyeOff, Info, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { urlAnexo, urlArquivo } from "@/api/client";
+import { urlAnexo, urlArquivo, urlImagemAnexo } from "@/api/client";
 import type { Anexo, AudioItem } from "@/api/types";
 import { anexosVisiveis, ehAudio, nomeTipo } from "@/components/ItemConversa";
 import Player, { type PlayerHandle } from "@/components/Player";
@@ -146,6 +146,7 @@ export function MidiaAberta({
   if (!a || !m) return null;
 
   const url = m.anexo ? urlAnexo(m.anexo.id) : urlArquivo(a.id);
+  const urlDaImagem = m.anexo ? urlImagemAnexo(m.anexo) : url; // o HEIC do iPhone/iCloud o navegador não abre: vem a cópia JPEG
   const nome = m.anexo?.nome || nomeTipo(m.tipo, 1);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/90 text-white" role="dialog" aria-label={`Mídia do item ${a.id}`}>
@@ -204,7 +205,7 @@ export function MidiaAberta({
           <figure key={chave} className="flex max-h-full min-h-0 max-w-full flex-col items-center gap-2">
             {m.tipo === "imagem" ? (
               <img
-                src={url}
+                src={urlDaImagem}
                 alt={nome}
                 onLoad={(e) => setRes([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
                 // Imagens pequenas (miniaturas) são ampliadas para ficarem legíveis; a resolução real vai na legenda.

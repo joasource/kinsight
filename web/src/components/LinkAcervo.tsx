@@ -1,6 +1,7 @@
 import { Activity, CalendarDays, FolderTree, Images, StickyNote } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { paginaDoItem, urlNaPagina } from "@/lib/acervos";
+import { emPacote } from "@/lib/pacote";
 
 const ICONES = { arquivos: FolderTree, fotos: Images, atividade: Activity, notas: StickyNote, calendario: CalendarDays } as const;
 
@@ -21,7 +22,7 @@ export function LinkAcervo({
 }) {
   const { pathname } = useLocation();
   const p = paginaDoItem(app);
-  if (!p || pathname.startsWith(p.rota)) return null;
+  if (!p || pathname.startsWith(p.rota) || emPacote()) return null; // o Caso portátil não tem as páginas de acervo: o item se vê no Explorador
   const Icone = ICONES[p.conteudo as keyof typeof ICONES];
   return (
     <Link className={className} to={urlNaPagina(p.rota, id)} {...(novaAba ? { target: "_blank", title: `Abrir o item na página ${p.rotulo} (aba nova)` } : {})}>
