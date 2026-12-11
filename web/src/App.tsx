@@ -29,6 +29,8 @@ const Calibracao = lazy(() => import("@/pages/Calibracao"));
 const Conversas = lazy(() => import("@/pages/Conversas"));
 const Emails = lazy(() => import("@/pages/Emails"));
 const Arquivos = lazy(() => import("@/pages/Arquivos"));
+const Notas = lazy(() => import("@/pages/Notas"));
+const Calendario = lazy(() => import("@/pages/Calendario"));
 const Pessoas = lazy(() => import("@/pages/Pessoas"));
 const Sintese = lazy(() => import("@/pages/Sintese"));
 const Vozes = lazy(() => import("@/pages/Vozes"));
@@ -193,6 +195,8 @@ function Rotas() {
         <Route path="conversas/:id" element={<Conversas />} />
         <Route path="emails" element={<Emails />} />
         <Route path="arquivos" element={<Arquivos />} />
+        <Route path="notas" element={<Notas />} />
+        <Route path="calendario" element={<Calendario />} />
         <Route path="participantes" element={<Participantes />} />
         <Route path="rede" element={<Rede />} />
         <Route path="cruzamento" element={<Cruzamento />} />

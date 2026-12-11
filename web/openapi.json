@@ -1696,6 +1696,77 @@
         "title": "AnexoLeitor",
         "type": "object"
       },
+      "AnexoNota": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mime"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "tamanho": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho"
+          },
+          "tem_arquivo": {
+            "title": "Tem Arquivo",
+            "type": "boolean"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "tipo",
+          "mime",
+          "tamanho",
+          "sha256",
+          "tem_arquivo"
+        ],
+        "title": "AnexoNota",
+        "type": "object"
+      },
       "AnexoRef": {
         "properties": {
           "id": {
@@ -7790,6 +7861,86 @@
         "title": "Caixas",
         "type": "object"
       },
+      "CalendarioAcervo": {
+        "properties": {
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "conta",
+          "nota",
+          "n"
+        ],
+        "title": "CalendarioAcervo",
+        "type": "object"
+      },
+      "Calendarios": {
+        "properties": {
+          "calendarios": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarioAcervo"
+            },
+            "title": "Calendarios",
+            "type": "array"
+          },
+          "primeiro_dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeiro Dia"
+          },
+          "ultimo_dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Dia"
+          }
+        },
+        "required": [
+          "calendarios",
+          "primeiro_dia",
+          "ultimo_dia"
+        ],
+        "title": "Calendarios",
+        "type": "object"
+      },
       "Calibracao": {
         "properties": {
           "assinatura": {
@@ -11280,6 +11431,36 @@
         "title": "ContaMeta",
         "type": "object"
       },
+      "ContaNotas": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rotulo",
+          "n"
+        ],
+        "title": "ContaNotas",
+        "type": "object"
+      },
       "ContaPix": {
         "properties": {
           "abertura_conta": {
@@ -11933,6 +12114,22 @@
           "tipos"
         ],
         "title": "ContagensRepetidos",
+        "type": "object"
+      },
+      "ContasNotas": {
+        "properties": {
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaNotas"
+            },
+            "title": "Contas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "contas"
+        ],
+        "title": "ContasNotas",
         "type": "object"
       },
       "ConteudoDossie": {
@@ -19475,6 +19672,239 @@
           "etapas"
         ],
         "title": "EtapasDaTarefa",
+        "type": "object"
+      },
+      "EventoAcervo": {
+        "properties": {
+          "apagado": {
+            "title": "Apagado",
+            "type": "boolean"
+          },
+          "calendario": {
+            "title": "Calendario",
+            "type": "string"
+          },
+          "calendario_id": {
+            "title": "Calendario Id",
+            "type": "integer"
+          },
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia"
+          },
+          "dia_inteiro": {
+            "title": "Dia Inteiro",
+            "type": "boolean"
+          },
+          "excecao": {
+            "title": "Excecao",
+            "type": "boolean"
+          },
+          "fim_dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim Dia"
+          },
+          "fim_hora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim Hora"
+          },
+          "hora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hora"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local"
+          },
+          "marcadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "meet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meet"
+          },
+          "organizador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organizador"
+          },
+          "origem": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Origem",
+            "type": "array"
+          },
+          "participantes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Participantes",
+            "type": "array"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "relevancia_ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Ia"
+          },
+          "repete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repete"
+          },
+          "repete_texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repete Texto"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "dia",
+          "hora",
+          "fim_dia",
+          "fim_hora",
+          "dia_inteiro",
+          "ts_utc",
+          "local",
+          "descricao",
+          "organizador",
+          "participantes",
+          "repete",
+          "repete_texto",
+          "excecao",
+          "meet",
+          "status",
+          "apagado",
+          "calendario_id",
+          "calendario",
+          "conta",
+          "origem",
+          "relevancia",
+          "relevancia_ia",
+          "marcadores"
+        ],
+        "title": "EventoAcervo",
         "type": "object"
       },
       "EventoLinha": {
@@ -31771,6 +32201,45 @@
         "title": "LinhasApagadas",
         "type": "object"
       },
+      "ListaEventos": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/EventoAcervo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "$ref": "#/components/schemas/MarcadorAcervo"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "limite",
+          "marcadores"
+        ],
+        "title": "ListaEventos",
+        "type": "object"
+      },
       "ListaIdentificadores": {
         "properties": {
           "cortado": {
@@ -31875,6 +32344,45 @@
           "paleta"
         ],
         "title": "ListaMarcadores",
+        "type": "object"
+      },
+      "ListaNotas": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/NotaResumo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "$ref": "#/components/schemas/MarcadorAcervo"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "limite",
+          "marcadores"
+        ],
+        "title": "ListaNotas",
         "type": "object"
       },
       "ListaPerguntas": {
@@ -32319,6 +32827,75 @@
           "item"
         ],
         "title": "LocalArquivos",
+        "type": "object"
+      },
+      "LocalEvento": {
+        "properties": {
+          "calendario": {
+            "title": "Calendario",
+            "type": "integer"
+          },
+          "dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          }
+        },
+        "required": [
+          "calendario",
+          "dia",
+          "item"
+        ],
+        "title": "LocalEvento",
+        "type": "object"
+      },
+      "LocalNota": {
+        "properties": {
+          "conta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          }
+        },
+        "required": [
+          "item",
+          "conta"
+        ],
+        "title": "LocalNota",
         "type": "object"
       },
       "LogInstancia": {
@@ -33238,6 +33815,24 @@
           "n"
         ],
         "title": "Marcador",
+        "type": "object"
+      },
+      "MarcadorAcervo": {
+        "properties": {
+          "cor": {
+            "title": "Cor",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "cor"
+        ],
+        "title": "MarcadorAcervo",
         "type": "object"
       },
       "MarcadorApagado": {
@@ -36842,6 +37437,249 @@
           "ignorados"
         ],
         "title": "NomesUsados",
+        "type": "object"
+      },
+      "NotaCompleta": {
+        "properties": {
+          "anexos": {
+            "items": {
+              "$ref": "#/components/schemas/AnexoNota"
+            },
+            "title": "Anexos",
+            "type": "array"
+          },
+          "apagada": {
+            "title": "Apagada",
+            "type": "boolean"
+          },
+          "aviso_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso Data"
+          },
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "conta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta Id"
+          },
+          "data_aproximada": {
+            "title": "Data Aproximada",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "n_anexos": {
+            "title": "N Anexos",
+            "type": "integer"
+          },
+          "origem": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Origem",
+            "type": "array"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "relevancia_ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Ia"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "title": "Trecho",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "trecho",
+          "ts_utc",
+          "data_aproximada",
+          "apagada",
+          "conta_id",
+          "conta",
+          "n_anexos",
+          "relevancia",
+          "relevancia_ia",
+          "marcadores",
+          "texto",
+          "anexos",
+          "origem",
+          "sha256",
+          "aviso_data"
+        ],
+        "title": "NotaCompleta",
+        "type": "object"
+      },
+      "NotaResumo": {
+        "properties": {
+          "apagada": {
+            "title": "Apagada",
+            "type": "boolean"
+          },
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "conta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta Id"
+          },
+          "data_aproximada": {
+            "title": "Data Aproximada",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "n_anexos": {
+            "title": "N Anexos",
+            "type": "integer"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "relevancia_ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Ia"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "title": "Trecho",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "trecho",
+          "ts_utc",
+          "data_aproximada",
+          "apagada",
+          "conta_id",
+          "conta",
+          "n_anexos",
+          "relevancia",
+          "relevancia_ia",
+          "marcadores"
+        ],
+        "title": "NotaResumo",
         "type": "object"
       },
       "NovaAmostra": {
@@ -74648,6 +75486,299 @@
         ]
       }
     },
+    "/api/calendario/calendarios": {
+      "get": {
+        "operationId": "calendarios_api_calendario_calendarios_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calendarios"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendarios",
+        "tags": [
+          "calendario"
+        ]
+      }
+    },
+    "/api/calendario/eventos": {
+      "get": {
+        "description": "``de``/``ate``: dias (AAAA-MM-DD, inclusivos) no fuso do caso; o dia inteiro não depende do fuso.\n``item`` traz só aquele evento.",
+        "operationId": "eventos_api_calendario_eventos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "calendario",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Calendario"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaEventos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Eventos",
+        "tags": [
+          "calendario"
+        ]
+      }
+    },
+    "/api/calendario/localizar": {
+      "get": {
+        "description": "Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de calendário.",
+        "operationId": "localizar_api_calendario_localizar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalEvento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Localizar",
+        "tags": [
+          "calendario"
+        ]
+      }
+    },
     "/api/calibracao/amostras": {
       "get": {
         "operationId": "amostras_api_calibracao_amostras_get",
@@ -82083,6 +83214,308 @@
         "summary": "Fora Do Padrao",
         "tags": [
           "momento"
+        ]
+      }
+    },
+    "/api/notas": {
+      "get": {
+        "operationId": "listar_api_notas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "conta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conta"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaNotas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar",
+        "tags": [
+          "notas"
+        ]
+      }
+    },
+    "/api/notas/contas": {
+      "get": {
+        "operationId": "contas_api_notas_contas_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContasNotas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Contas",
+        "tags": [
+          "notas"
+        ]
+      }
+    },
+    "/api/notas/localizar": {
+      "get": {
+        "description": "Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de notas.",
+        "operationId": "localizar_api_notas_localizar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalNota"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Localizar",
+        "tags": [
+          "notas"
+        ]
+      }
+    },
+    "/api/notas/{item}": {
+      "get": {
+        "operationId": "abrir_api_notas__item__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "title": "Item",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaCompleta"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abrir",
+        "tags": [
+          "notas"
         ]
       }
     },

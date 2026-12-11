@@ -1,27 +1,13 @@
 import { AdminAudio } from "./AdminAcoes";
 import clsx from "clsx";
-import {
-  ChevronDown,
-  ChevronUp,
-  CircleCheck,
-  Copy,
-  ExternalLink,
-  Fingerprint,
-  FolderTree,
-  Info,
-  Link2,
-  Mic,
-  Sparkles,
-  Tag,
-  TriangleAlert,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, CircleCheck, Copy, ExternalLink, Fingerprint, Info, Link2, Mic, Sparkles, Tag, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useAtalhos, useTecla } from "@/lib/atalhos";
 import { DicaAtalhos } from "./Atalhos";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ehItemDeAcervo, ehItemDeArquivos, urlEmArquivos } from "@/lib/acervos";
+import { ehItemDeAcervo } from "@/lib/acervos";
+import { LinkAcervo } from "@/components/LinkAcervo";
 import { api } from "@/api/client";
 import type { AudioDetalhe, AudioItem } from "@/api/types";
 import { useAuth } from "@/lib/auth";
@@ -149,7 +135,6 @@ export default function AudioDrawer({
   termos?: string[];
 }) {
   const { podeEditar } = useAuth();
-  const emArquivos = useLocation().pathname.startsWith("/arquivos");
   const qc = useQueryClient();
   const toast = useToast();
   const player = useRef<PlayerHandle>(null);
@@ -390,11 +375,7 @@ export default function AudioDrawer({
                 <ExternalLink className="size-3.5" /> {a.app === "email" ? "Abrir no leitor de e-mails" : "Abrir conversa completa"}
               </Link>
             )}
-            {ehItemDeArquivos(a.app) && !emArquivos && (
-              <Link to={urlEmArquivos(a.id)} className="btn btn-ghost mt-2 px-2 text-xs text-accent">
-                <FolderTree className="size-3.5" /> Abrir em Arquivos
-              </Link>
-            )}
+            <LinkAcervo app={a.app} id={a.id} className="btn btn-ghost mt-2 px-2 text-xs text-accent" />
             {!embutido && <LinkMomento a={a} className="mt-2" />}
           </Secao>
 

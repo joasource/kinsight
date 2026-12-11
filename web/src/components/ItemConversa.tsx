@@ -7,7 +7,6 @@ import {
   CornerUpLeft,
   Download,
   ExternalLink,
-  FolderTree,
   File,
   FileText,
   Forward,
@@ -42,7 +41,8 @@ import { useAtalhos, useTecla } from "@/lib/atalhos";
 import { APP, dataHora, hora, tamanho } from "@/lib/format";
 import { fonteDeConta, nomeFonte, useFontes } from "@/lib/fontes";
 import { APARELHO } from "@/lib/preferencias";
-import { ehItemDeAcervo, ehItemDeArquivos, urlEmArquivos } from "@/lib/acervos";
+import { ehItemDeAcervo } from "@/lib/acervos";
+import { LinkAcervo } from "@/components/LinkAcervo";
 
 export const ehAudio = (a: AudioItem) => (a.item_tipo ?? "audio") === "audio";
 /** Itens mostrados como linha central (não são balão de mensagem). */
@@ -580,11 +580,7 @@ export function ItemDrawer({
               <ExternalLink className="size-3.5" /> {a.app === "email" ? "Abrir no leitor de e-mails" : "Abrir na conversa"}
             </Link>
           )}
-          {ehItemDeArquivos(a.app) && (
-            <Link to={urlEmArquivos(a.id)} className="btn btn-ghost -mt-2 px-2 text-xs text-accent">
-              <FolderTree className="size-3.5" /> Abrir em Arquivos
-            </Link>
-          )}
+          <LinkAcervo app={a.app} id={a.id} className="btn btn-ghost -mt-2 px-2 text-xs text-accent" />
           {!embutido && <LinkMomento a={a} className="-mt-2" />}
           <div className="divide-y divide-border/50 rounded-lg border border-border px-3 py-1">
             <Campo rotulo="Data e hora (local)">{dataHora(a.ts_local, true)}</Campo>

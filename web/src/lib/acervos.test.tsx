@@ -4,15 +4,17 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import type { AudioItem } from "@/api/types";
 import { NaConversa } from "@/pages/analise/NaConversa";
-import { acervosDoCaso, ehItemDeAcervo, ehItemDeArquivos, urlDoAcervo, useRedirecionarAcervo } from "./acervos";
+import { acervosDoCaso, ehItemDeAcervo, ehItemDeArquivos, paginaDoItem, urlDoAcervo, useRedirecionarAcervo } from "./acervos";
 
 describe("acervos", () => {
   it("leva a conversa de acervo para a Análise filtrada, no item quando há", () => {
-    expect(urlDoAcervo("notas", 12)).toBe("/analise?conteudo=notas&conversas=12");
-    expect(urlDoAcervo("notas", "7", 345)).toBe("/analise?conteudo=notas&conversas=7&audio=345");
-    // arquivos têm página própria: ela descobre a raiz e a pasta pela conversa
+    expect(urlDoAcervo("atividade", 12)).toBe("/analise?conteudo=atividade&conversas=12");
+    expect(urlDoAcervo("fotos", "7", 345)).toBe("/analise?conteudo=fotos&conversas=7&audio=345");
+    // arquivos, notas e calendário têm página própria: ela descobre o resto pela conversa
     expect(urlDoAcervo("arquivos", "7", 345)).toBe("/arquivos?conversa=7&item=345");
     expect(urlDoAcervo("arquivos", "7")).toBe("/arquivos?conversa=7");
+    expect(urlDoAcervo("notas", "7", 345)).toBe("/notas?conversa=7&item=345");
+    expect(urlDoAcervo("calendario", "7")).toBe("/calendario?conversa=7");
   });
 
   it("diz quais apps são acervo (o backup do WhatsApp e o e-mail não)", () => {
@@ -24,13 +26,20 @@ describe("acervos", () => {
     expect(ehItemDeArquivos("icloud_drive")).toBe(true);
     expect(ehItemDeArquivos("notas")).toBe(false); // acervo, mas sem a página Arquivos
     expect(ehItemDeArquivos("whatsapp")).toBe(false);
+    expect(paginaDoItem("notas")?.rota).toBe("/notas");
+    expect(paginaDoItem("calendario")?.rotulo).toBe("Calendário");
+    expect(paginaDoItem("google_drive")?.rota).toBe("/arquivos");
+    expect(paginaDoItem("google_fotos")).toBeNull(); // acervo sem página própria: Análise
+    expect(paginaDoItem("whatsapp")).toBeNull();
   });
 
   it("lista só os acervos que existem, na ordem da interface", () => {
-    const a = acervosDoCaso({ conversa: 90, notas: 3, arquivos: 40, email: 5, fotos: 0 });
+    const a = acervosDoCaso({ conversa: 90, notas: 3, arquivos: 40, email: 5, fotos: 0, atividade: 2, calendario: 4 });
     expect(a.map((x) => [x.chave, x.n, x.url])).toEqual([
       ["arquivos", 40, "/arquivos"],
-      ["notas", 3, "/analise?conteudo=notas"],
+      ["atividade", 2, "/analise?conteudo=atividade"],
+      ["notas", 3, "/notas"],
+      ["calendario", 4, "/calendario"],
     ]);
     expect(acervosDoCaso(undefined)).toEqual([]);
   });
@@ -61,10 +70,19 @@ describe("redirecionamento da conversa de acervo", () => {
   it("vai para a Análise filtrada, com o item quando o link o trazia", () => {
     render(
       <MemoryRouter initialEntries={["/conversas/12?audio=345"]}>
-        <Pagina acervo="notas" item={345} />
+        <Pagina acervo="atividade" item={345} />
       </MemoryRouter>,
     );
-    expect(screen.getByTestId("rota").textContent).toBe("/analise?conteudo=notas&conversas=12&audio=345");
+    expect(screen.getByTestId("rota").textContent).toBe("/analise?conteudo=atividade&conversas=12&audio=345");
+  });
+
+  it("conversa de notas e de calendário abrem a página própria", () => {
+    render(
+      <MemoryRouter initialEntries={["/conversas/12"]}>
+        <Pagina acervo="calendario" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("rota").textContent).toBe("/calendario?conversa=12");
   });
 
   it("conversa de arquivos abre a página Arquivos, na pasta e no item", () => {
