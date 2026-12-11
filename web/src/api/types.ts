@@ -436,3 +436,9 @@ export type FioAbertoEmail = Schemas["FioAberto"];
 export type MensagemEmail = Schemas["Mensagem"];
 export type AnexoEmail = Schemas["AnexoEmail"];
 export type OriginalEmail = Schemas["OriginalEmail"];
+
+export type RaizArquivos = Schemas["RaizArquivos"];
+export type PastaArquivos = Schemas["PastaArquivos"];
+export type SubpastaArquivos = Schemas["SubpastaArquivos"];
+export type ArquivoAcervo = Schemas["ArquivoAcervo"];
+export type LocalArquivos = Schemas["LocalArquivos"];

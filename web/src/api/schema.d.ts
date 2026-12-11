@@ -1389,6 +1389,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/arquivos/localizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Localizar
+         * @description Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de acervo de arquivos.
+         */
+        get: operations["localizar_api_arquivos_localizar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arquivos/pasta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pasta
+         * @description ``limite=0`` devolve só as subpastas (a árvore). Ordem: nome, tamanho, data ou tipo; ``-`` na frente inverte.
+         */
+        get: operations["pasta_api_arquivos_pasta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arquivos/raizes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Raizes */
+        get: operations["raizes_api_arquivos_raizes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audios": {
         parameters: {
             query?: never;
@@ -6595,6 +6652,37 @@ export interface components {
         Arquivar: {
             /** Arquivado */
             arquivado: boolean;
+        };
+        /** ArquivoAcervo */
+        ArquivoAcervo: {
+            /** Apagado */
+            apagado: boolean;
+            /** Caminho */
+            caminho: string;
+            /** Compartilhado */
+            compartilhado: boolean;
+            /** Conversa Id */
+            conversa_id: number;
+            /** Ext */
+            ext: string | null;
+            /** Id */
+            id: number;
+            /** Marcadores */
+            marcadores: string[];
+            /** Nome */
+            nome: string;
+            /** Relevancia */
+            relevancia: number | null;
+            /** Relevancia Ia */
+            relevancia_ia: number | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Tamanho */
+            tamanho: number | null;
+            /** Tipo */
+            tipo: string;
+            /** Ts Utc */
+            ts_utc: string | null;
         };
         /** ArquivoCartaGoogle */
         ArquivoCartaGoogle: {
@@ -14575,6 +14663,15 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** LocalArquivos */
+        LocalArquivos: {
+            /** Caminho */
+            caminho: string;
+            /** Item */
+            item: number | null;
+            /** Raiz */
+            raiz: string;
+        };
         /** LogInstancia */
         LogInstancia: {
             /** Arquivo */
@@ -14865,6 +14962,13 @@ export interface components {
             n: number;
             /** Ok */
             ok: boolean;
+        };
+        /** MarcadorArquivos */
+        MarcadorArquivos: {
+            /** Cor */
+            cor: string;
+            /** Nome */
+            nome: string;
         };
         /** MarcadorComItens */
         MarcadorComItens: {
@@ -16907,6 +17011,27 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** PastaArquivos */
+        PastaArquivos: {
+            /** Busca */
+            busca: boolean;
+            /** Caminho */
+            caminho: string;
+            /** Itens */
+            itens: components["schemas"]["ArquivoAcervo"][];
+            /** Limite */
+            limite: number;
+            /** Marcadores */
+            marcadores: components["schemas"]["MarcadorArquivos"][];
+            /** Pagina */
+            pagina: number;
+            /** Pastas */
+            pastas: components["schemas"]["SubpastaArquivos"][];
+            /** Raiz */
+            raiz: string;
+            /** Total */
+            total: number;
+        };
         /** PdfHashes */
         PdfHashes: {
             /** Hashes */
@@ -18382,6 +18507,23 @@ export interface components {
             /** Ruim */
             ruim: number;
         };
+        /** RaizArquivos */
+        RaizArquivos: {
+            /** Apagados */
+            apagados: number;
+            /** App */
+            app: string;
+            /** Id */
+            id: string;
+            /** N */
+            n: number;
+            /** Origem */
+            origem: string;
+            /** Rotulo */
+            rotulo: string;
+            /** Tamanho */
+            tamanho: number;
+        };
         /** RaizDeMidia */
         RaizDeMidia: {
             /** Amostra */
@@ -18398,6 +18540,11 @@ export interface components {
             raiz_existe: boolean;
             /** Tabela */
             tabela: string;
+        };
+        /** RaizesArquivos */
+        RaizesArquivos: {
+            /** Raizes */
+            raizes: components["schemas"]["RaizArquivos"][];
         };
         /** Reabrir */
         Reabrir: {
@@ -20613,6 +20760,17 @@ export interface components {
             n: number;
             /** Status */
             status: ("ok" | "baixa_confianca" | "vazia" | "sem_confianca" | "pendente" | "sem_arquivo") | null;
+        };
+        /** SubpastaArquivos */
+        SubpastaArquivos: {
+            /** Caminho */
+            caminho: string;
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
+            /** Tamanho */
+            tamanho: number;
         };
         /** SugestaoEntidade */
         SugestaoEntidade: {
@@ -25477,6 +25635,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstadoVideo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    localizar_api_arquivos_localizar_get: {
+        parameters: {
+            query?: {
+                item?: number | null;
+                conversa?: number | null;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalArquivos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pasta_api_arquivos_pasta_get: {
+        parameters: {
+            query: {
+                raiz: string;
+                caminho?: string;
+                q?: string | null;
+                tipo?: string | null;
+                ordem?: string;
+                pagina?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastaArquivos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    raizes_api_arquivos_raizes_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaizesArquivos"];
                 };
             };
             /** @description Validation Error */

@@ -18,6 +18,7 @@ from kinsight.api.respostas.admin import Saude, Sobre
 from kinsight.api.routes import (
     admin,
     anexos,
+    arquivos,
     audios,
     auth,
     calibracao,
@@ -217,6 +218,7 @@ def create_app(despachar: bool = True) -> FastAPI:
         identificadores,
         google,
         emails,
+        arquivos,
     ):
         app.include_router(r.router)
     app.openapi = lambda: _openapi(app)
