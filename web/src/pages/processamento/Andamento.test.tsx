@@ -67,14 +67,16 @@ describe("tarefa ativa por etapa", () => {
       etapas: {},
       ativas: [
         { tarefa_id: 1, etapas: ["transcricao"] },
-        { tarefa_id: 2, etapas: ["transcricao", "classificacao"] },
+        { tarefa_id: 2, etapas: ["transcricao", "classificacao", "texto_imagens"] },
       ],
     } as unknown as AndamentoCentral;
     const ativas = [tarefa({ id: 1, estado: "fila" }), tarefa({ id: 2 })];
     const r = tarefasPorEtapa(andamento, ativas);
     expect(r.transcricao?.id).toBe(2);
     expect(r.classificacao?.id).toBe(2);
-    expect(r.midia).toBeUndefined();
+    expect(r.texto_imagens?.id).toBe(2);
+    expect(r.texto_documentos).toBeUndefined();
+    expect(r.fala_videos).toBeUndefined();
   });
 });
 

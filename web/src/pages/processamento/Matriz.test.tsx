@@ -18,7 +18,9 @@ function fonte(id: number, pendente: boolean) {
     rotulo_curto: `Google · conta-${id}@exemplo.com`,
     rotulo_detalhe: "OFICIO 9 PROTOCOLO 1234567890 · entrega",
     transcricao: { pendentes: 2 * p, elegiveis: 5, com_texto: 3 },
-    midia: { pendentes: 0, elegiveis: 3, com_arquivo: 3 },
+    texto_imagens: { pendentes: 0, elegiveis: 3, com_arquivo: 3, feitos: 3 },
+    texto_documentos: { pendentes: 0, elegiveis: 1, com_arquivo: 1, feitos: 1 },
+    fala_videos: { pendentes: 0, elegiveis: 0, com_arquivo: 0, feitos: 0 },
     descricao: { pendentes: 0, elegiveis: 0, feitos: 0 },
     classificacao: { pendentes: 0, desatualizados: p, classificaveis: 9, classificados: 9 },
     sintese: { pendentes: 0, desatualizados: 0, conversas: 2, feitos: 2 },
@@ -30,7 +32,9 @@ function fonte(id: number, pendente: boolean) {
 
 const colunas: ColunaMatriz[] = [
   { etapa: "transcricao", n: 1, curto: "Transcrição", titulo: "Transcrição dos áudios" },
-  { etapa: "midia", n: 2, curto: "Mídias", titulo: "Texto das mídias" },
+  { etapa: "texto_imagens", n: "2a", curto: "OCR", titulo: "Texto das imagens (OCR)" },
+  { etapa: "texto_documentos", n: "2b", curto: "PDF", titulo: "Texto dos documentos (PDF)" },
+  { etapa: "fala_videos", n: "2c", curto: "Fala vídeos", titulo: "Fala dos vídeos" },
   { etapa: "classificacao", n: 4, curto: "Triagem", titulo: "Classificação" },
   { etapa: "vozes", n: 6, curto: "Vozes", titulo: "Vozes" },
   { etapa: "rostos", n: 7, curto: "Rostos", titulo: "Rostos" },
@@ -70,12 +74,12 @@ describe("MatrizFontes", () => {
     expect(botoes.map((b) => b.textContent?.trim())).toEqual(["2", "1"]);
     expect(um.getByText("6")).toBeTruthy();
     expect(um.queryByRole("button", { name: /Ler 6/ })).toBeNull();
-    expect(um.getAllByText("—")).toHaveLength(1); // vozes
+    expect(um.getAllByText("—")).toHaveLength(2); // fala dos vídeos e vozes
     fireEvent.click(botoes[0]);
     expect(lancar).toHaveBeenCalledWith("transcricao", 1);
     // a fonte 2 está em dia: nenhum botão de rodar, só ✓ (e o — das vozes)
     const dois = within(linhas[1]);
-    expect(dois.getAllByLabelText("em dia")).toHaveLength(5);
+    expect(dois.getAllByLabelText("em dia")).toHaveLength(6);
     expect(dois.getAllByRole("button")).toHaveLength(1); // o nome, que escolhe a fonte
   });
 

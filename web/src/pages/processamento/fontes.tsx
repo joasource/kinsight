@@ -13,8 +13,13 @@ export function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: numbe
   switch (e) {
     case "transcricao":
       return { feito: s.transcricao.com_texto, total: s.transcricao.com_texto + s.transcricao.pendentes, pend: s.transcricao.pendentes, desat: 0 };
-    case "midia":
-      return { feito: s.midia.com_arquivo - s.midia.pendentes, total: s.midia.com_arquivo, pend: s.midia.pendentes, desat: 0 };
+    // Feito e total contam anexos (a barra); pend conta itens (o botão): a mesma divisão da situação do servidor.
+    case "texto_imagens":
+    case "texto_documentos":
+    case "fala_videos": {
+      const m = s[e];
+      return { feito: m.feitos, total: m.com_arquivo, pend: m.pendentes, desat: 0 };
+    }
     case "descricao":
       return { feito: s.descricao.feitos, total: s.descricao.feitos + s.descricao.pendentes, pend: s.descricao.pendentes, desat: 0 };
     case "classificacao": {
@@ -43,7 +48,9 @@ export function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: numbe
 
 export const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
   transcricao: { pend: "sem texto", verbo: "Transcrever" },
-  midia: { pend: "sem texto", verbo: "Processar" },
+  texto_imagens: { pend: "sem texto", verbo: "Ler" },
+  texto_documentos: { pend: "sem texto", verbo: "Ler" },
+  fala_videos: { pend: "sem transcrição", verbo: "Transcrever" },
   descricao: { pend: "sem descrição", verbo: "Descrever" },
   classificacao: { pend: "a classificar", verbo: "Classificar" },
   rostos: { pend: "a examinar", verbo: "Examinar" },

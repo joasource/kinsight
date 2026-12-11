@@ -4,7 +4,10 @@ completam o que falta.
 Etapas, na ordem em que dependem umas das outras:
 
 1. **transcricao** dos áudios (Whisper; o texto novo passa a ser usado; o original da fonte fica guardado);
-2. **midia**: texto das imagens e documentos (OCR/PDF) e fala dos vídeos;
+2. o texto das mídias, em três etapas independentes: **texto_imagens** (2a, OCR), **texto_documentos** (2b, PDF) e
+   **fala_videos** (2c, Whisper nos vídeos). Cada uma tem a sua situação, o seu botão e o seu refazer; o passo
+   ``texto`` do ``processar_itens`` as atende com ``tipos`` (veja ``itens_da_etapa``). ``midia`` ainda é aceita como
+   atalho para as três;
 3. **descricao** das imagens e vídeos pela IA de visão (opcional, lenta);
 4. **classificacao** (triagem por IA): pendentes = itens com texto ainda não classificados; desatualizados = o
    texto mudou depois da classificação (impressão gravada em ``llm_itens.texto_hash``, v17);
@@ -12,10 +15,11 @@ Etapas, na ordem em que dependem umas das outras:
    rodam sozinhos no fim da importação e das tarefas que mudam o texto em uso). Cada uma é uma tarefa própria;
 9. **sintese**: dossiês das conversas com itens relevantes (desatualizado = o material mudou).
 
-As tarefas das etapas 1 a 4 usam a operação ``processar_itens`` com os itens que faltam (o mesmo menu Processar
-das telas); a classificação de itens avulsos leva as mensagens anteriores da conversa como contexto. As etapas 5 a 8
-viram as operações próprias (``tarefas_das_etapas``), na ordem rostos, vozes, identificadores e busca: as duas
-últimas leem o texto que as etapas 1 a 3 produzem, e as tarefas do caso rodam uma de cada vez, na ordem da fila.
+As tarefas das etapas 1 a 4 (com 2a a 2c) usam a operação ``processar_itens`` com os itens que faltam (o mesmo menu
+Processar das telas); a classificação de itens avulsos leva as mensagens anteriores da conversa como contexto. As
+etapas 5 a 8 viram as operações próprias (``tarefas_das_etapas``), na ordem rostos, vozes, identificadores e busca:
+as duas últimas leem o texto que as etapas 1 a 3 produzem, e as tarefas do caso rodam uma de cada vez, na ordem da
+fila.
 
 **Refazer** (``itens_da_etapa(..., refazer=True)``): todos os itens elegíveis da etapa, não só os que faltam; o
 resultado novo sobrescreve o anterior. Refazer a classificação é uma análise completa sem reaproveitar respostas.
@@ -68,10 +72,17 @@ def _guardado(conn: sqlite3.Connection, nome: str, args: tuple, calcular: Callab
 
 ETAPAS_ITENS = {
     "transcricao": ["texto"],
-    "midia": ["texto"],
+    "texto_imagens": ["texto"],
+    "texto_documentos": ["texto"],
+    "fala_videos": ["texto"],
     "descricao": ["descricao"],
     "classificacao": ["classificar"],
 }
+
+# As três etapas do texto das mídias e o tipo de anexo de cada uma (a extração gravada vem de ``EXTRACAO_DO_ANEXO``).
+ETAPAS_MIDIA = {"texto_imagens": "imagem", "texto_documentos": "documento", "fala_videos": "video"}
+# ``midia`` (a etapa única de antes) continua valendo como a união das três, para links e abas antigos.
+ETAPA_MIDIA_JUNTA = "midia"
 
 
 def preencher_impressoes(conn: sqlite3.Connection) -> int:
@@ -165,7 +176,12 @@ def _transcricao(conn: sqlite3.Connection, conversas: list[int] | None) -> Resum
 def _midia(
     conn: sqlite3.Connection, conversas: list[int] | None, fonte_de: dict[int, int], google_fotos: bool = False
 ) -> Resumo:
-    """``resumo(fontes)`` devolve ``{"midia": ..., "descricao": ...}`` (as duas etapas vêm dos mesmos anexos)."""
+    """``resumo(fontes)`` devolve ``{"texto_imagens", "texto_documentos", "fala_videos", "descricao"}`` (as quatro
+    etapas vêm dos mesmos anexos, lidos uma vez).
+
+    Unidades: ``com_arquivo`` e ``feitos`` contam **anexos** (a barra da tela é feitos/com_arquivo); ``pendentes``,
+    ``falhas``, ``elegiveis``, ``ids`` e ``todos`` contam **itens** (o botão "Processar N" e o "ver itens" andam por
+    item, que é o que o ``processar_itens`` recebe); ``anexos`` lista os anexos que faltam."""
     from kinsight.midia import EXTRACAO_DO_ANEXO, TIPOS_ANEXO, TIPOS_EXTRACAO, VERSAO_ANALISTA, selecionar
 
     linhas = selecionar(conn, TIPOS_ANEXO, conversas=conversas or None, google_fotos=google_fotos)
@@ -191,16 +207,22 @@ def _midia(
         da = _da(fonte_de, fontes)
         rows = [r for r in linhas if da(r["audio_id"])]
         com = [r for r in rows if r["origem"]]  # solto ou dentro de um zip
-        por_tipo = {
-            t: {
-                "anexos": sum(1 for r in rows if r["tipo"] == t),
-                "com_arquivo": sum(1 for r in com if r["tipo"] == t),
-                "feitos": sum(1 for r in com if r["tipo"] == t and r["id"] in ja[EXTRACAO_DO_ANEXO[t]]),
-                "descritos": sum(1 for r in com if r["tipo"] == t and r["id"] in ja["descricao"]),
+        out: dict[str, dict] = {}
+        for etapa, tipo in ETAPAS_MIDIA.items():
+            ext = EXTRACAO_DO_ANEXO[tipo]
+            do_tipo = [r for r in com if r["tipo"] == tipo]
+            falta = [r for r in do_tipo if r["id"] not in ja[ext]]
+            pend = sorted({r["audio_id"] for r in falta})
+            out[etapa] = {
+                "com_arquivo": len(do_tipo),
+                "feitos": len(do_tipo) - len(falta),
+                "pendentes": len(pend),
+                "falhas": len({r["audio_id"] for r in falta if r["id"] in com_erro[ext]}),
+                "elegiveis": len({r["audio_id"] for r in do_tipo}),
+                "ids": pend,
+                "todos": sorted({r["audio_id"] for r in do_tipo}),
+                "anexos": sorted(r["id"] for r in falta),
             }
-            for t in TIPOS_ANEXO
-        }
-        falta_txt = [r for r in com if r["id"] not in ja[EXTRACAO_DO_ANEXO[r["tipo"]]]]
         # Miniaturas (só a prévia do WhatsApp) e documentos não vão ao modelo de visão.
         visiveis = [
             r
@@ -208,30 +230,18 @@ def _midia(
             if r["tipo"] in ("imagem", "video") and (r["tamanho"] or 0) >= 12_000 and r["id"] not in sem_imagem
         ]
         falta_desc = [r for r in visiveis if r["id"] not in ja["descricao"]]
-        pend_txt = sorted({r["audio_id"] for r in falta_txt})
         pend_desc = sorted({r["audio_id"] for r in falta_desc})
-        return {
-            "midia": {
-                "por_tipo": por_tipo,
-                "com_arquivo": len(com),
-                "pendentes": len(pend_txt),
-                "falhas": len({r["audio_id"] for r in falta_txt if r["id"] in com_erro[EXTRACAO_DO_ANEXO[r["tipo"]]]}),
-                "elegiveis": len({r["audio_id"] for r in com}),
-                "ids": pend_txt,
-                "todos": sorted({r["audio_id"] for r in com}),
-                "anexos": sorted(r["id"] for r in falta_txt),
-            },
-            "descricao": {
-                "com_arquivo": sum(1 for r in com if r["tipo"] in ("imagem", "video")),
-                "feitos": sum(1 for r in visiveis if r["id"] in ja["descricao"]),
-                "pendentes": len(pend_desc),
-                "falhas": len({r["audio_id"] for r in falta_desc if r["id"] in com_erro["descricao"]}),
-                "elegiveis": len({r["audio_id"] for r in visiveis}),
-                "ids": pend_desc,
-                "todos": sorted({r["audio_id"] for r in visiveis}),
-                "anexos": sorted(r["id"] for r in falta_desc),
-            },
+        out["descricao"] = {
+            "com_arquivo": sum(1 for r in com if r["tipo"] in ("imagem", "video")),
+            "feitos": sum(1 for r in visiveis if r["id"] in ja["descricao"]),
+            "pendentes": len(pend_desc),
+            "falhas": len({r["audio_id"] for r in falta_desc if r["id"] in com_erro["descricao"]}),
+            "elegiveis": len({r["audio_id"] for r in visiveis}),
+            "ids": pend_desc,
+            "todos": sorted({r["audio_id"] for r in visiveis}),
+            "anexos": sorted(r["id"] for r in falta_desc),
         }
+        return out
 
     return resumo
 
@@ -449,7 +459,7 @@ _SO_PARA_LANCAR = ("ids", "todos", "anexos")
 
 
 def _sem_listas(s: dict) -> dict:
-    for e in ("transcricao", "midia", "descricao", "classificacao"):
+    for e in ("transcricao", *ETAPAS_MIDIA, "descricao", "classificacao"):
         s[e] = {k: v for k, v in s[e].items() if k not in _SO_PARA_LANCAR}
     s["sintese"] = {k: v for k, v in s["sintese"].items() if k != "todas_ids"}
     return s
@@ -505,7 +515,7 @@ def situacao(
         m = midia(f)
         out = {
             "transcricao": etapas["transcricao"](f),
-            "midia": m["midia"],
+            **{e: m[e] for e in ETAPAS_MIDIA},
             "descricao": m["descricao"],
             "classificacao": etapas["classificacao"](f),
             "sintese": etapas["sintese"](f),
@@ -580,7 +590,7 @@ def conversas_das_fontes(conn: sqlite3.Connection, fontes: list[int], google_fot
     ]
 
 
-ETAPAS_PENDENTES = ("transcricao", "midia", "descricao", "classificacao")
+ETAPAS_PENDENTES = ("transcricao", ETAPA_MIDIA_JUNTA, *ETAPAS_MIDIA, "descricao", "classificacao")
 
 # Etapas 5 a 8, na ordem em que entram na fila (depois do processar_itens e antes da síntese): rostos e vozes leem o
 # arquivo; identificadores e busca, o texto que as etapas 1 a 3 produzem.
@@ -647,11 +657,33 @@ def pendentes(
     escolhidas = frozenset(fontes) if fontes else None
     if etapa == "transcricao":
         return _transcricao(conn, conversas)(escolhidas)["ids"]
-    if etapa in ("midia", "descricao"):
+    if etapa == ETAPA_MIDIA_JUNTA:
+        m = _midia(conn, conversas, _fontes_dos_itens(conn))(escolhidas)
+        return sorted({i for e in ETAPAS_MIDIA for i in m[e]["ids"]})
+    if etapa in (*ETAPAS_MIDIA, "descricao"):
         return _midia(conn, conversas, _fontes_dos_itens(conn))(escolhidas)[etapa]["ids"]
     if etapa == "classificacao":
         return _classificacao(conn, conversas, _fontes_dos_itens(conn))(escolhidas)["ids"]
     raise ValueError(f"Etapa desconhecida: {etapa}")
+
+
+TIPOS_DO_TEXTO = ("audio", "imagem", "documento", "video")
+
+
+def _expandir_midia(etapas: list[str]) -> list[str]:
+    """``midia`` (a etapa única de antes) vira as três do texto das mídias; sem repetir nenhuma."""
+    return list(dict.fromkeys(x for e in etapas for x in (ETAPAS_MIDIA if e == ETAPA_MIDIA_JUNTA else (e,))))
+
+
+def _tipos_do_texto(etapas: list[str], passos: list[str]) -> list[str] | None:
+    """Tipos que o passo ``texto`` deve atender para as ``etapas`` pedidas; ``None`` quando atende todos (ou não há
+    passo texto). Sem isto, pedir só o OCR das imagens faria o Whisper correr nos áudios e nos vídeos dos mesmos
+    itens, que é justamente o que a separação das etapas evita."""
+    if "texto" not in passos:
+        return None
+    tipos = {"audio"} if "transcricao" in etapas else set()
+    tipos |= {t for e, t in ETAPAS_MIDIA.items() if e in etapas}
+    return None if tipos == set(TIPOS_DO_TEXTO) else [t for t in TIPOS_DO_TEXTO if t in tipos]
 
 
 def itens_da_etapa(
@@ -665,11 +697,11 @@ def itens_da_etapa(
     promocoes: bool = False,
     atividade: bool = False,
     google_fotos: bool = False,
-) -> tuple[list[int], list[str]]:
-    """Itens que faltam nas ``etapas`` (transcricao, midia, descricao, classificacao) e os passos de
-    ``processar_itens`` correspondentes, na ordem certa. Itens que ainda vão ganhar texto entram também na
-    classificação (o passo pula os que continuarem sem texto). ``fontes``: só os itens delas. ``refazer``:
-    todos os elegíveis da etapa."""
+) -> tuple[list[int], list[str], list[str] | None]:
+    """Itens que faltam nas ``etapas`` (transcricao, texto_imagens, texto_documentos, fala_videos, descricao,
+    classificacao), os passos de ``processar_itens`` correspondentes, na ordem certa, e os ``tipos`` que o passo
+    texto deve atender (``None``: todos). Itens que ainda vão ganhar texto entram também na classificação (o passo
+    pula os que continuarem sem texto). ``fontes``: só os itens delas. ``refazer``: todos os elegíveis da etapa."""
     s = situacao(
         conn,
         cfg,
@@ -681,6 +713,7 @@ def itens_da_etapa(
         atividade=atividade,
         google_fotos=google_fotos,
     )
+    etapas = _expandir_midia(etapas)
     itens: set[int] = set()
     passos: set[str] = set()
     for e in etapas:
@@ -689,4 +722,93 @@ def itens_da_etapa(
         itens |= set(s[e]["todos" if refazer else "ids"])
         passos |= set(ETAPAS_ITENS[e])
     ordem = ("texto", "descricao", "classificar")
-    return sorted(itens), [x for x in ordem if x in passos]
+    passos_ordenados = [x for x in ordem if x in passos]
+    return sorted(itens), passos_ordenados, _tipos_do_texto(etapas, passos_ordenados)
+
+
+def lancar_etapas(
+    conn: sqlite3.Connection,
+    cfg,
+    etapas: list[str],
+    *,
+    conversa: int | None = None,
+    fontes: list[int] | None = None,
+    perfil: str | None = None,
+    paralelo: int | None = None,
+    refazer: bool = False,
+    promocoes: bool = False,
+    atividade: bool = False,
+    google_fotos: bool = False,
+) -> list[tuple[str, dict]]:
+    """(operação, parâmetros) do que falta nas ``etapas`` (ou, com ``refazer``, de todos os elegíveis), na ordem da
+    fila: os itens (transcrição, texto das mídias, descrição, classificação) numa tarefa "Processar itens"; a
+    análise completa se a classificação for refeita; rostos, vozes, identificadores e busca, cada uma na sua
+    tarefa; e a síntese por último (as tarefas do caso rodam na ordem da fila). A interface e a CLI põem na fila
+    exatamente isto. Lista vazia: nada falta. ``ValueError`` nos pedidos que não valem (etapa desconhecida, busca
+    por fonte com o índice a refazer, etapa de caso inteiro numa conversa)."""
+    etapas = _expandir_midia(etapas)
+    fs = list(fontes or [])
+    das_tarefas = [e for e in etapas if e in ETAPAS_TAREFA]
+    if conversa and das_tarefas:
+        # Rodam no caso todo ou por fonte; numa conversa, rodariam no caso todo sem ninguém perceber.
+        raise ValueError("Busca, vozes, rostos e identificadores não rodam numa conversa só.")
+    conversas = [conversa] if conversa else None
+    out: list[tuple[str, dict]] = []
+    # Antes de pôr qualquer coisa na fila: uma recusa (busca por fonte com o índice a refazer) não deixa a
+    # sequência pela metade.
+    extras = tarefas_das_etapas(conn, cfg, das_tarefas, fontes=fs, refazer=refazer, google_fotos=google_fotos)
+    de_itens = [
+        e for e in etapas if e != "sintese" and e not in ETAPAS_TAREFA and not (refazer and e == "classificacao")
+    ]
+    if de_itens:
+        itens, passos, tipos = itens_da_etapa(
+            conn,
+            cfg,
+            de_itens,
+            conversas=conversas,
+            fontes=fs,
+            refazer=refazer,
+            promocoes=promocoes,
+            atividade=atividade,
+            google_fotos=google_fotos,
+        )
+        if itens:
+            out.append(
+                (
+                    "processar_itens",
+                    {
+                        "itens": itens,
+                        "passos": passos,
+                        "refazer": refazer,
+                        "perfil": perfil,
+                        "perfil_visao": perfil,
+                        "paralelo": paralelo,
+                    }
+                    | ({"tipos": tipos} if tipos is not None else {}),
+                )
+            )
+    if refazer and "classificacao" in etapas:
+        # Cada conversa é de uma fonte só: refazer em fontes escolhidas é a análise completa das conversas delas.
+        alvo = conversas or (conversas_das_fontes(conn, fs, google_fotos) if fs else [])
+        if alvo or not fs:
+            out.append(
+                (
+                    "analise_llm",
+                    {
+                        "perfil": perfil,
+                        "conversas": alvo,
+                        "reanalisar": True,
+                        "paralelo": paralelo,
+                        "incluir_promocoes": promocoes,
+                        "incluir_atividade": atividade,
+                        "incluir_google_fotos": google_fotos,
+                    },
+                )
+            )
+    out += extras
+    if "sintese" in etapas:
+        si = situacao(conn, cfg, conversas=conversas, fontes=fs, ids=True, por_fonte=False)["sintese"]
+        convs = si["todas_ids" if refazer else "conversas_ids"]
+        if convs:
+            out.append(("sintese", {"conversas": convs, "temas": False, "perfil": perfil, "refazer": refazer}))
+    return out

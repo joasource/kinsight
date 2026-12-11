@@ -9,7 +9,7 @@ import type { Etapa } from "./etapas";
 
 export type BlocoTrilha = {
   etapa: Etapa;
-  n: number;
+  n: number | string;
   curto: string;
   titulo: string;
   feito: number;
@@ -33,7 +33,7 @@ export function Trilha({ blocos, ir }: { blocos: BlocoTrilha[]; ir: (e: Etapa) =
       <ol className="flex gap-1.5 overflow-x-auto pb-1">
         {blocos.map((b) => {
           const feito = !b.alerta && !b.rodando && b.total > 0 && b.falta === 0;
-          // na largura do nome: no PC as nove cabem; onde não cabem (celular), a trilha rola
+          // na largura do nome: com as onze etapas a trilha rola na horizontal também no PC estreito; onde não cabem (celular), a trilha rola
           return (
             <li key={b.etapa} className="flex-auto shrink-0">
               <button
