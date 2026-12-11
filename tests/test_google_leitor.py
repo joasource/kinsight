@@ -150,6 +150,17 @@ def test_video_live_cita_o_zip_em_que_ele_esta(importado, conn, tmp_path):
     assert zips[str(a["google"]["externo"])]["nome"].startswith(s.PROTOCOLO)
 
 
+def test_portatil_publica_quais_conversas_sao_acervo(importado, conn, visualizador, tmp_path):  # noqa: F811
+    """O link `/conversas/<id>` do pacote vai para o Explorador nas conversas de acervo (o leitor não as tem)."""
+    acervo = rc.conversas_de_acervo(conn, _conversas(conn))
+    assert acervo
+    pasta = _portatil(conn, tmp_path / "a", modulos=["conversas", "explorador"], midia="nenhuma")
+    assert _dado(pasta, "dados/manifesto-modulos.js", "/portatil/manifesto")["conversas_acervo"] == acervo
+    # sem o Explorador não há onde ver o acervo: nem entra no pacote, nem na lista
+    pasta = _portatil(conn, tmp_path / "b", modulos=["conversas"], midia="nenhuma")
+    assert _dado(pasta, "dados/manifesto-modulos.js", "/portatil/manifesto")["conversas_acervo"] == []
+
+
 def test_portatil_leva_zips_fonte_e_fuso(importado, conn, visualizador, tmp_path):  # noqa: F811
     pasta = Path(pt.gerar(conn, ler_config(conn), tmp_path / "p", usuario="u", conversas=_conversas(conn))["pasta"])
     base = (pasta / "dados" / "leitor-base.js").read_text(encoding="utf-8")

@@ -122,6 +122,8 @@ def escrever_paginas_e_manifesto(
             "pacote_id": pacote_id,
             "fuso": config.timezone,  # datas dos blocos do Google (UTC) no fuso do caso
             "caso_uid": caso_uid(conn),
+            # Nome do formato do pacote (o leitor JS o lê; pacotes já gerados o têm): fica "marcadores_email", mas vale
+            # para tudo que está fora da lista de Conversas, e-mail e acervo.
             # ids dos e-mails por marcador do analista (o cabeçalho só conta os das conversas): o leitor copia todos
             # os itens do marcador quando quem abre o pacote o adota (editar, tirar ou apagar), igual à Análise
             "marcadores_email": marcadores_email if r.tem("marcadores") else {},
@@ -204,6 +206,9 @@ def escrever_paginas_e_manifesto(
             for m in MODULOS
         ],
         "conteudo": conteudo,
+        # conversas de acervo (Drive, Fotos, Notas…) levadas só para a Análise e o Explorador: o link "/conversas/<id>"
+        # delas vai para o Explorador (o leitor não as tem). Pacote anterior não traz: nenhuma.
+        "conversas_acervo": sorted(conv_acervo),
         "painel_abas": painel_abas,
         "sintese_abas": sintese_abas,
         "contatos": contatos_total,

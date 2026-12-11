@@ -127,3 +127,11 @@ def test_portatil_acervo_so_com_o_explorador(mistura):
     sem = escolhidos(["conversas"])
     resto, ficam = selecao.separar_acervos(c, todos, sem)
     assert ficam == [] and not set(resto) & set(acervo)
+
+
+def test_meta_conta_acervo_pela_conversa(mistura, api):
+    """O backup do WhatsApp tem conversa tipo 'arquivos' mas não é acervo: não infla "Arquivos"."""
+    _, _ids = mistura
+    m = api.get("/api/meta").json()
+    assert m["acervos"] == {"arquivos": 5, "fotos": 2, "atividade": 1, "notas": 1, "calendario": 1}
+    assert m["conteudos"]["arquivos"] == 6  # o filtro `conteudo` segue contando o backup do WhatsApp (tipo da conversa)

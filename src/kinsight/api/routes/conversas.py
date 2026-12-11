@@ -29,6 +29,7 @@ from kinsight.export.leitor import consulta as lt
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.sobreposicao import telefone_da_conta
 from kinsight.query import (
+    APPS_ACERVO,
     BASE_FROM,
     SQL_COMPARTILHADO,
     SQL_CONTEUDO,
@@ -60,6 +61,19 @@ def _conversa_publica(r) -> dict:
     d["telefone"] = format_phone(d.get("numero"))
     d["conta_telefone"] = format_phone(d.get("conta_numero"))
     return d
+
+
+def _acervos(conn, conta: str) -> dict[str, int]:
+    """Itens de acervo por valor de ``conteudo`` (arquivos, fotos, atividade, notas, calendario); só o que existe."""
+    marcas = ",".join("?" * len(APPS_ACERVO))
+    out: dict[str, int] = {}
+    for app, n in conn.execute(
+        f"SELECT c.app, count(*) FROM audios a JOIN conversas c ON c.id = a.conversa_id "
+        f"WHERE c.app IN ({marcas}) AND {conta} GROUP BY c.app",
+        list(APPS_ACERVO),
+    ):
+        out[APPS_ACERVO[app]] = out.get(APPS_ACERVO[app], 0) + n
+    return dict(sorted(out.items(), key=lambda kv: (-kv[1], kv[0])))
 
 
 @router.get("/meta", **contrato(Meta))
@@ -109,6 +123,9 @@ def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
                 f"WHERE {conta} GROUP BY 1 ORDER BY 2 DESC"
             ).fetchall()
         ),
+        # Itens de acervo por conteúdo, contados pela CONVERSA (não pelo SQL_CONTEUDO): o backup do WhatsApp tem
+        # conversa tipo "arquivos" e não é acervo. É o que o bloco "Também no caso" mostra.
+        "acervos": _acervos(conn, conta),
         # Quantos itens por tipo de conversa e por situação da transcrição (só o que existe vira opção no filtro)
         "tipos_conversa": dict(
             conn.execute(

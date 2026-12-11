@@ -51,6 +51,7 @@ class Meta(Resposta):
     total: int
     tipos_item: dict[str, int]
     conteudos: dict[str, int]  # natureza do conteúdo (query.SQL_CONTEUDO)
+    acervos: dict[str, int]  # itens de acervo por conteúdo, pela conversa (query.APPS_ACERVO): "Também no caso"
     com_midia: int
     voz_remetente: dict[str, int]  # confere / diverge
     tipos_conversa: dict[str, int]

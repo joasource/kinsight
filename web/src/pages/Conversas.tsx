@@ -102,7 +102,7 @@ export default function Conversas() {
   // Caso com vários aparelhos: as fontes escolhidas ficam no endereço (?fonte=1,3) e acompanham a navegação.
   const fonte = sp.get("fonte") ?? "";
   const fontesSel = useMemo(() => lerFontes(fonte), [fonte]);
-  const acervos = useMemo(() => acervosDoCaso(meta?.conteudos), [meta?.conteudos]);
+  const acervos = useMemo(() => acervosDoCaso(meta?.acervos), [meta?.acervos]);
   const variasFontes = (meta?.fontes.length ?? 0) > 1;
   const fontePorId = useMemo(() => new Map((meta?.fontes ?? []).map((f) => [f.id, f])), [meta?.fontes]);
   const nomeDaFonte = (fid: number) => nomeFonte(fontePorId.get(fid), fid);

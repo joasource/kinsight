@@ -14,7 +14,13 @@ export const temLeitor = () => !!lerManifesto()?.modulos.some((x) => x.chave ===
 
 /** O endereço do leitor de conversas, na conversa e no item pedidos (sem o leitor, o item no Explorador). */
 export const enderecoLeitor = (conversa: number | string, item?: number | string | null) =>
-  temLeitor() ? `conversas.html#conversa=${conversa}${item ? `&item=${item}` : ""}` : item ? `#/explorador?audio=${item}` : "#/explorador";
+  ehConversaDeAcervo(lerManifesto(), String(conversa))
+    ? `#${urlDoAcervoNoPacote(String(conversa), item ? String(item) : null)}`
+    : temLeitor()
+      ? `conversas.html#conversa=${conversa}${item ? `&item=${item}` : ""}`
+      : item
+        ? `#/explorador?audio=${item}`
+        : "#/explorador";
 
 /** A conversa de um item citado por algum módulo: o mapa que cada um grava em `/portatil/item-conversa/<módulo>` ou,
  * nos dados da Síntese lidos sob demanda, o tema (cada item traz a conversa), o fio e o dossiê (todo item citado é da
@@ -44,6 +50,18 @@ function IrParaLeitor({ href }: { href: string }) {
   return <div className="card p-6 text-sm text-muted">Abrindo as conversas…</div>;
 }
 
+/** A conversa é de acervo neste pacote? Pacote anterior não traz a lista: nenhuma. */
+export function ehConversaDeAcervo(m: { conversas_acervo?: number[] } | null, id: string | undefined): boolean {
+  return !!id && !!m?.conversas_acervo?.includes(Number(id));
+}
+
+/** Onde ver o item de acervo no pacote: o Explorador, na conversa e no item. */
+export function urlDoAcervoNoPacote(conversa: string, item: string | null): string {
+  const q = new URLSearchParams({ conversas: conversa });
+  if (item) q.set("audio", item);
+  return `/explorador?${q}`;
+}
+
 export function Conversa() {
   const { id } = useParams();
   const item = new URLSearchParams(useLocation().search).get("audio");
@@ -64,6 +82,8 @@ export function Conversa() {
     };
   }, [comEmails, item, id, nav]);
   if (procurando) return <div className="card p-6 text-sm text-muted">Abrindo o e-mail…</div>;
+  // Acervo (Drive, Fotos, Notas…) não é conversa e o leitor não o tem: o link vai para o Explorador, no item.
+  if (ehConversaDeAcervo(lerManifesto(), id)) return <Navigate to={urlDoAcervoNoPacote(id ?? "", item)} replace />;
   if (!temLeitor()) return item ? <Navigate to={`/explorador?audio=${item}`} replace /> : <NaoIncluido />;
   return <IrParaLeitor href={enderecoLeitor(id ?? "", item)} />;
 }

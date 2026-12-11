@@ -15278,6 +15278,10 @@ export interface components {
         };
         /** Meta */
         Meta: {
+            /** Acervos */
+            acervos: {
+                [key: string]: number;
+            };
             /** Apagados */
             apagados: number;
             /** Arquivos Compartilhados */

@@ -34558,6 +34558,13 @@
       },
       "Meta": {
         "properties": {
+          "acervos": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Acervos",
+            "type": "object"
+          },
           "apagados": {
             "title": "Apagados",
             "type": "integer"
@@ -34713,6 +34720,7 @@
           "total",
           "tipos_item",
           "conteudos",
+          "acervos",
           "com_midia",
           "voz_remetente",
           "tipos_conversa",
