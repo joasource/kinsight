@@ -8,13 +8,15 @@ import { QuadradoMarcadores } from "@/components/Marcadores";
 import { RelBadge } from "@/components/ui";
 import { num } from "@/lib/format";
 import { useToqueLongo } from "@/lib/toque";
+import { maiuscula } from "@/components/ItemConversa";
 import { mesExtenso } from "@/pages/calendario/dias";
 
 type Mes = { mes: string | null; n: number };
 type Linha = { tipo: "mes"; mes: string | null; n: number | null } | { tipo: "fotos"; mes: string | null; fotos: FotoAcervo[] };
 
 const CABECALHO = 34;
-const rotuloDoMes = (m: string | null) => (m ? mesExtenso(m) : "Sem data");
+// só a inicial em maiúscula ("Setembro de 2025"): o `capitalize` do CSS poria "De" também
+export const rotuloDoMes = (m: string | null) => (m ? maiuscula(mesExtenso(m)) : "Sem data");
 
 /** Agrupa as fotos já carregadas por mês (na ordem em que vieram) e quebra cada mês em linhas de ``colunas`` células. */
 export function montarLinhas(fotos: FotoAcervo[], meses: Mes[], colunas: number): Linha[] {
@@ -189,7 +191,7 @@ export default function Grade({
     <div className="relative min-h-0 flex-1">
       {mesFixo !== undefined && (
         <div
-          className="pointer-events-none absolute left-0 top-0 z-10 border-b border-r border-border bg-surface-2/95 px-3 py-1 text-xs font-semibold capitalize text-muted"
+          className="pointer-events-none absolute left-0 top-0 z-10 border-b border-r border-border bg-surface-2/95 px-3 py-1 text-xs font-semibold text-muted"
           data-testid="mes-fixo"
         >
           {rotuloDoMes(mesFixo)}
@@ -209,10 +211,7 @@ export default function Grade({
             return (
               <div key={v.key} role="row" className="absolute left-0 w-full" style={{ height: v.size, transform: `translateY(${v.start}px)` }}>
                 {l.tipo === "mes" ? (
-                  <h3
-                    className="flex h-full items-center border-b border-border bg-surface-2 px-3 text-xs font-semibold capitalize text-muted"
-                    data-mes={l.mes ?? ""}
-                  >
+                  <h3 className="flex h-full items-center border-b border-border bg-surface-2 px-3 text-xs font-semibold text-muted" data-mes={l.mes ?? ""}>
                     {rotuloDoMes(l.mes)}
                     {l.n != null && <span className="ml-2 font-normal text-faint">{num(l.n)}</span>}
                   </h3>

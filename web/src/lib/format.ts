@@ -129,6 +129,13 @@ export const TIPO_CONVERSA: Record<string, string> = {
   outro: "Outro",
 };
 
+/** Rótulo do tipo da conversa. As conversas ``arquivos`` do WhatsApp (backup do Google Drive e do iCloud) são mídias do backup, não
+ *  os "arquivos do aparelho" da importação do UFDR. */
+export function rotuloTipoConversa(tipo: string | null | undefined, app?: string | null): string {
+  if (tipo === "arquivos" && app === "whatsapp") return "Mídias do backup do WhatsApp";
+  return (tipo != null ? TIPO_CONVERSA[tipo] : undefined) ?? tipo ?? "";
+}
+
 export const STATUS: Record<StatusTranscricao, string> = {
   ok: "Transcrição ok",
   baixa_confianca: "Baixa confiança",

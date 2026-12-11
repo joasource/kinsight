@@ -1389,6 +1389,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/arquivos/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itens
+         * @description Os itens (no formato da Análise, com os anexos) que o visualizador abre, na ordem pedida.
+         */
+        get: operations["itens_api_arquivos_itens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/arquivos/localizar": {
         parameters: {
             query?: never;
@@ -26305,6 +26325,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstadoVideo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    itens_api_arquivos_itens_get: {
+        parameters: {
+            query: {
+                ids: string;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaItens"];
                 };
             };
             /** @description Validation Error */

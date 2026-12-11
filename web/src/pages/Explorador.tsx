@@ -28,7 +28,7 @@ import { nomeFonte, useFontes } from "@/lib/fontes";
 import { IaBadge } from "@/lib/llm";
 import { alvoDasAcoes, useMarcadores } from "@/lib/marcadores";
 import { lerPreferencias } from "@/lib/preferencias";
-import { data, dur, hora, nomeConta, nomeConversa, num, termosBusca, TIPO_CONVERSA } from "@/lib/format";
+import { data, dur, hora, nomeConta, nomeConversa, num, termosBusca, rotuloTipoConversa } from "@/lib/format";
 import { ehItemDeAcervo } from "@/lib/acervos";
 
 const PAGINA = 200;
@@ -412,7 +412,7 @@ export default function Explorador() {
                       <div className="k-exp-conv w-48 shrink-0 min-w-0" style={{ order: cols.lugar("conversa") }}>
                         <div className="truncate text-sm font-medium">{nomeConversa(a)}</div>
                         <div className="truncate text-xs text-faint">
-                          {TIPO_CONVERSA[a.conversa_tipo]} · {nomeConta(a)}
+                          {rotuloTipoConversa(a.conversa_tipo, a.app)} · {nomeConta(a)}
                         </div>
                       </div>
                     )}

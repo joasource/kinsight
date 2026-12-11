@@ -5,12 +5,13 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
-import type { LocalArquivos, PastaArquivos, RaizArquivos } from "@/api/types";
+import type { AudioItem, LocalArquivos, PastaArquivos, RaizArquivos } from "@/api/types";
 import { useAuth } from "@/lib/auth";
 import { useEstadoQueReinicia } from "@/lib/reinicia";
 import { useTeclasMarcadores } from "@/pages/conversas/marcar";
 
 export const POR_PAGINA = 100;
+const BLOCO = 40; // o visualizador pede os itens de 40 em 40 (o bloco do aberto, o anterior e o seguinte)
 export type Linha = { tipo: "pasta"; nome: string; caminho: string; n: number; tamanho: number } | { tipo: "arquivo"; id: number };
 
 export function useArquivos() {
@@ -93,7 +94,28 @@ export function useArquivos() {
   const alvo = useMemo(() => (sel.size ? [...sel] : item != null ? [item] : []), [sel, item]);
   useTeclasMarcadores(alvo, podeEditar, "Abra um arquivo ou selecione arquivos");
 
+  // O visualizador: os itens (no formato da Análise) em volta do arquivo aberto, pedidos em blocos para não refazer a cada passo.
+  const posicao = item != null ? itens.findIndex((f) => f.id === item) : -1;
+  const janela = useMemo(() => {
+    if (item == null) return { ini: 0, ids: [] as number[] };
+    if (posicao < 0) return { ini: 0, ids: [item] };
+    const ini = Math.max(0, (Math.floor(posicao / BLOCO) - 1) * BLOCO);
+    return { ini, ids: itens.slice(ini, ini + 3 * BLOCO).map((f) => f.id) };
+  }, [item, posicao, itens]);
+  const chaveJanela = janela.ids.join(",");
+  const itensJanela = useQuery({
+    queryKey: ["marcadores", "arquivos", "itens", chaveJanela],
+    queryFn: () => api.get<{ itens: AudioItem[] }>("/arquivos/itens", { ids: chaveJanela }),
+    enabled: janela.ids.length > 0,
+    placeholderData: (anterior) => anterior,
+  });
+  // abrir EMPILHA (o Voltar fecha o arquivo); fechar e passar pelas setas substituem
+  const abrirArquivo = useCallback((id: number | null, substituir = false) => ir({ item: id ? String(id) : null }, substituir || id == null), [ir]);
+
   return {
+    janela,
+    itensJanela: itensJanela.data?.itens ?? [],
+    abrirArquivo,
     podeEditar,
     params,
     ir,

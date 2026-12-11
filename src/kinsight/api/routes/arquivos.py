@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -10,6 +11,9 @@ from kinsight import arquivos
 from kinsight.api.deps import Conn, User
 from kinsight.api.respostas import contrato
 from kinsight.api.respostas.acervo_arquivos import LocalArquivos, PastaArquivos, RaizesArquivos
+from kinsight.api.respostas.itens import PaginaItens
+from kinsight.api.routes.audios import CAMPOS_LISTA, com_anexos, formatar
+from kinsight.query import BASE_FROM
 
 router = APIRouter(prefix="/api/arquivos", tags=["arquivos"])
 
@@ -36,6 +40,22 @@ def pasta(
     if r is None:
         raise HTTPException(404, "Pasta não encontrada.")
     return r
+
+
+# antes de qualquer ``/{...}``: a ordem das rotas importa
+@router.get("/itens", **contrato(PaginaItens))
+def itens(conn: Conn, _u: User, ids: Annotated[str, Query(max_length=2000)]) -> dict:
+    """Os itens (no formato da Análise, com os anexos) que o visualizador abre, na ordem pedida."""
+    pedidos = [int(x) for x in ids.split(",") if x.strip().isdigit()][:200]
+    validos = arquivos.ids_validos(conn, pedidos)
+    linhas = {
+        r["id"]: formatar(r)
+        for r in conn.execute(
+            f"SELECT {CAMPOS_LISTA} {BASE_FROM} WHERE a.id IN (SELECT value FROM json_each(?))", (json.dumps(validos),)
+        )
+    }
+    lista = com_anexos(conn, [linhas[i] for i in validos if i in linhas])
+    return {"total": len(lista), "offset": 0, "itens": lista}
 
 
 @router.get("/localizar", **contrato(LocalArquivos))
