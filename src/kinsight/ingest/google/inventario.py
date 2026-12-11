@@ -205,21 +205,26 @@ def _entregas(pasta: str, ignorados: list[str]) -> list[Entrega]:
 
 def _ler_hashes(g: Entrega, avisos: list[str], rotulo: str) -> None:
     """O PDF "Valores de Hash" (telemático) vale; sem ele, a carta do ofício (cadastral)."""
-    if pdf := achar_pdf(g.pasta):
+    pdf, carta = achar_pdf(g.pasta), achar_carta(g.pasta)
+    # A carta é lida mesmo quando a pasta também tem o "Valores de Hash": é ela que faz da entrega um ofício do retorno
+    # cadastral (``registrar``) e dá as consultas; os hashes, havendo o PDF, são os dele.
+    if carta:
+        try:
+            g.carta = ler_carta(carta)
+        except (OSError, RuntimeError) as e:
+            avisos.append(rotulo + str(e))
+    if pdf:
         g.pdf = pdf
         try:
             g.hashes = ler_pdf(pdf)
         except (OSError, RuntimeError) as e:
             avisos.append(rotulo + str(e))
-    elif carta := achar_carta(g.pasta):
+    elif carta:
         g.pdf = carta
-        try:
-            g.carta = ler_carta(carta)
+        if g.carta:
             g.hashes = g.carta.hashes
             if g.carta.sem_secao:
                 avisos.append(f"{rotulo}a carta não tem a seção de hashes: os zips internos não serão conferidos.")
-        except (OSError, RuntimeError) as e:
-            avisos.append(rotulo + str(e))
     else:
         avisos.append(f"{rotulo}sem o PDF de hashes na pasta: os zips internos não serão conferidos com o Google.")
     g.anexo = achar_anexo(g.pasta)
