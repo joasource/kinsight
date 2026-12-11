@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass, field
 
 from kinsight import colecoes as col
 from kinsight.pipeline.conteudo import Remetentes
-from kinsight.query import ativa
+from kinsight.query import APPS_ACERVO, ativa
 
 # ─── Opções ──────────────────────────────────────────────────────────────────
 
@@ -376,6 +376,21 @@ def conversas_de_email(conn: sqlite3.Connection, conversas: list[int]) -> list[i
         for r in conn.execute(
             "SELECT id FROM conversas WHERE coalesce(app, '') = 'email' AND id IN (SELECT value FROM json_each(?))",
             (json.dumps(sorted(conversas)),),
+        )
+    )
+
+
+def conversas_de_acervo(conn: sqlite3.Connection, conversas: list[int]) -> list[int]:
+    """Das conversas dadas, as de acervo (Drive, Fotos, Atividade, Notas, Calendário: ``query.APPS_ACERVO``): não são
+    diálogo, ficam fora do leitor; os itens seguem na Análise e no Explorador (também os do Caso portátil)."""
+    if not conversas:
+        return []
+    return sorted(
+        r[0]
+        for r in conn.execute(
+            f"SELECT id FROM conversas WHERE coalesce(app, '') IN ({','.join('?' * len(APPS_ACERVO))}) "
+            "AND id IN (SELECT value FROM json_each(?))",
+            [*APPS_ACERVO, json.dumps(sorted(conversas))],
         )
     )
 

@@ -1,4 +1,5 @@
 import { urlDoFio } from "@/lib/emails";
+import { acervosDoCaso, useRedirecionarAcervo } from "@/lib/acervos";
 import { useAcertosCortados } from "@/lib/acertosCortados";
 import { AdminConversa } from "@/components/AdminAcoes";
 import { SeloTranscricao } from "@/components/TranscricaoManual";
@@ -101,6 +102,7 @@ export default function Conversas() {
   // Caso com vários aparelhos: as fontes escolhidas ficam no endereço (?fonte=1,3) e acompanham a navegação.
   const fonte = sp.get("fonte") ?? "";
   const fontesSel = useMemo(() => lerFontes(fonte), [fonte]);
+  const acervos = useMemo(() => acervosDoCaso(meta?.acervos), [meta?.acervos]);
   const variasFontes = (meta?.fontes.length ?? 0) > 1;
   const fontePorId = useMemo(() => new Map((meta?.fontes ?? []).map((f) => [f.id, f])), [meta?.fontes]);
   const nomeDaFonte = (fid: number) => nomeFonte(fontePorId.get(fid), fid);
@@ -201,6 +203,8 @@ export default function Conversas() {
       cancelado = true;
     };
   }, [ehEmail, id, audioSel, nav]);
+  // Acervo (Drive, Fotos, Atividade, Notas, Calendário) também não é conversa: o link antigo vai para a Análise filtrada.
+  useRedirecionarAcervo(conv.data?.acervo, id, audioSel);
   const vozes = useQuery({
     queryKey: ["conversa-vozes", id],
     queryFn: () => api.get<VozesConversa>(`/conversas/${id}/vozes`),
@@ -465,6 +469,19 @@ export default function Conversas() {
               <option value="nome">Pelo nome</option>
             </select>
           </div>
+          {acervos.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-faint" data-testid="conversas-acervos">
+              <span>Também no caso:</span>
+              {acervos.map((a, i) => (
+                <span key={a.chave}>
+                  {i > 0 && <span className="mr-2">·</span>}
+                  <Link to={a.url} className="hover:text-accent" title={`Ver ${a.rotulo.toLowerCase()} na Análise (não são conversas)`}>
+                    {a.rotulo} <span className="font-mono tabular-nums">{num(a.n)}</span>
+                  </Link>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
         <div ref={janLista.rolagem} className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
           {colecoesVisiveis.length > 0 && (

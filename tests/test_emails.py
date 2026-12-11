@@ -283,9 +283,9 @@ def test_email_sai_de_conversas(cfg, inst, caso, conn, tmp_path, api):
     assert not ids_leitor & set(convs)
     # o pacote do leitor segue levando (muda só na etapa 7)
     assert set(convs) <= {c["id"] for c in lt.lista(conn)}
-    assert not set(convs) & {c["id"] for c in lt.lista(conn, sem_email=True)}
+    assert not set(convs) & {c["id"] for c in lt.lista(conn, so_dialogos=True)}
     assert api.get("/api/conversas/busca", params={"q": "Contrato"}).json()["achados"] == {}
-    assert lt.buscar(conn, "Contrato") and not lt.buscar(conn, "Contrato", sem_email=True)
+    assert lt.buscar(conn, "Contrato") and not lt.buscar(conn, "Contrato", so_dialogos=True)
     # a conversa de e-mail continua abrindo (a página usa o `app` para redirecionar)
     assert api.get(f"/api/conversas/{convs[0]}").json()["app"] == "email"
     item = conn.execute("SELECT item_id, fio FROM emails ORDER BY item_id LIMIT 1").fetchone()

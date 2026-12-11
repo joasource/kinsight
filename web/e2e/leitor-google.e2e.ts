@@ -25,11 +25,6 @@ const test = base.extend<{ problemas: string[] }>({
 
 const url = () => `file:///${test.info().config.rootDir.replace(/\\/g, "/").replace(/^\//, "")}/.sessao/leitor-google/pacote/index.html`;
 
-async function abrir(page: Page, conversa: RegExp) {
-  await page.goto(url());
-  await page.getByText(conversa).first().click();
-}
-
 async function origem(item: ReturnType<Page["locator"]>) {
   const ref = item.locator("details.ref").first();
   await ref.locator("summary").first().click();
@@ -40,23 +35,18 @@ async function origem(item: ReturnType<Page["locator"]>) {
   return ref;
 }
 
-test("Leitor exportado: Minha Atividade com o bloco no balão", async ({ page }) => {
-  await abrir(page, /atividade:Search/);
+// Acervos (Minha Atividade, Drive, Fotos…) não são diálogo e não vão no leitor exportado (vão pelo Caso portátil); o
+// backup do WhatsApp no Drive é conversa e vai, com a citação do Google.
+test("Leitor exportado: só diálogos; o backup do WhatsApp no Drive leva a origem no Google", async ({ page }) => {
+  await page.goto(url());
+  await expect(page.getByText(/atividade:Search/)).toHaveCount(0);
+  await expect(page.getByText(/Obra\/Fotos/)).toHaveCount(0);
+  await page
+    .getByText(/Backup do WhatsApp/)
+    .first()
+    .click();
   const ref = await origem(page.locator("#msgs [id^=i]").first());
   await ref.locator("details.g-bloco summary").click();
-  await expect(ref.getByText("Ação original")).toBeVisible();
-});
-
-test("Leitor exportado: foto do Drive aberta no visualizador, com a origem e o bloco Drive", async ({ page }) => {
-  await abrir(page, /Obra\/Fotos/);
-  await page.locator("#msgs [data-zoom]").first().click();
-  const visor = page.locator("#visor");
-  if (!(await visor.locator("#visorInfo").isVisible())) await visor.locator("[data-vinfo]").click();
-  await expect(visor.getByRole("heading", { name: "Origem no Google" })).toBeVisible();
-  await expect(visor.getByRole("heading", { name: "Drive", exact: true })).toBeVisible();
-  // Retorno do Google é conta, não aparelho apreendido.
-  await expect(visor.locator("#visorInfo dt", { hasText: /^Conta$/ })).toBeVisible();
-  await expect(visor.locator("#visorInfo dt", { hasText: /^Aparelho$/ })).toHaveCount(0);
 });
 
 // O Caso portátil do mesmo retorno: os filtros prontos do Google, os blocos e o zip de origem no item e os acessos.

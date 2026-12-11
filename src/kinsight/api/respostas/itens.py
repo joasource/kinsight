@@ -147,6 +147,7 @@ class BuscaAcerto(Resposta):
 class AudioItem(Resposta):
     id: int
     iped_id: int | None
+    app: str | None = None  # aplicativo/produto de origem; acervo (Drive, Fotos…) não abre "na conversa"
     ts_local: str | None
     ts_fonte: str
     duracao: float | None

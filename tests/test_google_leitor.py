@@ -53,6 +53,25 @@ def _gerar(conn, tmp_path, recorte=None) -> tuple[Path, dict, dict]:
     return pasta, dados, r
 
 
+def _gerar_acervo(conn, tmp_path, recorte=None) -> tuple[Path, dict, dict]:
+    """Os acervos (Fotos, Drive, Atividade…) não vão no leitor exportado: o que eles têm (cópias, HEIC, Live Photo,
+    citação do zip) sai pelo Caso portátil, que grava a conversa inteira em ``dados/conversas`` (aqui remontada no
+    formato do leitor para as mesmas conferências)."""
+    r = pt.gerar(
+        conn, ler_config(conn), tmp_path / "saida", usuario="ana", conversas=_conversas(conn), recorte=recorte,
+        modulos=["conversas", "explorador"],
+    )  # fmt: skip
+    pasta = Path(r["pasta"])
+    conversas = {}
+    for cid in rc.conversas_de_acervo(conn, _conversas(conn)):
+        c = _dado(pasta, f"dados/conversas/{cid}.js", str(cid))
+        c["itens"] = [
+            i for n in range(c["blocos"]) for i in _dado(pasta, f"dados/conversas/{cid}-{n}.js", f"{cid}-{n}")
+        ]
+        conversas[str(cid)] = c
+    return pasta, {"conversas": conversas}, r
+
+
 def _itens(dados) -> list[tuple[dict, dict]]:
     return [(c, i) for c in dados["conversas"].values() for i in c["itens"]]
 
@@ -73,17 +92,18 @@ def test_citacao_blocos_e_hashes_dos_zips(importado, conn, tmp_path):
         blocos |= set(det)
         assert "ponto_sugerido" not in det.get("google_fotos", {})
         vinculos |= {a.get("vinculo") for a in it.get("anexos", [])}
-    # e-mail não vai no leitor exportado (etapa 7 do leitor de e-mails): sai pelo Caso portátil
-    assert {"Google Fotos", "Minha Atividade", "Drive"} <= produtos and "Gmail" not in produtos
-    assert {"drive", "backup_google", "atividade", "google_fotos"} <= blocos and "gmail" not in blocos
-    assert "live" in vinculos
+    # e-mail e acervos (Fotos, Atividade, Drive) não vão no leitor exportado: saem pelo Caso portátil; só o backup do
+    # WhatsApp no Drive é conversa
+    assert produtos == {"Backup do WhatsApp no Google Drive"} and blocos == {"backup_google"}
+    assert "live" not in vinculos
     # a tabela dos zips é da conversa, não da linha da lista (iria duas vezes na página)
     assert dados["lista"] and not any("zips_google" in linha for linha in dados["lista"])
     assert {f["tipo"] for f in dados["fontes"]} == {"google_telematico"}
 
 
+@pytest.mark.usefixtures("visualizador")
 def test_copias_dos_membros_e_heic_com_jpeg(importado, conn, tmp_path):
-    pasta, dados, r = _gerar(conn, tmp_path)
+    pasta, dados, r = _gerar_acervo(conn, tmp_path)
     assert r["copias_divergentes"] == 0
     anexos = [a for _, i in _itens(dados) for a in i.get("anexos", []) if a.get("arquivo")]
     assert anexos
@@ -112,23 +132,36 @@ def test_recorte_sem_origem_e_sem_hashes(importado, conn, tmp_path):
     assert zips and all(set(z) == {"nome"} for z in zips)
 
 
+@pytest.mark.usefixtures("visualizador")
 def test_limite_de_video_alcanca_o_da_live_photo(importado, conn, tmp_path):
     recorte = Recorte(video_max_mb=1)
-    previa = lt.previa(conn, _conversas(conn), recorte=recorte)
-    _, dados, _ = _gerar(conn, tmp_path, recorte)
+    previa = pt.previa(conn, _conversas(conn), recorte=recorte, modulos=["conversas", "explorador"])
+    _, dados, _ = _gerar_acervo(conn, tmp_path, recorte)
     (live,) = [a for _, i in _itens(dados) for a in i.get("anexos", []) if a.get("vinculo") == "live"]
     assert live["fora"] == "tamanho" and not live.get("arquivo")
     assert previa["videos_fora"] == 1
 
 
+@pytest.mark.usefixtures("visualizador")
 def test_video_live_cita_o_zip_em_que_ele_esta(importado, conn, tmp_path):
-    _, dados, _ = _gerar(conn, tmp_path)
+    _, dados, _ = _gerar_acervo(conn, tmp_path)
     ((c, it, a),) = [(c, i, a) for c, i in _itens(dados) for a in i.get("anexos", []) if a.get("vinculo") == "live"]
     zips = c["zips_google"]
     foto, video = zips[str(it["google"]["interno"])], zips[str(a["google"]["interno"])]
     assert foto["nome"].endswith("_001.zip") and video["nome"].endswith("_002.zip")
     assert video["confere"] == "confere" and a["google"]["membro"].endswith("(1)")
     assert zips[str(a["google"]["externo"])]["nome"].startswith(s.PROTOCOLO)
+
+
+def test_portatil_publica_quais_conversas_sao_acervo(importado, conn, visualizador, tmp_path):  # noqa: F811
+    """O link `/conversas/<id>` do pacote vai para o Explorador nas conversas de acervo (o leitor não as tem)."""
+    acervo = rc.conversas_de_acervo(conn, _conversas(conn))
+    assert acervo
+    pasta = _portatil(conn, tmp_path / "a", modulos=["conversas", "explorador"], midia="nenhuma")
+    assert _dado(pasta, "dados/manifesto-modulos.js", "/portatil/manifesto")["conversas_acervo"] == acervo
+    # sem o Explorador não há onde ver o acervo: nem entra no pacote, nem na lista
+    pasta = _portatil(conn, tmp_path / "b", modulos=["conversas"], midia="nenhuma")
+    assert _dado(pasta, "dados/manifesto-modulos.js", "/portatil/manifesto")["conversas_acervo"] == []
 
 
 def test_portatil_leva_zips_fonte_e_fuso(importado, conn, visualizador, tmp_path):  # noqa: F811

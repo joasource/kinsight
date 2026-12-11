@@ -16,7 +16,7 @@ from . import biometria as modulo_biometria
 from . import cruzamento as modulo_cruzamento
 from . import predefinicoes
 from .modulos import MODULOS, escolhidos
-from .selecao import conversas_escolhidas, nomes_fonte, recorte_emails, sem_leitor, separar_emails
+from .selecao import conversas_escolhidas, nomes_fonte, recorte_emails, sem_leitor, separar_acervos, separar_emails
 
 HTML_SOBRE_EML = 0.35
 CONVERSA_GRANDE = 20000  # acima disso a conversa abre mais devagar (o leitor monta todos os balões)
@@ -72,13 +72,16 @@ def previa(
     r = sem_leitor(r, escolhidos_)
     ids_todos = conversas_escolhidas(conn, conversas)
     ids, ids_email = separar_emails(conn, ids_todos, escolhidos_)
-    p = previa_leitor(conn, ids, [], r, modo, tipos) if ids else {}
+    ids, ids_acervo = separar_acervos(conn, ids, escolhidos_)
+    # o acervo vai nos módulos Análise/Explorador (mídia e tamanho contam), mas não é conversa da lista do leitor
+    ids_leitor = sorted([*ids, *ids_acervo])
+    p = previa_leitor(conn, ids_leitor, [], r, modo, tipos) if ids_leitor else {}
     itens = p.get("itens", 0)
     por_conversa = {}
     sel: dict = {}
-    if ids:
-        sel = rc.selecionar(conn, ids, [], r)
-        por_conversa = {k: len(v) for k, v in sel.items()}
+    if ids_leitor:
+        sel = rc.selecionar(conn, ids_leitor, [], r)
+        por_conversa = {k: len(v) for k, v in sel.items() if k not in ids_acervo}
     # contados sempre, com ou sem o módulo marcado: a tela desliga o módulo quando não há e-mail no recorte
     de_email = rc.conversas_de_email(conn, ids_todos)
     no_recorte_email = rc.selecionar(conn, de_email, [], recorte_emails(r)) if de_email else {}
@@ -162,7 +165,7 @@ def previa(
             for k, (rotulo, descricao) in rc.CAMADAS.items()
         ],
         "predefinicoes": predefinicoes.lista(),
-        "conversas": p.get("conversas", 0),
+        "conversas": p.get("conversas", 0) - len(set(ids_acervo) & set(sel)),
         "itens": itens,
         "emails": n_emails,
         "emails_no_recorte": emails_no_recorte,

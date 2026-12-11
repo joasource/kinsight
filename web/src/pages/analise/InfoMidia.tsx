@@ -10,6 +10,7 @@ import { useDetalhe } from "./Item";
 import { gruposMetadados, HASH, TabelaMetadados, VINCULO, type Linha } from "./Metadados";
 import type { Midia } from "./Midia";
 import { remetenteDe } from "./Tabela";
+import { ehItemDeAcervo } from "@/lib/acervos";
 
 // Painel de informações da mídia aberta em tela cheia na Análise (botão Informações ou tecla i): o arquivo que está na
 // tela (resolução, duração, hashes, caminho no aparelho), o texto extraído dele, a mensagem e a IA do item, e todos os
@@ -97,7 +98,7 @@ export function InfoMidia({
     <aside className="flex w-[26rem] max-w-[45vw] shrink-0 flex-col border-l border-border bg-surface text-text" aria-label="Informações da mídia">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
         <span className="text-sm font-semibold">Informações</span>
-        {a.conversa_id != null && (
+        {a.conversa_id != null && !ehItemDeAcervo(a.app) && (
           <Link
             className="btn btn-ghost ml-auto px-2 py-0.5 text-xs"
             to={`/conversas/${a.conversa_id}?audio=${a.id}`}

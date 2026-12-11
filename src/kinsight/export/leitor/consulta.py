@@ -11,12 +11,11 @@ from kinsight.ingest import fotos_perfil
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.ufdr import telefone_do_id
 from kinsight.pipeline.conteudo import Remetentes
-from kinsight.query import ativa, fts_query, principal
+from kinsight.query import ativa, fts_query, principal, sql_dialogo
 
 from .compartilhado import compartilhar
 
 # Relevância que vale: a do analista quando ele ajustou ou descartou o item na triagem; senão, a da IA.
-_SEM_EMAIL = "coalesce(c.app, '') != 'email'"
 _REL = (
     "CASE WHEN l.triagem IN ('ajustado', 'descartado') THEN coalesce(r.relevancia, l.relevancia) ELSE l.relevancia END"
 )
@@ -111,12 +110,13 @@ def lista(
     conn: sqlite3.Connection,
     conversas: list[int] | None = None,
     com_marcas: bool = False,
-    sem_email: bool = False,
+    so_dialogos: bool = False,
 ) -> list[dict]:
     """Conversas com itens, com contagens da análise, último item e foto. ``conversas``: só estas.
 
-    ``sem_email``: deixa de fora as conversas de e-mail (``app = 'email'``), que têm página própria (/emails); o
-    e-mail sai para fora pelo módulo E-mails do Caso portátil (``docs/emails.md``).
+    ``so_dialogos``: deixa de fora as conversas de e-mail (página /emails; sai para fora pelo módulo E-mails do Caso
+    portátil, ``docs/emails.md``) e os acervos (Drive, Fotos, Atividade, Notas, Calendário: ``query.sql_dialogo``,
+    ``docs/acervos.md``); os itens deles seguem na Análise e no Explorador.
 
     ``com_marcas``: acrescenta ``marcas`` (marcador → itens marcados) para o filtro da lista do leitor ao vivo;
     o pacote monta as dele em pacote._marcas_da_conversa (seguem o recorte)."""
@@ -124,8 +124,8 @@ def lista(
     contas = compartilhar(conn, "contas", lambda: {r["id"]: r for r in conn.execute("SELECT * FROM contas")})
     fotos = compartilhar(conn, "fotos", lambda: fotos_perfil.mapa(conn))
     w = f"WHERE c.id IN ({','.join('?' * len(conversas))})" if conversas else ""
-    if sem_email:
-        w += f"{' AND' if w else 'WHERE'} {_SEM_EMAIL}"
+    if so_dialogos:
+        w += f"{' AND' if w else 'WHERE'} {sql_dialogo('c')}"
     rows = conn.execute(
         f"""
         SELECT c.*, count(a.id) AS n, count(l.audio_id) AS analisados,
@@ -261,7 +261,7 @@ def _trecho(r: sqlite3.Row) -> str:
     return ("🖼 " if em_midia else "") + trecho[:200]
 
 
-def buscar(conn: sqlite3.Connection, q: str, sem_email: bool = False) -> dict[int, dict]:
+def buscar(conn: sqlite3.Connection, q: str, so_dialogos: bool = False) -> dict[int, dict]:
     """Conversa → melhor item que casa com a busca (mesma sintaxe do Explorador), com o trecho do acerto e a
     contagem de itens que casam. Pelo ``bm25``: a conversa do melhor acerto vem primeiro (a ordem do dicionário é a
     da relevância; empate pela data mais recente). Olha texto, transcrição e texto das mídias."""
@@ -273,7 +273,8 @@ def buscar(conn: sqlite3.Connection, q: str, sem_email: bool = False) -> dict[in
         f"""SELECT a.id, a.conversa_id, a.tipo, a.texto, a.transcricao, a.midia,
                    snippet(audios_fts, -1, '', '', '…', 14) AS trecho
             FROM audios_fts JOIN audios a ON a.id = audios_fts.rowid
-            WHERE audios_fts MATCH ? AND {ativa()}{" AND coalesce(a.app, '') != 'email'" if sem_email else ""}
+            {"LEFT JOIN conversas c ON c.id = a.conversa_id" if so_dialogos else ""}
+            WHERE audios_fts MATCH ? AND {ativa()}{f" AND {sql_dialogo('c')}" if so_dialogos else ""}
             ORDER BY bm25(audios_fts), a.ts_epoch DESC, a.id DESC""",
         (fq,),
     ):

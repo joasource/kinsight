@@ -13,6 +13,7 @@ from kinsight import tarefas
 from kinsight.anexos_io import abrir_anexo
 from kinsight.ingest.apple.itens.formatos import ler_email, ler_eventos, ler_vcards
 from tests.apple_sintetico import ALVO, APPLE_ID, JPG, OUTRO_ALVO, gerar_itens, gerar_retorno
+from tests.test_portatil import visualizador  # noqa: F401 — fixture
 
 SP = ZoneInfo("America/Sao_Paulo")
 
@@ -292,7 +293,10 @@ def test_itens_da_apple_pela_api_com_contrato_estrito(api, cfg, inst, caso, conn
     cv = api.get("/api/conversas", params={"fontes": str(fid)})
     assert cv.status_code == 200, cv.text
     jids = {c["jid"] for c in cv.json()}
-    assert {"notas", "calendario:Trabalho", "tel:5511988887777"} <= jids
+    assert "tel:5511988887777" in jids and not {"notas", "calendario:Trabalho"} & jids  # acervo não é conversa
+    for jid, acervo in (("notas", "notas"), ("calendario:Trabalho", "calendario")):
+        cid = conn.execute("SELECT id FROM conversas WHERE jid = ?", (jid,)).fetchone()[0]
+        assert api.get(f"/api/conversas/{cid}").json()["acervo"] == acervo
     assert "mail:joao@exemplo.com" not in jids  # e-mail tem página própria (etapa 3 do leitor de e-mails)
     um = conn.execute("SELECT id FROM conversas WHERE jid = 'mail:joao@exemplo.com'").fetchone()[0]
     assert api.get(f"/api/conversas/{um}").status_code == 200  # o detalhe segue abrindo (a página redireciona)
@@ -304,14 +308,14 @@ def test_itens_da_apple_pela_api_com_contrato_estrito(api, cfg, inst, caso, conn
     assert faixa.status_code == 206 and faixa.content == JPG[4:10]  # fatia do zip com Range
 
 
-def test_relatorio_e_leitor_copiam_a_imagem_de_dentro_do_zip(cfg, inst, caso, conn, importado, tmp_path):
+def test_relatorio_e_leitor_copiam_a_imagem_de_dentro_do_zip(cfg, inst, caso, conn, importado, visualizador, tmp_path):  # noqa: F811
     """Custódia: o Anexo I cita zip + SHA-256 do zip + membro (não "IPED"/"UFDR") e as cópias saem da fatia do zip."""
     import docx
     from docx.oxml.ns import qn
 
     from kinsight import marcadores as mk
     from kinsight.casos import ler_config
-    from kinsight.export import leitor as lt
+    from kinsight.export import portatil as pt
     from kinsight.export import relatorio as rel
 
     ids = [r[0] for r in conn.execute("SELECT id FROM audios WHERE app IN ('notas', 'email')")]
@@ -331,6 +335,14 @@ def test_relatorio_e_leitor_copiam_a_imagem_de_dentro_do_zip(cfg, inst, caso, co
     assert "hash confere com o registrado na importação do zip" in t
 
     conv = [r[0] for r in conn.execute("SELECT id FROM conversas WHERE jid = 'notas'")]
-    out = lt.gerar(conn, cc, tmp_path / "leitor", usuario="a", conversas=conv)
-    assert out["nao_localizados"] == 0, out
+    out = pt.gerar(
+        conn,
+        cc,
+        tmp_path / "leitor",
+        usuario="a",
+        conversas=conv,
+        modulos=["conversas", "explorador"],
+        midia="originais",
+    )
+    assert out["nao_localizados"] == 0, out  # notas são acervo: vão no Caso portátil, não no leitor exportado
     assert any(p.read_bytes() == JPG for p in Path(out["pasta"]).rglob("*") if p.is_file() and p.suffix == ".jpg")

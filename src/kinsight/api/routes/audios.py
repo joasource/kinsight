@@ -45,7 +45,7 @@ MIME = {
 }
 
 CAMPOS_LISTA = f"""
-    a.id, a.iped_id, a.ts_local, a.ts_fonte, a.duracao, a.transcricao, a.confianca, a.status_transcricao,
+    a.id, a.iped_id, a.app, a.ts_local, a.ts_fonte, a.duracao, a.transcricao, a.confianca, a.status_transcricao,
     {SQL_TRANSCRICAO_MANUAL} AS transcricao_manual,
     a.n_ocorrencias, a.sessao, a.origem, a.fonte_id, a.conversa_id, a.conta_id,
     {tem_arquivo_sql("a", "audios")} AS tem_arquivo, a.hash_ok, c.jid, c.tipo AS conversa_tipo,
@@ -291,7 +291,7 @@ def listar_parecidos(
 def detalhe(audio_id: int, conn: Conn, _u: User) -> dict:
     row = conn.execute(
         f"SELECT {CAMPOS_LISTA}, a.nome, a.ext, a.sha256, a.md5, a.tamanho, a.path, a.ts_utc, "
-        f"a.regex_json, a.container, a.ts_epoch, a.msg_uid, a.app, a.decodificador, a.detalhes, "
+        f"a.regex_json, a.container, a.ts_epoch, a.msg_uid, a.decodificador, a.detalhes, "
         f"r.usuario AS revisado_por, "
         f"r.atualizado_em AS revisado_em {BASE_FROM} WHERE a.id = ?",
         (audio_id,),

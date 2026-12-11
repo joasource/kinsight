@@ -32,6 +32,7 @@ export interface ManifestoPacote {
   };
   modulos: ModuloPacote[];
   conteudo: Record<string, number>;
+  conversas_acervo?: number[]; // conversas de acervo (não são diálogo): só na Análise e no Explorador; pacote antigo não traz
   painel_abas?: string[]; // abas do Painel que o pacote leva
   sintese_abas?: string[]; // abas da Síntese: fatos e tempo sempre; temas, fios e dossiês só no pacote do caso inteiro
   contatos?: { contatos: number; ligacoes: number; apagados: number } | null; // linhas das três listas do módulo Contatos

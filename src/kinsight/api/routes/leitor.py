@@ -70,8 +70,8 @@ def marcadores_do_leitor(conn: Conn, _u: User) -> dict:
 @router.get("/api/leitor/conversas", **contrato(ListaLeitor))
 def conversas(conn: Conn, _u: User, q: str | None = Query(default=None, max_length=200)) -> dict:
     if q:  # a página já tem a lista e só usa os achados; remontá-la custava 1–2 s por busca nos casos grandes
-        return {"itens": [], "achados": {str(k): v for k, v in lt.buscar(conn, q, sem_email=True).items()}}
-    return {"itens": lt.lista_colecoes(conn) + lt.lista(conn, sem_email=True), "achados": None}
+        return {"itens": [], "achados": {str(k): v for k, v in lt.buscar(conn, q, so_dialogos=True).items()}}
+    return {"itens": lt.lista_colecoes(conn) + lt.lista(conn, so_dialogos=True), "achados": None}
 
 
 @router.get("/api/leitor/conversas/{conversa_id}", **contrato(ConversaLeitorDetalhe))

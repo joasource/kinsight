@@ -55,6 +55,19 @@ def separar_emails(conn: sqlite3.Connection, ids: list[int], mods: list) -> tupl
     return resto, [c for c in ids if c in de_email]
 
 
+def separar_acervos(conn: sqlite3.Connection, ids: list[int], mods: list) -> tuple[list[int], list[int]]:
+    """``(conversas do leitor, conversas de acervo)``. Acervo (Drive, Fotos, Atividade, Notas…): não é diálogo,
+    fora da lista e da busca do módulo Conversas. Com o módulo Explorador os itens vão no pacote assim mesmo
+    (a Análise abre o item pelos arquivos da conversa); sem ele não há onde vê-los e ficam de fora."""
+    de_acervo = set(rc.conversas_de_acervo(conn, ids))
+    if not de_acervo:
+        return ids, []
+    resto = [c for c in ids if c not in de_acervo]
+    if not any(m.chave == "explorador" for m in mods):
+        return resto, []
+    return resto, [c for c in ids if c in de_acervo]
+
+
 def nomes_fonte(conn: sqlite3.Connection, r: Recorte) -> dict[int, str]:
     """O rótulo das fontes escolhidas no recorte (só delas: o nome das outras não vai para o pacote)."""
     if not r.fontes:

@@ -109,6 +109,7 @@ def escrever_conversas(
     sel: dict,
     alvos: list[int],
     conv_email: set[int],
+    conv_acervo: set[int],
     modo: str,
     tipos,
     emails_anexos: bool,
@@ -146,6 +147,8 @@ def escrever_conversas(
             if progresso:
                 progresso(n, len(alvos))
             eh_email = cid in conv_email
+            eh_acervo = cid in conv_acervo  # como o e-mail, fora da lista do leitor; a mídia segue o modo escolhido
+            fora_da_lista = eh_email or eh_acervo
             c, ff = rc.aplicar(conversa(conn, cid, manter=set(sel[cid])), sel[cid], r_email if eh_email else r)
             fatos_fora += ff
             omitidas += c["omitidos"]
@@ -183,8 +186,9 @@ def escrever_conversas(
             c["fotos"] = {k: v for k, v in c["fotos"].items() if fotos_usadas.get(v)}
             if not fotos_usadas.get(c.get("foto")):
                 c["foto"] = None
-            if eh_email:
-                itens_email.update(it["id"] for it in c["itens"])
+            if fora_da_lista:
+                if eh_email:
+                    itens_email.update(it["id"] for it in c["itens"])
                 if indice_itens:  # a Análise abre o item (blocos, origem, hashes) pelos arquivos da conversa
                     blocos_n += _escrever_conversa(esc, c)
             else:
@@ -197,9 +201,9 @@ def escrever_conversas(
             if tabela_itens:
                 tabela_itens.conversa(c)
             ids_itens.extend(it["id"] for it in c["itens"])
-            if not eh_email:
+            if not fora_da_lista:
                 lista.append(_linha_lista(c, r.tem("marcadores")))
-            itens_n += 0 if eh_email else len(c["itens"])
+            itens_n += 0 if fora_da_lista else len(c["itens"])
             for it in c["itens"]:
                 n_fora_tipo += it.get("fora") == "tipo"
                 for x in it.get("anexos", []):
@@ -210,10 +214,10 @@ def escrever_conversas(
             dossies += bool(c["dossie"])
             if r.tem("marcadores"):
                 for it in c["itens"]:
-                    if eh_email:
+                    if fora_da_lista:
                         for nome in it.get("marcadores") or []:
                             marcadores_email.setdefault(nome, []).append(it["id"])
-                    if it.get("marcadores") and not eh_email:
+                    if it.get("marcadores") and not fora_da_lista:
                         marcados[it["id"]] = {
                             "conv": cid,
                             "nome": c["nome"],

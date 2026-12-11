@@ -74,7 +74,7 @@ def previa_com_midia(
     recorte: Recorte | None = None,
     modo: str = mp.ORIGINAIS,
     tipos: tuple[str, ...] | None = None,
-    sem_email: bool = False,
+    so_dialogos: bool = False,
 ) -> dict:
     """O que o pacote levaria. ``arquivos``/``bytes``: os originais que vão (conforme ``modo`` e ``tipos``);
     ``miniaturas``/``bytes_miniaturas``: as miniaturas (tamanho estimado); ``por_tipo``: o que há no caso de cada
@@ -83,11 +83,14 @@ def previa_com_midia(
     r = recorte or Recorte()
     colecoes = list(colecoes or [])
     ids = conversas_do_pacote(conn, conversas, r)
-    ids_email = rc.conversas_de_email(conn, ids) if sem_email else []
+    ids_email = rc.conversas_de_email(conn, ids) if so_dialogos else []
+    ids_acervo = rc.conversas_de_acervo(conn, ids) if so_dialogos else []
     emails_fora = sum(len(v) for v in rc.selecionar(conn, ids_email, [], r).values()) if ids_email else 0
-    ids = [c for c in ids if c not in set(ids_email)]
+    acervos_fora = sum(len(v) for v in rc.selecionar(conn, ids_acervo, [], r).values()) if ids_acervo else 0
+    ids = [c for c in ids if c not in set(ids_email) | set(ids_acervo)]
     vazio = {
         "emails_fora": emails_fora,
+        "acervos_fora": acervos_fora,
         "conversas": 0,
         "colecoes": 0,
         "itens": 0,
@@ -155,6 +158,7 @@ def previa_com_midia(
     sem_miniatura = por_tipo["audio"]["arquivos"] if modo == mp.MINIATURAS and "audio" in escolhidos else 0
     return {
         "emails_fora": emails_fora,
+        "acervos_fora": acervos_fora,
         "conversas": sum(1 for k in sel if not col.eh_chave(k)),
         "colecoes": sum(1 for k in sel if col.eh_chave(k)),
         "itens": len(itens),
@@ -188,7 +192,7 @@ def previa(
     os do modo de mídia, que são do Caso portátil."""
     return {
         k: v
-        for k, v in previa_com_midia(conn, conversas, colecoes, recorte, sem_email=True).items()
+        for k, v in previa_com_midia(conn, conversas, colecoes, recorte, so_dialogos=True).items()
         if k not in _SO_PORTATIL
     }
 
@@ -591,8 +595,9 @@ def gerar(
     rc.validar_marcadores(conn, r.marcadores)
     colecoes = list(colecoes or [])
     ids = conversas_do_pacote(conn, conversas, r)
-    # E-mail tem página própria (/emails) e, no Caso portátil, módulo próprio: o leitor exportado não os leva.
-    fora = set(rc.conversas_de_email(conn, ids))
+    # E-mail tem página própria (/emails) e, no Caso portátil, módulo próprio; acervo (Drive, Fotos, Atividade, Notas,
+    # Calendário) tampouco é diálogo: o leitor exportado não os leva.
+    fora = set(rc.conversas_de_email(conn, ids)) | set(rc.conversas_de_acervo(conn, ids))
     ids = [c for c in ids if c not in fora]
     if r.marcadores and not ids and not colecoes:
         raise ValueError("Nenhum item com os marcadores escolhidos.")

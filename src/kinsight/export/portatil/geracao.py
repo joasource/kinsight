@@ -35,7 +35,7 @@ from .dados_modulos import escrever_modulos
 from .escrita import Escritor
 from .fecho import escrever_paginas_e_manifesto
 from .modulos import escolhidos
-from .selecao import conversas_escolhidas, recorte_emails, sem_leitor, separar_emails
+from .selecao import conversas_escolhidas, recorte_emails, sem_leitor, separar_acervos, separar_emails
 
 PREFIXO = "portatil-"
 
@@ -95,18 +95,21 @@ def gerar(
     pagina.exigir_visualizador()
     ids_todos = conversas_escolhidas(conn, conversas)
     ids, ids_email = separar_emails(conn, ids_todos, mods)
+    ids, ids_acervo = separar_acervos(conn, ids, mods)
     r_email = recorte_emails(r)
     sel = rc.selecionar(conn, ids, [], r) if ids else {}
+    sel_acervo = rc.selecionar(conn, ids_acervo, [], r) if ids_acervo else {}
     sel_email = rc.selecionar(conn, ids_email, [], r_email) if ids_email else {}
     if not sel_email and any(m.chave == "emails" for m in mods):
         # sem nenhum e-mail no recorte o módulo ficaria vazio: não entra (a prévia avisa)
         mods = [m for m in mods if m.chave != "emails"]
         if not {"conversas", "explorador"} & {m.chave for m in mods}:  # sem ele não sobra onde ver nada
             raise ValueError("Nenhum e-mail das conversas escolhidas está dentro do recorte.")
-    if not sel and not sel_email:
+    if not sel and not sel_email and not sel_acervo:
         raise ValueError("Nenhuma mensagem das conversas escolhidas está dentro do recorte.")
-    sel = {**sel, **sel_email}
-    ids = sorted([*ids, *ids_email])
+    sel = {**sel, **sel_acervo, **sel_email}
+    ids = sorted([*ids, *ids_acervo, *ids_email])
+    conv_acervo = set(ids_acervo)  # contam nos módulos (Análise, Explorador), mas não entram em Conversas
     conv_email = set(ids_email)  # com o módulo E-mails: contam nos módulos, mas não entram em Conversas
     alvos = [cid for cid in ids if cid in sel]
     parametros = {
@@ -135,6 +138,7 @@ def gerar(
         sel=sel,
         alvos=alvos,
         conv_email=conv_email,
+        conv_acervo=conv_acervo,
         modo=modo,
         tipos=tipos,
         emails_anexos=emails_anexos,
@@ -173,6 +177,7 @@ def gerar(
         ids=ids,
         alvos=alvos,
         conv_email=conv_email,
+        conv_acervo=conv_acervo,
         modo=modo,
         tipos=tipos,
         predefinicao=predefinicao,
