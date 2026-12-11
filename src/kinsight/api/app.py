@@ -19,6 +19,7 @@ from kinsight.api.routes import (
     admin,
     anexos,
     arquivos,
+    atividade,
     audios,
     auth,
     calendario,
@@ -35,6 +36,7 @@ from kinsight.api.routes import (
     estatisticas,
     fontes,
     fotos,
+    fotos_acervo,
     fs,
     google,
     identificadores,
@@ -223,6 +225,8 @@ def create_app(despachar: bool = True) -> FastAPI:
         arquivos,
         notas,
         calendario,
+        fotos_acervo,
+        atividade,
     ):
         app.include_router(r.router)
     app.openapi = lambda: _openapi(app)

@@ -18,6 +18,8 @@ const PAGINAS: { rota: string; marca: string | RegExp; noCelular?: string }[] = 
   { rota: "/arquivos", marca: "Este caso não tem arquivos de Drive, backup ou aparelho" },
   { rota: "/notas", marca: "Este caso não tem notas" },
   { rota: "/calendario", marca: "Este caso não tem eventos de calendário" },
+  { rota: "/fotos", marca: "Este caso não tem fotos da nuvem" },
+  { rota: "/atividade", marca: "Este caso não tem atividade do Google" },
   { rota: "/participantes", marca: "Participantes" },
   { rota: "/rede", marca: "Comunidades (1)" },
   { rota: "/cruzamento", marca: "Cruzamento de fontes" },

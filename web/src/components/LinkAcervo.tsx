@@ -1,10 +1,10 @@
-import { CalendarDays, FolderTree, StickyNote } from "lucide-react";
+import { Activity, CalendarDays, FolderTree, Images, StickyNote } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { paginaDoItem, urlNaPagina } from "@/lib/acervos";
 
-const ICONES = { arquivos: FolderTree, notas: StickyNote, calendario: CalendarDays } as const;
+const ICONES = { arquivos: FolderTree, fotos: Images, atividade: Activity, notas: StickyNote, calendario: CalendarDays } as const;
 
-/** "Abrir em Arquivos / Notas / Calendário": o item de acervo na página própria dele. Não aparece em itens sem página própria
+/** "Abrir em Arquivos / Fotos / Atividade / Notas / Calendário": o item de acervo na página própria dele. Não aparece em itens sem página própria
  *  nem quando a pessoa já está nela. ``curto`` troca "Abrir em X" por "Em X" (cabeçalho do painel de informações). */
 export function LinkAcervo({
   app,

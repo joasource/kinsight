@@ -2,6 +2,7 @@ import { expect, test as base, type Page } from "@playwright/test";
 
 // 404 que fazem parte do funcionamento: a interface pede e trata a falta.
 const ESPERADOS = [
+  /\/api\/anexos\/\d+\/miniatura/, // as fotos sintéticas da fototeca do iCloud não são imagens que o servidor consiga reduzir (a página mostra o aviso)
   /\/api\/anexos\/\d+\/capa/, // documento sem miniatura (o PDF sintético não tem página para desenhar)
   /\/api\/transcricao\/importar\/previa/, // idem para Importar transcrições (outro caso, 400)
   /\/api\/marcadores\/importar\/previa/, // o teste de Importar marcas manda de propósito um arquivo de outro caso (400)

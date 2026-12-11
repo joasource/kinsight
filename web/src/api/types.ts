@@ -455,3 +455,13 @@ export type Calendarios = Schemas["Calendarios"];
 export type EventoAcervo = Schemas["EventoAcervo"];
 export type ListaEventos = Schemas["ListaEventos"];
 export type LocalEvento = Schemas["LocalEvento"];
+
+export type ContaFotos = Schemas["ContaFotos"];
+export type FiltrosFotos = Schemas["FiltrosFotos"];
+export type FotoAcervo = Schemas["FotoAcervo"];
+export type PaginaFotos = Schemas["PaginaFotos"];
+export type LocalFotos = Schemas["LocalFotos"];
+
+export type RegistroAtividade = Schemas["RegistroAtividade"];
+export type PaginaAtividade = Schemas["PaginaAtividade"];
+export type LocalAtividade = Schemas["LocalAtividade"];

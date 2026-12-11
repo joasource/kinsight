@@ -72,6 +72,7 @@ export function MidiaAberta({
   onMais,
   onTrocar,
   onClose,
+  acoes,
 }: {
   itens: AudioItem[];
   /** Posição no resultado do primeiro de ``itens`` (o trecho carregado em volta do item). */
@@ -85,6 +86,8 @@ export function MidiaAberta({
   onMais: () => void;
   onTrocar: (a: Aberta) => void;
   onClose: () => void;
+  /** Botões a mais no cabeçalho (a página Fotos põe o marcador e "Abrir na Análise"). */
+  acoes?: React.ReactNode;
 }) {
   const comTecla = useTecla();
   const pos = itens.findIndex((x) => x.id === aberta.item);
@@ -156,6 +159,7 @@ export function MidiaAberta({
           {num(deslocamento + pos + 1)} de {num(total)} itens
           {midias.length > 1 && ` · mídia ${aberta.k + 1} de ${midias.length}`}
         </span>
+        {acoes}
         <button
           className={clsx("btn btn-ghost px-2 py-0.5 text-xs text-white", revelado && "text-accent")}
           onClick={() => setRevelado(!revelado)}

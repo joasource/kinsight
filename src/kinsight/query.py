@@ -51,7 +51,7 @@ SQL_CONTEUDO = (
     "THEN 'arquivos' ELSE 'conversa' END)"
 )
 
-# Acervos: o que o caso guarda mas não é diálogo. Cada um tem (ou terá) a sua página; ficam fora de Conversas, do Leitor
+# Acervos: o que o caso guarda mas não é diálogo. Cada um tem a sua página; ficam fora de Conversas, do Leitor
 # ao vivo e do leitor exportado, mas os itens continuam onde estavam (Análise, Explorador, Painel, Rede, relatório).
 # O critério é o ``conversas.app`` (não o ``conversas.tipo``): o backup do WhatsApp no Google Drive e as mídias do
 # WhatsApp no backup do iCloud têm ``tipo = 'arquivos'`` mas ``app = 'whatsapp'`` e são conversa de verdade.
@@ -76,7 +76,7 @@ APPS_ACERVO: dict[str, str] = {
     "notas": "notas",
     "calendario": "calendario",
 }
-# e-mail também não é diálogo (tem a página /emails); as outras fontes de acervo, as páginas futuras
+# e-mail também não é diálogo (tem a página /emails); cada acervo tem a sua (/arquivos, /fotos, /atividade, /notas…)
 APPS_FORA_DE_CONVERSAS = ("email", *APPS_ACERVO)
 
 

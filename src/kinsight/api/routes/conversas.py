@@ -195,7 +195,7 @@ def listar_conversas(
     fonte: str | None = Query(default=None, max_length=500, description="IDs de fontes separados por vírgula"),
 ) -> list[dict]:
     """``fonte``: só as conversas com itens desses aparelhos (um ou vários), contando só os itens deles."""
-    w, p = [sql_dialogo("c")], []  # e-mail (/emails) e acervos (Análise) têm página própria: ver query.sql_dialogo
+    w, p = [sql_dialogo("c")], []  # e-mail e acervos têm página própria: ver query.sql_dialogo
     fontes = sorted({int(x) for x in (fonte or "").split(",") if x.strip().isdigit()})
     # o parâmetro da fonte vai no JOIN, antes dos do WHERE; o "+" impede o SQLite de usar o índice da fonte (percorria
     # todos os itens do aparelho para cada conversa: dezenas de segundos) e o faz seguir pelo da conversa

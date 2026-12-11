@@ -4,7 +4,7 @@ Nota de desenho: o que o caso guarda mas **não é diálogo** (pastas do Drive, 
 
 ## Princípio
 
-Todo acervo continua sendo item do caso (tabela `audios`, mesmo `conversa_id`): triagem, busca, Análise, Explorador, Painel, Rede, identificadores e relatório seguem iguais. Muda só a **forma de ver**: Conversas, o Leitor ao vivo e o leitor exportado mostram diálogos; o resto tem página própria (nas etapas abaixo) e, até lá, a Análise filtrada por `conteudo=`.
+Todo acervo continua sendo item do caso (tabela `audios`, mesmo `conversa_id`): triagem, busca, Análise, Explorador, Painel, Rede, identificadores e relatório seguem iguais. Muda só a **forma de ver**: Conversas, o Leitor ao vivo e o leitor exportado mostram diálogos; o resto tem página própria (nas etapas abaixo) (todas feitas, ver abaixo).
 
 ## A regra
 
@@ -22,7 +22,7 @@ O critério é "a conversa é diálogo?", decidido por `conversas.app`, nunca po
 | `notas` | `apple/itens/categorias.py` | notas |
 | `calendario` | `apple/itens/categorias.py`, `google/dados.py` | calendario |
 
-No código: `query.sql_dialogo('c')` (condição SQL), `query.conteudo_do_acervo(app)` e `recorte.conversas_de_acervo` (leitor exportado e portátil). `GET /api/conversas/{id}` devolve `acervo` (o valor de `conteudo`, ou nulo): a página Conversas, ao abrir uma conversa de acervo por link antigo, redireciona para `/arquivos?conversa=…[&item=…]` (arquivos) ou `/analise?conteudo=…&conversas=…[&audio=…]` (os demais).
+No código: `query.sql_dialogo('c')` (condição SQL), `query.conteudo_do_acervo(app)` e `recorte.conversas_de_acervo` (leitor exportado e portátil). `GET /api/conversas/{id}` devolve `acervo` (o valor de `conteudo`, ou nulo): a página Conversas, ao abrir uma conversa de acervo por link antigo, redireciona para a página do acervo (`/arquivos`, `/fotos`, `/atividade`, `/notas` ou `/calendario`, com `?conversa=…[&item=…]`; ela pergunta ao seu `…/localizar` onde cair). Nenhum acervo cai mais na Análise genérica.
 
 ## Entregas
 
@@ -58,13 +58,44 @@ Páginas `/notas` e `/calendario` (grupo Conversas, depois de Arquivos): `src/ki
 
 **Pendência:** o Caso portátil não tem módulos Notas nem Calendário; esses itens seguem pelo Explorador. Não há criação nem edição de nota ou evento.
 
+## Fotos e Atividade (etapa 4)
+
+Páginas `/fotos` e `/atividade` (grupo Conversas, depois de Calendário). Sem mudar o esquema.
+
+**Fotos** (`src/kinsight/fotos_acervo.py`, `api/routes/fotos_acervo.py`, `api/respostas/acervo_fotos.py`, `web/src/pages/Fotos.tsx` + `pages/fotos/`). O prefixo é `/api/fotos-acervo` (`/api/fotos` é das fotos de perfil do WhatsApp): `/filtros` (contas, álbuns, contagens), a galeria em páginas (`origem`, `conta`, `album`, `tipo` = foto|video|live, `de`/`ate` no fuso do caso, `com_gps`, `com_lugar`, `apagadas`, `q` no nome, `ordem`; o resumo por mês vem só na primeira página), `/itens?ids=` (os itens no formato da Análise que o visualizador abre, na ordem pedida) e `/localizar`.
+
+| | Fotos do iCloud (`fotos_icloud`) | Google Fotos (`google_fotos`) |
+|---|---|---|
+| Item | um por arquivo da fototeca | um por mídia |
+| Data | ficha do `Metadata.txt`; sem ficha, a do arquivo no zip (aproximada, avisada) | EXIF ou informada pelo aparelho (`data_fonte`) |
+| GPS | **não há** | `detalhes.google_fotos.local` (EXIF) = "Com GPS" |
+| Lugar reconhecido | não há | `ponto_sugerido` = **palpite** do Google, nunca localização |
+| Álbum | só os nomes na tarefa, sem dizer de qual foto | `detalhes.google_fotos.albuns` (filtro) |
+| Live Photo | duas metades (HEIC + MOV), cada uma um item, ligadas por `par_live` | um item, vídeo como 2º anexo (`vinculo = 'live'`) |
+| Apagada | `deleted` (Apagados recentemente, Expurgado) | `deleted` (exclusão da ficha) |
+
+A galeria **reaproveita o visualizador da Análise** (`pages/analise/Midia.tsx`, `MidiaAberta`, com zoom/setas/painel Informações): a página só lhe entrega uma janela de itens em volta da foto aberta (pedida em blocos de 40 a `/itens`), e o componente ganhou o espaço `acoes` no cabeçalho (marcador e "Abrir na Análise"). A miniatura é a de `/api/anexos/{id}/miniatura`, como na galeria da Análise; foto sem arquivo no caso abre a gaveta do item. Não há mapa: GPS e lugar são só selos e texto.
+
+**Atividade** (`atividade.py`, `api/routes/atividade.py`, `api/respostas/acervo_atividade.py`, `Atividade.tsx` + `pages/atividade/`). `GET /api/atividade` (`produto`, `grupo`, `de`/`ate`, `q` pelo índice de texto, `so_lugares`, `todos`; o resumo por produto, os grupos e o número de escondidos só na primeira página) e `/localizar`. Cada registro é um item `texto` (`google_atividade`; `knowledgec` e `biome` seguem reservados, sem ingestor) com `detalhes.atividade` (produto, grupo, ação original, URL, domínio, canal, vezes e `local`, o lugar **consultado** no Maps). Por padrão fica de fora o mesmo que a triagem deixa (`query.SQL_ATIVIDADE_FORA`: navegação, uso de apps e vídeos); `todos` tira o corte e a resposta diz quantos ficaram escondidos. O `localizar` de um item ou conversa escondidos pelo corte devolve `todos` para a página abrir já com tudo. O endereço e o lugar são texto copiável, sem link: abrir o site ou o mapa de fora denunciaria a investigação. O texto inteiro do registro vem de `/api/audios/{id}`.
+
 ## Etapas
 
-1. **(esta)** Fora de Conversas e das entregas, com redirecionamento e atalhos.
+1. Fora de Conversas e das entregas, com redirecionamento e atalhos (feita).
 2. **Arquivos (feita)**, página no estilo do Drive: pastas, arquivos, compartilhamento; Drive do Google, iCloud Drive, Documents do backup, Google One e arquivos do aparelho.
 3. **Notas e Calendário (feita)**, páginas próprias: lista e nota inteira; agenda por dia e mês.
-4. **Atividade e Fotos**, páginas próprias (linha do tempo da Minha Atividade; galeria das fotos da nuvem com lugar e Live Photo).
+4. **Fotos e Atividade (feita)**, páginas próprias: galeria por mês das fotos da nuvem e linha do tempo da Minha Atividade.
 
 ## Testes
 
-Só sintéticos (`tests/test_acervos.py`): conversas de cada app de acervo saem da lista, da busca, do Leitor ao vivo e do leitor exportado; `backup_google:*` com `app='whatsapp'` e `tipo='arquivos'` continua em todos; campo `acervo`; coerência do mapa com `SQL_CONTEUDO`; vitest do redirecionamento e do atalho "Abrir na conversa".
+Só sintéticos (`tests/test_acervos.py`): conversas de cada app de acervo saem da lista, da busca, do Leitor ao vivo e do leitor exportado; `backup_google:*` com `app='whatsapp'` e `tipo='arquivos'` continua em todos; campo `acervo`; coerência do mapa com `SQL_CONTEUDO`; vitest do redirecionamento e do atalho "Abrir na conversa". Etapa 4: `tests/test_fotos_atividade.py` (listas, filtros, GPS × lugar reconhecido, corte padrão da atividade, fonte fora, localizar, API e os importadores de verdade do Google e da Apple), vitest `Fotos.test.tsx` e `Atividade.test.tsx`, e2e `fotos-atividade.e2e.ts`.
+
+## Estado
+
+As quatro etapas estão feitas: fora de Conversas (1), Arquivos (2), Notas e Calendário (3), Fotos e Atividade (4). Todo acervo do mapa tem página própria; `lib/acervos.ts` (`PAGINAS_DE_ACERVO`, `paginaDoItem`, `useRedirecionarAcervo`) e o componente `LinkAcervo` cobrem os cinco, e a Análise só recebe "Abrir na Análise" de quem pede.
+
+Pendências:
+
+- **Caso portátil:** não tem módulos Arquivos, Fotos, Atividade, Notas nem Calendário; os itens de acervo seguem pelo Explorador (ver "Entregas").
+- **Conferência em caso real** (volume de fotos de dezenas de milhares, Live Photo do iCloud, HEIC no visualizador) e **no celular real** (grade compacta, toque longo): só testado com dados sintéticos e na largura de 500 px do navegador.
+- **Fotos:** sem filtro por marcador nem por relevância (a Análise tem); sem GPS/câmera por foto da Apple porque o retorno não os traz.
+- **Atividade:** sem expandir a resposta do Gemini em bloco próprio (aparece no texto inteiro do registro).
