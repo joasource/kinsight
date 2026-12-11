@@ -260,7 +260,7 @@ def get_filtros(
     pendente: Annotated[
         str | None,
         Query(
-            pattern="^(transcricao|midia|descricao|classificacao)$",
+            pattern="^(transcricao|midia|texto_imagens|texto_documentos|fala_videos|descricao|classificacao)$",
             description="Só os itens que faltam nesta etapa da central de processamento",
         ),
     ] = None,

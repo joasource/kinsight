@@ -196,7 +196,7 @@ def test_fotos_depois_completar_para_as_duas_contas_e_mover(cfg, inst, caso, con
 
 def test_nada_roda_sozinho_nas_fotos(cfg, conn, importado):
     from kinsight.midia import exibicao, selecionar
-    from kinsight.processamento import conversas_das_fontes, itens_da_etapa, situacao
+    from kinsight.processamento import ETAPAS_MIDIA, conversas_das_fontes, itens_da_etapa, situacao
     from kinsight.rostos.deteccao import fila
 
     do_google = "SELECT x.id FROM anexos x JOIN audios a ON a.id = x.audio_id WHERE a.app = 'google_fotos'"
@@ -216,10 +216,8 @@ def test_nada_roda_sozinho_nas_fotos(cfg, conn, importado):
 
     s = situacao(conn, cfg, por_fonte=False, ids=True)
     assert s["google_fotos"] == len(escolhidos) and not set(s["descricao"]["ids"]) & set(escolhidos)
-    assert (
-        situacao(conn, cfg, por_fonte=False, ids=True, google_fotos=True)["midia"]["pendentes"]
-        > s["midia"]["pendentes"]
-    )
+    com = situacao(conn, cfg, por_fonte=False, ids=True, google_fotos=True)
+    assert sum(com[e]["pendentes"] for e in ETAPAS_MIDIA) > sum(s[e]["pendentes"] for e in ETAPAS_MIDIA)
     assert not set(itens_da_etapa(conn, cfg, ["midia"])[0]) & set(escolhidos)
     # "Refazer tudo" numa fonte passa as conversas dela à análise: a do Google Fotos só vai se pedida
     fonte = conn.execute("SELECT fonte_id FROM audios WHERE app = 'google_fotos' LIMIT 1").fetchone()[0]

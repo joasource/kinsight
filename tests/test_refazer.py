@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from kinsight import midia, tarefas, transcricao
 from kinsight.casos import ler_config
 from kinsight.config import get_config
@@ -44,11 +46,15 @@ def test_refazer_pega_todos_os_elegiveis(cfg, banco):
     tr = s["transcricao"]
     assert tr["elegiveis"] == len(tr["todos"]) > tr["pendentes"] == 1
     assert set(tr["ids"]) <= set(tr["todos"])
-    assert itens_da_etapa(banco, get_config(), ["transcricao"], refazer=True) == (sorted(tr["todos"]), ["texto"])
+    assert itens_da_etapa(banco, get_config(), ["transcricao"], refazer=True) == (
+        sorted(tr["todos"]),
+        ["texto"],
+        ["audio"],
+    )
     # Sem ids, a tela não recebe as listas.
     s = situacao(banco, get_config())
     assert "todos" not in s["transcricao"] and "todas_ids" not in s["sintese"]
-    assert s["midia"]["elegiveis"] == 0 and s["descricao"]["elegiveis"] == 0
+    assert all(s[e]["elegiveis"] == 0 for e in ("texto_imagens", "texto_documentos", "fala_videos", "descricao"))
 
 
 def test_api_lancar_refazer(client, banco):  # noqa: F811
@@ -210,6 +216,65 @@ def test_apagar_extracoes_anteriores(banco):
     assert _extracoes(banco, y) == {("descricao", "analista"), ("descricao", "ollama:novo")}
     assert ("descricao", "ollama:velho") in _extracoes(banco, z)
     assert midia.apagar_anteriores(banco, [x], set(), inicio) == 0
+
+
+def test_processar_itens_tipos_restringe_o_texto(cfg, inst, caso, banco, monkeypatch):
+    """``tipos`` limita só o passo texto: só o OCR das imagens, sem mexer em PDF, fala e áudios; o refazer apaga só
+    as extrações do tipo pedido."""
+    from kinsight.tarefas.operacoes import midia as op_midia
+
+    itens = [_id(banco, i) for i in (1, 2, 4)]
+    img, doc, vid = itens
+    ids = {}
+    for audio, tipo in ((img, "imagem"), (doc, "documento"), (vid, "video")):
+        ids[tipo] = banco.execute(
+            "INSERT INTO anexos(audio_id, seq, tipo, nome) VALUES (?, 98, ?, 'x')", (audio, tipo)
+        ).lastrowid
+    inicio_falso = ANTES
+    for tipo, ext in (("imagem", "ocr"), ("documento", "documento"), ("video", "fala")):
+        _extracao(banco, ids[tipo], ext, "motor:velho", "ok", 0, inicio_falso)
+    banco.commit()
+    chamadas = []
+
+    def falso(ctx, anexos, **kw):
+        chamadas.append((sorted({a["tipo"] for a in anexos}), kw))
+        # o motor "grava" a nova extração do que recebeu
+        for a in anexos:
+            if a["tipo"] in kw["tipos_texto"] or (a["tipo"] == "video" and kw["falas"]):
+                _extracao(
+                    ctx.conn,
+                    a["id"],
+                    {"imagem": "ocr", "documento": "documento", "video": "fala"}[a["tipo"]],
+                    "motor:novo",
+                    "ok",
+                    1,
+                    now_iso(),
+                )
+        ctx.conn.commit()
+        return {}
+
+    monkeypatch.setattr(op_midia, "_processar_midia", falso)
+    monkeypatch.setattr(op_midia, "ler_identificadores", lambda ctx: None)
+    monkeypatch.setattr(
+        op_midia.TranscreverWhisper, "executar", lambda self, ctx, p: pytest.fail("não transcreve áudio")
+    )
+    # tarefa executada pelo teste não precisa de Whisper nem de tesseract
+    t = tarefas.criar(
+        inst,
+        caso,
+        banco,
+        "processar_itens",
+        {"itens": itens, "passos": ["texto"], "refazer": True, "tipos": ["imagem"]},
+        usuario="t",
+        origem="cli",
+    )
+    r = tarefas.executar(cfg, t["id"])
+    assert r["estado"] == "concluida", r["erro"]
+    ((tipos_vistos, kw),) = chamadas
+    assert tipos_vistos == ["imagem"] and kw["tipos_texto"] == {"imagem"} and kw["falas"] is False
+    assert _extracoes(banco, ids["imagem"]) == {("ocr", "motor:novo")}
+    assert _extracoes(banco, ids["documento"]) == {("documento", "motor:velho")}
+    assert _extracoes(banco, ids["video"]) == {("fala", "motor:velho")}
 
 
 # ─── Síntese: refazer chama a IA de novo ─────────────────────────────────────

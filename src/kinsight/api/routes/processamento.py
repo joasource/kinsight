@@ -15,8 +15,20 @@ from kinsight.api.respostas.tarefas import Tarefa
 
 router = APIRouter(prefix="/api/processamento", tags=["processamento"])
 
+# "midia" (a etapa única de antes) vale pelas três do texto das mídias: abas abertas antes da atualização.
 Etapa = Literal[
-    "transcricao", "midia", "descricao", "classificacao", "rostos", "vozes", "identificadores", "busca", "sintese"
+    "transcricao",
+    "midia",
+    "texto_imagens",
+    "texto_documentos",
+    "fala_videos",
+    "descricao",
+    "classificacao",
+    "rostos",
+    "vozes",
+    "identificadores",
+    "busca",
+    "sintese",
 ]
 
 
@@ -90,89 +102,37 @@ class Lancamento(BaseModel):
 def lancar(
     body: Lancamento, request: Request, caso: CasoAtual, conn: Conn, inst: Inst, cfg: Cfg, u: User, acesso: Acesso
 ) -> list[dict]:
-    """Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa
-    tarefa "Processar itens"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,
-    os dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da
-    fila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem
-    reaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de
-    novo só os que deram erro."""
-    from kinsight.processamento import ETAPAS_TAREFA, conversas_das_fontes, itens_da_etapa, tarefas_das_etapas
-    from kinsight.processamento import situacao as sit
+    """Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto das imagens, dos documentos e da fala
+    dos vídeos, descrição, classificação) numa tarefa "Processar itens" (cada etapa de texto só atende o seu tipo);
+    rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido, os dossiês
+    pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da fila).
+    ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar
+    respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de novo só os
+    que deram erro."""
+    from kinsight.processamento import lancar_etapas
 
     if acesso != "escrita":
         raise HTTPException(403, "Sem permissão para esta operação.")
-    das_tarefas = [e for e in body.etapas if e in ETAPAS_TAREFA]
-    if body.conversa and das_tarefas:
-        # Rodam no caso todo ou por fonte; numa conversa, rodariam no caso todo sem ninguém perceber.
-        raise HTTPException(400, "Busca, vozes, rostos e identificadores não rodam numa conversa só.")
-    conversas = [body.conversa] if body.conversa else None
-    criadas: list[dict] = []
-
-    def criar(operacao: str, parametros: dict) -> None:
-        criadas.append(
+    try:
+        pedidos = lancar_etapas(
+            conn,
+            cfg,
+            list(body.etapas),
+            conversa=body.conversa,
+            fontes=body.fontes,
+            perfil=body.perfil,
+            paralelo=body.paralelo,
+            refazer=body.refazer,
+            promocoes=body.promocoes,
+            atividade=body.atividade,
+            google_fotos=body.google_fotos,
+        )
+        criadas = [
             tarefas.criar(
                 inst, caso, conn, operacao, parametros, usuario=u["login"], origem="web", ip=client_ip(request)
             )
-        )
-
-    try:
-        # Antes de pôr qualquer coisa na fila: uma recusa (busca por fonte com o índice a refazer) não deixa a
-        # sequência pela metade.
-        extras = tarefas_das_etapas(
-            conn, cfg, das_tarefas, fontes=body.fontes, refazer=body.refazer, google_fotos=body.google_fotos
-        )
-        de_itens = [
-            e
-            for e in body.etapas
-            if e != "sintese" and e not in ETAPAS_TAREFA and not (body.refazer and e == "classificacao")
+            for operacao, parametros in pedidos
         ]
-        if de_itens:
-            itens, passos = itens_da_etapa(
-                conn,
-                cfg,
-                de_itens,
-                conversas=conversas,
-                fontes=body.fontes,
-                refazer=body.refazer,
-                promocoes=body.promocoes,
-                atividade=body.atividade,
-                google_fotos=body.google_fotos,
-            )
-            if itens:
-                criar(
-                    "processar_itens",
-                    {
-                        "itens": itens,
-                        "passos": passos,
-                        "refazer": body.refazer,
-                        "perfil": body.perfil,
-                        "perfil_visao": body.perfil,
-                        "paralelo": body.paralelo,
-                    },
-                )
-        if body.refazer and "classificacao" in body.etapas:
-            # Cada conversa é de uma fonte só: refazer em fontes escolhidas é a análise completa das conversas delas.
-            alvo = conversas or (conversas_das_fontes(conn, body.fontes, body.google_fotos) if body.fontes else [])
-            if alvo or not body.fontes:
-                criar(
-                    "analise_llm",
-                    {
-                        "perfil": body.perfil,
-                        "conversas": alvo,
-                        "reanalisar": True,
-                        "paralelo": body.paralelo,
-                        "incluir_promocoes": body.promocoes,
-                        "incluir_atividade": body.atividade,
-                        "incluir_google_fotos": body.google_fotos,
-                    },
-                )
-        for operacao, parametros in extras:
-            criar(operacao, parametros)
-        if "sintese" in body.etapas:
-            si = sit(conn, cfg, conversas=conversas, fontes=body.fontes, ids=True, por_fonte=False)["sintese"]
-            convs = si["todas_ids" if body.refazer else "conversas_ids"]
-            if convs:
-                criar("sintese", {"conversas": convs, "temas": False, "perfil": body.perfil, "refazer": body.refazer})
     except (ValueError, OSError) as e:
         raise HTTPException(400, str(e)) from e
     if not criadas:

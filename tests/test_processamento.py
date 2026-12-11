@@ -32,7 +32,7 @@ def test_situacao_e_desatualizados(cfg, banco):
     banco.execute("UPDATE audios SET transcricao = 'Outro texto' WHERE id = ?", (alvo,))
     s = situacao(banco, get_config(), ids=True)
     assert s["classificacao"]["desatualizados"] == 1 and s["classificacao"]["ids"] == [alvo]
-    assert itens_da_etapa(banco, get_config(), ["classificacao"]) == ([alvo], ["classificar"])
+    assert itens_da_etapa(banco, get_config(), ["classificacao"]) == ([alvo], ["classificar"], None)
     assert pendentes(banco, "classificacao") == [alvo]
     Analisador(banco, Falso(), ler_config(banco)).executar(planejar_itens(banco, [alvo]))
     assert situacao(banco, get_config())["classificacao"]["desatualizados"] == 0
@@ -116,8 +116,15 @@ def test_situacao_por_fonte(api_dois):  # noqa: F811
     pf = {f["fonte_id"]: f for f in s["por_fonte"]}
     assert set(pf) == {1, 2} and pf[2]["rotulo"] == "Celular do contato"
     # Etapas de itens: as fontes somam o caso.
-    for etapa, campo in (("classificacao", "classificaveis"), ("midia", "com_arquivo"), ("transcricao", "total")):
-        assert pf[1][etapa][campo] + pf[2][etapa][campo] == s[etapa][campo] > 0
+    for etapa, campo in (
+        ("classificacao", "classificaveis"),
+        ("texto_imagens", "com_arquivo"),
+        ("texto_documentos", "com_arquivo"),
+        ("fala_videos", "com_arquivo"),
+        ("transcricao", "total"),
+    ):
+        assert pf[1][etapa][campo] + pf[2][etapa][campo] == s[etapa][campo], etapa
+    assert s["texto_imagens"]["com_arquivo"] > 0 and s["classificacao"]["classificaveis"] > 0
     assert pf[1]["vozes"]["com_arquivo"] + pf[2]["vozes"]["com_arquivo"] == s["vozes"]["com_arquivo"]
     # Identificadores citados: rodam no caso todo; por fonte, só as contagens (sem o total de ocorrências).
     ic = s["identificadores"]
@@ -128,11 +135,20 @@ def test_situacao_por_fonte(api_dois):  # noqa: F811
     # Filtrar pela fonte dá a mesma situação da linha dela, sem a lista das fontes.
     s1 = c.get("/api/processamento", params={"fontes": "1"}).json()
     assert "por_fonte" not in s1
-    assert s1["classificacao"] == pf[1]["classificacao"] and s1["midia"] == pf[1]["midia"]
+    assert s1["classificacao"] == pf[1]["classificacao"] and s1["texto_imagens"] == pf[1]["texto_imagens"]
     # Várias marcadas: somam as delas e mantêm a lista por fonte (aqui, as duas = o caso).
     s2 = c.get("/api/processamento", params={"fontes": "1,2"}).json()
     assert [f["fonte_id"] for f in s2["por_fonte"]] == [1, 2]
-    for etapa in ("transcricao", "midia", "descricao", "classificacao", "vozes", "miniaturas"):
+    for etapa in (
+        "transcricao",
+        "texto_imagens",
+        "texto_documentos",
+        "fala_videos",
+        "descricao",
+        "classificacao",
+        "vozes",
+        "miniaturas",
+    ):
         assert s2[etapa]["pendentes"] == sum(pf[f][etapa]["pendentes"] for f in (1, 2)), etapa
     # As tarefas lançadas numa fonte só levam os itens dela.
     r = c.post("/api/processamento/lancar", json={"etapas": ["classificacao"], "fontes": [2]})
@@ -363,3 +379,19 @@ def test_api_requisitos_com_o_ollama_fora_do_ar(client, monkeypatch):  # noqa: F
     assert r.status_code == 200, r.text  # fora do ar é pendência, não erro
     falta = {i["chave"]: i for i in r.json() if not i["ok"]}
     assert set(falta) == {"ollama", "busca"} and falta["ollama"]["comando"] == "ollama serve"
+
+
+def test_tipos_do_texto_e_alias_midia(client, banco):  # noqa: F811
+    from kinsight.processamento import _tipos_do_texto, lancar_etapas
+
+    assert _tipos_do_texto(["texto_imagens"], ["texto"]) == ["imagem"]
+    assert _tipos_do_texto(["transcricao", "texto_imagens"], ["texto"]) == ["audio", "imagem"]
+    todas = ["transcricao", "texto_imagens", "texto_documentos", "fala_videos"]
+    assert _tipos_do_texto(todas, ["texto"]) is None
+    assert _tipos_do_texto(["descricao"], ["descricao"]) is None
+    for _, p in lancar_etapas(banco, get_config(), todas, refazer=True):
+        assert "tipos" not in p
+    # a etapa antiga ainda é aceita (abas abertas antes da atualização): nada de 422
+    login(client)
+    r = client.post("/api/processamento/lancar", json={"etapas": ["midia"]}, headers={"X-Kinsight": "1"})
+    assert r.status_code in (200, 400), r.text

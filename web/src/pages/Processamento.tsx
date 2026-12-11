@@ -172,7 +172,9 @@ export default function Processamento() {
     ? []
     : [
         { etapa: "transcricao" as const, n: 1, curto: "Transcrição", titulo: "Transcrição dos áudios" },
-        { etapa: "midia" as const, n: 2, curto: "Mídias", titulo: "Texto das mídias" },
+        { etapa: "texto_imagens" as const, n: "2a", curto: "OCR", titulo: "Texto das imagens (OCR)" },
+        { etapa: "texto_documentos" as const, n: "2b", curto: "PDF", titulo: "Texto dos documentos (PDF)" },
+        { etapa: "fala_videos" as const, n: "2c", curto: "Fala vídeos", titulo: "Fala dos vídeos" },
         { etapa: "descricao" as const, n: 3, curto: "Descrição", titulo: "Descrição por IA" },
         { etapa: "classificacao" as const, n: 4, curto: "Triagem", titulo: "Classificação (triagem por IA)" },
         ...(s.busca ? [{ etapa: "busca" as const, n: 5, curto: "Busca", titulo: "Busca por significado", semBotao: s.busca.parametros_mudaram }] : []),
@@ -418,29 +420,52 @@ export default function Processamento() {
                     ) : null}
                   </Etapa>
 
-                  <Etapa
-                    {...cartao("midia")}
-                    n={2}
-                    titulo="Texto das mídias"
-                    porFonte={resumo("midia")}
-                    icone={<FileText />}
-                    descricao="Texto das imagens (OCR), dos documentos (PDF) e fala dos vídeos (Whisper), tudo local."
-                    feito={s.midia.com_arquivo - s.midia.pendentes}
-                    total={s.midia.com_arquivo}
-                    acoes={botao("midia", `Processar ${num(s.midia.pendentes)}`, s.midia.pendentes)}
-                    menu={[refazerTudo("midia", s.midia.elegiveis, s.midia.com_arquivo - s.midia.pendentes)]}
-                  >
-                    {(["imagem", "documento", "video"] as const).map((t) =>
-                      s.midia.por_tipo[t].com_arquivo ? (
-                        <span key={t} className="chip">
-                          {{ imagem: "imagens", documento: "documentos", video: "vídeos" }[t]}: {num(s.midia.por_tipo[t].feitos)}/
-                          {num(s.midia.por_tipo[t].com_arquivo)}
-                        </span>
-                      ) : null,
-                    )}
-                    <Contador n={s.midia.falhas} rotulo="com falha (tentados de novo a cada rodada)" cor="warn" />
-                    <VerItens etapa="midia" n={s.midia.pendentes} conversa={conversa} fontes={ids} />
-                  </Etapa>
+                  {/* 2. Texto das mídias: três etapas, cada uma com o seu botão, o seu tempo e o seu refazer. */}
+                  {(
+                    [
+                      {
+                        etapa: "texto_imagens",
+                        n: "2a",
+                        titulo: "Texto das imagens (OCR)",
+                        icone: <ImageIcon />,
+                        descricao: "Texto que aparece nas imagens (OCR), tudo local.",
+                      },
+                      {
+                        etapa: "texto_documentos",
+                        n: "2b",
+                        titulo: "Texto dos documentos (PDF)",
+                        icone: <FileText />,
+                        descricao: "Texto dos PDFs; as páginas escaneadas passam pelo OCR, tudo local.",
+                      },
+                      {
+                        etapa: "fala_videos",
+                        n: "2c",
+                        titulo: "Fala dos vídeos",
+                        icone: <Film />,
+                        descricao: "Fala dos vídeos transcrita com o Whisper (usa a GPU).",
+                      },
+                    ] as const
+                  ).map((m) => {
+                    const e = s[m.etapa];
+                    return (
+                      <Etapa
+                        key={m.etapa}
+                        {...cartao(m.etapa)}
+                        n={m.n}
+                        titulo={m.titulo}
+                        porFonte={resumo(m.etapa)}
+                        icone={m.icone}
+                        descricao={m.descricao}
+                        feito={e.feitos}
+                        total={e.com_arquivo}
+                        acoes={botao(m.etapa, `Processar ${num(e.pendentes)}`, e.pendentes)}
+                        menu={[refazerTudo(m.etapa, e.elegiveis, e.feitos)]}
+                      >
+                        <Contador n={e.falhas} rotulo="com falha (tentados de novo a cada rodada)" cor="warn" />
+                        <VerItens etapa={m.etapa} n={e.pendentes} conversa={conversa} fontes={ids} />
+                      </Etapa>
+                    );
+                  })}
 
                   <Etapa
                     {...cartao("descricao")}

@@ -15,10 +15,23 @@ const INFO_REFAZER: Record<Alvo, { titulo: string; unidade: string; texto: strin
     texto:
       "O Whisper transcreve de novo e o texto novo passa a ser usado; as transcrições anteriores feitas pelo kinsight são apagadas. O original da fonte fica.",
   },
-  midia: {
-    titulo: "texto das mídias",
-    unidade: "itens com mídia",
-    texto: "OCR das imagens, texto dos documentos e fala dos vídeos, de novo; o texto anterior do motor é apagado. As correções do analista ficam.",
+  texto_imagens: {
+    titulo: "texto das imagens (OCR)",
+    unidade: "itens com imagem",
+    texto:
+      "O OCR das imagens roda de novo; o texto anterior do motor é apagado. Só as imagens: o texto dos documentos e a fala dos vídeos não mudam. As correções do analista ficam.",
+  },
+  texto_documentos: {
+    titulo: "texto dos documentos (PDF)",
+    unidade: "itens com documento",
+    texto:
+      "O texto dos PDFs (e o OCR das páginas escaneadas) é lido de novo; o texto anterior do motor é apagado. Só os documentos: as imagens e os vídeos não mudam. As correções do analista ficam.",
+  },
+  fala_videos: {
+    titulo: "fala dos vídeos",
+    unidade: "itens com vídeo",
+    texto:
+      "O Whisper transcreve de novo a fala dos vídeos; a transcrição anterior do motor é apagada. Só os vídeos: as imagens e os documentos não mudam. As correções do analista ficam.",
   },
   descricao: {
     titulo: "descrição por IA",

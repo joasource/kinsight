@@ -18,19 +18,15 @@ class EtapaTranscricao(Resposta):
     versao_nao_adotada: str | None  # a versão mais comum entre elas (a que o botão Adotar da Central usa)
 
 
-class MidiaPorTipo(Resposta):
-    anexos: int
-    com_arquivo: int
-    feitos: int
-    descritos: int
+class EtapaTextoMidia(Resposta):
+    """Uma das três etapas do texto das mídias (imagens, documentos, fala dos vídeos). ``com_arquivo`` e ``feitos``
+    contam anexos (a barra); ``pendentes``, ``falhas`` e ``elegiveis`` contam itens (o botão e o "ver itens")."""
 
-
-class EtapaMidia(Resposta):
-    por_tipo: dict[Literal["imagem", "documento", "video"], MidiaPorTipo]
-    com_arquivo: int
-    pendentes: int
+    com_arquivo: int  # anexos do tipo com arquivo (solto ou em zip)
+    feitos: int  # desses, os que já têm o texto
+    pendentes: int  # itens com anexo do tipo ainda sem o texto
     falhas: int = 0  # dos pendentes, os já tentados que falharam (refeitos a cada rodada)
-    elegiveis: int  # itens com mídia com arquivo
+    elegiveis: int  # itens com anexo do tipo com arquivo (o que "refazer tudo" processa)
 
 
 class EtapaDescricao(Resposta):
@@ -133,7 +129,9 @@ class MembrosDaFonte(Resposta):
 
 class Etapas(Resposta):
     transcricao: EtapaTranscricao
-    midia: EtapaMidia
+    texto_imagens: EtapaTextoMidia
+    texto_documentos: EtapaTextoMidia
+    fala_videos: EtapaTextoMidia
     descricao: EtapaDescricao
     classificacao: EtapaClassificacao
     sintese: EtapaSintese
