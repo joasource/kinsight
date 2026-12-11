@@ -395,3 +395,16 @@ def test_tipos_do_texto_e_alias_midia(client, banco):  # noqa: F811
     login(client)
     r = client.post("/api/processamento/lancar", json={"etapas": ["midia"]}, headers={"X-Kinsight": "1"})
     assert r.status_code in (200, 400), r.text
+
+
+def test_lancar_divide_em_lotes(banco, monkeypatch):
+    # Mais itens do que uma tarefa aceita: várias tarefas seguidas, cada uma dentro do limite e sem perder item.
+    from kinsight import processamento
+
+    monkeypatch.setattr(processamento, "LOTE_ITENS", 2)
+    todas = ["transcricao", "texto_imagens", "texto_documentos", "fala_videos"]
+    itens, _, _ = processamento.itens_da_etapa(banco, get_config(), todas, refazer=True)
+    assert len(itens) > 2
+    lotes = [p["itens"] for op, p in processamento.lancar_etapas(banco, get_config(), todas, refazer=True)]
+    assert all(0 < len(x) <= 2 for x in lotes)
+    assert [i for x in lotes for i in x] == itens

@@ -596,6 +596,9 @@ ETAPAS_PENDENTES = ("transcricao", ETAPA_MIDIA_JUNTA, *ETAPAS_MIDIA, "descricao"
 # arquivo; identificadores e busca, o texto que as etapas 1 a 3 produzem.
 ETAPAS_TAREFA = ("rostos", "vozes", "identificadores", "busca")
 
+# Limite de itens de uma tarefa ``processar_itens`` (``ParamsItens.itens``).
+LOTE_ITENS = 100_000
+
 
 def tarefas_das_etapas(
     conn: sqlite3.Connection,
@@ -772,12 +775,14 @@ def lancar_etapas(
             atividade=atividade,
             google_fotos=google_fotos,
         )
-        if itens:
+        # Uma tarefa aceita até ``LOTE_ITENS`` itens: o OCR das imagens de um caso grande passa disso (o botão
+        # falhava com "List should have at most 100000 items"). Vão em tarefas seguidas, na ordem dos itens.
+        for i in range(0, len(itens), LOTE_ITENS):
             out.append(
                 (
                     "processar_itens",
                     {
-                        "itens": itens,
+                        "itens": itens[i : i + LOTE_ITENS],
                         "passos": passos,
                         "refazer": refazer,
                         "perfil": perfil,
