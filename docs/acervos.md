@@ -48,11 +48,21 @@ Raiz = conta (iCloud, Google), fonte (arquivos do aparelho: duas extrações do 
 
 **Pendência:** o Caso portátil não tem módulo Arquivos; esses itens seguem pelo Explorador (como nesta nota, "Entregas"). Versões do Drive e "compartilhado com" por arquivo aparecem no painel do item, não como colunas.
 
+## Notas e Calendário (etapa 3)
+
+Páginas `/notas` e `/calendario` (grupo Conversas, depois de Arquivos): `src/kinsight/notas.py` e `calendario.py`, rotas `api/routes/notas.py` e `calendario.py`, modelos em `api/respostas/acervo_notas.py` e `acervo_calendario.py`, interface em `web/src/pages/Notas.tsx` + `pages/notas/` e `Calendario.tsx` + `pages/calendario/`. Sem mudar o esquema. O link "Abrir em Arquivos / Notas / Calendário" é um componente só (`components/LinkAcervo.tsx`, regra em `lib/acervos.ts::paginaDoItem`) usado pela gaveta do item, pelo item da conversa e pelo painel de informações da Análise.
+
+**Notas** (`app='notas'`, Notas do iCloud). O ingestor grava uma conversa `notas` por conta; `audios.nome` = título (primeira linha, até 80 caracteres), `texto` = corpo inteiro, `ts_fonte='data_no_zip'` (a data é a do arquivo no zip, aproximada e sem fuso: a tela avisa), anexos em `anexos` (`vinculo='pasta'`, lidos do zip). **Não há pasta de nota**: o diretório no zip é o identificador da nota, e por isso a página não tem filtro por pasta (só por conta, quando há mais de uma). `GET /api/notas` (conta, q, página; traz só o trecho), `GET /api/notas/{id}` (texto inteiro, anexos, origem), `/contas`, `/localizar`. Lista pela data mais recente, `id` desempata.
+
+**Calendário** (`app='calendario'`, Apple e Google). Uma conversa por calendário e conta; `nome` = título, `texto` = `título\nLocal: x\ndescrição`, `ts` = início em UTC, `remetente` = organizador, `detalhes` = calendário, fim, dia_inteiro, local, participantes, repete (RRULE crua), criado/alterado e, no Google, exceção da série, ocorrências excluídas, link do Meet. `GET /api/calendario/calendarios`, `/eventos?de=&ate=&calendario=&q=&pagina=`, `/localizar`. **O dia é calculado no servidor**: evento com hora, no fuso do caso; **dia inteiro** = meia-noite do fuso da importação em UTC, então o dia vem de `(início + 12 h)` em UTC e não depende do fuso atual (não anda de dia se o fuso do caso mudar), e o fim exclusivo vira o último dia (`fim - 1 dia`). O filtro `de`/`ate` e a ordem usam esse dia, por isso são feitos em Python sobre as linhas do calendário, da busca e da fonte ativa (agendas têm centenas a poucos milhares de eventos). O navegador só faz aritmética de calendário em UTC sobre o texto `AAAA-MM-DD`, nunca com o fuso dele. Visões: **Lista** (por dia, sem data no fim) e **Mês** (grade feita à mão; no celular só a contagem por dia, o toque leva à lista do dia). A **recorrência é descrita** ("toda semana (seg, qua), até…"), **não expandida**; evento de vários dias aparece no dia em que começa.
+
+**Pendência:** o Caso portátil não tem módulos Notas nem Calendário; esses itens seguem pelo Explorador. Não há criação nem edição de nota ou evento.
+
 ## Etapas
 
 1. **(esta)** Fora de Conversas e das entregas, com redirecionamento e atalhos.
 2. **Arquivos (feita)**, página no estilo do Drive: pastas, arquivos, compartilhamento; Drive do Google, iCloud Drive, Documents do backup, Google One e arquivos do aparelho.
-3. **Notas e Calendário**, páginas próprias.
+3. **Notas e Calendário (feita)**, páginas próprias: lista e nota inteira; agenda por dia e mês.
 4. **Atividade e Fotos**, páginas próprias (linha do tempo da Minha Atividade; galeria das fotos da nuvem com lugar e Live Photo).
 
 ## Testes

@@ -1903,6 +1903,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendario/calendarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendarios */
+        get: operations["calendarios_api_calendario_calendarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendario/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eventos
+         * @description ``de``/``ate``: dias (AAAA-MM-DD, inclusivos) no fuso do caso; o dia inteiro não depende do fuso.
+         *     ``item`` traz só aquele evento.
+         */
+        get: operations["eventos_api_calendario_eventos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendario/localizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Localizar
+         * @description Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de calendário.
+         */
+        get: operations["localizar_api_calendario_localizar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calibracao/amostras": {
         parameters: {
             query?: never;
@@ -3606,6 +3664,77 @@ export interface paths {
          *     horas com muitas mensagens apagadas, cada um com o item de onde abrir "No mesmo momento".
          */
         get: operations["fora_do_padrao_api_momento_fora_do_padrao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar */
+        get: operations["listar_api_notas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notas/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contas */
+        get: operations["contas_api_notas_contas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notas/localizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Localizar
+         * @description Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de notas.
+         */
+        get: operations["localizar_api_notas_localizar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notas/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Abrir */
+        get: operations["abrir_api_notas__item__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6075,6 +6204,23 @@ export interface components {
             /** Vinculo */
             vinculo?: string | null;
         };
+        /** AnexoNota */
+        AnexoNota: {
+            /** Id */
+            id: number;
+            /** Mime */
+            mime: string | null;
+            /** Nome */
+            nome: string | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Tamanho */
+            tamanho: number | null;
+            /** Tem Arquivo */
+            tem_arquivo: boolean;
+            /** Tipo */
+            tipo: string;
+        };
         /** AnexoRef */
         AnexoRef: {
             /** Id */
@@ -7752,6 +7898,28 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** CalendarioAcervo */
+        CalendarioAcervo: {
+            /** Conta */
+            conta: string;
+            /** Id */
+            id: number;
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
+            /** Nota */
+            nota: string | null;
+        };
+        /** Calendarios */
+        Calendarios: {
+            /** Calendarios */
+            calendarios: components["schemas"]["CalendarioAcervo"][];
+            /** Primeiro Dia */
+            primeiro_dia: string | null;
+            /** Ultimo Dia */
+            ultimo_dia: string | null;
+        };
         /** Calibracao */
         Calibracao: {
             assinatura?: components["schemas"]["AssinaturaCalibracao"] | null;
@@ -8846,6 +9014,15 @@ export interface components {
             /** Telefone */
             telefone: string | null;
         };
+        /** ContaNotas */
+        ContaNotas: {
+            /** Id */
+            id: number | null;
+            /** N */
+            n: number;
+            /** Rotulo */
+            rotulo: string;
+        };
         /** ContaPix */
         ContaPix: {
             /** Abertura Conta */
@@ -9035,6 +9212,11 @@ export interface components {
             tipos: string[];
             /** Todos */
             todos: number;
+        };
+        /** ContasNotas */
+        ContasNotas: {
+            /** Contas */
+            contas: components["schemas"]["ContaNotas"][];
         };
         /** ConteudoDossie */
         ConteudoDossie: {
@@ -11123,6 +11305,59 @@ export interface components {
             etapas: string[];
             /** Tarefa Id */
             tarefa_id: number;
+        };
+        /** EventoAcervo */
+        EventoAcervo: {
+            /** Apagado */
+            apagado: boolean;
+            /** Calendario */
+            calendario: string;
+            /** Calendario Id */
+            calendario_id: number;
+            /** Conta */
+            conta: string;
+            /** Descricao */
+            descricao: string;
+            /** Dia */
+            dia: string | null;
+            /** Dia Inteiro */
+            dia_inteiro: boolean;
+            /** Excecao */
+            excecao: boolean;
+            /** Fim Dia */
+            fim_dia: string | null;
+            /** Fim Hora */
+            fim_hora: string | null;
+            /** Hora */
+            hora: string | null;
+            /** Id */
+            id: number;
+            /** Local */
+            local: string | null;
+            /** Marcadores */
+            marcadores: string[];
+            /** Meet */
+            meet: string | null;
+            /** Organizador */
+            organizador: string | null;
+            /** Origem */
+            origem: string[];
+            /** Participantes */
+            participantes: string[];
+            /** Relevancia */
+            relevancia: number | null;
+            /** Relevancia Ia */
+            relevancia_ia: number | null;
+            /** Repete */
+            repete: string | null;
+            /** Repete Texto */
+            repete_texto: string | null;
+            /** Status */
+            status: string | null;
+            /** Titulo */
+            titulo: string;
+            /** Ts Utc */
+            ts_utc: string | null;
         };
         /**
          * EventoLinha
@@ -14517,6 +14752,19 @@ export interface components {
                 };
             };
         };
+        /** ListaEventos */
+        ListaEventos: {
+            /** Itens */
+            itens: components["schemas"]["EventoAcervo"][];
+            /** Limite */
+            limite: number;
+            /** Marcadores */
+            marcadores: components["schemas"]["MarcadorAcervo"][];
+            /** Pagina */
+            pagina: number;
+            /** Total */
+            total: number;
+        };
         /** ListaIdentificadores */
         ListaIdentificadores: {
             /** Cortado */
@@ -14552,6 +14800,19 @@ export interface components {
             marcadores: components["schemas"]["Marcador"][];
             /** Paleta */
             paleta: string[];
+        };
+        /** ListaNotas */
+        ListaNotas: {
+            /** Itens */
+            itens: components["schemas"]["NotaResumo"][];
+            /** Limite */
+            limite: number;
+            /** Marcadores */
+            marcadores: components["schemas"]["MarcadorAcervo"][];
+            /** Pagina */
+            pagina: number;
+            /** Total */
+            total: number;
         };
         /** ListaPerguntas */
         ListaPerguntas: {
@@ -14671,6 +14932,22 @@ export interface components {
             item: number | null;
             /** Raiz */
             raiz: string;
+        };
+        /** LocalEvento */
+        LocalEvento: {
+            /** Calendario */
+            calendario: number;
+            /** Dia */
+            dia: string | null;
+            /** Item */
+            item: number | null;
+        };
+        /** LocalNota */
+        LocalNota: {
+            /** Conta */
+            conta: number | null;
+            /** Item */
+            item: number | null;
         };
         /** LogInstancia */
         LogInstancia: {
@@ -14955,6 +15232,13 @@ export interface components {
             nome: string;
             /** Tecla */
             tecla: string | null;
+        };
+        /** MarcadorAcervo */
+        MarcadorAcervo: {
+            /** Cor */
+            cor: string;
+            /** Nome */
+            nome: string;
         };
         /** MarcadorApagado */
         MarcadorApagado: {
@@ -15982,6 +16266,70 @@ export interface components {
             pessoas_sugeridas: number;
             /** Rotulados */
             rotulados: number;
+        };
+        /** NotaCompleta */
+        NotaCompleta: {
+            /** Anexos */
+            anexos: components["schemas"]["AnexoNota"][];
+            /** Apagada */
+            apagada: boolean;
+            /** Aviso Data */
+            aviso_data: string | null;
+            /** Conta */
+            conta: string;
+            /** Conta Id */
+            conta_id: number | null;
+            /** Data Aproximada */
+            data_aproximada: boolean;
+            /** Id */
+            id: number;
+            /** Marcadores */
+            marcadores: string[];
+            /** N Anexos */
+            n_anexos: number;
+            /** Origem */
+            origem: string[];
+            /** Relevancia */
+            relevancia: number | null;
+            /** Relevancia Ia */
+            relevancia_ia: number | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Texto */
+            texto: string;
+            /** Titulo */
+            titulo: string;
+            /** Trecho */
+            trecho: string;
+            /** Ts Utc */
+            ts_utc: string | null;
+        };
+        /** NotaResumo */
+        NotaResumo: {
+            /** Apagada */
+            apagada: boolean;
+            /** Conta */
+            conta: string;
+            /** Conta Id */
+            conta_id: number | null;
+            /** Data Aproximada */
+            data_aproximada: boolean;
+            /** Id */
+            id: number;
+            /** Marcadores */
+            marcadores: string[];
+            /** N Anexos */
+            n_anexos: number;
+            /** Relevancia */
+            relevancia: number | null;
+            /** Relevancia Ia */
+            relevancia_ia: number | null;
+            /** Titulo */
+            titulo: string;
+            /** Trecho */
+            trecho: string;
+            /** Ts Utc */
+            ts_utc: string | null;
         };
         /** NovaAmostra */
         NovaAmostra: {
@@ -27197,6 +27545,111 @@ export interface operations {
             };
         };
     };
+    calendarios_api_calendario_calendarios_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendarios"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eventos_api_calendario_eventos_get: {
+        parameters: {
+            query?: {
+                de?: string | null;
+                ate?: string | null;
+                calendario?: number | null;
+                q?: string | null;
+                item?: number | null;
+                pagina?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaEventos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    localizar_api_calendario_localizar_get: {
+        parameters: {
+            query?: {
+                item?: number | null;
+                conversa?: number | null;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalEvento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     amostras_api_calibracao_amostras_get: {
         parameters: {
             query?: {
@@ -30702,6 +31155,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MomentosForaDoPadrao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_notas_get: {
+        parameters: {
+            query?: {
+                conta?: number | null;
+                q?: string | null;
+                pagina?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaNotas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contas_api_notas_contas_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContasNotas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    localizar_api_notas_localizar_get: {
+        parameters: {
+            query?: {
+                item?: number | null;
+                conversa?: number | null;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalNota"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abrir_api_notas__item__get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path: {
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaCompleta"];
                 };
             };
             /** @description Validation Error */

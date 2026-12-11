@@ -489,6 +489,27 @@ def _caso_cadastral(cfg, inst, pasta: Path) -> None:
         raise SystemExit(f"importar_google (cadastral) não concluiu: {fim}")
 
 
+def _caso_apple(cfg, inst, pasta: Path) -> None:
+    """Quarto caso, só com o retorno da Apple (notas, calendário, e-mail, contatos): as páginas Notas e Calendário."""
+    from tests.apple_sintetico import gerar_itens, gerar_retorno
+
+    from kinsight import tarefas
+    from kinsight.casos import abrir_caso, criar_caso
+
+    caso = criar_caso(cfg, inst, "Retorno Apple")  # depois de "Caso E2E" na ordem por nome: o padrão segue sendo o dele
+    gerar_itens(gerar_retorno(pasta / "apple"))
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(
+            inst, caso, conn, "importar_apple", {"pasta": str(pasta / "apple")}, usuario="e2e", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    if fim["estado"] != "concluida":
+        raise SystemExit(f"importar_apple não concluiu: {fim}")
+
+
 def _leitor_google(caso, destino: Path) -> None:
     """O pacote do leitor do "Caso Gmail" em ``destino/pacote/``, com todas as conversas: o teste o abre por file://."""
     from kinsight.casos import abrir_caso, ler_config
@@ -575,6 +596,7 @@ def montar(
     _fonte_google(cfg, inst, caso, pasta)  # depois dos pacotes, que não a levam
     _caso_gmail(cfg, inst, pasta, leitor_google)
     _caso_cadastral(cfg, inst, pasta)
+    _caso_apple(cfg, inst, pasta)
     inst.close()
 
 

@@ -128,7 +128,7 @@ def _like(texto: str) -> str:
     return "%" + texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
-def _por_id(
+def marcas_por_id(
     conn: sqlite3.Connection, ids: list[int]
 ) -> tuple[dict[int, int | None], dict[int, int | None], dict[int, list[str]]]:
     """Relevância e marcadores dos itens da página (à parte: uma junção multiplicaria linhas e quebraria o LIMIT)."""
@@ -198,7 +198,7 @@ def pasta(
             f"ORDER BY {por}, a.id LIMIT ? OFFSET ?",
             [*par, limite, max(0, pagina) * limite],
         ).fetchall()
-        ia, rev, marcas = _por_id(conn, [r["id"] for r in linhas])
+        ia, rev, marcas = marcas_por_id(conn, [r["id"] for r in linhas])
         for r in linhas:
             itens.append(
                 {

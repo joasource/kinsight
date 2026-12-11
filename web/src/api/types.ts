@@ -442,3 +442,16 @@ export type PastaArquivos = Schemas["PastaArquivos"];
 export type SubpastaArquivos = Schemas["SubpastaArquivos"];
 export type ArquivoAcervo = Schemas["ArquivoAcervo"];
 export type LocalArquivos = Schemas["LocalArquivos"];
+
+export type ContaNotas = Schemas["ContaNotas"];
+export type AnexoNota = Schemas["AnexoNota"];
+export type NotaResumo = Schemas["NotaResumo"];
+export type NotaCompleta = Schemas["NotaCompleta"];
+export type ListaNotas = Schemas["ListaNotas"];
+export type LocalNota = Schemas["LocalNota"];
+
+export type CalendarioAcervo = Schemas["CalendarioAcervo"];
+export type Calendarios = Schemas["Calendarios"];
+export type EventoAcervo = Schemas["EventoAcervo"];
+export type ListaEventos = Schemas["ListaEventos"];
+export type LocalEvento = Schemas["LocalEvento"];
