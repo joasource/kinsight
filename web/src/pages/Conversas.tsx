@@ -203,7 +203,7 @@ export default function Conversas() {
       cancelado = true;
     };
   }, [ehEmail, id, audioSel, nav]);
-  // Acervo (Drive, Fotos, Atividade, Notas, Calendário) também não é conversa: o link antigo vai para a Análise filtrada.
+  // Acervo (Drive, Fotos, Atividade, Notas, Calendário) também não é conversa: o link antigo vai para a página do acervo.
   useRedirecionarAcervo(conv.data?.acervo, id, audioSel);
   const vozes = useQuery({
     queryKey: ["conversa-vozes", id],

@@ -641,6 +641,24 @@
         "title": "AjusteLlm",
         "type": "object"
       },
+      "AlbumFotos": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "n"
+        ],
+        "title": "AlbumFotos",
+        "type": "object"
+      },
       "AlteraVisao": {
         "properties": {
           "descricao": {
@@ -11314,6 +11332,46 @@
           "sem_hash"
         ],
         "title": "ContaExportada",
+        "type": "object"
+      },
+      "ContaFotos": {
+        "properties": {
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "app",
+          "origem",
+          "rotulo",
+          "n"
+        ],
+        "title": "ContaFotos",
         "type": "object"
       },
       "ContaMeta": {
@@ -22324,6 +22382,60 @@
         "title": "FiltrosBusca",
         "type": "object"
       },
+      "FiltrosFotos": {
+        "properties": {
+          "albuns": {
+            "items": {
+              "$ref": "#/components/schemas/AlbumFotos"
+            },
+            "title": "Albuns",
+            "type": "array"
+          },
+          "apagadas": {
+            "title": "Apagadas",
+            "type": "integer"
+          },
+          "com_gps": {
+            "title": "Com Gps",
+            "type": "integer"
+          },
+          "com_lugar": {
+            "title": "Com Lugar",
+            "type": "integer"
+          },
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaFotos"
+            },
+            "title": "Contas",
+            "type": "array"
+          },
+          "live": {
+            "title": "Live",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "videos": {
+            "title": "Videos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contas",
+          "albuns",
+          "total",
+          "com_gps",
+          "com_lugar",
+          "live",
+          "apagadas",
+          "videos"
+        ],
+        "title": "FiltrosFotos",
+        "type": "object"
+      },
       "FiltrosProntos": {
         "properties": {
           "filtros": {
@@ -24471,6 +24583,132 @@
           "itens"
         ],
         "title": "FortesAceitas",
+        "type": "object"
+      },
+      "FotoAcervo": {
+        "properties": {
+          "anexo_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anexo Id"
+          },
+          "apagado": {
+            "title": "Apagado",
+            "type": "boolean"
+          },
+          "conta": {
+            "title": "Conta",
+            "type": "string"
+          },
+          "conversa_id": {
+            "title": "Conversa Id",
+            "type": "integer"
+          },
+          "gps": {
+            "title": "Gps",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "lugar_reconhecido": {
+            "title": "Lugar Reconhecido",
+            "type": "boolean"
+          },
+          "marcadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "mes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mes"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "relevancia_ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Ia"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "tipo",
+          "origem",
+          "conta",
+          "ts_utc",
+          "mes",
+          "anexo_id",
+          "live",
+          "gps",
+          "lugar_reconhecido",
+          "apagado",
+          "relevancia",
+          "relevancia_ia",
+          "marcadores",
+          "conversa_id"
+        ],
+        "title": "FotoAcervo",
         "type": "object"
       },
       "FotoEnviada": {
@@ -32829,6 +33067,48 @@
         "title": "LocalArquivos",
         "type": "object"
       },
+      "LocalAtividade": {
+        "properties": {
+          "dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "produto": {
+            "title": "Produto",
+            "type": "string"
+          },
+          "todos": {
+            "title": "Todos",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "item",
+          "produto",
+          "dia",
+          "todos"
+        ],
+        "title": "LocalAtividade",
+        "type": "object"
+      },
       "LocalEvento": {
         "properties": {
           "calendario": {
@@ -32864,6 +33144,43 @@
           "item"
         ],
         "title": "LocalEvento",
+        "type": "object"
+      },
+      "LocalFotos": {
+        "properties": {
+          "conta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item",
+          "origem",
+          "conta"
+        ],
+        "title": "LocalFotos",
         "type": "object"
       },
       "LocalNota": {
@@ -33005,6 +33322,24 @@
           "numeros"
         ],
         "title": "LoteNomes",
+        "type": "object"
+      },
+      "LugarAtividade": {
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lat",
+          "lon"
+        ],
+        "title": "LugarAtividade",
         "type": "object"
       },
       "ManualAtual": {
@@ -33871,6 +34206,24 @@
         "title": "MarcadorArquivos",
         "type": "object"
       },
+      "MarcadorAtividade": {
+        "properties": {
+          "cor": {
+            "title": "Cor",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "cor"
+        ],
+        "title": "MarcadorAtividade",
+        "type": "object"
+      },
       "MarcadorComItens": {
         "properties": {
           "comentario": {
@@ -33953,6 +34306,24 @@
           "cor"
         ],
         "title": "MarcadorDoArquivo",
+        "type": "object"
+      },
+      "MarcadorFotos": {
+        "properties": {
+          "cor": {
+            "title": "Cor",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "cor"
+        ],
+        "title": "MarcadorFotos",
         "type": "object"
       },
       "MarcadorImportado": {
@@ -35289,6 +35660,31 @@
           "copias"
         ],
         "title": "Mensagem",
+        "type": "object"
+      },
+      "MesFotos": {
+        "properties": {
+          "mes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mes"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mes",
+          "n"
+        ],
+        "title": "MesFotos",
         "type": "object"
       },
       "Mescla": {
@@ -39606,6 +40002,66 @@
         "title": "PadraoRepetido",
         "type": "object"
       },
+      "PaginaAtividade": {
+        "properties": {
+          "escondidos": {
+            "title": "Escondidos",
+            "type": "integer"
+          },
+          "grupos": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoGrupoAtividade"
+            },
+            "title": "Grupos",
+            "type": "array"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/RegistroAtividade"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "$ref": "#/components/schemas/MarcadorAtividade"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "produtos": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoProdutoAtividade"
+            },
+            "title": "Produtos",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "limite",
+          "produtos",
+          "grupos",
+          "escondidos",
+          "marcadores"
+        ],
+        "title": "PaginaAtividade",
+        "type": "object"
+      },
       "PaginaDados": {
         "properties": {
           "linhas": {
@@ -39652,6 +40108,53 @@
           "linhas"
         ],
         "title": "PaginaDados",
+        "type": "object"
+      },
+      "PaginaFotos": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/FotoAcervo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "$ref": "#/components/schemas/MarcadorFotos"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesFotos"
+            },
+            "title": "Meses",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "limite",
+          "meses",
+          "marcadores"
+        ],
+        "title": "PaginaFotos",
         "type": "object"
       },
       "PaginaItens": {
@@ -46433,6 +46936,176 @@
         "title": "RefsInvalidas",
         "type": "object"
       },
+      "RegistroAtividade": {
+        "properties": {
+          "apagado": {
+            "title": "Apagado",
+            "type": "boolean"
+          },
+          "conversa_id": {
+            "title": "Conversa Id",
+            "type": "integer"
+          },
+          "dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia"
+          },
+          "dominio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dominio"
+          },
+          "grupo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grupo"
+          },
+          "hora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hora"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lugar": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LugarAtividade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "marcadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "produto": {
+            "title": "Produto",
+            "type": "string"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "relevancia_ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Ia"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          },
+          "trecho": {
+            "title": "Trecho",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "vezes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vezes"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "trecho",
+          "tipo",
+          "produto",
+          "grupo",
+          "url",
+          "dominio",
+          "vezes",
+          "lugar",
+          "ts_utc",
+          "dia",
+          "hora",
+          "apagado",
+          "relevancia",
+          "relevancia_ia",
+          "marcadores",
+          "conversa_id"
+        ],
+        "title": "RegistroAtividade",
+        "type": "object"
+      },
       "RegistroAuditoria": {
         "properties": {
           "acao": {
@@ -50820,6 +51493,24 @@
         "title": "ResultadoVozes",
         "type": "object"
       },
+      "ResumoGrupoAtividade": {
+        "properties": {
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grupo",
+          "n"
+        ],
+        "title": "ResumoGrupoAtividade",
+        "type": "object"
+      },
       "ResumoMomento": {
         "properties": {
           "apagados": {
@@ -50962,6 +51653,24 @@
           "existe"
         ],
         "title": "ResumoPapelIA",
+        "type": "object"
+      },
+      "ResumoProdutoAtividade": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "produto": {
+            "title": "Produto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "produto",
+          "n"
+        ],
+        "title": "ResumoProdutoAtividade",
         "type": "object"
       },
       "ResumoRelacaoIA": {
@@ -67105,6 +67814,270 @@
         ]
       }
     },
+    "/api/atividade": {
+      "get": {
+        "description": "``de``/``ate``: dias (AAAA-MM-DD, inclusivos) no fuso do caso. ``todos`` tira o corte da triagem (navegação,\nuso de apps e vídeos escondidos por padrão).",
+        "operationId": "listar_api_atividade_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "produto",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Produto"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grupo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "so_lugares",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "So Lugares",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "todos",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Todos",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAtividade"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar",
+        "tags": [
+          "atividade"
+        ]
+      }
+    },
+    "/api/atividade/localizar": {
+      "get": {
+        "description": "Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de atividade.",
+        "operationId": "localizar_api_atividade_localizar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalAtividade"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Localizar",
+        "tags": [
+          "atividade"
+        ]
+      }
+    },
     "/api/audios": {
       "get": {
         "operationId": "listar_api_audios_get",
@@ -80206,6 +81179,447 @@
         "summary": "Mapa",
         "tags": [
           "fotos"
+        ]
+      }
+    },
+    "/api/fotos-acervo": {
+      "get": {
+        "description": "``de``/``ate``: dias (AAAA-MM-DD, inclusivos) no fuso do caso.",
+        "operationId": "listar_api_fotos_acervo_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "origem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "fotos_icloud",
+                    "google_fotos"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origem"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conta",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conta"
+            }
+          },
+          {
+            "in": "query",
+            "name": "album",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Album"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "foto",
+                    "video",
+                    "live"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "com_gps",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Com Gps",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "com_lugar",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Com Lugar",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "apagadas",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Apagadas",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ordem",
+            "required": false,
+            "schema": {
+              "default": "recentes",
+              "enum": [
+                "recentes",
+                "antigas"
+              ],
+              "title": "Ordem",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 120,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaFotos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar",
+        "tags": [
+          "fotos-acervo"
+        ]
+      }
+    },
+    "/api/fotos-acervo/filtros": {
+      "get": {
+        "operationId": "filtros_api_fotos_acervo_filtros_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltrosFotos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Filtros",
+        "tags": [
+          "fotos-acervo"
+        ]
+      }
+    },
+    "/api/fotos-acervo/itens": {
+      "get": {
+        "description": "Os itens (no formato da Análise, com os anexos) que o visualizador abre, na ordem pedida.",
+        "operationId": "itens_api_fotos_acervo_itens_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "title": "Ids",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaItens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Itens",
+        "tags": [
+          "fotos-acervo"
+        ]
+      }
+    },
+    "/api/fotos-acervo/localizar": {
+      "get": {
+        "description": "Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de fotos.",
+        "operationId": "localizar_api_fotos_acervo_localizar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalFotos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Localizar",
+        "tags": [
+          "fotos-acervo"
         ]
       }
     },

@@ -490,14 +490,16 @@ def _caso_cadastral(cfg, inst, pasta: Path) -> None:
 
 
 def _caso_apple(cfg, inst, pasta: Path) -> None:
-    """Quarto caso, só com o retorno da Apple (notas, calendário, e-mail, contatos): as páginas Notas e Calendário."""
-    from tests.apple_sintetico import gerar_itens, gerar_retorno
+    """Quarto caso, só com o retorno da Apple (notas, calendário, e-mail, contatos e a fototeca do iCloud): as páginas
+    Notas, Calendário e Fotos."""
+    from tests.apple_sintetico import gerar_fotos, gerar_itens, gerar_retorno
 
     from kinsight import tarefas
     from kinsight.casos import abrir_caso, criar_caso
 
     caso = criar_caso(cfg, inst, "Retorno Apple")  # depois de "Caso E2E" na ordem por nome: o padrão segue sendo o dele
-    gerar_itens(gerar_retorno(pasta / "apple"))
+    # a fototeca sem HEIC de verdade: o ambiente pode não ter o pillow-heif
+    gerar_fotos(gerar_itens(gerar_retorno(pasta / "apple")), com_heic=False)
     conn = abrir_caso(caso)
     try:
         t = tarefas.criar(

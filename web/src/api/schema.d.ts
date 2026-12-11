@@ -1446,6 +1446,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atividade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description ``de``/``ate``: dias (AAAA-MM-DD, inclusivos) no fuso do caso. ``todos`` tira o corte da triagem (navegação,
+         *     uso de apps e vídeos escondidos por padrão).
+         */
+        get: operations["listar_api_atividade_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atividade/localizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Localizar
+         * @description Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de atividade.
+         */
+        get: operations["localizar_api_atividade_localizar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audios": {
         parameters: {
             query?: never;
@@ -2822,6 +2863,83 @@ export interface paths {
          * @description Identificador (jid e telefone) → id da foto, e os dados de cada foto para o título do avatar.
          */
         get: operations["mapa_api_fotos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fotos-acervo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description ``de``/``ate``: dias (AAAA-MM-DD, inclusivos) no fuso do caso.
+         */
+        get: operations["listar_api_fotos_acervo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fotos-acervo/filtros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filtros */
+        get: operations["filtros_api_fotos_acervo_filtros_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fotos-acervo/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Itens
+         * @description Os itens (no formato da Análise, com os anexos) que o visualizador abre, na ordem pedida.
+         */
+        get: operations["itens_api_fotos_acervo_itens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fotos-acervo/localizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Localizar
+         * @description Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de fotos.
+         */
+        get: operations["localizar_api_fotos_acervo_localizar_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5924,6 +6042,13 @@ export interface components {
              */
             valor: string;
         };
+        /** AlbumFotos */
+        AlbumFotos: {
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
+        };
         /** AlteraVisao */
         AlteraVisao: {
             /** Descricao */
@@ -8989,6 +9114,19 @@ export interface components {
             /** Tamanho */
             tamanho: number;
         };
+        /** ContaFotos */
+        ContaFotos: {
+            /** App */
+            app: string;
+            /** Id */
+            id: number | null;
+            /** N */
+            n: number;
+            /** Origem */
+            origem: string;
+            /** Rotulo */
+            rotulo: string;
+        };
         /** ContaMeta */
         ContaMeta: {
             /** App */
@@ -12034,6 +12172,25 @@ export interface components {
             /** Tipos */
             tipos: ("imagem" | "video" | "perfil")[];
         };
+        /** FiltrosFotos */
+        FiltrosFotos: {
+            /** Albuns */
+            albuns: components["schemas"]["AlbumFotos"][];
+            /** Apagadas */
+            apagadas: number;
+            /** Com Gps */
+            com_gps: number;
+            /** Com Lugar */
+            com_lugar: number;
+            /** Contas */
+            contas: components["schemas"]["ContaFotos"][];
+            /** Live */
+            live: number;
+            /** Total */
+            total: number;
+            /** Videos */
+            videos: number;
+        };
         /** FiltrosProntos */
         FiltrosProntos: {
             /** Filtros */
@@ -12591,6 +12748,41 @@ export interface components {
             aceitas: number;
             /** Itens */
             itens: components["schemas"]["VozForte"][];
+        };
+        /** FotoAcervo */
+        FotoAcervo: {
+            /** Anexo Id */
+            anexo_id: number | null;
+            /** Apagado */
+            apagado: boolean;
+            /** Conta */
+            conta: string;
+            /** Conversa Id */
+            conversa_id: number;
+            /** Gps */
+            gps: boolean;
+            /** Id */
+            id: number;
+            /** Live */
+            live: boolean;
+            /** Lugar Reconhecido */
+            lugar_reconhecido: boolean;
+            /** Marcadores */
+            marcadores: string[];
+            /** Mes */
+            mes: string | null;
+            /** Nome */
+            nome: string;
+            /** Origem */
+            origem: string;
+            /** Relevancia */
+            relevancia: number | null;
+            /** Relevancia Ia */
+            relevancia_ia: number | null;
+            /** Tipo */
+            tipo: string;
+            /** Ts Utc */
+            ts_utc: string | null;
         };
         /** FotoEnviada */
         FotoEnviada: {
@@ -14933,6 +15125,17 @@ export interface components {
             /** Raiz */
             raiz: string;
         };
+        /** LocalAtividade */
+        LocalAtividade: {
+            /** Dia */
+            dia: string | null;
+            /** Item */
+            item: number | null;
+            /** Produto */
+            produto: string;
+            /** Todos */
+            todos: boolean;
+        };
         /** LocalEvento */
         LocalEvento: {
             /** Calendario */
@@ -14941,6 +15144,15 @@ export interface components {
             dia: string | null;
             /** Item */
             item: number | null;
+        };
+        /** LocalFotos */
+        LocalFotos: {
+            /** Conta */
+            conta: number | null;
+            /** Item */
+            item: number | null;
+            /** Origem */
+            origem: string;
         };
         /** LocalNota */
         LocalNota: {
@@ -14993,6 +15205,13 @@ export interface components {
              * @default true
              */
             pessoas: boolean;
+        };
+        /** LugarAtividade */
+        LugarAtividade: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
         };
         /** ManualAtual */
         ManualAtual: {
@@ -15254,6 +15473,13 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** MarcadorAtividade */
+        MarcadorAtividade: {
+            /** Cor */
+            cor: string;
+            /** Nome */
+            nome: string;
+        };
         /** MarcadorComItens */
         MarcadorComItens: {
             /** Comentario */
@@ -15278,6 +15504,13 @@ export interface components {
         };
         /** MarcadorDoArquivo */
         MarcadorDoArquivo: {
+            /** Cor */
+            cor: string;
+            /** Nome */
+            nome: string;
+        };
+        /** MarcadorFotos */
+        MarcadorFotos: {
             /** Cor */
             cor: string;
             /** Nome */
@@ -15651,6 +15884,13 @@ export interface components {
             texto: string;
             /** Ts Utc */
             ts_utc: string | null;
+        };
+        /** MesFotos */
+        MesFotos: {
+            /** Mes */
+            mes: string | null;
+            /** N */
+            n: number;
         };
         /** Mescla */
         Mescla: {
@@ -16948,6 +17188,25 @@ export interface components {
             /** Motivo */
             motivo: string;
         };
+        /** PaginaAtividade */
+        PaginaAtividade: {
+            /** Escondidos */
+            escondidos: number;
+            /** Grupos */
+            grupos: components["schemas"]["ResumoGrupoAtividade"][];
+            /** Itens */
+            itens: components["schemas"]["RegistroAtividade"][];
+            /** Limite */
+            limite: number;
+            /** Marcadores */
+            marcadores: components["schemas"]["MarcadorAtividade"][];
+            /** Pagina */
+            pagina: number;
+            /** Produtos */
+            produtos: components["schemas"]["ResumoProdutoAtividade"][];
+            /** Total */
+            total: number;
+        };
         /** PaginaDados */
         PaginaDados: {
             /** Linhas */
@@ -16956,6 +17215,21 @@ export interface components {
             }[];
             /** Pk */
             pk: string[];
+            /** Total */
+            total: number;
+        };
+        /** PaginaFotos */
+        PaginaFotos: {
+            /** Itens */
+            itens: components["schemas"]["FotoAcervo"][];
+            /** Limite */
+            limite: number;
+            /** Marcadores */
+            marcadores: components["schemas"]["MarcadorFotos"][];
+            /** Meses */
+            meses: components["schemas"]["MesFotos"][];
+            /** Pagina */
+            pagina: number;
             /** Total */
             total: number;
         };
@@ -18990,6 +19264,44 @@ export interface components {
             /** Candidata */
             candidata: number;
         };
+        /** RegistroAtividade */
+        RegistroAtividade: {
+            /** Apagado */
+            apagado: boolean;
+            /** Conversa Id */
+            conversa_id: number;
+            /** Dia */
+            dia: string | null;
+            /** Dominio */
+            dominio: string | null;
+            /** Grupo */
+            grupo: string | null;
+            /** Hora */
+            hora: string | null;
+            /** Id */
+            id: number;
+            lugar: components["schemas"]["LugarAtividade"] | null;
+            /** Marcadores */
+            marcadores: string[];
+            /** Produto */
+            produto: string;
+            /** Relevancia */
+            relevancia: number | null;
+            /** Relevancia Ia */
+            relevancia_ia: number | null;
+            /** Tipo */
+            tipo: string;
+            /** Titulo */
+            titulo: string;
+            /** Trecho */
+            trecho: string;
+            /** Ts Utc */
+            ts_utc: string | null;
+            /** Url */
+            url: string | null;
+            /** Vezes */
+            vezes: number | null;
+        };
         /** RegistroAuditoria */
         RegistroAuditoria: {
             /** Acao */
@@ -20418,6 +20730,13 @@ export interface components {
             /** Vozes */
             vozes: number;
         };
+        /** ResumoGrupoAtividade */
+        ResumoGrupoAtividade: {
+            /** Grupo */
+            grupo: string;
+            /** N */
+            n: number;
+        };
         /** ResumoMomento */
         ResumoMomento: {
             /** Apagados */
@@ -20454,6 +20773,13 @@ export interface components {
             papel: ("lideranca" | "operador_financeiro" | "interposta_pessoa" | "intermediario" | "executor" | "fornecedor" | "cliente" | "circulo_pessoal" | "prestador" | "contato_eventual" | "outro") | null;
             /** Rotulo */
             rotulo: string;
+        };
+        /** ResumoProdutoAtividade */
+        ResumoProdutoAtividade: {
+            /** N */
+            n: number;
+            /** Produto */
+            produto: string;
         };
         /** ResumoRelacaoIA */
         ResumoRelacaoIA: {
@@ -26101,6 +26427,81 @@ export interface operations {
             };
         };
     };
+    listar_api_atividade_get: {
+        parameters: {
+            query?: {
+                produto?: string | null;
+                grupo?: string | null;
+                de?: string | null;
+                ate?: string | null;
+                q?: string | null;
+                so_lugares?: boolean;
+                todos?: boolean;
+                pagina?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaAtividade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    localizar_api_atividade_localizar_get: {
+        parameters: {
+            query?: {
+                item?: number | null;
+                conversa?: number | null;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalAtividade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listar_api_audios_get: {
         parameters: {
             query?: {
@@ -29584,6 +29985,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FotosPerfil"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_api_fotos_acervo_get: {
+        parameters: {
+            query?: {
+                origem?: ("fotos_icloud" | "google_fotos") | null;
+                conta?: number | null;
+                album?: string | null;
+                tipo?: ("foto" | "video" | "live") | null;
+                de?: string | null;
+                ate?: string | null;
+                com_gps?: boolean;
+                com_lugar?: boolean;
+                apagadas?: boolean;
+                q?: string | null;
+                ordem?: "recentes" | "antigas";
+                pagina?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaFotos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filtros_api_fotos_acervo_filtros_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiltrosFotos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    itens_api_fotos_acervo_itens_get: {
+        parameters: {
+            query: {
+                ids: string;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaItens"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    localizar_api_fotos_acervo_localizar_get: {
+        parameters: {
+            query?: {
+                item?: number | null;
+                conversa?: number | null;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalFotos"];
                 };
             };
             /** @description Validation Error */

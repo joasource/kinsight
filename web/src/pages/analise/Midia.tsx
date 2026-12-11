@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, Download, Eye, EyeOff, Info, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { urlAnexo, urlArquivo } from "@/api/client";
+import { urlAnexo, urlArquivo, urlImagemAnexo } from "@/api/client";
 import type { Anexo, AudioItem } from "@/api/types";
 import { anexosVisiveis, ehAudio, nomeTipo } from "@/components/ItemConversa";
 import Player, { type PlayerHandle } from "@/components/Player";
@@ -72,6 +72,7 @@ export function MidiaAberta({
   onMais,
   onTrocar,
   onClose,
+  acoes,
 }: {
   itens: AudioItem[];
   /** Posição no resultado do primeiro de ``itens`` (o trecho carregado em volta do item). */
@@ -85,6 +86,8 @@ export function MidiaAberta({
   onMais: () => void;
   onTrocar: (a: Aberta) => void;
   onClose: () => void;
+  /** Botões a mais no cabeçalho (a página Fotos põe o marcador e "Abrir na Análise"). */
+  acoes?: React.ReactNode;
 }) {
   const comTecla = useTecla();
   const pos = itens.findIndex((x) => x.id === aberta.item);
@@ -143,6 +146,7 @@ export function MidiaAberta({
   if (!a || !m) return null;
 
   const url = m.anexo ? urlAnexo(m.anexo.id) : urlArquivo(a.id);
+  const urlDaImagem = m.anexo ? urlImagemAnexo(m.anexo) : url; // o HEIC do iPhone/iCloud o navegador não abre: vem a cópia JPEG
   const nome = m.anexo?.nome || nomeTipo(m.tipo, 1);
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black/90 text-white" role="dialog" aria-label={`Mídia do item ${a.id}`}>
@@ -156,6 +160,7 @@ export function MidiaAberta({
           {num(deslocamento + pos + 1)} de {num(total)} itens
           {midias.length > 1 && ` · mídia ${aberta.k + 1} de ${midias.length}`}
         </span>
+        {acoes}
         <button
           className={clsx("btn btn-ghost px-2 py-0.5 text-xs text-white", revelado && "text-accent")}
           onClick={() => setRevelado(!revelado)}
@@ -200,7 +205,7 @@ export function MidiaAberta({
           <figure key={chave} className="flex max-h-full min-h-0 max-w-full flex-col items-center gap-2">
             {m.tipo === "imagem" ? (
               <img
-                src={url}
+                src={urlDaImagem}
                 alt={nome}
                 onLoad={(e) => setRes([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
                 // Imagens pequenas (miniaturas) são ampliadas para ficarem legíveis; a resolução real vai na legenda.

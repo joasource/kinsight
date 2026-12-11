@@ -8,7 +8,7 @@ import { ehItemDeAcervo } from "@/lib/acervos";
 // O clique não pode chegar à linha/célula (selecionaria o item; o duplo clique abriria a mídia).
 
 export function NaConversa({ a, className }: { a: AudioItem; className?: string }) {
-  if (a.conversa_id == null || ehItemDeAcervo(a.app)) return null; // acervo não é conversa: ele se vê na Análise
+  if (a.conversa_id == null || ehItemDeAcervo(a.app)) return null; // acervo não é conversa: ele se vê na página do acervo (LinkAcervo)
   const parar = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <Link
