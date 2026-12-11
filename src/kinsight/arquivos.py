@@ -231,6 +231,20 @@ def pasta(
     }
 
 
+def ids_validos(conn: sqlite3.Connection, ids: list[int]) -> list[int]:
+    """Dos ``ids`` pedidos, os que são arquivos visíveis do caso, na ordem pedida (o visualizador abre estes itens)."""
+    marcas = ",".join("?" * len(APPS))
+    achados = {
+        r[0]
+        for r in conn.execute(
+            f"SELECT a.id FROM audios a JOIN conversas c ON c.id = a.conversa_id WHERE c.app IN ({marcas}) "
+            f"AND {ativa()} AND {principal()} AND a.id IN (SELECT value FROM json_each(?))",
+            (*APPS, json.dumps(ids)),
+        )
+    }
+    return [i for i in ids if i in achados]
+
+
 def localizar(conn: sqlite3.Connection, *, item: int | None = None, conversa: int | None = None) -> dict | None:
     """Para onde vai um link de conversa (ou item) de acervo ``arquivos``: a raiz, a pasta e o item."""
     marcas = ",".join("?" * len(APPS))

@@ -6,7 +6,7 @@ import { ToastProvider } from "@/components/ui";
 import { Envoltorio, resposta } from "@/test/util";
 import type { FotoAcervo } from "@/api/types";
 import Fotos from "./Fotos";
-import { montarLinhas } from "./fotos/Grade";
+import { montarLinhas, rotuloDoMes } from "./fotos/Grade";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ podeEditar: true, admin: false, user: { nome: "teste" } }) }));
 // o virtualizador não mede nada no jsdom: todas as linhas aparecem
@@ -144,12 +144,19 @@ describe("montarLinhas", () => {
   });
 });
 
+describe("rotuloDoMes", () => {
+  it("só a inicial em maiúscula: 'Setembro de 2025', não 'Setembro De 2025'", () => {
+    expect(rotuloDoMes("2025-09")).toBe("Setembro de 2025");
+    expect(rotuloDoMes(null)).toBe("Sem data");
+  });
+});
+
 describe("Fotos", () => {
   it("mostra a galeria agrupada por mês, com a contagem e os selos de cada foto", async () => {
     montar();
     expect(await screen.findByLabelText("Foto gps.jpg")).toBeTruthy();
-    expect(screen.getByText("março de 2024")).toBeTruthy();
-    expect(screen.getByText("novembro de 2023")).toBeTruthy();
+    expect(screen.getByText("Março de 2024")).toBeTruthy();
+    expect(screen.getByText("Novembro de 2023")).toBeTruthy();
     expect(screen.getByText("Sem data")).toBeTruthy();
     expect(screen.getByTestId("fotos-contagem").textContent).toContain("4 fotos e vídeos");
     // GPS e lugar reconhecido são selos diferentes

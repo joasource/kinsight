@@ -28,7 +28,7 @@ def _item(c, fonte, conversa, nome, *, app, tipo="documento", tamanho=10, ts=1_7
     cols = {
         "fonte_id": fonte, "nome": nome, "conversa_id": conversa, "tipo": tipo, "app": app, "tamanho": tamanho,
         "ts_epoch": ts, "ts_utc": "2023-11-14T22:13:20Z", "sha256": nome.upper().ljust(64, "0"), "origem": "ufdr",
-        "detalhes": "{}",
+        "detalhes": "{}", "ts_local": "2023-11-14 19:13:20", "ts_fonte": "x", "sessao": 1,
     } | extra  # fmt: skip
     return c.execute(
         f"INSERT INTO audios({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", list(cols.values())
@@ -182,6 +182,18 @@ def test_api(acervo, api):
     assert api.get("/api/arquivos/pasta", params={"raiz": "x:1"}).status_code == 404
     assert api.get("/api/arquivos/localizar", params={"item": item}).json()["caminho"] == "dcim/camera"
     assert api.get("/api/arquivos/localizar", params={"item": 1}).status_code == 404
+
+
+def test_api_itens_do_visualizador(acervo, api):
+    """/arquivos/itens devolve, na ordem pedida, só arquivos visíveis (nunca a mídia do backup do WhatsApp)."""
+    c, *_ = acervo
+    ids = [
+        c.execute("SELECT id FROM audios WHERE nome = ?", (n,)).fetchone()[0]
+        for n in ("aparelho-1.pdf", "aparelho-0.pdf")
+    ]
+    zap = c.execute("SELECT id FROM audios WHERE nome = 'audio-do-backup.opus'").fetchone()[0]
+    r = api.get("/api/arquivos/itens", params={"ids": ",".join(map(str, [ids[0], zap, 999999, ids[1]]))}).json()
+    assert [x["id"] for x in r["itens"]] == ids and r["total"] == 2
 
 
 def test_caso_sem_arquivos(api):

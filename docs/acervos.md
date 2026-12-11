@@ -46,6 +46,8 @@ Página `/arquivos` (grupo Conversas, ao lado de E-mails): `src/kinsight/arquivo
 
 Raiz = conta (iCloud, Google), fonte (arquivos do aparelho: duas extrações do mesmo celular dividem a conta) ou aparelho (Google One); chave opaca `<app>:<n>`, conferida no servidor. Pastas intermediárias sem conversa própria existem na árvore (contam o que há abaixo). Só itens `principal()` de fontes `ativa()`; ordem por lista fechada, com desempate por id; a relevância e os marcadores vêm numa consulta à parte (junção multiplicaria linhas e quebraria o `LIMIT`). `/localizar?conversa=&item=` leva o link de conversa de acervo para a raiz, a pasta e o item (como `/api/emails/localizar`).
 
+**Visualizador:** o arquivo abre no `MidiaAberta` da Análise em **modo arquivo** (`arquivo`), o mesmo de Fotos: o item é um arquivo só (o primeiro anexo; versões, imagens embutidas e miniaturas ficam de fora), ← → andam pelos arquivos da pasta e `GET /api/arquivos/itens?ids=` entrega a janela de itens (blocos de 40, como `/fotos-acervo/itens`). Imagem, vídeo e áudio abrem como na Análise; o resto vira `Midia` do tipo `documento` (`pages/analise/Documento.tsx`): o navegador não embute o PDF (a página proíbe quadros), então vai a capa da 1ª página, o texto extraído e o botão do original numa aba nova. Registro sem cópia no caso avisa. As colunas da lista seguem a largura da própria lista (container query), não a da janela.
+
 **Pendência:** o Caso portátil não tem módulo Arquivos; esses itens seguem pelo Explorador (como nesta nota, "Entregas"). Versões do Drive e "compartilhado com" por arquivo aparecem no painel do item, não como colunas.
 
 ## Notas e Calendário (etapa 3)

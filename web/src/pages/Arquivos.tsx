@@ -1,13 +1,14 @@
-import { FolderOpen, Menu, Search, X } from "lucide-react";
+import { ExternalLink, FolderOpen, Menu, Search, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
 import { useAplicarMarcadores } from "@/components/Marcadores";
 import { Carregando, Vazio } from "@/components/ui";
+import { nomeFonte, useFontes } from "@/lib/fontes";
 import { usePC } from "@/lib/celular";
 import { num, tamanho, TIPO_ITEM } from "@/lib/format";
 import { emPacote } from "@/lib/pacote";
+import { MidiaAberta } from "./analise/Midia";
 import Arvore from "./arquivos/Arvore";
 import Lista, { Cabecalho } from "./arquivos/Lista";
 import Trilha from "./arquivos/Trilha";
@@ -20,7 +21,31 @@ const TIPOS = ["imagem", "video", "audio", "documento", "outro"];
  *  ver: o arquivo continua sendo um item do caso (marcadores, Análise, relatório); a raiz, a pasta e o arquivo ficam na URL. */
 export default function Arquivos() {
   const pc = usePC();
-  const { podeEditar, ir, raiz, caminho, q, tipo, ordem, item, texto, setTexto, raizes, pasta, itens, linhas, total, sel, setSel, alvo, local } = useArquivos();
+  const {
+    podeEditar,
+    ir,
+    raiz,
+    caminho,
+    q,
+    tipo,
+    ordem,
+    item,
+    texto,
+    setTexto,
+    raizes,
+    pasta,
+    itens,
+    linhas,
+    total,
+    sel,
+    setSel,
+    alvo,
+    local,
+    janela,
+    itensJanela,
+    abrirArquivo,
+  } = useArquivos();
+  const { porId } = useFontes();
   const { aplicar } = useAplicarMarcadores();
   const [gaveta, setGaveta] = useState(false);
   const lista = raizes.data?.raizes ?? [];
@@ -54,7 +79,8 @@ export default function Arquivos() {
       return;
     }
     ancora.id = a.id;
-    ir({ item: String(a.id) });
+    if (sel.size) setSel(new Set()); // as teclas de marcador valem para o arquivo aberto, não para uma seleção antiga
+    abrirArquivo(a.id);
   };
   const teclaLista = (e: React.KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a" && podeEditar) {
@@ -68,6 +94,7 @@ export default function Arquivos() {
   };
 
   const arvore = <Arvore raizes={lista} raiz={raiz} caminho={caminho} onIr={escolherRaiz} />;
+  const pronto = item != null && itensJanela.some((x) => x.id === item);
   const erroPasta = pasta.isError && !pasta.isLoading;
 
   return (
@@ -146,46 +173,48 @@ export default function Arquivos() {
             </span>
           </div>
         </div>
-        {pc && linhas.length > 0 && <Cabecalho ordem={ordem} onOrdem={(o) => ir({ ordem: o === "nome" ? null : o }, true)} busca={busca} />}
-        {raizes.isLoading || pasta.isLoading || local.isLoading ? (
-          <Carregando />
-        ) : lista.length === 0 ? (
-          <Vazio titulo="Este caso não tem arquivos de Drive, backup ou aparelho">
-            Entram pela importação do retorno do Google (Drive e backup do Google One), da Apple (iCloud Drive e backup) ou dos arquivos do aparelho no UFDR.
-          </Vazio>
-        ) : erroPasta ? (
-          <Vazio titulo="Pasta não encontrada">
-            Ela pode ter saído do recorte (fonte deixada fora do caso).{" "}
-            <Link className="text-accent hover:underline" to="/arquivos">
-              Voltar às raízes
-            </Link>
-          </Vazio>
-        ) : linhas.length === 0 ? (
-          <Vazio titulo={busca || tipo ? "Nenhum arquivo com esse filtro" : "Pasta vazia"}>
-            {busca || tipo ? "Tire a busca ou o tipo." : "Esta pasta só tem subpastas ou nada."}
-          </Vazio>
-        ) : (
-          <Lista
-            linhas={linhas}
-            arquivos={arquivos}
-            total={total}
-            aberto={item}
-            marcados={sel}
-            pc={pc}
-            podeEditar={podeEditar}
-            busca={busca}
-            onFim={proxima}
-            onAbrirPasta={abrirPasta}
-            onClique={clique}
-            onMarcar={(a) => {
-              alternar(a.id);
-              ancora.id = a.id;
-            }}
-            onTirar={podeEditar ? tirar : undefined}
-            onSegurar={podeEditar ? (a) => (setSel((x) => (x.has(a.id) ? x : new Set(x).add(a.id))), (ancora.id = a.id)) : undefined}
-            onTecla={teclaLista}
-          />
-        )}
+        <div className="@container flex min-h-0 flex-1 flex-col">
+          {pc && linhas.length > 0 && <Cabecalho ordem={ordem} onOrdem={(o) => ir({ ordem: o === "nome" ? null : o }, true)} busca={busca} />}
+          {raizes.isLoading || pasta.isLoading || local.isLoading ? (
+            <Carregando />
+          ) : lista.length === 0 ? (
+            <Vazio titulo="Este caso não tem arquivos de Drive, backup ou aparelho">
+              Entram pela importação do retorno do Google (Drive e backup do Google One), da Apple (iCloud Drive e backup) ou dos arquivos do aparelho no UFDR.
+            </Vazio>
+          ) : erroPasta ? (
+            <Vazio titulo="Pasta não encontrada">
+              Ela pode ter saído do recorte (fonte deixada fora do caso).{" "}
+              <Link className="text-accent hover:underline" to="/arquivos">
+                Voltar às raízes
+              </Link>
+            </Vazio>
+          ) : linhas.length === 0 ? (
+            <Vazio titulo={busca || tipo ? "Nenhum arquivo com esse filtro" : "Pasta vazia"}>
+              {busca || tipo ? "Tire a busca ou o tipo." : "Esta pasta só tem subpastas ou nada."}
+            </Vazio>
+          ) : (
+            <Lista
+              linhas={linhas}
+              arquivos={arquivos}
+              total={total}
+              aberto={item}
+              marcados={sel}
+              pc={pc}
+              podeEditar={podeEditar}
+              busca={busca}
+              onFim={proxima}
+              onAbrirPasta={abrirPasta}
+              onClique={clique}
+              onMarcar={(a) => {
+                alternar(a.id);
+                ancora.id = a.id;
+              }}
+              onTirar={podeEditar ? tirar : undefined}
+              onSegurar={podeEditar ? (a) => (setSel((x) => (x.has(a.id) ? x : new Set(x).add(a.id))), (ancora.id = a.id)) : undefined}
+              onTecla={teclaLista}
+            />
+          )}
+        </div>
         <p className="flex items-center gap-1 border-t border-border px-3 py-1 text-xs text-faint">
           <FolderOpen className="size-3" />
           Teclas {emPacote() ? "4 a 9" : "1 a 0"} marcam o arquivo aberto ou os selecionados.{" "}
@@ -194,7 +223,30 @@ export default function Arquivos() {
           </Link>
         </p>
       </div>
-      {item != null && <AudioDrawer id={item} onClose={() => ir({ item: null }, true)} onSelect={(id) => ir({ item: String(id) })} />}
+      {pronto && item != null && (
+        <MidiaAberta
+          arquivo
+          itens={itensJanela}
+          deslocamento={janela.ini}
+          aberta={{ item, k: 0 }}
+          total={total}
+          termos={[]}
+          nomeFonte={(id) => nomeFonte(porId.get(id), id)}
+          temMais={!!pasta.hasNextPage && janela.ids.length > 1}
+          onMais={proxima}
+          onTrocar={(n) => n.item !== item && abrirArquivo(n.item, true)}
+          onClose={() => abrirArquivo(null)}
+          acoes={
+            <>
+              <MenuMarcadores ids={[item]} desligado={!podeEditar} dica="Põe ou tira marcadores deste arquivo" />
+              <Link className="btn btn-ghost px-2 py-0.5 text-xs text-white" to={`/analise?conteudo=arquivos&audio=${item}`} title="Abrir o item na Análise">
+                <ExternalLink className="size-3.5" /> Abrir na Análise
+              </Link>
+            </>
+          }
+        />
+      )}
+      {item != null && !pronto && <span className="sr-only">Carregando o arquivo…</span>}
     </div>
   );
 }

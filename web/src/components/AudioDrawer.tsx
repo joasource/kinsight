@@ -11,7 +11,7 @@ import { LinkAcervo } from "@/components/LinkAcervo";
 import { api } from "@/api/client";
 import type { AudioDetalhe, AudioItem } from "@/api/types";
 import { useAuth } from "@/lib/auth";
-import { dataHora, dur, FONTE_TS, nomeConta, nomeConversa, RELEVANCIA, TIPO_CONVERSA } from "@/lib/format";
+import { dataHora, dur, FONTE_TS, nomeConta, nomeConversa, RELEVANCIA, rotuloTipoConversa } from "@/lib/format";
 import LlmPainel from "./LlmPainel";
 import { BlocoAtividade } from "./BlocoAtividade";
 import { BlocoBackupGoogle, BlocoDrive } from "./BlocoDrive";
@@ -199,7 +199,7 @@ export default function AudioDrawer({
           <div className="truncate text-xs text-muted">
             {a && (
               <>
-                {TIPO_CONVERSA[a.conversa_tipo]} · conta {nomeConta(a)}
+                {rotuloTipoConversa(a.conversa_tipo, a.app)} · conta {nomeConta(a)}
               </>
             )}
           </div>

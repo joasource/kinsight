@@ -67538,6 +67538,68 @@
         ]
       }
     },
+    "/api/arquivos/itens": {
+      "get": {
+        "description": "Os itens (no formato da Análise, com os anexos) que o visualizador abre, na ordem pedida.",
+        "operationId": "itens_api_arquivos_itens_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "maxLength": 2000,
+              "title": "Ids",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaItens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Itens",
+        "tags": [
+          "arquivos"
+        ]
+      }
+    },
     "/api/arquivos/localizar": {
       "get": {
         "description": "Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de acervo de arquivos.",

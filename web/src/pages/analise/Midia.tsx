@@ -10,6 +10,7 @@ import { Destaque } from "@/components/ui";
 import { useAtalhos, useTecla } from "@/lib/atalhos";
 import { dataHora, nomeConversa, num } from "@/lib/format";
 import { usePreferencia } from "@/lib/preferencias";
+import { DocumentoAberto } from "./Documento";
 import { InfoMidia } from "./InfoMidia";
 import { remetenteDe } from "./Tabela";
 
@@ -19,7 +20,11 @@ import { remetenteDe } from "./Tabela";
 // (tecla i) abre ao lado o painel do arquivo e do item, e fica aberto nas próximas mídias.
 
 /** Mídia que abre na tela cheia; áudio com ``anexo`` null é o próprio áudio do item (mensagem de voz). */
-export type Midia = { tipo: "imagem" | "video"; anexo: Anexo } | { tipo: "audio"; anexo: Anexo | null };
+export type Midia =
+  | { tipo: "imagem" | "video"; anexo: Anexo }
+  | { tipo: "audio"; anexo: Anexo | null }
+  /** Só no modo arquivo (página Arquivos): PDF, DOCX, planilha etc.; ``anexo`` null = o registro está no caso, o arquivo não. */
+  | { tipo: "documento"; anexo: Anexo | null };
 
 /** Posição da mídia aberta: o item e qual das mídias dele. */
 export type Aberta = { item: number; k: number };
@@ -33,7 +38,8 @@ function tipoDoAnexo(n: Anexo): Midia["tipo"] | null {
 }
 
 /** Fotos, vídeos e áudios do item que dá para abrir (com arquivo), na ordem dos anexos; o áudio da mensagem de voz vem primeiro. */
-export function midiasDoItem(a: AudioItem): Midia[] {
+export function midiasDoItem(a: AudioItem, arquivo = false): Midia[] {
+  if (arquivo) return [arquivoDoItem(a)];
   const r: Midia[] = ehAudio(a) && a.tem_arquivo ? [{ tipo: "audio", anexo: null }] : [];
   for (const n of anexosVisiveis(a)) {
     if (!n.tem_arquivo || n.tipo === "link") continue;
@@ -43,19 +49,29 @@ export function midiasDoItem(a: AudioItem): Midia[] {
   return r;
 }
 
+/** Modo arquivo: o item É um arquivo (Drive, backup, aparelho), então a mídia é uma só, o primeiro anexo (os seguintes são
+ *  versões, imagens embutidas e miniaturas). Imagem, vídeo e áudio abrem como sempre; o resto abre como documento. */
+export function arquivoDoItem(a: AudioItem): Midia {
+  const lista = (a.anexos ?? []).filter((n) => n.tipo !== "link");
+  const n = lista.find((x) => x.tem_arquivo) ?? lista[0] ?? null;
+  const tipo = n && n.tem_arquivo ? tipoDoAnexo(n) : null;
+  if (n && tipo) return { tipo, anexo: n } as Midia;
+  return { tipo: "documento", anexo: n };
+}
+
 /** Documento do item para abrir numa aba nova (quando ele não tem foto, vídeo nem áudio). */
 export function documentoDoItem(a: AudioItem): Anexo | null {
   return anexosVisiveis(a).find((n) => n.tem_arquivo && n.tipo !== "link" && !tipoDoAnexo(n)) ?? null;
 }
 
 /** Mídia vizinha no resultado: a próxima/anterior do mesmo item, senão a primeira/última do próximo/anterior item que tenha. */
-export function vizinha(itens: AudioItem[], atual: Aberta, passo: 1 | -1): Aberta | null {
+export function vizinha(itens: AudioItem[], atual: Aberta, passo: 1 | -1, arquivo = false): Aberta | null {
   const i = itens.findIndex((x) => x.id === atual.item);
   if (i < 0) return null;
   const k = atual.k + passo;
-  if (k >= 0 && k < midiasDoItem(itens[i]).length) return { item: atual.item, k };
+  if (k >= 0 && k < midiasDoItem(itens[i], arquivo).length) return { item: atual.item, k };
   for (let j = i + passo; j >= 0 && j < itens.length; j += passo) {
-    const n = midiasDoItem(itens[j]).length;
+    const n = midiasDoItem(itens[j], arquivo).length;
     if (n) return { item: itens[j].id, k: passo > 0 ? 0 : n - 1 };
   }
   return null;
@@ -73,6 +89,7 @@ export function MidiaAberta({
   onTrocar,
   onClose,
   acoes,
+  arquivo = false,
 }: {
   itens: AudioItem[];
   /** Posição no resultado do primeiro de ``itens`` (o trecho carregado em volta do item). */
@@ -88,14 +105,16 @@ export function MidiaAberta({
   onClose: () => void;
   /** Botões a mais no cabeçalho (a página Fotos põe o marcador e "Abrir na Análise"). */
   acoes?: React.ReactNode;
+  /** Modo arquivo: cada item é um arquivo só e o documento abre aqui (página Arquivos), em vez de numa aba nova. */
+  arquivo?: boolean;
 }) {
   const comTecla = useTecla();
   const pos = itens.findIndex((x) => x.id === aberta.item);
   const a = pos >= 0 ? itens[pos] : null;
-  const midias = a ? midiasDoItem(a) : [];
+  const midias = a ? midiasDoItem(a, arquivo) : [];
   const m = midias[Math.min(aberta.k, midias.length - 1)];
-  const ant = vizinha(itens, aberta, -1);
-  const prox = vizinha(itens, aberta, 1);
+  const ant = vizinha(itens, aberta, -1, arquivo);
+  const prox = vizinha(itens, aberta, 1, arquivo);
   const [revelado, setRevelado] = useState(false);
   const [res, setRes] = useState<[number, number] | null>(null);
   const [dur, setDur] = useState<number | null>(null);
@@ -135,7 +154,7 @@ export function MidiaAberta({
     "imagem.fechar": onClose,
     "imagem.anterior": ant && (() => onTrocar(ant)),
     "imagem.proximo": prox && (() => onTrocar(prox)),
-    "imagem.tocar": m && m.tipo !== "imagem" && tocar,
+    "imagem.tocar": m && (m.tipo === "video" || m.tipo === "audio") && tocar,
     "imagem.info": () => setInfo(!info),
   });
 
@@ -145,6 +164,7 @@ export function MidiaAberta({
   }, [a, m, onClose]);
   if (!a || !m) return null;
 
+  const semArquivo = m.tipo === "documento" && !m.anexo?.tem_arquivo;
   const url = m.anexo ? urlAnexo(m.anexo.id) : urlArquivo(a.id);
   const urlDaImagem = m.anexo ? urlImagemAnexo(m.anexo) : url; // o HEIC do iPhone/iCloud o navegador não abre: vem a cópia JPEG
   const nome = m.anexo?.nome || nomeTipo(m.tipo, 1);
@@ -176,15 +196,17 @@ export function MidiaAberta({
         >
           <Info className="size-3.5" /> Informações
         </button>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="btn btn-ghost px-2 py-0.5 text-xs text-white"
-          title="Abrir o arquivo original numa aba nova"
-        >
-          <Download className="size-3.5" /> Original
-        </a>
+        {!semArquivo && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-ghost px-2 py-0.5 text-xs text-white"
+            title="Abrir o arquivo original numa aba nova"
+          >
+            <Download className="size-3.5" /> Original
+          </a>
+        )}
         <button className="btn btn-ghost p-1 text-white" onClick={onClose} title={comTecla("Fechar", "imagem.fechar")} aria-label="Fechar">
           <X className="size-5" />
         </button>
@@ -213,6 +235,8 @@ export function MidiaAberta({
               />
             ) : m.tipo === "video" ? (
               <VideoAnexo id={m.anexo.id} autoPlay className="max-h-[80vh] max-w-full" />
+            ) : m.tipo === "documento" ? (
+              <DocumentoAberto a={a} anexo={m.anexo} termos={termos} />
             ) : (
               <div className="w-[min(44rem,90vw)] text-text">
                 {m.anexo ? <audio src={url} controls autoPlay className="w-full" /> : <Player ref={player} id={a.id} autoPlay />}
@@ -233,7 +257,7 @@ export function MidiaAberta({
                   {res[0]}×{res[1]} px{res[1] < 300 && " · miniatura ampliada"}
                 </span>
               )}
-              {m.tipo !== "imagem" && <span className="text-white/50">{comTecla("tocar/pausar", "imagem.tocar")}</span>}
+              {(m.tipo === "video" || m.tipo === "audio") && <span className="text-white/50">{comTecla("tocar/pausar", "imagem.tocar")}</span>}
             </figcaption>
           </figure>
 

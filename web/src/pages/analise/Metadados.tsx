@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { AudioDetalhe } from "@/api/types";
 import { nomeTipo } from "@/components/ItemConversa";
 import { useToast } from "@/components/ui";
-import { APP, dataHora, FONTE_TS, nomeConta, nomeConversa, semAcento, tamanho, TIPO_CONVERSA } from "@/lib/format";
+import { APP, dataHora, FONTE_TS, nomeConta, nomeConversa, semAcento, tamanho, rotuloTipoConversa } from "@/lib/format";
 
 // Aba Metadados do visualizador: tudo o que o caso sabe do item, em grupos, cada valor copiável (como a aba de
 // propriedades do IPED). Os "detalhes do decodificador" vêm como o parser os deixou.
@@ -38,7 +38,7 @@ export function gruposMetadados(a: AudioDetalhe, nomeFonte: (id: number) => stri
         ["Fonte", nomeFonte(a.fonte_id)],
         ["Aplicativo", a.app ? (APP[a.app] ?? a.app) : null],
         ["Conversa", nomeConversa(a)],
-        ["Tipo de conversa", TIPO_CONVERSA[a.conversa_tipo] ?? a.conversa_tipo],
+        ["Tipo de conversa", rotuloTipoConversa(a.conversa_tipo, a.app)],
         ["Conversa (JID)", a.jid, true],
         ["Conta", nomeConta(a)],
         ["Remetente", a.remetente_nome],

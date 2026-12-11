@@ -67,7 +67,21 @@ import { nomeFonte } from "@/lib/fontes";
 import { usePC, VoltarCelular } from "@/lib/celular";
 import { analisar, casaConsulta, termosBusca } from "@/lib/busca";
 import { useAtraso } from "@/lib/atraso";
-import { data, diaExtenso, dur, hora, horas, nomeConta, nomeConversa, num, ORIGEM_NOME, origemDoNome, semAcento, TIPO_CONVERSA } from "@/lib/format";
+import {
+  data,
+  diaExtenso,
+  dur,
+  hora,
+  horas,
+  nomeConta,
+  nomeConversa,
+  num,
+  ORIGEM_NOME,
+  origemDoNome,
+  semAcento,
+  rotuloTipoConversa,
+  TIPO_CONVERSA,
+} from "@/lib/format";
 import { Rotular } from "./conversas/Rotular";
 import { Repetidos } from "./conversas/Repetidos";
 import { AvisosLadoPorVoz, Falantes, IdentificarVoz, NomeFalante, STATUS_MSG, nomeVoz, remetente } from "./conversas/Vozes";
@@ -445,9 +459,9 @@ export default function Conversas() {
             </select>
             <select className="input min-w-0 flex-1 truncate py-1 text-xs" value={tipo} onChange={(e) => setTipo(e.target.value)}>
               <option value="">Todos os tipos</option>
-              {Object.entries(TIPO_CONVERSA).map(([k, v]) => (
+              {Object.keys(TIPO_CONVERSA).map((k) => (
                 <option key={k} value={k}>
-                  {v}
+                  {rotuloTipoConversa(k, "whatsapp")}
                 </option>
               ))}
             </select>
@@ -562,7 +576,7 @@ export default function Conversas() {
                 <div className="flex items-center gap-1.5 text-xs text-faint">
                   {x.tipo === "grupo" && <Users className="size-3" />}
                   <span className="truncate">
-                    {TIPO_CONVERSA[x.tipo]} · {nomeConta(x)} · até {data(x.fim)}
+                    {rotuloTipoConversa(x.tipo, x.app)} · {nomeConta(x)} · até {data(x.fim)}
                   </span>
                 </div>
                 {achados?.[String(x.id)] && (
@@ -620,7 +634,7 @@ export default function Conversas() {
                     {!cabAberto && (
                       <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted">
                         <span className="truncate">
-                          {TIPO_CONVERSA[c.tipo]} · conta {nomeConta(c)} · {num(c.audios.length)}{" "}
+                          {rotuloTipoConversa(c.tipo, c.app)} · conta {nomeConta(c)} · {num(c.audios.length)}{" "}
                           {porTipo.length > 1 ? (c.audios.length === 1 ? "item" : "itens") : c.audios.length === 1 ? "áudio" : "áudios"} ·{" "}
                           {data(c.audios[0]?.ts_local)} – {data(c.audios[c.audios.length - 1]?.ts_local)}
                         </span>
@@ -638,7 +652,7 @@ export default function Conversas() {
                     )}
                     {cabAberto && (
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                        <span className="chip">{TIPO_CONVERSA[c.tipo]}</span>
+                        <span className="chip">{rotuloTipoConversa(c.tipo, c.app)}</span>
                         {c.telefone && (c.rotulo || c.nome_fonte) && <span className="chip">{c.telefone}</span>}
                         {!c.rotulo && c.nome_fonte && (
                           <span
@@ -890,7 +904,7 @@ export default function Conversas() {
                     {c.jid.startsWith("backup_google:")
                       ? "Backup do WhatsApp no Google Drive: sem contato nem texto. A direção vem da pasta Enviados do WhatsApp; nas notas de voz, só a semelhança de voz sugere o lado (pista, não perícia de locutor). A data costuma ser só o dia, tirado do nome do arquivo."
                       : c.tipo === "arquivos"
-                        ? "Arquivos encontrados no aparelho, sem vínculo com mensagem: não há remetente nem diálogo, e a ordem é só a das datas. O horário é o do sistema de arquivos (modificação ou criação), que muda com cópia ou download — não é o de envio ou recebimento."
+                        ? `${c.app === "whatsapp" ? "Mídias encontradas no backup do WhatsApp" : "Arquivos encontrados no aparelho"}, sem vínculo com mensagem: não há remetente nem diálogo, e a ordem é só a das datas. O horário é o do sistema de arquivos (modificação ou criação), que muda com cópia ou download — não é o de envio ou recebimento.`
                         : comRemetente
                           ? "Remetente e horário segundo o relatório (UFDR). O falante provável pela semelhança de voz é pista, não perícia de locutor."
                           : "Remetente não consta no WhatsApp (sem base de mensagens); o falante provável pela semelhança de voz é pista, não perícia de locutor. Horários = gravação da mídia no backup."}

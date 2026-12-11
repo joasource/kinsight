@@ -123,7 +123,7 @@ export function InfoMidia({
           <TabelaMetadados linhas={preenchidas(arquivo)} larguraRotulo="w-32" />
           {isLoading && <Carregando />}
         </Secao>
-        {n && (n.extracoes ?? []).length > 0 && (
+        {n && m.tipo !== "documento" && (n.extracoes ?? []).length > 0 && (
           <Secao titulo="Texto extraído">
             <TextoExtraido n={n} termos={termos} />
           </Secao>

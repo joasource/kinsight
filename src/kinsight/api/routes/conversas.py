@@ -63,17 +63,32 @@ def _conversa_publica(r) -> dict:
     return d
 
 
-def _acervos(conn, conta: str) -> dict[str, int]:
-    """Itens de acervo por valor de ``conteudo`` (arquivos, fotos, atividade, notas, calendario); só o que existe."""
-    marcas = ",".join("?" * len(APPS_ACERVO))
-    out: dict[str, int] = {}
-    for app, n in conn.execute(
-        f"SELECT c.app, count(*) FROM audios a JOIN conversas c ON c.id = a.conversa_id "
-        f"WHERE c.app IN ({marcas}) AND {conta} GROUP BY c.app",
-        list(APPS_ACERVO),
+def _por_conversa(conn, conta: str) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
+    """Itens por conteúdo (conversa, e-mail, …), por tipo de conversa e os de acervo por conteúdo, numa varredura só.
+
+    Eram três consultas, cada uma varrendo ``audios`` junto de ``conversas`` (em casos com centenas de milhares de
+    itens o /meta passava de 2 s). Os agrupamentos são poucos, então um ``GROUP BY`` pelas colunas e a soma em Python
+    dão o mesmo resultado com uma leitura só (em banco sintético, ~0,5 s das três contra ~0,35 s). O acervo é contado
+    pelo ``conversas.app`` (não pelo ``SQL_CONTEUDO``): o backup do WhatsApp tem conversa tipo "arquivos" e não é
+    acervo."""
+    conteudos: dict[str, int] = {}
+    tipos: dict[str, int] = {}
+    acervos: dict[str, int] = {}
+    for cont, ctipo, capp, sem_conversa, n in conn.execute(
+        f"SELECT {SQL_CONTEUDO}, c.tipo, c.app, c.id IS NULL, count(*) FROM audios a "
+        f"LEFT JOIN conversas c ON c.id = a.conversa_id WHERE {conta} GROUP BY 1, 2, 3, 4"
     ):
-        out[APPS_ACERVO[app]] = out.get(APPS_ACERVO[app], 0) + n
-    return dict(sorted(out.items(), key=lambda kv: (-kv[1], kv[0])))
+        conteudos[cont] = conteudos.get(cont, 0) + n
+        if sem_conversa:  # sem conversa o item não tem tipo de conversa nem é acervo
+            continue
+        tipos[ctipo] = tipos.get(ctipo, 0) + n
+        if capp in APPS_ACERVO:
+            acervos[APPS_ACERVO[capp]] = acervos.get(APPS_ACERVO[capp], 0) + n
+
+    def ordenar(d: dict[str, int]) -> dict[str, int]:
+        return dict(sorted(d.items(), key=lambda kv: (-kv[1], kv[0])))
+
+    return ordenar(conteudos), ordenar(tipos), ordenar(acervos)
 
 
 @router.get("/meta", **contrato(Meta))
@@ -103,6 +118,7 @@ def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
     ]
     # Os números dos filtros contam como a lista: a mensagem que várias fontes têm vale uma vez.
     conta = f"{ativa()} AND {principal()}"
+    conteudos, tipos_conversa, acervos = _por_conversa(conn, conta)
     return {
         "caso": cc.nome,
         "slug": caso.slug,
@@ -117,22 +133,11 @@ def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
             conn.execute(f"SELECT tipo, count(*) FROM audios a WHERE {conta} GROUP BY tipo ORDER BY 2 DESC").fetchall()
         ),
         # Natureza do conteúdo (conversa, e-mail, …): só o que existe no caso vira opção
-        "conteudos": dict(
-            conn.execute(
-                f"SELECT {SQL_CONTEUDO}, count(*) FROM audios a LEFT JOIN conversas c ON c.id = a.conversa_id "
-                f"WHERE {conta} GROUP BY 1 ORDER BY 2 DESC"
-            ).fetchall()
-        ),
-        # Itens de acervo por conteúdo, contados pela CONVERSA (não pelo SQL_CONTEUDO): o backup do WhatsApp tem
-        # conversa tipo "arquivos" e não é acervo. É o que o bloco "Também no caso" mostra.
-        "acervos": _acervos(conn, conta),
+        "conteudos": conteudos,
+        # Itens de acervo por conteúdo, contados pela CONVERSA: é o que o bloco "Também no caso" mostra.
+        "acervos": acervos,
         # Quantos itens por tipo de conversa e por situação da transcrição (só o que existe vira opção no filtro)
-        "tipos_conversa": dict(
-            conn.execute(
-                f"SELECT c.tipo, count(*) FROM audios a JOIN conversas c ON c.id = a.conversa_id WHERE {conta} "
-                "GROUP BY c.tipo ORDER BY 2 DESC"
-            ).fetchall()
-        ),
+        "tipos_conversa": tipos_conversa,
         "status": dict(
             conn.execute(
                 f"SELECT status_transcricao, count(*) FROM audios a WHERE status_transcricao IS NOT NULL AND {conta} "

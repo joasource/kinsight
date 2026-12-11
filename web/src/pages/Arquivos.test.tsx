@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui";
@@ -16,7 +16,27 @@ vi.mock("@tanstack/react-virtual", () => ({
     scrollToIndex: () => undefined,
   }),
 }));
-vi.mock("@/components/AudioDrawer", () => ({ default: ({ id }: { id: number }) => <div data-testid="gaveta">item {id}</div> }));
+// o visualizador é o da Análise (testado lá, com o modo arquivo): aqui só se confere o que a página lhe entrega
+vi.mock("./analise/Midia", () => ({
+  MidiaAberta: ({
+    itens,
+    aberta,
+    total,
+    acoes,
+    arquivo,
+  }: {
+    itens: { id: number }[];
+    aberta: { item: number };
+    total: number;
+    acoes: React.ReactNode;
+    arquivo?: boolean;
+  }) => (
+    <div data-testid="visualizador" data-arquivo={String(!!arquivo)}>
+      item {aberta.item} de {total}; janela {itens.map((i) => i.id).join(",")}
+      {acoes}
+    </div>
+  ),
+}));
 
 const RAIZ = { id: "google_drive:3", app: "google_drive", origem: "Google Drive", rotulo: "Google Drive — alvo@exemplo.com", n: 3, tamanho: 3000, apagados: 0 };
 const arquivo = (id: number, nome: string, extra = {}) => ({
@@ -65,6 +85,7 @@ function montar(url = "/arquivos") {
       if (c === "Obra") return resposta(pasta("Obra", [arquivo(5, "contrato.pdf", { apagado: true, compartilhado: true, caminho: "Obra" })]));
       return resposta(pasta("", [arquivo(1, "leiame.pdf")], [{ nome: "Obra", caminho: "Obra", n: 2, tamanho: 4096 }]));
     }
+    if (caminho === "/api/arquivos/itens") return resposta({ total: 1, offset: 0, itens: (p.get("ids") ?? "").split(",").map((id) => ({ id: Number(id) })) });
     if (caminho === "/api/marcadores") return resposta({ marcadores: [], paleta: [] });
     return resposta({ detail: `rota não prevista no teste: ${caminho}` }, 404);
   });
@@ -107,11 +128,20 @@ describe("Arquivos", () => {
     expect(screen.getByTestId("arquivos-trilha").textContent).toContain("Obra");
   });
 
-  it("clicar num arquivo põe o item na URL e abre o visualizador", async () => {
-    montar("/arquivos?raiz=google_drive%3A3");
+  it("clicar num arquivo põe o item na URL e abre o visualizador da Análise (modo arquivo), não o painel de mensagem", async () => {
+    const chamadas = montar("/arquivos?raiz=google_drive%3A3");
     fireEvent.click(await screen.findByText("leiame.pdf"));
-    expect((await screen.findByTestId("gaveta")).textContent).toBe("item 1");
+    const v = await screen.findByTestId("visualizador");
+    expect(v.textContent).toContain("item 1 de 1; janela 1");
+    expect(v.getAttribute("data-arquivo")).toBe("true");
     expect(screen.getByTestId("rota").textContent).toContain("item=1");
+    expect(
+      within(v)
+        .getByRole("link", { name: /Abrir na Análise/ })
+        .getAttribute("href"),
+    ).toBe("/analise?conteudo=arquivos&audio=1");
+    expect(chamadas.some((c) => c.startsWith("/api/arquivos/itens") && c.includes("ids=1"))).toBe(true);
+    expect(chamadas.some((c) => c.startsWith("/api/audios/1"))).toBe(false); // sem o painel de mensagem/áudio
   });
 
   it("a busca vai para o servidor e mostra o caminho de cada acerto", async () => {
@@ -127,6 +157,6 @@ describe("Arquivos", () => {
     expect(screen.getByTestId("rota").textContent).toContain("raiz=google_drive%3A3");
     expect(screen.getByTestId("rota").textContent).not.toContain("conversa=");
     expect(chamadas.some((c) => c.startsWith("/api/arquivos/localizar"))).toBe(true);
-    expect((await screen.findByTestId("gaveta")).textContent).toBe("item 5");
+    expect((await screen.findByTestId("visualizador")).textContent).toContain("item 5 de 1");
   });
 });

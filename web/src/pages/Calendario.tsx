@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
 import { useAplicarMarcadores } from "@/components/Marcadores";
+import { maiuscula } from "@/components/ItemConversa";
 import { Carregando, Vazio } from "@/components/ui";
 import { usePC } from "@/lib/celular";
 import { num } from "@/lib/format";
@@ -129,7 +130,7 @@ export default function Calendario() {
             <button className="btn btn-ghost p-1" aria-label="Mês anterior" onClick={() => ir({ mes: somarMeses(mes, -1), item: null }, true)}>
               <ChevronLeft className="size-4" />
             </button>
-            <span className="min-w-32 text-center text-sm font-medium capitalize">{mesExtenso(mes)}</span>
+            <span className="min-w-32 text-center text-sm font-medium">{maiuscula(mesExtenso(mes))}</span>
             <button className="btn btn-ghost p-1" aria-label="Próximo mês" onClick={() => ir({ mes: somarMeses(mes, 1), item: null }, true)}>
               <ChevronRight className="size-4" />
             </button>

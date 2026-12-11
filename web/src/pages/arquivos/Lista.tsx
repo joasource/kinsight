@@ -14,7 +14,13 @@ import { SeloOrigem } from "@/pages/emails/Lista";
 import { IconeArquivo } from "./icone";
 import type { Linha } from "./useArquivos";
 
-const COLUNAS = "grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_5rem_6rem_7rem]";
+// As colunas seguem a largura da LISTA (container query), não a da janela: com o painel do arquivo ou uma janela estreita a lista
+// tem ~400 px, e o nome precisa de espaço. Estreita: caixa, ícone, nome e data; a partir de 36 rem entra o tamanho; de 48 rem, o tipo
+// (o ícone já diz o tipo). ``TAMANHO`` e ``TIPO`` acompanham essas mesmas quebras.
+const COLUNAS =
+  "grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_7rem] @xl:grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_6rem_7rem] @3xl:grid-cols-[1.25rem_1.75rem_minmax(0,1fr)_5rem_6rem_7rem]";
+const TAMANHO = "hidden @xl:block";
+const TIPO = "hidden @3xl:block";
 
 /** Cabeçalho do PC: clicar na coluna ordena; clicar de novo inverte. */
 export function Cabecalho({ ordem, onOrdem, busca }: { ordem: string; onOrdem: (o: string) => void; busca: boolean }) {
@@ -34,8 +40,8 @@ export function Cabecalho({ ordem, onOrdem, busca }: { ordem: string; onOrdem: (
       <span />
       <span />
       {col("nome", busca ? "Nome (e pasta)" : "Nome")}
-      {col("tipo", "Tipo")}
-      {col("tamanho", "Tamanho", "justify-end")}
+      {col("tipo", "Tipo", "@max-3xl:hidden")}
+      {col("tamanho", "Tamanho", "justify-end @max-xl:hidden")}
       {col("data", "Data", "justify-end")}
     </div>
   );
@@ -52,9 +58,11 @@ function Pasta({ l, onAbrir }: { l: Extract<Linha, { tipo: "pasta" }>; onAbrir: 
     >
       <span />
       <IconeArquivo tipo="pasta" />
-      <span className="min-w-0 truncate font-medium">{l.nome}</span>
-      <span className="text-xs text-faint">pasta</span>
-      <span className="text-right font-mono text-xs text-faint">{tamanho(l.tamanho)}</span>
+      <span className="min-w-0 truncate font-medium" title={l.nome}>
+        {l.nome}
+      </span>
+      <span className={clsx("text-xs text-faint", TIPO)}>pasta</span>
+      <span className={clsx("text-right font-mono text-xs text-faint", TAMANHO)}>{tamanho(l.tamanho)}</span>
       <span className="text-right font-mono text-xs text-faint">{num(l.n)} itens</span>
     </div>
   );
@@ -108,26 +116,29 @@ function ArquivoPC({
       />
       <IconeArquivo tipo={a.tipo} />
       <span className="flex min-w-0 items-center gap-2">
-        <span className="min-w-0 truncate" title={a.nome}>
-          {a.nome}
-          {busca && <span className="text-xs text-faint"> · {a.caminho || "(raiz)"}</span>}
+        {/* o que passar da largura da coluna é cortado aqui: selos e chips nunca cobrem a coluna do lado */}
+        <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
+          <span className="min-w-[3rem] truncate" title={a.nome}>
+            {a.nome}
+            {busca && <span className="text-xs text-faint"> · {a.caminho || "(raiz)"}</span>}
+          </span>
+          {a.apagado && <SeloOrigem tom="perigo">apagado</SeloOrigem>}
+          {a.compartilhado && (
+            <SeloOrigem titulo="Compartilhado com pessoas ou por link (Drive do Google)">
+              <Share2 className="mr-0.5 inline size-3" />
+              compartilhado
+            </SeloOrigem>
+          )}
+          <RelBadge n={a.relevancia ?? a.relevancia_ia} compacto />
+          <ChipsMarcadores nomes={a.marcadores} onTirar={onTirar ? (n) => onTirar([a.id], n) : undefined} />
         </span>
-        {a.apagado && <SeloOrigem tom="perigo">apagado</SeloOrigem>}
-        {a.compartilhado && (
-          <SeloOrigem titulo="Compartilhado com pessoas ou por link (Drive do Google)">
-            <Share2 className="mr-0.5 inline size-3" />
-            compartilhado
-          </SeloOrigem>
-        )}
-        <RelBadge n={a.relevancia ?? a.relevancia_ia} compacto />
-        <ChipsMarcadores nomes={a.marcadores} onTirar={onTirar ? (n) => onTirar([a.id], n) : undefined} />
         {podeEditar && (
-          <span className="hidden group-hover:inline-flex group-focus-within:inline-flex" onClick={(e) => e.stopPropagation()}>
+          <span className="hidden shrink-0 group-hover:inline-flex group-focus-within:inline-flex" onClick={(e) => e.stopPropagation()}>
             <MenuMarcadores ids={[a.id]} compacto cor={cor} />
           </span>
         )}
         <Link
-          className="btn btn-ghost hidden p-1 group-hover:inline-flex"
+          className="btn btn-ghost hidden shrink-0 p-1 group-hover:inline-flex"
           to={`/analise?audio=${a.id}`}
           title="Abrir na Análise"
           aria-label="Abrir na Análise"
@@ -136,8 +147,8 @@ function ArquivoPC({
           <Search className="size-3.5" />
         </Link>
       </span>
-      <span className="truncate text-xs text-faint">{a.ext ? a.ext.toUpperCase() : a.tipo}</span>
-      <span className="text-right font-mono text-xs tabular-nums text-muted">{tamanho(a.tamanho)}</span>
+      <span className={clsx("truncate text-xs text-faint", TIPO)}>{a.ext ? a.ext.toUpperCase() : a.tipo}</span>
+      <span className={clsx("text-right font-mono text-xs tabular-nums text-muted", TAMANHO)}>{tamanho(a.tamanho)}</span>
       <span className="text-right font-mono text-xs tabular-nums text-muted" title={dicaUtc(a.ts_utc)}>
         {a.ts_utc ? dataCurta(a.ts_utc) : "—"}
       </span>

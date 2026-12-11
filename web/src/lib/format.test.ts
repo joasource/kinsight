@@ -17,6 +17,7 @@ import {
   num,
   origemDoNome,
   pct,
+  rotuloTipoConversa,
   semAcento,
   tamanho,
   marcasTermos,
@@ -170,5 +171,15 @@ describe("dataCurta", () => {
     expect(dataCurta("2025-12-05T15:00:00Z", agora)).toBe("05/12/2025");
     expect(dataCurta(null, agora)).toBe("—");
     setFusoCaso(null);
+  });
+});
+
+describe("rotuloTipoConversa", () => {
+  it("as mídias do backup do WhatsApp não são 'Arquivos do aparelho'; o resto do UFDR segue igual", () => {
+    expect(rotuloTipoConversa("arquivos", "whatsapp")).toBe("Mídias do backup do WhatsApp");
+    expect(rotuloTipoConversa("arquivos", "aparelho")).toBe("Arquivos do aparelho");
+    expect(rotuloTipoConversa("arquivos")).toBe("Arquivos do aparelho");
+    expect(rotuloTipoConversa("grupo", "whatsapp")).toBe("Grupo");
+    expect(rotuloTipoConversa("inedito", null)).toBe("inedito");
   });
 });
