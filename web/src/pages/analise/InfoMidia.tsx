@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, ExternalLink, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, FolderTree, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { AudioItem } from "@/api/types";
@@ -10,7 +10,7 @@ import { useDetalhe } from "./Item";
 import { gruposMetadados, HASH, TabelaMetadados, VINCULO, type Linha } from "./Metadados";
 import type { Midia } from "./Midia";
 import { remetenteDe } from "./Tabela";
-import { ehItemDeAcervo } from "@/lib/acervos";
+import { ehItemDeAcervo, ehItemDeArquivos, urlEmArquivos } from "@/lib/acervos";
 
 // Painel de informações da mídia aberta em tela cheia na Análise (botão Informações ou tecla i): o arquivo que está na
 // tela (resolução, duração, hashes, caminho no aparelho), o texto extraído dele, a mensagem e a IA do item, e todos os
@@ -108,7 +108,21 @@ export function InfoMidia({
             <ExternalLink className="size-3.5" /> Na conversa
           </Link>
         )}
-        <button className={a.conversa_id != null ? "btn btn-ghost p-1" : "btn btn-ghost ml-auto p-1"} onClick={onClose} aria-label="Fechar informações">
+        {ehItemDeArquivos(a.app) && (
+          <Link
+            className="btn btn-ghost ml-auto px-2 py-0.5 text-xs"
+            to={urlEmArquivos(a.id)}
+            target="_blank"
+            title="Abrir o arquivo na página Arquivos (aba nova)"
+          >
+            <FolderTree className="size-3.5" /> Em Arquivos
+          </Link>
+        )}
+        <button
+          className={a.conversa_id != null || ehItemDeArquivos(a.app) ? "btn btn-ghost p-1" : "btn btn-ghost ml-auto p-1"}
+          onClick={onClose}
+          aria-label="Fechar informações"
+        >
           <X className="size-4" />
         </button>
       </div>

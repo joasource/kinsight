@@ -475,7 +475,7 @@ export default function Conversas() {
               {acervos.map((a, i) => (
                 <span key={a.chave}>
                   {i > 0 && <span className="mr-2">·</span>}
-                  <Link to={a.url} className="hover:text-accent" title={`Ver ${a.rotulo.toLowerCase()} na Análise (não são conversas)`}>
+                  <Link to={a.url} className="hover:text-accent" title={`Ver ${a.rotulo.toLowerCase()} em ${a.pagina} (não são conversas)`}>
                     {a.rotulo} <span className="font-mono tabular-nums">{num(a.n)}</span>
                   </Link>
                 </span>

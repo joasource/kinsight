@@ -3573,6 +3573,129 @@
         "title": "Arquivar",
         "type": "object"
       },
+      "ArquivoAcervo": {
+        "properties": {
+          "apagado": {
+            "title": "Apagado",
+            "type": "boolean"
+          },
+          "caminho": {
+            "title": "Caminho",
+            "type": "string"
+          },
+          "compartilhado": {
+            "title": "Compartilhado",
+            "type": "boolean"
+          },
+          "conversa_id": {
+            "title": "Conversa Id",
+            "type": "integer"
+          },
+          "ext": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ext"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "relevancia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia"
+          },
+          "relevancia_ia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relevancia Ia"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "tamanho": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "ext",
+          "tipo",
+          "tamanho",
+          "ts_utc",
+          "sha256",
+          "apagado",
+          "compartilhado",
+          "relevancia",
+          "relevancia_ia",
+          "marcadores",
+          "caminho",
+          "conversa_id"
+        ],
+        "title": "ArquivoAcervo",
+        "type": "object"
+      },
       "ArquivoCartaGoogle": {
         "properties": {
           "nome": {
@@ -32168,6 +32291,36 @@
         "title": "LlmResumo",
         "type": "object"
       },
+      "LocalArquivos": {
+        "properties": {
+          "caminho": {
+            "title": "Caminho",
+            "type": "string"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "raiz": {
+            "title": "Raiz",
+            "type": "string"
+          }
+        },
+        "required": [
+          "raiz",
+          "caminho",
+          "item"
+        ],
+        "title": "LocalArquivos",
+        "type": "object"
+      },
       "LogInstancia": {
         "properties": {
           "arquivo": {
@@ -33103,6 +33256,24 @@
           "n"
         ],
         "title": "MarcadorApagado",
+        "type": "object"
+      },
+      "MarcadorArquivos": {
+        "properties": {
+          "cor": {
+            "title": "Cor",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "cor"
+        ],
+        "title": "MarcadorArquivos",
         "type": "object"
       },
       "MarcadorComItens": {
@@ -40164,6 +40335,68 @@
         "title": "Pasta",
         "type": "object"
       },
+      "PastaArquivos": {
+        "properties": {
+          "busca": {
+            "title": "Busca",
+            "type": "boolean"
+          },
+          "caminho": {
+            "title": "Caminho",
+            "type": "string"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ArquivoAcervo"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "marcadores": {
+            "items": {
+              "$ref": "#/components/schemas/MarcadorArquivos"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "pastas": {
+            "items": {
+              "$ref": "#/components/schemas/SubpastaArquivos"
+            },
+            "title": "Pastas",
+            "type": "array"
+          },
+          "raiz": {
+            "title": "Raiz",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "raiz",
+          "caminho",
+          "pastas",
+          "itens",
+          "total",
+          "pagina",
+          "limite",
+          "busca",
+          "marcadores"
+        ],
+        "title": "PastaArquivos",
+        "type": "object"
+      },
       "PdfHashes": {
         "properties": {
           "hashes": {
@@ -44982,6 +45215,49 @@
         "title": "QualidadeRostos",
         "type": "object"
       },
+      "RaizArquivos": {
+        "properties": {
+          "apagados": {
+            "title": "Apagados",
+            "type": "integer"
+          },
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "origem": {
+            "title": "Origem",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "tamanho": {
+            "title": "Tamanho",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "app",
+          "origem",
+          "rotulo",
+          "n",
+          "tamanho",
+          "apagados"
+        ],
+        "title": "RaizArquivos",
+        "type": "object"
+      },
       "RaizDeMidia": {
         "properties": {
           "amostra": {
@@ -45023,6 +45299,22 @@
           "amostra_abre"
         ],
         "title": "RaizDeMidia",
+        "type": "object"
+      },
+      "RaizesArquivos": {
+        "properties": {
+          "raizes": {
+            "items": {
+              "$ref": "#/components/schemas/RaizArquivos"
+            },
+            "title": "Raizes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "raizes"
+        ],
+        "title": "RaizesArquivos",
         "type": "object"
       },
       "Reabrir": {
@@ -52255,6 +52547,34 @@
           "n"
         ],
         "title": "StatusContado",
+        "type": "object"
+      },
+      "SubpastaArquivos": {
+        "properties": {
+          "caminho": {
+            "title": "Caminho",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "tamanho": {
+            "title": "Tamanho",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nome",
+          "caminho",
+          "n",
+          "tamanho"
+        ],
+        "title": "SubpastaArquivos",
         "type": "object"
       },
       "SugestaoEntidade": {
@@ -65668,6 +65988,282 @@
         "summary": "Preparar Video",
         "tags": [
           "anexos"
+        ]
+      }
+    },
+    "/api/arquivos/localizar": {
+      "get": {
+        "description": "Para onde vai um link de ``/conversas/<id>`` (ou de um item) que é de acervo de arquivos.",
+        "operationId": "localizar_api_arquivos_localizar_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalArquivos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Localizar",
+        "tags": [
+          "arquivos"
+        ]
+      }
+    },
+    "/api/arquivos/pasta": {
+      "get": {
+        "description": "``limite=0`` devolve só as subpastas (a árvore). Ordem: nome, tamanho, data ou tipo; ``-`` na frente inverte.",
+        "operationId": "pasta_api_arquivos_pasta_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "raiz",
+            "required": true,
+            "schema": {
+              "maxLength": 60,
+              "title": "Raiz",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "caminho",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 1000,
+              "title": "Caminho",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ordem",
+            "required": false,
+            "schema": {
+              "default": "nome",
+              "maxLength": 20,
+              "title": "Ordem",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastaArquivos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pasta",
+        "tags": [
+          "arquivos"
+        ]
+      }
+    },
+    "/api/arquivos/raizes": {
+      "get": {
+        "operationId": "raizes_api_arquivos_raizes_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaizesArquivos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Raizes",
+        "tags": [
+          "arquivos"
         ]
       }
     },
