@@ -33,6 +33,7 @@ from kinsight.tarefas.operacoes.transcricao import (
 
 SEGUNDOS_OCR = 1.5  # por imagem legível, por processo (tesseract, CPU)
 SEGUNDOS_VIDEO = 20.0  # por vídeo com som (duração típica do WhatsApp ÷ velocidade do Whisper + carga)
+SEGUNDOS_PDF = 2.0  # por documento: pdftotext, e OCR nas páginas escaneadas (estimativa, não medida), por processo
 SEGUNDOS_VISAO = 15.0  # por imagem, gemma4:12b numa RTX 3060 (estimativa)
 SEGUNDOS_VISAO_VIDEO = 25.0  # por vídeo: 6 quadros + OCR + fala numa chamada (estimativa)
 
@@ -99,9 +100,12 @@ def _processar_midia(
     videos_ia: bool,
     refazer: bool,
     perfil: str | None,
+    anexos_visao: list | None = None,
 ) -> dict:
     """OCR/PDF (``tipos_texto``), fala dos vídeos (Whisper), descrição das imagens e análise dos vídeos pela IA de
-    visão, nesta ordem, só nos ``anexos`` dados. Atualiza a busca dos itens. Devolve o resumo por etapa."""
+    visão, nesta ordem, só nos ``anexos`` dados. Atualiza a busca dos itens. Devolve o resumo por etapa.
+    ``anexos_visao``: os anexos que a IA de visão vê, quando não são os mesmos do texto (o menu Processar pode pedir
+    só o OCR das imagens e, junto, a descrição de tudo); ``None`` = os mesmos ``anexos``, lista vazia = nenhum."""
     from kinsight.midia import (
         analisar_videos,
         atualizar_busca,
@@ -114,8 +118,9 @@ def _processar_midia(
 
     conn = ctx.conn
     out: dict = {}
+    para_visao = anexos if anexos_visao is None else anexos_visao
     # Caso levado de outro computador ou disco desmontado: sem isto a tarefa "concluía" em 1 s sem tocar em nada.
-    if aviso := caminhos.avisar_origens(anexos, "mídias"):
+    if aviso := caminhos.avisar_origens([*anexos, *para_visao], "mídias"):
         ctx.log(aviso, "aviso")
 
     def relatar(nome: str, st) -> None:
@@ -172,7 +177,7 @@ def _processar_midia(
     if visao or videos_ia:
         prov, info = _provedor_visao(perfil, ctx.config)
         try:
-            imgs = [a for a in anexos if a["tipo"] in ("imagem", "documento")] if visao else []
+            imgs = [a for a in para_visao if a["tipo"] in ("imagem", "documento")] if visao else []
             if imgs:
                 ctx.etapa(f"Descrevendo as imagens ({info['modelo']})", len(imgs))
                 ctx.log("As descrições são sugestões da IA (não calibradas): revise antes de usar.", "aviso")
@@ -187,7 +192,7 @@ def _processar_midia(
                     progresso=lambda f, tot: ctx.progresso(f, tot, f"{f} de {tot}"),
                 )
                 relatar("Descrições", st)
-            vids = [a for a in anexos if a["tipo"] == "video"] if videos_ia else []
+            vids = [a for a in para_visao if a["tipo"] == "video"] if videos_ia else []
             if vids:
                 ctx.etapa(f"Analisando os vídeos: quadros, texto na tela e fala ({info['modelo']})", len(vids))
                 st = analisar_videos(
@@ -204,7 +209,7 @@ def _processar_midia(
         finally:
             prov.fechar()
 
-    atualizar_busca(conn, {a["audio_id"] for a in anexos})
+    atualizar_busca(conn, {a["audio_id"] for a in [*anexos, *para_visao]})
     conn.commit()
     return out
 
@@ -249,14 +254,12 @@ class ExtrairMidia(Operacao):
             conn, tipos, conversas=p.conversas or None, anexos=p.anexos or None, refazer=p.refazer, visao=p.visao
         )
         img, doc, vid = (r.get(t, {}) for t in ("imagem", "documento", "video"))
-        legiveis = (
-            img.get("conteudos_distintos", 0)
-            - img.get("provaveis_miniaturas", 0)
-            + doc.get("conteudos_distintos", 0)
-            - doc.get("provaveis_miniaturas", 0)
-        )
+        imagens = img.get("conteudos_distintos", 0) - img.get("provaveis_miniaturas", 0)
+        documentos = doc.get("conteudos_distintos", 0) - doc.get("provaveis_miniaturas", 0)
         videos = vid.get("conteudos_distintos", 0) - vid.get("provaveis_miniaturas", 0)
-        seg = SEGUNDOS_OCR * max(legiveis, 0) / 4 + SEGUNDOS_VIDEO * max(videos, 0)
+        seg = (
+            SEGUNDOS_OCR * max(imagens, 0) / 4 + SEGUNDOS_PDF * max(documentos, 0) / 4 + SEGUNDOS_VIDEO * max(videos, 0)
+        )
         if p.visao:
             seg += SEGUNDOS_VISAO * max(img.get("descricao_pendentes", 0) - img.get("provaveis_miniaturas", 0), 0)
             seg += SEGUNDOS_VISAO_VIDEO * vid.get("descricao_pendentes", 0)
@@ -341,6 +344,12 @@ class ParamsItens(BaseModel):
         description="Vazio: o perfil padrão do caso.",
         json_schema_extra={"formato": "perfil_llm"},
     )
+    tipos: list[Literal["audio", "imagem", "documento", "video"]] | None = Field(
+        default=None,
+        title="Tipos de mídia do passo texto",
+        description="Restringe só o passo texto: audio = transcrição, imagem = OCR, documento = texto do PDF, "
+        "video = fala do vídeo. Vazio: todos. A descrição pela IA de visão não é afetada.",
+    )
 
 
 @registrar
@@ -363,7 +372,11 @@ class ProcessarItens(Operacao):
         nomes = {"texto": "texto", "descricao": "descrição por IA", "classificar": "classificação"}
         passos = " → ".join(nomes[x] for x in PASSOS_ITENS if x in p.passos)
         alvo = f"item #{p.itens[0]}" if len(p.itens) == 1 else f"{len(p.itens)} itens"
-        return f"Processar {alvo} · {passos}"
+        restrito = ""
+        if p.tipos is not None and "texto" in p.passos:
+            rotulos = {"audio": "áudios", "imagem": "imagens", "documento": "documentos", "video": "vídeos"}
+            restrito = " (" + ", ".join(rotulos[t] for t in rotulos if t in p.tipos) + ")"
+        return f"Processar {alvo} · {passos}{restrito}"
 
     def validar(self, p: ParamsItens, conn: sqlite3.Connection) -> None:
         from kinsight.casos import ler_config
@@ -381,7 +394,7 @@ class ProcessarItens(Operacao):
     def executar(self, ctx: Contexto, p: ParamsItens) -> dict:
         from kinsight import midia, transcricao
         from kinsight.db import now_iso
-        from kinsight.midia import selecionar
+        from kinsight.midia import EXTRACAO_DO_ANEXO, selecionar
         from kinsight.transcricao import adotar
 
         conn = ctx.conn
@@ -395,6 +408,10 @@ class ProcessarItens(Operacao):
                 for r in conn.execute(f"SELECT id, tipo FROM audios WHERE id IN ({','.join('?' * len(lote))})", lote)
             }
         audios = [i for i in ids if tipos.get(i) == "audio"]
+        # ``tipos`` restringe só o passo texto (quem pediu só o OCR das imagens não quer o Whisper nos áudios).
+        so_tipos = None if p.tipos is None else set(p.tipos)
+        if so_tipos is not None and "audio" not in so_tipos:
+            audios = []
         if not p.refazer:  # só o que falta: áudios ainda sem texto
             audios = [
                 i
@@ -406,6 +423,8 @@ class ProcessarItens(Operacao):
         anexos = []
         for i in range(0, len(ids), 900):
             anexos += selecionar(conn, ["imagem", "documento", "video"], itens=ids[i : i + 900])
+        # Texto e descrição veem anexos diferentes quando ``tipos`` restringe: a visão fica com todos.
+        anexos_texto = anexos if so_tipos is None else [a for a in anexos if a["tipo"] in so_tipos]
         ctx.log(f"{len(ids)} item(ns): {len(audios)} áudio(s), {len(anexos)} mídia(s) com arquivo anexo")
         out: dict = {"itens": len(ids)}
 
@@ -440,31 +459,48 @@ class ProcessarItens(Operacao):
             if p.refazer and (n := transcricao.apagar_anteriores(conn, audios, inicio)):
                 ctx.log(f"{n} transcrição(ões) anterior(es) apagada(s): a nova substitui.")
                 out["anteriores_apagadas"] = n
-        midia_texto = "texto" in p.passos
-        midia_ia = "descricao" in p.passos
-        if anexos and (midia_texto or midia_ia):
+        midia_texto = "texto" in p.passos and bool(anexos_texto)
+        midia_ia = "descricao" in p.passos and bool(anexos)
+        if midia_texto or midia_ia:
+            tipos_texto = (
+                {t for t in ("imagem", "documento") if so_tipos is None or t in so_tipos} if midia_texto else set()
+            )
+            falas = midia_texto and (so_tipos is None or "video" in so_tipos)
             out["midia"] = _processar_midia(
                 ctx,
-                anexos,
-                tipos_texto={"imagem", "documento"} if midia_texto else set(),
-                falas=midia_texto,
+                anexos_texto if midia_texto else [],
+                tipos_texto=tipos_texto,
+                falas=falas,
                 visao=midia_ia,
                 videos_ia=midia_ia,
                 refazer=p.refazer,
                 perfil=p.perfil_visao,
+                anexos_visao=anexos if midia_ia else [],
             )
-            tipos = ({"ocr", "documento", "fala"} if midia_texto else set()) | ({"descricao"} if midia_ia else set())
-            if p.refazer and (n := midia.apagar_anteriores(conn, [a["id"] for a in anexos], tipos, inicio)):
-                ctx.log(f"{n} extração(ões) anterior(es) apagada(s): a nova substitui.")
-                out["anteriores_apagadas"] = out.get("anteriores_apagadas", 0) + n
+            if p.refazer:
+                # Só as extrações dos tipos pedidos, e só dos anexos desses tipos: refazer o OCR das imagens não
+                # pode levar o texto dos PDFs nem a fala dos vídeos.
+                n = 0
+                if midia_texto:
+                    for t in tipos_texto | ({"video"} if falas else set()):
+                        n += midia.apagar_anteriores(
+                            conn, [a["id"] for a in anexos_texto if a["tipo"] == t], {EXTRACAO_DO_ANEXO[t]}, inicio
+                        )
+                if midia_ia:
+                    n += midia.apagar_anteriores(conn, [a["id"] for a in anexos], {"descricao"}, inicio)
+                if n:
+                    ctx.log(f"{n} extração(ões) anterior(es) apagada(s): a nova substitui.")
+                    out["anteriores_apagadas"] = out.get("anteriores_apagadas", 0) + n
             audit(
                 conn,
                 ctx.usuario,
                 "extrair_midia",
                 None,
-                json.dumps({"itens": ids, "passos": p.passos, "resultado": out["midia"]}, ensure_ascii=False),
+                json.dumps(
+                    {"itens": ids, "passos": p.passos, "tipos": p.tipos, "resultado": out["midia"]}, ensure_ascii=False
+                ),
             )
-        elif midia_ia and not anexos:
+        elif "descricao" in p.passos and not anexos:
             ctx.log("Nenhum dos itens tem imagem, documento ou vídeo para a IA de visão.", "aviso")
         if midia_texto or midia_ia:  # antes da classificação, que pode demorar (a leitura é de segundos)
             ler_identificadores(ctx)

@@ -333,7 +333,7 @@ def test_arquivo_corrompido_fica_ilegivel_e_a_central_nao_conta(banco, arquivos,
     st = midia.descrever(c, VisaoQuebrada(), midia.selecionar(c, ["imagem"]))
     assert st.falhas == 1 and _ext(c, img, "descricao")["status"] == "erro"
     s = central()
-    assert s["midia"]["pendentes"] == 0
+    assert all(s[e]["pendentes"] == 0 for e in ("texto_imagens", "texto_documentos", "fala_videos"))
     assert s["descricao"]["ids"] == [3] and s["descricao"]["falhas"] == 1  # a falha segue pendente (refeita)
     assert ruim not in s["descricao"]["anexos"] and mini not in s["descricao"]["anexos"]
 

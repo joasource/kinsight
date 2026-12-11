@@ -15,7 +15,8 @@ import { LINHA, numeros, type PorFonte } from "./fontes";
 
 export interface ColunaMatriz {
   etapa: Etapa;
-  n: number;
+  /** Número da etapa na Central; as do texto das mídias são 2a, 2b e 2c. */
+  n: number | string;
   /** Cabeçalho curto da coluna; o título inteiro vai na dica. */
   curto: string;
   titulo: string;

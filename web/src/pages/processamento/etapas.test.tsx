@@ -25,7 +25,9 @@ afterEach(cleanup);
 function situacao(): Etapas {
   return {
     transcricao: { pendentes: 1, elegiveis: 5, com_texto: 4 },
-    midia: { pendentes: 0, elegiveis: 3, com_arquivo: 3 },
+    texto_imagens: { pendentes: 0, elegiveis: 3, com_arquivo: 3, feitos: 3 },
+    texto_documentos: { pendentes: 0, elegiveis: 1, com_arquivo: 1, feitos: 1 },
+    fala_videos: { pendentes: 0, elegiveis: 0, com_arquivo: 0, feitos: 0 },
     descricao: { pendentes: 0, elegiveis: 0, feitos: 0 },
     classificacao: { pendentes: 0, desatualizados: 0, classificaveis: 9, classificados: 9 },
     sintese: { pendentes: 0, desatualizados: 0, conversas: 2, feitos: 2 },

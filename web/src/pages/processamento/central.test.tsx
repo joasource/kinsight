@@ -39,7 +39,9 @@ function montar(el: React.ReactNode) {
 function situacao(): Etapas {
   return {
     transcricao: { pendentes: 1, elegiveis: 5, com_texto: 4 },
-    midia: { pendentes: 0, elegiveis: 3, com_arquivo: 3 },
+    texto_imagens: { pendentes: 0, elegiveis: 3, com_arquivo: 3, feitos: 3 },
+    texto_documentos: { pendentes: 0, elegiveis: 1, com_arquivo: 1, feitos: 1 },
+    fala_videos: { pendentes: 0, elegiveis: 0, com_arquivo: 0, feitos: 0 },
     descricao: { pendentes: 0, elegiveis: 0, feitos: 0 },
     classificacao: { pendentes: 2, desatualizados: 0, classificaveis: 9, classificados: 7 },
     sintese: { pendentes: 0, desatualizados: 0, conversas: 2, feitos: 2 },
@@ -49,7 +51,7 @@ function situacao(): Etapas {
 describe("Trilha", () => {
   const blocos = [
     { etapa: "transcricao" as const, n: 1, curto: "Transcrição", titulo: "Transcrição dos áudios", feito: 4, total: 5, falta: 1 },
-    { etapa: "midia" as const, n: 2, curto: "Mídias", titulo: "Texto das mídias", feito: 3, total: 3, falta: 0 },
+    { etapa: "texto_imagens" as const, n: "2a", curto: "OCR", titulo: "Texto das imagens (OCR)", feito: 3, total: 3, falta: 0 },
     { etapa: "descricao" as const, n: 3, curto: "Descrição", titulo: "Descrição por IA", feito: 0, total: 0, falta: 0 },
     { etapa: "rostos" as const, n: 7, curto: "Rostos", titulo: "Rostos", feito: 3, total: 3, falta: 0, alerta: true },
   ];
@@ -60,7 +62,7 @@ describe("Trilha", () => {
     const nav = screen.getByRole("navigation", { name: "Etapas do processamento" });
     expect(nav.querySelectorAll("li")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "1. Transcrição dos áudios: falta 1" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "2. Texto das mídias: feito" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "2a. Texto das imagens (OCR): feito" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "3. Descrição por IA: nada a fazer" })).toBeTruthy();
     // erros nos rostos: tudo examinado, mas pede atenção
     fireEvent.click(screen.getByRole("button", { name: "7. Rostos: a conferir" }));
@@ -107,7 +109,7 @@ describe("Inclusões", () => {
     montar(
       <>
         <Sequencia s={situacao()} inclusoes={inclusoes} />
-        <ConfirmarRefazer alvo="midia" n={3} inclusoes={inclusoes} onClose={() => {}} />
+        <ConfirmarRefazer alvo="texto_imagens" n={3} inclusoes={inclusoes} onClose={() => {}} />
       </>,
     );
     fireEvent.click(screen.getByRole("button", { name: /^Executar/ }));

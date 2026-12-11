@@ -7,10 +7,21 @@ import { type Escopo, type Etapas, useLancar } from "./comum";
 import { type Inclusoes, paramsInclusoes } from "./Inclusoes";
 
 /** As etapas que o lançador da Central põe na fila, na ordem da Sequência (a da fila no servidor). */
-export type Etapa = "transcricao" | "midia" | "descricao" | "classificacao" | "rostos" | "vozes" | "identificadores" | "busca" | "sintese";
+export type Etapa =
+  | "transcricao"
+  | "texto_imagens"
+  | "texto_documentos"
+  | "fala_videos"
+  | "descricao"
+  | "classificacao"
+  | "rostos"
+  | "vozes"
+  | "identificadores"
+  | "busca"
+  | "sintese";
 
 /** As que o Explorador sabe filtrar por "pendente" (itens que faltam numa etapa de itens). */
-export type EtapaItens = "transcricao" | "midia" | "descricao" | "classificacao";
+export type EtapaItens = "transcricao" | "texto_imagens" | "texto_documentos" | "fala_videos" | "descricao" | "classificacao";
 
 /** Uma ação do menu ⋯ do cartão (Refazer tudo, Versões, importar…): o que não é o caminho principal da etapa. */
 export type ItemMenu = { rotulo: string; onClick: () => void; dica?: string; aviso?: boolean };
@@ -86,7 +97,7 @@ export function Etapa({
   andamento,
 }: {
   /** Sem número: tarefa de manutenção, fora da ordem das etapas. */
-  n?: number;
+  n?: number | string;
   /** Âncora da trilha do topo. */
   id?: string;
   titulo: string;
@@ -186,7 +197,9 @@ export function Etapa({
 // as etapas 1 a 3 produzem; a síntese, a classificação.
 const ROTULO_SEQ: Record<Etapa, string> = {
   transcricao: "Transcrever os áudios sem texto",
-  midia: "Ler o texto das imagens, documentos e vídeos",
+  texto_imagens: "Ler o texto das imagens (OCR)",
+  texto_documentos: "Ler o texto dos documentos (PDF)",
+  fala_videos: "Transcrever a fala dos vídeos",
   descricao: "Descrever imagens e vídeos com IA (lento)",
   classificacao: "Classificar o que falta e o desatualizado",
   rostos: "Examinar os rostos das imagens, vídeos e fotos de perfil",
@@ -198,7 +211,9 @@ const ROTULO_SEQ: Record<Etapa, string> = {
 
 const ROTULO_REFAZER: Record<Etapa, string> = {
   transcricao: "Transcrever de novo todos os áudios",
-  midia: "Ler de novo o texto das imagens, documentos e vídeos",
+  texto_imagens: "Ler de novo o texto das imagens (OCR)",
+  texto_documentos: "Ler de novo o texto dos documentos (PDF)",
+  fala_videos: "Transcrever de novo a fala dos vídeos",
   descricao: "Descrever de novo imagens e vídeos com IA (lento)",
   classificacao: "Classificar tudo de novo (análise completa)",
   rostos: "Examinar de novo os rostos que deram erro",
@@ -212,7 +227,7 @@ const ROTULO_REFAZER: Record<Etapa, string> = {
 export const ETAPAS_TAREFA: Etapa[] = ["rostos", "vozes", "identificadores", "busca"];
 
 /** Marcadas de início: as que só completam o que falta sem pesar (rostos, vozes e busca usam a GPU por horas). */
-const MARCADAS: Etapa[] = ["transcricao", "midia", "classificacao", "identificadores"];
+const MARCADAS: Etapa[] = ["transcricao", "texto_imagens", "texto_documentos", "fala_videos", "classificacao", "identificadores"];
 
 export const REFAZER = "border-warn/50 text-warn hover:bg-warn/10";
 
@@ -221,7 +236,9 @@ export const REFAZER = "border-warn/50 text-warn hover:bg-warn/10";
 export function elegiveis(s: Etapas): Record<Etapa, number> {
   return {
     transcricao: s.transcricao.elegiveis,
-    midia: s.midia.elegiveis,
+    texto_imagens: s.texto_imagens.elegiveis,
+    texto_documentos: s.texto_documentos.elegiveis,
+    fala_videos: s.fala_videos.elegiveis,
     descricao: s.descricao.elegiveis,
     classificacao: s.classificacao.classificaveis,
     // nos rostos, refazer examina de novo os que deram erro (e os que faltam, junto)
@@ -237,7 +254,9 @@ export function elegiveis(s: Etapas): Record<Etapa, number> {
 export function pendentesDe(s: Etapas): Record<Etapa, number> {
   return {
     transcricao: s.transcricao.pendentes,
-    midia: s.midia.pendentes,
+    texto_imagens: s.texto_imagens.pendentes,
+    texto_documentos: s.texto_documentos.pendentes,
+    fala_videos: s.fala_videos.pendentes,
     descricao: s.descricao.pendentes,
     classificacao: s.classificacao.pendentes + s.classificacao.desatualizados,
     rostos: s.rostos?.pendentes ?? 0,

@@ -4301,12 +4301,13 @@ export interface paths {
         put?: never;
         /**
          * Lancar
-         * @description Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto, descrição, classificação) numa
-         *     tarefa "Processar itens"; rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido,
-         *     os dossiês pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da
-         *     fila). ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem
-         *     reaproveitar respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de
-         *     novo só os que deram erro.
+         * @description Põe na fila o que falta nas etapas pedidas: itens (transcrição, texto das imagens, dos documentos e da fala
+         *     dos vídeos, descrição, classificação) numa tarefa "Processar itens" (cada etapa de texto só atende o seu tipo);
+         *     rostos, vozes, identificadores e busca, cada uma na sua tarefa, depois; e, se pedido, os dossiês
+         *     pendentes/desatualizados numa tarefa de síntese, por último (as tarefas do caso rodam na ordem da fila).
+         *     ``refazer``: todos os elegíveis, sobrescrevendo; a classificação vira uma análise completa sem reaproveitar
+         *     respostas (cada conversa lida em ordem), a síntese redige todos os dossiês e os rostos examinam de novo só os
+         *     que deram erro.
          */
         post: operations["lancar_api_processamento_lancar_post"];
         delete?: never;
@@ -11368,24 +11369,6 @@ export interface components {
             /** Pendentes */
             pendentes: number;
         };
-        /** EtapaMidia */
-        EtapaMidia: {
-            /** Com Arquivo */
-            com_arquivo: number;
-            /** Elegiveis */
-            elegiveis: number;
-            /**
-             * Falhas
-             * @default 0
-             */
-            falhas: number;
-            /** Pendentes */
-            pendentes: number;
-            /** Por Tipo */
-            por_tipo: {
-                [key: string]: components["schemas"]["MidiaPorTipo"];
-            };
-        };
         /**
          * EtapaMiniaturas
          * @description Miniaturas da galeria, por conteúdo.
@@ -11424,6 +11407,26 @@ export interface components {
             conversas_ids?: number[] | null;
             /** Desatualizados */
             desatualizados: number;
+            /** Feitos */
+            feitos: number;
+            /** Pendentes */
+            pendentes: number;
+        };
+        /**
+         * EtapaTextoMidia
+         * @description Uma das três etapas do texto das mídias (imagens, documentos, fala dos vídeos). ``com_arquivo`` e ``feitos``
+         *     contam anexos (a barra); ``pendentes``, ``falhas`` e ``elegiveis`` contam itens (o botão e o "ver itens").
+         */
+        EtapaTextoMidia: {
+            /** Com Arquivo */
+            com_arquivo: number;
+            /** Elegiveis */
+            elegiveis: number;
+            /**
+             * Falhas
+             * @default 0
+             */
+            falhas: number;
             /** Feitos */
             feitos: number;
             /** Pendentes */
@@ -14764,7 +14767,7 @@ export interface components {
             /** Conversa */
             conversa?: number | null;
             /** Etapas */
-            etapas: ("transcricao" | "midia" | "descricao" | "classificacao" | "rostos" | "vozes" | "identificadores" | "busca" | "sintese")[];
+            etapas: ("transcricao" | "midia" | "texto_imagens" | "texto_documentos" | "fala_videos" | "descricao" | "classificacao" | "rostos" | "vozes" | "identificadores" | "busca" | "sintese")[];
             /** Fontes */
             fontes?: number[];
             /**
@@ -16048,17 +16051,6 @@ export interface components {
             pendentes: number;
             /** Provaveis Miniaturas */
             provaveis_miniaturas: number;
-        };
-        /** MidiaPorTipo */
-        MidiaPorTipo: {
-            /** Anexos */
-            anexos: number;
-            /** Com Arquivo */
-            com_arquivo: number;
-            /** Descritos */
-            descritos: number;
-            /** Feitos */
-            feitos: number;
         };
         /** MiniRede */
         MiniRede: {
@@ -21309,12 +21301,12 @@ export interface components {
             classificacao: components["schemas"]["EtapaClassificacao"];
             descricao: components["schemas"]["EtapaDescricao"];
             exibicao?: components["schemas"]["EtapaExibicao"] | null;
+            fala_videos: components["schemas"]["EtapaTextoMidia"];
             /** Fonte Id */
             fonte_id: number;
             identificadores?: components["schemas"]["EtapaIdentificadores"] | null;
             /** Membros */
             membros?: components["schemas"]["MembrosDaFonte"][] | null;
-            midia: components["schemas"]["EtapaMidia"];
             miniaturas?: components["schemas"]["EtapaMiniaturas"] | null;
             rostos?: components["schemas"]["EtapaRostos"] | null;
             /** Rotulo */
@@ -21324,6 +21316,8 @@ export interface components {
             /** Rotulo Detalhe */
             rotulo_detalhe: string | null;
             sintese: components["schemas"]["EtapaSintese"];
+            texto_documentos: components["schemas"]["EtapaTextoMidia"];
+            texto_imagens: components["schemas"]["EtapaTextoMidia"];
             transcricao: components["schemas"]["EtapaTranscricao"];
             vozes?: components["schemas"]["EtapaVozes"] | null;
         };
@@ -21333,17 +21327,19 @@ export interface components {
             classificacao: components["schemas"]["EtapaClassificacao"];
             descricao: components["schemas"]["EtapaDescricao"];
             exibicao?: components["schemas"]["EtapaExibicao"] | null;
+            fala_videos: components["schemas"]["EtapaTextoMidia"];
             /** Google Fotos */
             google_fotos: number;
             identificadores?: components["schemas"]["EtapaIdentificadores"] | null;
             /** Membros */
             membros?: components["schemas"]["MembrosDaFonte"][] | null;
-            midia: components["schemas"]["EtapaMidia"];
             miniaturas?: components["schemas"]["EtapaMiniaturas"] | null;
             /** Por Fonte */
             por_fonte?: components["schemas"]["SituacaoDaFonte"][] | null;
             rostos?: components["schemas"]["EtapaRostos"] | null;
             sintese: components["schemas"]["EtapaSintese"];
+            texto_documentos: components["schemas"]["EtapaTextoMidia"];
+            texto_imagens: components["schemas"]["EtapaTextoMidia"];
             transcricao: components["schemas"]["EtapaTranscricao"];
             vozes?: components["schemas"]["EtapaVozes"] | null;
         };

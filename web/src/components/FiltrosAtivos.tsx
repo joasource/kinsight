@@ -72,6 +72,9 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
 const ETAPA_PENDENTE: Record<string, string> = {
   transcricao: "transcrição",
   midia: "texto das mídias",
+  texto_imagens: "texto das imagens (OCR)",
+  texto_documentos: "texto dos documentos (PDF)",
+  fala_videos: "fala dos vídeos",
   descricao: "descrição por IA",
   classificacao: "classificação",
 };

@@ -67,7 +67,9 @@ function Pendencias({ d }: { d: PainelAndamento }) {
   const p = d.pendencias;
   const pend = [
     { rotulo: "Áudios sem transcrição", n: p.transcricao.pendentes, f: "transcricao" },
-    { rotulo: "Mídias sem texto extraído", n: p.midia.pendentes, f: "midia" },
+    { rotulo: "Imagens sem texto (OCR)", n: p.texto_imagens.pendentes, f: "texto_imagens" },
+    { rotulo: "Documentos sem texto (PDF)", n: p.texto_documentos.pendentes, f: "texto_documentos" },
+    { rotulo: "Vídeos sem fala transcrita", n: p.fala_videos.pendentes, f: "fala_videos" },
     { rotulo: "Imagens/vídeos sem descrição", n: p.descricao.pendentes, f: "descricao" },
     { rotulo: "Itens sem classificação", n: p.classificacao.pendentes + p.classificacao.desatualizados, f: "classificacao" },
     { rotulo: "Dossiês a gerar ou atualizar", n: p.sintese.pendentes + p.sintese.desatualizados },

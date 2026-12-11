@@ -48,6 +48,9 @@ CONSULTAS = [
     ["rostos", "buscas"],
     ["processamento", "situacao"],
     ["processamento", "situacao", "--ids"],
+    ["processamento", "situacao", "--ids", "--etapa", "texto_imagens"],
+    ["processamento", "situacao", "--ids", "--etapa", "midia"],
+    ["processamento", "lancar", "--etapa", "midia", "--simular"],
     ["calibracao", "amostras"],
     ["calibracao", "glossario"],
     ["llm", "perfis"],
@@ -356,3 +359,19 @@ def test_fontes_formatos(banco):
     assert banco.execute(pendentes).fetchone()[0] == antes
     r = _ok("fontes", "formatos")
     assert "por ler 0 " in r.output or "Formato lido de" in r.output
+
+
+def test_processamento_lancar(banco):
+    # o plano da transcrição + texto das imagens: um processar_itens restrito aos tipos pedidos
+    r = _ok("processamento", "lancar", "--etapa", "transcricao", "--etapa", "texto_imagens", "--simular", "--json")
+    plano = json.loads(r.stdout)
+    assert plano and plano[0]["operacao"] == "processar_itens"
+    assert plano[0]["parametros"]["tipos"] == ["audio", "imagem"] and plano[0]["parametros"]["passos"] == ["texto"]
+    # --fila só cria a tarefa (quem executa é o servidor); nada roda aqui
+    r = _ok("processamento", "lancar", "--etapa", "transcricao", "--fila", "--json")
+    (t,) = json.loads(r.stdout)
+    assert t["operacao"] == "processar_itens"
+    assert banco.execute("SELECT count(*) FROM audios").fetchone()[0] > 0
+    _falha("processamento", "lancar", "--etapa", "xyz")
+    _falha("processamento", "lancar")
+    _falha("processamento", "lancar", "--etapa", "transcricao", "--json")  # --json exige --fila ou --simular
