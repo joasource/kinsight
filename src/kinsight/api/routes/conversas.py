@@ -35,7 +35,9 @@ from kinsight.query import (
     SQL_GOOGLE_FOTOS,
     SQL_TRANSCRICAO_MANUAL,
     ativa,
+    conteudo_do_acervo,
     principal,
+    sql_dialogo,
 )
 
 router = APIRouter(prefix="/api", tags=["conversas"])
@@ -176,7 +178,7 @@ def listar_conversas(
     fonte: str | None = Query(default=None, max_length=500, description="IDs de fontes separados por vírgula"),
 ) -> list[dict]:
     """``fonte``: só as conversas com itens desses aparelhos (um ou vários), contando só os itens deles."""
-    w, p = ["coalesce(c.app, '') != 'email'"], []  # e-mail tem página própria (/emails)
+    w, p = [sql_dialogo("c")], []  # e-mail (/emails) e acervos (Análise) têm página própria: ver query.sql_dialogo
     fontes = sorted({int(x) for x in (fonte or "").split(",") if x.strip().isdigit()})
     # o parâmetro da fonte vai no JOIN, antes dos do WHERE; o "+" impede o SQLite de usar o índice da fonte (percorria
     # todos os itens do aparelho para cada conversa: dezenas de segundos) e o faz seguir pelo da conversa
@@ -213,7 +215,7 @@ def buscar_conversas(conn: Conn, _u: User, q: str = Query(default="", max_length
     acento). Devolve, por conversa, o melhor acerto com o trecho e a contagem; os nomes a tela filtra sozinha. Fica
     antes de ``/conversas/{conversa_id}``."""
     return {
-        "achados": {str(k): v for k, v in lt.buscar(conn, q, sem_email=True).items()} if q.strip() else {},
+        "achados": {str(k): v for k, v in lt.buscar(conn, q, so_dialogos=True).items()} if q.strip() else {},
         "ignorados": analisar(q).ignorados,
     }
 
@@ -285,6 +287,7 @@ def conversa(conversa_id: int, conn: Conn, _u: User, juntos: bool = False, dupli
         "juntos": len(ids) > 1,
         "duplicatas_ocultas": ocultas,
         "fora_do_caso": fora_do_caso,
+        "acervo": conteudo_do_acervo(c["app"]),
         "mesmo_numero_em": espelho,
         "compartilhados": _compartilhados(conn, c),
         "membros": mb.da_conversa(conn, ids) if c["tipo"] == "grupo" else [],

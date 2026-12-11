@@ -169,6 +169,7 @@ class ConversaDetalhe(_ConversaBase):
     juntos: bool
     duplicatas_ocultas: int
     fora_do_caso: bool  # só existe em fontes deixadas fora do caso (aberta assim mesmo, com aviso)
+    acervo: str | None  # acervo (arquivos, fotos, atividade, notas, calendario): não é diálogo, abre na Análise
     mesmo_numero_em: list[MesmoNumero] | None
     compartilhados: list[ConversaCompartilhada]
     membros: list[MembroGrupo]  # só grupos cuja fonte lista os participantes

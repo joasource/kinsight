@@ -6973,6 +6973,8 @@ export interface components {
         AudioItem: {
             /** Anexos */
             anexos?: components["schemas"]["Anexo"][] | null;
+            /** App */
+            app?: string | null;
             busca?: components["schemas"]["BuscaAcerto"] | null;
             /** Confianca */
             confianca: number | null;
@@ -9217,6 +9219,8 @@ export interface components {
         };
         /** ConversaDetalhe */
         ConversaDetalhe: {
+            /** Acervo */
+            acervo: string | null;
             /** App */
             app: string | null;
             /** Audios */
@@ -13371,6 +13375,8 @@ export interface components {
         ItemColecao: {
             /** Anexos */
             anexos?: components["schemas"]["Anexo"][] | null;
+            /** App */
+            app?: string | null;
             busca?: components["schemas"]["BuscaAcerto"] | null;
             /**
              * Colecao Origem
@@ -13502,6 +13508,8 @@ export interface components {
         ItemComMarca: {
             /** Anexos */
             anexos?: components["schemas"]["Anexo"][] | null;
+            /** App */
+            app?: string | null;
             busca?: components["schemas"]["BuscaAcerto"] | null;
             /** Confianca */
             confianca: number | null;
@@ -13761,6 +13769,8 @@ export interface components {
         ItemMomento: {
             /** Anexos */
             anexos?: components["schemas"]["Anexo"][] | null;
+            /** App */
+            app?: string | null;
             busca?: components["schemas"]["BuscaAcerto"] | null;
             /** Confianca */
             confianca: number | null;
@@ -17774,6 +17784,8 @@ export interface components {
          * @description Sem nenhuma conversa ou coleção no pacote, só os contadores (zerados).
          */
         PreviaLeitor: {
+            /** Acervos Fora */
+            acervos_fora?: number | null;
             /** Alvos Vazios */
             alvos_vazios: number;
             /** Arquivos */

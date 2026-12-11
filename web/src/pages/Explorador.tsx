@@ -29,6 +29,7 @@ import { IaBadge } from "@/lib/llm";
 import { alvoDasAcoes, useMarcadores } from "@/lib/marcadores";
 import { lerPreferencias } from "@/lib/preferencias";
 import { data, dur, hora, nomeConta, nomeConversa, num, termosBusca, TIPO_CONVERSA } from "@/lib/format";
+import { ehItemDeAcervo } from "@/lib/acervos";
 
 const PAGINA = 200;
 
@@ -506,7 +507,7 @@ export default function Explorador() {
           nomeFonte={(id) => nomeFonte(fontePorId.get(id), id)}
           set={set}
           urlExplorador={urlDoItem}
-          urlConversa={(a) => (a.conversa_id != null ? `/conversas/${a.conversa_id}?audio=${a.id}` : null)}
+          urlConversa={(a) => (a.conversa_id != null && !ehItemDeAcervo(a.app) ? `/conversas/${a.conversa_id}?audio=${a.id}` : null)}
           onAbrir={(id) => setParam("audio", String(id))}
           onSelecionar={(id) => alternarMarca(id, false)}
           onSelecionarTodos={() => (podeEditar && !porSignificado ? todos.mutate() : setMarcados(new Set(itens.map((i) => i.id))))}

@@ -87,6 +87,7 @@ class PreviaLeitor(Resposta):
     alvos_vazios: int
     marcados: int  # itens no pacote com os marcadores escolhidos (sem contar o contexto)
     emails_fora: int | None = None  # e-mails do recorte que o leitor não leva (vão pelo Caso portátil)
+    acervos_fora: int | None = None  # itens de acervo (Drive, Fotos, Notas…) que o leitor não leva
     padrao: bool | None = None  # pacote completo (nenhuma conversa nem item escolhido)
     recorte: list[str] | None = None  # o recorte em frases curtas; vazio: pacote completo
 

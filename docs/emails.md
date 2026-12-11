@@ -36,7 +36,7 @@ Tabela de índice `emails` (derivada do item; o item não muda): `item_id`, cont
 
 ## Fora de Conversas e das entregas
 
-Os e-mails saem de Conversas, do Leitor ao vivo e do leitor exportado (parâmetro `sem_email` em `export/leitor/consulta`); continuam na Análise, Explorador, Painel, Rede, Identificadores e relatório (citados com De/Para/Assunto). E-mail para fora vai pelo **Caso portátil**: módulo E-mails (`export/portatil/emails.py` grava a lista de fios e as mensagens em blocos; `web/src/portatil/emails.ts` responde `/api/emails*` no navegador com a mesma gramática), com a opção "Só e-mails". Pacote com senha não leva mídia: anexos só com nome, tamanho e SHA-256.
+Os e-mails (e, na mesma regra, os acervos: `docs/acervos.md`) saem de Conversas, do Leitor ao vivo e do leitor exportado (parâmetro `so_dialogos` em `export/leitor/consulta`); continuam na Análise, Explorador, Painel, Rede, Identificadores e relatório (citados com De/Para/Assunto). E-mail para fora vai pelo **Caso portátil**: módulo E-mails (`export/portatil/emails.py` grava a lista de fios e as mensagens em blocos; `web/src/portatil/emails.ts` responde `/api/emails*` no navegador com a mesma gramática), com a opção "Só e-mails". Pacote com senha não leva mídia: anexos só com nome, tamanho e SHA-256.
 
 ## Testes
 

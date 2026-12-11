@@ -6,6 +6,7 @@ import { useAtalhos, useTecla } from "@/lib/atalhos";
 import { DicaAtalhos } from "./Atalhos";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ehItemDeAcervo } from "@/lib/acervos";
 import { api } from "@/api/client";
 import type { AudioDetalhe, AudioItem } from "@/api/types";
 import { useAuth } from "@/lib/auth";
@@ -368,9 +369,11 @@ export default function AudioDrawer({
                 <LinhaMini key={c.id} a={c} onClick={() => onSelect(c.id)} />
               ))}
             </div>
-            <Link to={`/conversas/${a.conversa_id}?audio=${a.id}`} className="btn btn-ghost mt-2 px-2 text-xs text-accent">
-              <ExternalLink className="size-3.5" /> {a.app === "email" ? "Abrir no leitor de e-mails" : "Abrir conversa completa"}
-            </Link>
+            {!ehItemDeAcervo(a.app) && (
+              <Link to={`/conversas/${a.conversa_id}?audio=${a.id}`} className="btn btn-ghost mt-2 px-2 text-xs text-accent">
+                <ExternalLink className="size-3.5" /> {a.app === "email" ? "Abrir no leitor de e-mails" : "Abrir conversa completa"}
+              </Link>
+            )}
             {!embutido && <LinkMomento a={a} className="mt-2" />}
           </Secao>
 

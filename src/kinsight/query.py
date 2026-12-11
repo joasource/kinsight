@@ -50,6 +50,47 @@ SQL_CONTEUDO = (
     "WHEN c.tipo = 'arquivos' OR a.app IN ('aparelho', 'icloud_drive', 'google_drive', 'google_one', 'icloud_backup') "
     "THEN 'arquivos' ELSE 'conversa' END)"
 )
+
+# Acervos: o que o caso guarda mas não é diálogo. Cada um tem (ou terá) a sua página; ficam fora de Conversas, do Leitor
+# ao vivo e do leitor exportado, mas os itens continuam onde estavam (Análise, Explorador, Painel, Rede, relatório).
+# O critério é o ``conversas.app`` (não o ``conversas.tipo``): o backup do WhatsApp no Google Drive e as mídias do
+# WhatsApp no backup do iCloud têm ``tipo = 'arquivos'`` mas ``app = 'whatsapp'`` e são conversa de verdade.
+# O ingestor grava o mesmo app na conversa e nos itens:
+#   arquivos   icloud_drive (apple/itens/drive), google_drive (google/drive), google_one (google/backup, backup do
+#              aparelho no Google One), icloud_backup (apple/itens/backup_icloud, Documents do backup),
+#              aparelho (ingest/arquivos_aparelho, pastas do usuário no UFDR)
+#   fotos      fotos_icloud (apple/itens/fotos), google_fotos (google/fotos)
+#   atividade  google_atividade (google/minha_atividade), knowledgec e biome (iPhone; reservados)
+#   notas      notas (apple/itens/categorias)   calendario   calendario (apple e google/dados)
+APPS_ACERVO: dict[str, str] = {
+    "icloud_drive": "arquivos",
+    "google_drive": "arquivos",
+    "google_one": "arquivos",
+    "icloud_backup": "arquivos",
+    "aparelho": "arquivos",
+    "fotos_icloud": "fotos",
+    "google_fotos": "fotos",
+    "google_atividade": "atividade",
+    "knowledgec": "atividade",
+    "biome": "atividade",
+    "notas": "notas",
+    "calendario": "calendario",
+}
+# e-mail também não é diálogo (tem a página /emails); as outras fontes de acervo, as páginas futuras
+APPS_FORA_DE_CONVERSAS = ("email", *APPS_ACERVO)
+
+
+def sql_dialogo(alias: str = "c") -> str:
+    """Condição SQL: a conversa (``alias`` = tabela ``conversas``) é diálogo, isto é, não é e-mail nem acervo."""
+    apps = ", ".join(f"'{a}'" for a in APPS_FORA_DE_CONVERSAS)
+    return f"coalesce({alias}.app, '') NOT IN ({apps})"
+
+
+def conteudo_do_acervo(app: str | None) -> str | None:
+    """O valor de ``conteudo`` (``CONTEUDOS``) do acervo de ``app``; ``None`` se a conversa é diálogo."""
+    return APPS_ACERVO.get(app or "")
+
+
 SQL_CATEGORIA_GMAIL = "json_extract(a.detalhes, '$.gmail.categoria')"
 # Minha Atividade do Google: o grupo da ação; navegação, uso de app e vídeos ficam fora da triagem por padrão (são o
 # grosso do volume e dizem pouco, um a um).

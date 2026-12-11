@@ -478,6 +478,12 @@ export default function ExportarLeitor({ onClose, semente }: { onClose: () => vo
                       E-mails).
                     </div>
                   )}
+                  {!!pv.acervos_fora && (
+                    <div className="mt-1 text-xs text-warn">
+                      {num(pv.acervos_fora)} item(ns) de acervo (arquivos do Drive, fotos da nuvem, atividade, notas, calendário) do recorte não vão neste
+                      pacote: o leitor exportado leva só diálogos. Eles seguem na Análise e no Explorador do Caso portátil.
+                    </div>
+                  )}
                   {!!pv.alvos_vazios && (
                     <div className="mt-1 text-xs text-warn">
                       {num(pv.alvos_vazios)} conversa(s)/coleção(ões) sem nenhuma mensagem no recorte: ficam fora do pacote.

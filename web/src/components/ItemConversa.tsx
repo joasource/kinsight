@@ -41,6 +41,7 @@ import { useAtalhos, useTecla } from "@/lib/atalhos";
 import { APP, dataHora, hora, tamanho } from "@/lib/format";
 import { fonteDeConta, nomeFonte, useFontes } from "@/lib/fontes";
 import { APARELHO } from "@/lib/preferencias";
+import { ehItemDeAcervo } from "@/lib/acervos";
 
 export const ehAudio = (a: AudioItem) => (a.item_tipo ?? "audio") === "audio";
 /** Itens mostrados como linha central (não são balão de mensagem). */
@@ -573,7 +574,7 @@ export function ItemDrawer({
               <LlmPainel llm={a.llm} id={a.id} />
             </div>
           )}
-          {comLinkConversa && (
+          {comLinkConversa && !ehItemDeAcervo(a.app) && (
             <Link to={`/conversas/${a.conversa_id}?audio=${a.id}`} className="btn btn-ghost -mt-2 px-2 text-xs text-accent">
               <ExternalLink className="size-3.5" /> {a.app === "email" ? "Abrir no leitor de e-mails" : "Abrir na conversa"}
             </Link>

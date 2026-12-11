@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ from kinsight.casos import ler_config
 from kinsight.export import leitor as lt
 from kinsight.ingest import sha256_arquivo
 from tests.apple_sintetico import gerar_fotos, gerar_retorno
+from tests.test_portatil import visualizador  # noqa: F401 — fixture
 
 pytest.importorskip("pillow_heif")
 
@@ -46,18 +46,25 @@ def test_leitor_marca_o_heic_pelo_conteudo(apple, conn):
     assert fmts["IMG_0001.MOV"] == "mp4"  # o vídeo tem a mesma caixa ftyp, com outra marca
 
 
-def test_pacote_leva_o_original_e_a_copia_jpeg(apple, conn, tmp_path):
+def test_pacote_leva_o_original_e_a_copia_jpeg(apple, conn, visualizador, tmp_path):  # noqa: F811
+    """Fotos do iCloud são acervo: não vão no leitor exportado, e sim no Caso portátil (módulos Conversas e Análise)."""
+    from kinsight.api.respostas import conferir
+    from kinsight.api.respostas.operacoes.entregas import ResultadoPortatil
+    from kinsight.export import portatil as pt
+    from tests.test_google_leitor import _dado
+
     _, b = apple
     cid = conn.execute("SELECT conversa_id FROM audios WHERE app = 'fotos_icloud' LIMIT 1").fetchone()[0]
-    r = lt.gerar(conn, ler_config(conn), tmp_path / "saida", usuario="ana", conversas=[cid])
-    from kinsight.api.respostas import conferir
-    from kinsight.api.respostas.operacoes.entregas import ResultadoLeitor
-
-    conferir(ResultadoLeitor, r)  # o contrato do resultado da operação (extra = forbid) conhece os campos novos
+    with pytest.raises(ValueError, match="Nenhuma conversa"):
+        lt.gerar(conn, ler_config(conn), tmp_path / "leitor", usuario="ana", conversas=[cid])
+    r = pt.gerar(
+        conn, ler_config(conn), tmp_path / "saida", usuario="ana", conversas=[cid], modulos=["conversas", "explorador"]
+    )
+    conferir(ResultadoPortatil, r)  # o contrato do resultado da operação (extra = forbid) conhece os campos novos
     pasta = Path(r["pasta"])
-    html = (pasta / "index.html").read_text(encoding="utf-8")
-    dados = json.loads(re.search(r"window\.LEITOR = (.*?);</script>", html, re.S).group(1).replace("<\\/", "</"))
-    anexos = [a for c in dados["conversas"].values() for i in c["itens"] for a in i.get("anexos", [])]
+    conv = _dado(pasta, f"dados/conversas/{cid}.js", str(cid))
+    itens_ = [i for n in range(conv["blocos"]) for i in _dado(pasta, f"dados/conversas/{cid}-{n}.js", f"{cid}-{n}")]
+    anexos = [a for i in itens_ for a in i.get("anexos", [])]
     (h,) = [a for a in anexos if a["nome"] == "IMG_0001.HEIC"]
     assert h["fmt"] == "heic" and h["arquivo"].endswith(".heic") and h["exibicao"].endswith(".navegador.jpg")
     assert (pasta / h["arquivo"]).read_bytes() == b["heic"]  # o original, intacto

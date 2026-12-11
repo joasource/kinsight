@@ -5004,6 +5004,7 @@
         "required": [
           "id",
           "iped_id",
+          "app",
           "ts_local",
           "ts_fonte",
           "duracao",
@@ -5066,7 +5067,6 @@
           "container",
           "ts_epoch",
           "msg_uid",
-          "app",
           "decodificador",
           "detalhes",
           "revisado_por",
@@ -5099,6 +5099,17 @@
               }
             ],
             "title": "Anexos"
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
           },
           "busca": {
             "anyOf": [
@@ -12874,6 +12885,17 @@
       },
       "ConversaDetalhe": {
         "properties": {
+          "acervo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acervo"
+          },
           "app": {
             "anyOf": [
               {
@@ -13155,6 +13177,7 @@
           "juntos",
           "duplicatas_ocultas",
           "fora_do_caso",
+          "acervo",
           "mesmo_numero_em",
           "compartilhados",
           "membros"
@@ -27408,6 +27431,17 @@
             ],
             "title": "Anexos"
           },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
           "busca": {
             "anyOf": [
               {
@@ -28025,6 +28059,17 @@
               }
             ],
             "title": "Anexos"
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
           },
           "busca": {
             "anyOf": [
@@ -29288,6 +29333,17 @@
               }
             ],
             "title": "Anexos"
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
           },
           "busca": {
             "anyOf": [
@@ -43124,6 +43180,17 @@
       "PreviaLeitor": {
         "description": "Sem nenhuma conversa ou coleção no pacote, só os contadores (zerados).",
         "properties": {
+          "acervos_fora": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acervos Fora"
+          },
           "alvos_vazios": {
             "title": "Alvos Vazios",
             "type": "integer"

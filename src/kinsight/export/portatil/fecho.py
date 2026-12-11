@@ -42,6 +42,7 @@ def escrever_paginas_e_manifesto(
     ids: list[int],
     alvos: list[int],
     conv_email: set[int],
+    conv_acervo: set[int],
     modo: str,
     tipos,
     predefinicao: str | None,
@@ -130,7 +131,7 @@ def escrever_paginas_e_manifesto(
             "recorte": recorte_dados,
             "lista": lista,
             "frag": {
-                "ids": [c for c in alvos if c not in conv_email],
+                "ids": [c for c in alvos if c not in conv_email and c not in conv_acervo],
                 "prefixos": sorted(fatias),
                 "marcados": {str(k): v for k, v in sorted(marcados.items())},
             },
@@ -146,7 +147,7 @@ def escrever_paginas_e_manifesto(
         k for k, v in copias.items() if v.get("arquivo") and not v.get("confere") and "DIVERGE" in v["situacao"]
     )
     conteudo = {
-        "conversas": len([c for c in alvos if c not in conv_email]),
+        "conversas": len([c for c in alvos if c not in conv_email and c not in conv_acervo]),
         "conversas_sem_mensagem_no_recorte": len(ids) - len(alvos),
         "emails": len(itens_email),
         "emails_html": emails_resumo["originais_html"] if emails_resumo else 0,

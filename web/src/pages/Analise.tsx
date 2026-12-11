@@ -46,6 +46,7 @@ import { useMenus } from "./analise/menus";
 import { useProcurarItem } from "./analise/procurar";
 import { useSelecao } from "./analise/selecao";
 import { useTelaCheia } from "./analise/telacheia";
+import { ehItemDeAcervo } from "@/lib/acervos";
 
 // Página Análise: mesa de trabalho inspirada no IPED. Filtros com contagem à esquerda, tabela no centro,
 // relacionamentos e visualizador embaixo (ou o visualizador numa coluna à direita, na disposição vertical); cada aba é
@@ -1029,7 +1030,7 @@ function Mesa() {
           nomeFonte={nomeFonteDe}
           set={set}
           urlExplorador={urlExplorador}
-          urlConversa={(a) => (a.conversa_id != null ? `/conversas/${a.conversa_id}?audio=${a.id}` : null)}
+          urlConversa={(a) => (a.conversa_id != null && !ehItemDeAcervo(a.app) ? `/conversas/${a.conversa_id}?audio=${a.id}` : null)}
           onAbrir={(id) => abrir(id, menu.rel?.lista)}
           onSelecionar={(id) => alternarMarca(id, false)}
           onSelecionarTodos={selecionarTodos}
