@@ -101,6 +101,7 @@ def test_citacao_blocos_e_hashes_dos_zips(importado, conn, tmp_path):
     assert {f["tipo"] for f in dados["fontes"]} == {"google_telematico"}
 
 
+@pytest.mark.usefixtures("visualizador")
 def test_copias_dos_membros_e_heic_com_jpeg(importado, conn, tmp_path):
     pasta, dados, r = _gerar_acervo(conn, tmp_path)
     assert r["copias_divergentes"] == 0
@@ -131,6 +132,7 @@ def test_recorte_sem_origem_e_sem_hashes(importado, conn, tmp_path):
     assert zips and all(set(z) == {"nome"} for z in zips)
 
 
+@pytest.mark.usefixtures("visualizador")
 def test_limite_de_video_alcanca_o_da_live_photo(importado, conn, tmp_path):
     recorte = Recorte(video_max_mb=1)
     previa = pt.previa(conn, _conversas(conn), recorte=recorte, modulos=["conversas", "explorador"])
@@ -140,6 +142,7 @@ def test_limite_de_video_alcanca_o_da_live_photo(importado, conn, tmp_path):
     assert previa["videos_fora"] == 1
 
 
+@pytest.mark.usefixtures("visualizador")
 def test_video_live_cita_o_zip_em_que_ele_esta(importado, conn, tmp_path):
     _, dados, _ = _gerar_acervo(conn, tmp_path)
     ((c, it, a),) = [(c, i, a) for c, i in _itens(dados) for a in i.get("anexos", []) if a.get("vinculo") == "live"]
