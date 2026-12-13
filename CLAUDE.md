@@ -24,9 +24,6 @@ python scripts/lancar.py X.Y.Z                # lança versão: CHANGELOG, __ver
 ```
 CI (`.github/workflows/ci.yml`): job python (ruff, format, openapi --check, pytest) + job web (tipos:check, lint, format, typecheck, test, build) + job e2e (build + Playwright). Sessões na nuvem: `.claude/hooks/session-start.sh` instala as dependências do CI.
 
-## Claude Code
-- `.claude/settings.json` só tem o hook de sessão na nuvem; modelo (Sonnet + Opus advisor), hook de formatação e subagente `explorador` (Haiku) ficam globais em `~/.claude` (guia: `CONFIG_CLAUDE_CODE.md`).
-
 ## Arquitetura
 **Dois bancos SQLite** (`src/kinsight/db/`):
 - `data/instancia.db` (`instancia.sql`, `INSTANCIA_VERSION=3`): usuarios, sessoes, casos, acessos_caso, preferencias, tarefas, tarefa_eventos, auditoria.
