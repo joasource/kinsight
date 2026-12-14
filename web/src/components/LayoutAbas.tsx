@@ -16,6 +16,7 @@ import ConteudoDaRota from "./ConteudoDaRota";
 import { Creditos } from "./Creditos";
 import { CampoIrParaItem } from "./IrParaItem";
 import { Logo, SeletorCaso, TrocarSenha } from "./Layout";
+import { FiltroRostoHost } from "./FiltroRosto";
 import { FaixaModoAdmin, ModoAdminProvider, useModoAdmin } from "./ModoAdmin";
 import { useTarefasAtivas } from "./Tarefas";
 import { ToastProvider } from "./ui";
@@ -217,6 +218,7 @@ export default function LayoutAbas() {
           </main>
         </div>
         {senha && <TrocarSenha onClose={() => setSenha(false)} />}
+        <FiltroRostoHost />
       </ModoAdminProvider>
     </ToastProvider>
   );

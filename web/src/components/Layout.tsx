@@ -34,6 +34,7 @@ import ConteudoDaRota from "./ConteudoDaRota";
 import { Creditos } from "./Creditos";
 import { EditorMenu } from "./EditorMenu";
 import { CampoIrParaItem } from "./IrParaItem";
+import { FiltroRostoHost } from "./FiltroRosto";
 import { BotaoModoAdmin, FaixaModoAdmin, ModoAdminProvider } from "./ModoAdmin";
 import { Barra, textoProgresso, useTarefasAtivas } from "./Tarefas";
 import { Modal, ToastProvider, useToast } from "./ui";
@@ -517,6 +518,7 @@ export default function Layout() {
           </main>
         </div>
         {senha && <TrocarSenha onClose={() => setSenha(false)} />}
+        <FiltroRostoHost />
       </ModoAdminProvider>
     </ToastProvider>
   );

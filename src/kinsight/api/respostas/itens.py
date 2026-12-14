@@ -202,6 +202,7 @@ class AudioItem(Resposta):
     tambem_fontes: list[int]
     anexos: list[Anexo] | None = None  # ausente no contexto e nas ocorrências do detalhe
     busca: BuscaAcerto | None = None  # só na busca por significado/combinada
+    semelhanca_rosto: float | None = None  # só com o filtro por rosto
     # o ponto de vista do titular, quando a conversa junta os dois aparelhos (ver conversas._do_ponto_de_vista)
 
 

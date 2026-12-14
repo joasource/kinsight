@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, Baby, ExternalLink, EyeOff, Search, Undo2, X } from "lucide-react";
+import { Ban, Baby, ExternalLink, EyeOff, ScanFace, Search, Undo2, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, urlAnexo, urlFoto, urlRosto } from "@/api/client";
@@ -8,6 +8,8 @@ import type { Faixa, Marca, OrigemAnexo, OrigemPerfil, OrigemRosto, Rosto, Rosto
 import { Modal, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
+import { emPacote } from "@/lib/pacote";
+import { abrirFiltroRosto } from "@/components/FiltroRosto";
 
 // ─── Tipos (respostas de /api/rostos, gerados do contrato) ──────────────────
 
@@ -197,6 +199,18 @@ export function RostoModal({
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
+        {podeEditar && !emPacote() && (
+          <button
+            className="btn px-2 py-1 text-xs"
+            title="Mostrar as mídias em que este rosto aparece, junto com os demais filtros"
+            onClick={() => {
+              onClose();
+              abrirFiltroRosto({ rostos: [r] });
+            }}
+          >
+            <ScanFace className="size-3.5" /> Filtrar por este rosto
+          </button>
+        )}
         {onBuscar && (
           <button className="btn px-2 py-1 text-xs" onClick={() => onBuscar(r.id)}>
             <Search className="size-3.5" /> Buscar este rosto no caso

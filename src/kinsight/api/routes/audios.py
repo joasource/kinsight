@@ -30,6 +30,7 @@ from kinsight.ingest import conteudo_vazio
 from kinsight.ingest.paths import format_phone
 from kinsight.midia.corte import acertos_cortados, cortar
 from kinsight.query import BASE_FROM, FONTES_FORA, ORDENACOES, SQL_TRANSCRICAO_MANUAL, ativa, fts_query
+from kinsight.rostos import filtro as filtro_rostos
 
 router = APIRouter(prefix="/api/audios", tags=["audios"])
 
@@ -112,13 +113,44 @@ def com_anexos(conn, itens: list[dict]) -> list[dict]:
     return itens
 
 
-Ordem = Annotated[str, Query(pattern="^(" + "|".join(ORDENACOES) + ")$")]
+# "similaridade" (rostos) não é coluna: só vale com o filtro por rosto, e é ordenada aqui fora do SQL
+Ordem = Annotated[str, Query(pattern="^(" + "|".join([*ORDENACOES, "similaridade"]) + ")$")]
 
 
 def _ordem_sql(ordem: str, direcao: str) -> str:
     """ORDER BY da listagem (o mesmo em /ids e /posicao, para as posições baterem com a tabela)."""
-    col, d = ORDENACOES[ordem], direcao.upper()
+    col, d = ORDENACOES.get(ordem, ORDENACOES["ts"]), direcao.upper()
     return f"{col} IS NULL, {col} {d}, a.id {d}"
+
+
+def _por_semelhanca(conn, f, tz: str, ordem: str, direcao: str) -> list[int] | None:
+    """Os itens do filtro na ordem da semelhança com os rostos (empate: o número do item); None nas outras ordens."""
+    if ordem != "similaridade" or not (f.rostos or f.e_rostos):
+        return None
+    where, p = f.sql(tz)
+    ids = [r[0] for r in conn.execute(f"SELECT a.id {BASE_FROM} WHERE {where}", p)]
+    n = filtro_rostos.notas(conn, f.rostos, f.e_rostos)
+    return sorted(ids, key=lambda i: (n.get(i, 0.0), i), reverse=direcao == "desc")
+
+
+def _com_semelhanca(conn, f, itens: list[dict]) -> list[dict]:
+    """Acrescenta a semelhança de cada item quando há filtro por rosto."""
+    if (f.rostos or f.e_rostos) and itens:
+        n = filtro_rostos.notas(conn, f.rostos, f.e_rostos, [i["id"] for i in itens])
+        for i in itens:
+            i["semelhanca_rosto"] = n.get(i["id"])
+    return itens
+
+
+def _linhas(conn, ids: list[int]) -> list[dict]:
+    """Linhas da listagem dos itens dados, na ordem dada."""
+    rows = {
+        r["id"]: formatar(r)
+        for r in conn.execute(
+            f"SELECT {CAMPOS_LISTA} {BASE_FROM} WHERE a.id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)
+        )
+    }
+    return [rows[i] for i in ids if i in rows]
 
 
 @router.get("/acertos-cortados", **contrato(AcertosCortados))
@@ -145,13 +177,17 @@ def listar(
 ) -> dict:
     if f.q and f.q.strip() and modo != "exata":
         return _listar_por_significado(conn, cc, cfg, f, modo, offset, limit)
-    where, p = f.sql(cc.timezone)
-    total = conn.execute(f"SELECT count(*) {BASE_FROM} WHERE {where}", p).fetchone()[0]
-    rows = conn.execute(
-        f"SELECT {CAMPOS_LISTA} {BASE_FROM} WHERE {where} ORDER BY {_ordem_sql(ordem, direcao)} LIMIT ? OFFSET ?",
-        [*p, limit, offset],
-    ).fetchall()
-    return {"total": total, "offset": offset, "itens": com_anexos(conn, [formatar(r) for r in rows])}
+    if (ordenados := _por_semelhanca(conn, f, cc.timezone, ordem, direcao)) is not None:
+        total, itens = len(ordenados), _linhas(conn, ordenados[offset : offset + limit])
+    else:
+        where, p = f.sql(cc.timezone)
+        total = conn.execute(f"SELECT count(*) {BASE_FROM} WHERE {where}", p).fetchone()[0]
+        rows = conn.execute(
+            f"SELECT {CAMPOS_LISTA} {BASE_FROM} WHERE {where} ORDER BY {_ordem_sql(ordem, direcao)} LIMIT ? OFFSET ?",
+            [*p, limit, offset],
+        ).fetchall()
+        itens = [formatar(r) for r in rows]
+    return {"total": total, "offset": offset, "itens": com_anexos(conn, _com_semelhanca(conn, f, itens))}
 
 
 @router.get("/ids", **contrato(IdsItens))
@@ -168,6 +204,8 @@ def listar_ids(
     Shift+clique num intervalo que passa por linhas não carregadas)."""
     if f.q and f.q.strip() and modo != "exata":
         raise HTTPException(400, "A busca por significado não forma uma seleção: use a busca exata.")
+    if (ordenados := _por_semelhanca(conn, f, cc.timezone, ordem, direcao)) is not None:
+        return {"ids": ordenados}
     where, p = f.sql(cc.timezone)
     sql = f"SELECT a.id {BASE_FROM} WHERE {where} ORDER BY {_ordem_sql(ordem, direcao)}"
     return {"ids": [r[0] for r in conn.execute(sql, p)]}
@@ -189,6 +227,8 @@ def posicao(
     proximidade, calculada na hora)."""
     if f.q and f.q.strip() and modo != "exata":
         return {"posicao": None, "total": None}
+    if (ordenados := _por_semelhanca(conn, f, cc.timezone, ordem, direcao)) is not None:
+        return {"posicao": ordenados.index(id) if id in ordenados else None, "total": len(ordenados)}
     where, p = f.sql(cc.timezone)
     r = conn.execute(
         f"SELECT pos, total FROM (SELECT a.id, ROW_NUMBER() OVER (ORDER BY {_ordem_sql(ordem, direcao)}) - 1 AS pos, "
@@ -214,13 +254,7 @@ def _com_acertos(conn, acertos: list) -> list[dict]:
     """Linhas da listagem na ordem dos acertos, com o bloco "busca" (similaridade e trecho)."""
     if not acertos:
         return []
-    ids = [a.audio_id for a in acertos]
-    rows = {
-        r["id"]: formatar(r)
-        for r in conn.execute(
-            f"SELECT {CAMPOS_LISTA} {BASE_FROM} WHERE a.id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)
-        )
-    }
+    rows = {r["id"]: r for r in _linhas(conn, [a.audio_id for a in acertos])}
     return com_anexos(
         conn, [rows[a.audio_id] | {"busca": _busca(a, rows[a.audio_id])} for a in acertos if a.audio_id in rows]
     )
@@ -257,7 +291,7 @@ def _listar_por_significado(conn, cc, cfg, f, modo, offset: int, limit: int) -> 
         "total": len(acertos),
         "offset": offset,
         "modo": modo,
-        "itens": _com_acertos(conn, acertos[offset : offset + limit]),
+        "itens": _com_semelhanca(conn, f, _com_acertos(conn, acertos[offset : offset + limit])),
     }
 
 

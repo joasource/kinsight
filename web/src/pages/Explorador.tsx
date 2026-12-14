@@ -24,6 +24,7 @@ import { emCampo, teclaOcupada, useAtalhos } from "@/lib/atalhos";
 import { useAuth } from "@/lib/auth";
 import { useCaso } from "@/lib/caso";
 import { useFiltros, useLembrarFiltros } from "@/lib/filtros";
+import { pontos, temFiltroRosto } from "@/components/FiltroRosto";
 import { nomeFonte, useFontes } from "@/lib/fontes";
 import { IaBadge } from "@/lib/llm";
 import { alvoDasAcoes, useMarcadores } from "@/lib/marcadores";
@@ -347,6 +348,7 @@ export default function Explorador() {
             <div className="ml-auto flex items-center gap-1.5">
               <span className="text-xs text-faint">Ordenar</span>
               <select className="input py-1 text-xs" value={ordem} onChange={(e) => setParam("ordem", e.target.value)}>
+                {temFiltroRosto(filtros) && <option value="similaridade">Semelhança do rosto</option>}
                 {Object.entries(ORDENS).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
@@ -453,6 +455,11 @@ export default function Explorador() {
                         className={clsx("k-exp-selos flex w-44 shrink-0 flex-wrap content-start gap-1", selosNoFim ? "justify-end" : "justify-start")}
                         style={{ order: cols.lugar("selos") }}
                       >
+                        {a.semelhanca_rosto != null && (
+                          <span className="chip border-accent/40 text-accent" title="Semelhança com o rosto procurado (0 a 100)">
+                            rosto {pontos(a.semelhanca_rosto)}
+                          </span>
+                        )}
                         {a.busca?.similaridade != null && (
                           <span className="chip border-accent/40 text-accent" title="Semelhança de sentido com a busca (0 a 100)">
                             <Sparkles className="size-2.5" /> {Math.round(a.busca.similaridade * 100)}

@@ -1,0 +1,42 @@
+import { assentar, celular, expect, test } from "./apoio";
+
+// O caso sintético tem o mesmo rosto em dois itens (um deles uma imagem) e outro rosto num terceiro (servidor_e2e.py).
+
+test("Filtro por rosto: do item destacado, as duas mídias parecidas, com o chip que desfaz", async ({ page }) => {
+  const pedido = page.waitForRequest((r) => r.url().includes("/api/audios?"));
+  await page.goto("/explorar?itens=imagem");
+  const cabecalhos = { "X-Kinsight-Caso": (await pedido).headers()["x-kinsight-caso"], "X-Kinsight": "1" };
+  const lista = await (await page.request.get("/api/audios?itens=imagem&limit=200", { headers: cabecalhos })).json();
+  let origem: { id: number; rosto: number } | null = null;
+  for (const item of lista.itens) {
+    for (const anexo of item.anexos ?? []) {
+      const r = await (await page.request.get(`/api/rostos/anexo/${anexo.id}`, { headers: cabecalhos })).json();
+      if (!origem && r.rostos.length && r.rostos[0].recorte_disponivel !== false) origem = { id: item.id, rosto: r.rostos[0].id };
+    }
+  }
+  expect(origem).not.toBeNull();
+
+  if (celular(page)) {
+    // no celular o filtro chega pelo endereço (link ou filtro salvo)
+    const f = await (await page.request.post("/api/rostos/filtro", { headers: cabecalhos, data: { rostos: [origem!.rosto] } })).json();
+    await page.goto(`/explorar?rostos=${f.itens[0].id}&ordem=similaridade&dir=desc`);
+    await assentar(page);
+    await expect(page.getByRole("button", { name: "Tirar o filtro Rosto" })).toBeVisible();
+    await expect(page.getByText("rosto 100")).toHaveCount(2);
+    return;
+  }
+
+  await page.goto(`/analise?audio=${origem!.id}`);
+  await assentar(page);
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menuitem", { name: /Encontrar rostos semelhantes/ }).click();
+  await expect(page.getByText("Rostos selecionados: 1/1")).toBeVisible();
+  await page.getByRole("button", { name: "Filtrar", exact: true }).click();
+  await expect(page).toHaveURL(/rostos=\d+/);
+  await expect(page).toHaveURL(/ordem=similaridade/);
+  await assentar(page);
+  await expect(page.locator('[data-col="rosto"]')).toHaveText(["100", "100"]);
+  await page.getByRole("button", { name: "Tirar o filtro Rosto" }).first().click();
+  await expect(page).not.toHaveURL(/rostos=/);
+  await expect(page).not.toHaveURL(/ordem=similaridade/);
+});

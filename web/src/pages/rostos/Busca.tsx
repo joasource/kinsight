@@ -1,11 +1,13 @@
 import clsx from "clsx";
 import { useMutation } from "@tanstack/react-query";
-import { Search, Upload, X } from "lucide-react";
+import { ScanFace, Search, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, urlBuscaRosto, urlRosto, urlRostoEnviado } from "@/api/client";
 import { FAIXA, type Faixa, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim2, useInvalidarRostos } from "@/components/Rostos";
 import { useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { usePC } from "@/lib/celular";
 import { dataHora, num } from "@/lib/format";
 import { Aviso, type BuscaDetalhe, type FotoEnviada, nomeGrupo } from "./comum";
 
@@ -15,6 +17,7 @@ export function Resultado({ b, grupos }: { b: BuscaDetalhe; grupos: GrupoOpcao[]
   const { podeEditar } = useAuth();
   const toast = useToast();
   const invalidar = useInvalidarRostos();
+  const pc = usePC();
   const [aberto, setAberto] = useState<Rosto | null>(null);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [destino, setDestino] = useState<string>(b.origem === "grupo" && b.grupo_id ? String(b.grupo_id) : "");
@@ -75,6 +78,11 @@ export function Resultado({ b, grupos }: { b: BuscaDetalhe; grupos: GrupoOpcao[]
             ))}
           </div>
         </div>
+        {b.n_resultados ? (
+          <Link className="btn px-2 py-1 text-xs" to={`${pc ? "/analise" : "/explorar"}?rostos=${b.id}&ordem=similaridade&dir=desc`}>
+            <ScanFace className="size-3.5" /> Abrir na Análise
+          </Link>
+        ) : null}
       </div>
       {podeEditar && sel.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft/30 px-3 py-2 text-sm">
