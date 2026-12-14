@@ -32,6 +32,7 @@ from kinsight.midia.itens import (
     ITEM_NEGADO,
     _linha_itens,
     itens_validos,
+    sem_idade_com_nudez,
     sem_marca_de_arma,
     texto_limpo,
 )
@@ -79,6 +80,7 @@ from kinsight.midia.video import (
     videos_para_analise,
 )
 from kinsight.midia.visao import (
+    REGRA_NUDEZ,
     ROTEIRO_VERSAO,
     SCHEMA_DESCRICAO,
     SISTEMA_DESCRICAO,
@@ -101,6 +103,7 @@ __all__ = [
     "PASTA_CAPAS",
     "PASTA_MINIATURAS",
     "PASTA_QUADROS",
+    "REGRA_NUDEZ",
     "ROTEIRO_VERSAO",
     "ROTEIRO_VIDEO",
     "ROTULOS",
@@ -149,6 +152,7 @@ __all__ = [
     "quadros_do_anexo",
     "resumo",
     "selecionar",
+    "sem_idade_com_nudez",
     "sem_marca_de_arma",
     "situacao",
     "texto_limpo",

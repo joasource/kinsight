@@ -4,6 +4,8 @@ do filtro "Na imagem"; o dado original continua gravado."""
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 from kinsight import midia
 from kinsight.db import now_iso
@@ -120,7 +122,48 @@ def test_roteiro_aponta_aspecto_de_droga():
         assert "Nunca diga marca nem modelo" in sistema
         # Haxixe em filme plástico virava "objeto arredondado" e a etiqueta com o nome da variedade nem era lida.
         assert "compatível com haxixe" in sistema and "filme plástico" in sistema and "Kush" in sistema
-    assert visao.ROTEIRO_VERSAO == "descricao-v7" and video.ROTEIRO_VIDEO == "video-v7"
+    assert visao.ROTEIRO_VERSAO == "descricao-v8" and video.ROTEIRO_VIDEO == "video-v8"
+
+
+def test_nudez_no_roteiro_e_na_interface():
+    from kinsight.midia import CATEGORIAS, video, visao
+
+    assert "nudez" in CATEGORIAS
+    for sistema in (visao.SISTEMA_DESCRICAO, video.SISTEMA_VIDEO):
+        assert "categoria nudez" in sistema and "nunca estime idade" in sistema
+    # A interface e o Caso portátil repetem a lista, na mesma ordem.
+    raiz = Path(__file__).parents[1] / "web" / "src"
+    rotulos = (raiz / "lib" / "format.ts").read_text(encoding="utf-8").split("CATEGORIA_IMAGEM")[1].split("};")[0]
+    assert tuple(re.findall(r"^  (\w+):", rotulos, re.MULTILINE)) == CATEGORIAS
+    ordem = (raiz / "portatil" / "servidor" / "facetas.ts").read_text(encoding="utf-8")
+    assert tuple(re.findall(r'"(\w+)"', ordem.split("ORDEM_VISAO = ")[1].split("];")[0])) == CATEGORIAS
+
+
+def test_idade_sai_quando_ha_nudez():
+    from kinsight.midia.itens import SEM_IDADE, sem_idade_com_nudez
+
+    d = {
+        "descricao": "Adolescente nua no quarto, aparenta 15 anos.",
+        "texto_visivel": "promoção para criança",
+        "itens": [{"categoria": "nudez", "detalhe": "pessoa jovem nua"}],
+    }
+    assert sem_idade_com_nudez(d, ("descricao",)) == 3
+    assert d["descricao"] == f"{SEM_IDADE} nua no quarto, aparenta {SEM_IDADE}."
+    assert d["itens"][0]["detalhe"] == f"pessoa {SEM_IDADE} nua"
+    assert d["texto_visivel"] == "promoção para criança"
+    # Sem nudez (ou com a nudez negada), nada muda.
+    for itens in ([], [{"categoria": "nudez", "detalhe": "não há"}]):
+        d = {"descricao": "Criança brincando no parque.", "itens": itens}
+        assert sem_idade_com_nudez(d, ("descricao",)) == 0
+        assert d["descricao"] == "Criança brincando no parque."
+
+
+def test_filtro_nudez(banco):
+    c = banco
+    dados = {"itens": [{"categoria": "nudez", "detalhe": "pessoa nua deitada na cama"}]}
+    _descricao(c, 1, dados, "Itens: nudez: pessoa nua deitada na cama")
+    assert _ids(c, Filtros(na_imagem=["nudez"])) == {1}
+    assert 1 not in _ids(c, Filtros(nao_na_imagem=["nudez"]))
 
 
 def test_marca_de_arma_sai_da_descricao():

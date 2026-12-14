@@ -153,7 +153,20 @@ export function facetasDoFiltro(t: TabelaExplorador, meta: MetaExplorador, q: UR
 }
 
 /** A ordem fixa das categorias da IA de visão (`midia.CATEGORIAS` no servidor); as desconhecidas vão ao fim. */
-const ORDEM_VISAO = ["documento_pessoal", "comprovante_financeiro", "dinheiro", "arma", "droga", "veiculo", "placa", "pessoa", "local", "conversa", "outro"];
+const ORDEM_VISAO = [
+  "documento_pessoal",
+  "comprovante_financeiro",
+  "dinheiro",
+  "arma",
+  "droga",
+  "veiculo",
+  "placa",
+  "nudez",
+  "pessoa",
+  "local",
+  "conversa",
+  "outro",
+];
 
 /** `GET /audios/na-imagem`: itens por categoria vista na mídia (sem o próprio filtro) e quantos ainda estão fora da Triagem. */
 export function naImagemDoFiltro(t: TabelaExplorador, meta: MetaExplorador, q: URLSearchParams) {
