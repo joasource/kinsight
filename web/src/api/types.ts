@@ -344,6 +344,7 @@ export type SugestaoRosto = Schemas["SugestaoRosto"];
 export type GrupoRosto = Schemas["GrupoRosto"];
 export type GruposRostos = Schemas["GruposRostos"];
 export type GrupoDetalhe = Schemas["GrupoDetalhe"];
+export type FiltroRostos = Schemas["FiltroRostos"];
 export type FotoEnviada = Schemas["FotoEnviada"];
 export type BuscaResumo = Schemas["BuscaResumo"];
 export type BuscasRostos = Schemas["BuscasRostos"];

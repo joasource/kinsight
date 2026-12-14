@@ -86,6 +86,9 @@ export interface Filtros {
   duplicatas?: string;
   /** Filtro combinado: E/OU/NÃO entre blocos de filtros (JSON; ver lib/combinado.ts). Vale junto com os demais. */
   combinado?: string;
+  /** Filtro por rosto: ids das buscas registradas (ver components/FiltroRosto). ``rostos``: ao menos um; ``e_rostos``: todos. */
+  rostos?: string;
+  e_rostos?: string;
 }
 
 export const CHAVES: (keyof Filtros)[] = [
@@ -148,6 +151,8 @@ export const CHAVES: (keyof Filtros)[] = [
   "e_lugar_reconhecido",
   "nao_lugar_reconhecido",
   "nao_itens",
+  "rostos",
+  "e_rostos",
 ];
 
 // ─── Marcar valor a valor: OU, E e NÃO ───
@@ -160,6 +165,7 @@ export const MARCAVEIS = {
   tag: { e: "e_tag", nao: "nao_tag" },
   lugar_reconhecido: { e: "e_lugar_reconhecido", nao: "nao_lugar_reconhecido" },
   itens: { e: null, nao: "nao_itens" },
+  rostos: { e: "e_rostos", nao: null },
 } as const;
 
 export type Marcavel = keyof typeof MARCAVEIS;
@@ -170,7 +176,7 @@ export const ehMarcavel = (k: string): k is Marcavel => Object.hasOwn(MARCAVEIS,
 /** Os parâmetros de um campo (o do OU e os de E e NÃO). */
 export function chavesDoCampo(k: Marcavel): (keyof Filtros)[] {
   const { e, nao } = MARCAVEIS[k];
-  return e ? [k, e, nao] : [k, nao];
+  return [k, e, nao].filter((c) => c !== null) as (keyof Filtros)[];
 }
 
 /** O campo de um parâmetro: ``e_tag`` e ``nao_tag`` são de ``tag``; os demais, eles mesmos. */
@@ -275,6 +281,8 @@ const DO_CASO: (keyof Filtros)[] = [
   "nao_tag",
   "e_categoria",
   "nao_categoria",
+  "rostos",
+  "e_rostos",
 ];
 
 export type FiltroSalvo = { caso: string; nome: string; filtros: Filtros; texto: string };

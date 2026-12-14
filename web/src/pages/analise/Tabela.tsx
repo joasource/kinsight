@@ -7,6 +7,7 @@ import { anexosVisiveis, descricaoLigacao, ehAudio, nomeTipo } from "@/component
 import { lembrarRotulos } from "@/components/FiltrosAtivos";
 import { Destaque, RelBadge } from "@/components/ui";
 import { ChipsMarcadores } from "@/components/Marcadores";
+import { pontos, temFiltroRosto } from "@/components/FiltroRosto";
 import type { Filtros } from "@/lib/filtros";
 import { nomeFonte, type FonteCurta } from "@/lib/fontes";
 import { dataHora, nomeConta, nomeConversa, num } from "@/lib/format";
@@ -36,6 +37,9 @@ const COLUNAS: Coluna[] = [
   { id: "minha", rotulo: "minha", largura: "3.75rem", ordem: "relevancia", dica: "Relevância dada pelo analista (0 a 3)" },
   { id: "fonte", rotulo: "fonte", largura: "minmax(6rem, 0.6fr)", ordem: "fonte" },
 ];
+
+/** Só com o filtro por rosto, na frente (como a coluna de semelhança do IPED). */
+const COLUNA_ROSTO: Coluna = { id: "rosto", rotulo: "rosto", largura: "4rem", ordem: "similaridade", dica: "Semelhança com o rosto procurado (0 a 100)" };
 
 export function remetenteDe(a: AudioItem): string {
   if (a.de_titular === 1) return `${nomeConta(a)} (titular)`;
@@ -120,7 +124,9 @@ export function Tabela({
   /** Clique direito numa linha: abre o menu do item. */
   onMenu: (e: React.MouseEvent, a: AudioItem) => void;
 }) {
-  const colunas = comFonte ? COLUNAS : COLUNAS.filter((c) => c.id !== "fonte");
+  const comRosto = temFiltroRosto(filtros);
+  const base = comFonte ? COLUNAS : COLUNAS.filter((c) => c.id !== "fonte");
+  const colunas = comRosto ? [COLUNA_ROSTO, ...base] : base;
   const [salvas, salvar] = usePreferencia("analise.tabela.larguras");
   // Durante o arrasto a largura fica só aqui; a preferência é gravada ao soltar (não uma vez por pixel).
   const [arrasto, setArrasto] = useState<{ id: string; x: number; inicial: number; atual: number } | null>(null);
@@ -299,6 +305,11 @@ export function Tabela({
                     onChange={() => undefined}
                   />
                 </div>
+                {comRosto && (
+                  <div data-col="rosto" className="px-2 text-right tabular-nums">
+                    {a.semelhanca_rosto != null ? pontos(a.semelhanca_rosto) : "—"}
+                  </div>
+                )}
                 <div data-col="data" className="truncate px-2 tabular-nums">
                   {dataHora(a.ts_local)}
                 </div>

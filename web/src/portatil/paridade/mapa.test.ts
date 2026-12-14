@@ -13,7 +13,7 @@ const fontes = import.meta.glob(
     "/src/pages/analise/*.{ts,tsx}",
     "!/src/pages/analise/*.test.*",
     "!/src/pages/analise/fixtures.ts",
-    "/src/components/{FilterBar,FiltroCampos,FiltroCombinado,ComboFiltro,BotaoFiltroRapido,FiltrosSalvos,FiltrosAtivos,SecoesFiltro,CaixaBusca,AcoesLote,Marcadores,GerenciadorMarcadores,Processar,IrParaItem,Layout,Tarefas,Rostos,TextoMidia}.tsx",
+    "/src/components/{FilterBar,FiltroCampos,FiltroCombinado,ComboFiltro,BotaoFiltroRapido,FiltrosSalvos,FiltrosAtivos,SecoesFiltro,CaixaBusca,AcoesLote,Marcadores,GerenciadorMarcadores,Processar,IrParaItem,Layout,Tarefas,Rostos,FiltroRosto,TextoMidia}.tsx",
     "/src/lib/{filtros,marcadores,fontes,atalhos,analise,preferencias}.ts",
     "/src/lib/{llm,caso,auth}.tsx",
   ],

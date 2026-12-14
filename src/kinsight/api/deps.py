@@ -277,6 +277,12 @@ def get_filtros(
     fora_da_triagem: Annotated[
         bool, Query(description="Sem análise de texto ou com relevância < 2 (não aparece na Triagem)")
     ] = False,
+    rostos: Annotated[
+        str | None, Query(max_length=600, description="Filtro por rosto: ids de buscas (vírgula: qualquer uma)")
+    ] = None,
+    e_rostos: Annotated[
+        str | None, Query(max_length=600, description="Filtro por rosto: tem que ter cada um (ids de buscas)")
+    ] = None,
     pendente: Annotated[
         str | None,
         Query(
@@ -363,6 +369,8 @@ def get_filtros(
         nao_lugar_reconhecido=_lista_str(nao_lugar_reconhecido),
         nao_itens=_lista_str(nao_itens),
         fora_da_triagem=fora_da_triagem,
+        rostos=lista_int(rostos),
+        e_rostos=lista_int(e_rostos),
         ids=ids,
         duplicatas=None if duplicatas == "todas" else duplicatas,
         combinado=expressao,

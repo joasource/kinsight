@@ -317,6 +317,26 @@ class BuscasRostos(Resposta):
     aviso: str
 
 
+class ReferenciaFiltro(Resposta):
+    """Um rosto do filtro por rosto da Análise (uma busca registrada)."""
+
+    id: int
+    origem: OrigemBusca
+    rosto_id: int | None
+    tem_recorte: bool  # origem foto: há o recorte do rosto buscado
+    minimo: float
+    n_resultados: int
+    cortado: bool  # chegou ao limite de rostos guardados
+    descricao: str
+    usuario: str | None
+    criado_em: str
+
+
+class FiltroRostos(Resposta):
+    itens: list[ReferenciaFiltro]
+    faltam: list[int]  # ids pedidos que não são buscas do caso
+
+
 class ResultadoBusca(Resposta):
     rosto_id: int
     similaridade: float

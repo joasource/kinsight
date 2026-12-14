@@ -78,6 +78,8 @@ export const FILTROS: Record<keyof Filtros, Entrada> = {
   fontes: { classe: "B", nota: "fontes" },
   duplicatas: { classe: "C", nota: "duplicatas: coluna/fatia leve (22.4)" },
   combinado: { classe: "B", nota: "combinado em blocos E/OU/NÃO; motor de blocos na etapa 3" },
+  rostos: { classe: "D", nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
+  e_rostos: { classe: "D", nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
 };
 
 /** Pontos da API que a Análise e seus componentes chamam (parâmetros de caminho como `{}`; sem query). */
@@ -127,6 +129,8 @@ export const API: Record<string, Ponto> = {
   },
   "PUT /anexos/{}/extracoes/{}": { classe: "D", etapa: null, nota: "corrigir o texto extraído: do analista, no servidor (recusado)" },
   "POST /rostos/marcar": { classe: "D", etapa: null, nota: "marcar rosto: do analista, no servidor (recusado)" },
+  "POST /rostos/filtro": { classe: "D", etapa: null, nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
+  "GET /rostos/filtro": { classe: "D", etapa: null, nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
   "POST /rostos/{}/grupo": { classe: "D", etapa: null, nota: "agrupar rosto: do analista, no servidor (recusado)" },
   "GET /rostos/anexo/{}": { classe: "D", etapa: null, nota: "rostos por anexo: o pacote responde sem rostos e avisa (Vozes e rostos traz as pessoas)" },
   "GET /tarefas": { classe: "D", etapa: null, nota: "tarefas em andamento (faixa de tarefas): o pacote responde lista vazia" },
@@ -182,6 +186,7 @@ export const PAINEIS: Record<string, Entrada> = {
   "Combo Filtro (ComboFiltro)": { classe: "B", nota: "prontos, salvos e combinados" },
   "Filtro rápido e Salvos": { classe: "B", nota: "pelas preferências (etapa 4)" },
   "Filtro combinado em janela": { classe: "B", nota: "blocos com contagem (etapa 3)" },
+  "Filtro por rosto (FiltroRosto)": { classe: "D", nota: "o pacote não leva vetores; botão e menu somem" },
   "Funil nas colunas": { classe: "B", nota: "/audios/facetas" },
   "Listas à esquerda": { classe: "B", nota: "ListaFaceta/ListaNivel" },
   "Painel Filtros": { classe: "B", nota: "PainelFiltros" },

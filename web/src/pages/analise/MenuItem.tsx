@@ -16,6 +16,7 @@ import {
   MessageSquare,
   Minus,
   Play,
+  ScanFace,
   Square,
   Star,
   SquareCheck,
@@ -27,6 +28,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { urlAnexo, urlArquivo } from "@/api/client";
 import type { AudioItem } from "@/api/types";
 import { useRevisarLote } from "@/components/AcoesLote";
+import { abrirFiltroRosto } from "@/components/FiltroRosto";
 import { anexosVisiveis, descricaoLigacao, ehAudio, nomeTipo } from "@/components/ItemConversa";
 import { useAplicarMarcadores } from "@/components/Marcadores";
 import { useToast } from "@/components/ui";
@@ -35,6 +37,7 @@ import { copiarTexto } from "@/lib/copiar";
 import type { Filtros } from "@/lib/filtros";
 import { data, dataHora, nomeConversa, num, RELEVANCIA } from "@/lib/format";
 import { useMarcadores } from "@/lib/marcadores";
+import { emPacote } from "@/lib/pacote";
 import { usePreferencias } from "@/lib/preferencias";
 import { ABAS_REL, useDetalhe, type AbaRel } from "./Item";
 import { documentoDoItem, midiasDoItem } from "./Midia";
@@ -384,6 +387,17 @@ export function MenuItem({
           fazer: feito(() => baixar(arquivos[0].url, arquivos[0].nome)),
         },
   );
+  if (podeEditar && !emPacote()) {
+    const comRosto = anexosVisiveis(a).filter((n) => (n.tipo === "imagem" || n.tipo === "video") && n.tem_arquivo);
+    entradas.push({
+      id: "rostos",
+      rotulo: "Encontrar rostos semelhantes…",
+      icone: ScanFace,
+      desligada: !um || !comRosto.length,
+      dica: !um ? "Um item por vez" : !comRosto.length ? "O item não tem imagem nem vídeo" : "Filtra pelas mídias em que os rostos deste item aparecem",
+      fazer: feito(() => abrirFiltroRosto({ anexos: comRosto })),
+    });
+  }
   if (podeEditar) entradas.push({ id: "processar", rotulo: "Processar…", icone: Cog, fazer: feito(() => onProcessar(ids)) });
   entradas.push("-", {
     id: "ver",

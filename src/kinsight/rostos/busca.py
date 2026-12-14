@@ -32,6 +32,7 @@ PASTA_BUSCAS = PASTA_ROSTOS / "buscas"
 TAMANHO_MAX = 40 * 1024 * 1024
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".heic", ".heif", ".tif", ".tiff"}
 LIMITE = 300
+LIMITE_FILTRO = 20_000  # filtro da Análise: a lista é o caso todo, não uma primeira página de resultados
 TIPOS = ("imagem", "video", "perfil")
 
 
@@ -205,7 +206,7 @@ def comparar(
     if m.shape[1] != len(vetor):
         raise ErroBusca("O vetor da busca não é do mesmo motor dos rostos do caso.")
     s = m @ vetor.astype(np.float32)
-    cand = [i for i in np.argsort(-s) if s[i] >= minimo]
+    cand = [i for i in np.argsort(-s, kind="stable") if s[i] >= minimo]  # empate: a ordem do banco, sempre a mesma
     origens = _origens(conn, sorted({rows[i]["arquivo_id"] for i in cand}))
     out = []
     for i in cand:
@@ -314,6 +315,7 @@ def buscar_foto(
     usuario: str | None,
     motivo: str | None = None,
     ip: str | None = None,
+    extra: dict | None = None,
 ) -> int:
     m = _motor_do_caso(conn)
     if motor.versao != m:
@@ -344,7 +346,7 @@ def buscar_foto(
         arquivo=p.relative_to(pasta_do_caso(conn)).as_posix(),
         nome_arquivo=nome,
         sha256=sha.lower(),
-        extra={"rosto_da_foto": r.publico(), "rostos_na_foto": len(rostos)},
+        extra={"rosto_da_foto": r.publico(), "rostos_na_foto": len(rostos)} | (extra or {}),
     )
 
 
@@ -357,6 +359,8 @@ def buscar_rosto(
     usuario: str | None,
     motivo: str | None = None,
     ip: str | None = None,
+    extra: dict | None = None,
+    excluir_proprio: bool = True,
 ) -> int:
     r = conn.execute(
         "SELECT r.vetor, a.motor FROM rostos r JOIN rosto_arquivos a ON a.id = r.arquivo_id WHERE r.id = ?", (rosto_id,)
@@ -364,7 +368,7 @@ def buscar_rosto(
     if r is None:
         raise KeyError("Rosto não encontrado.")
     v = np.frombuffer(r["vetor"], np.float32)
-    res = comparar(conn, v, r["motor"], cfg, f, excluir={rosto_id})
+    res = comparar(conn, v, r["motor"], cfg, f, excluir={rosto_id} if excluir_proprio else frozenset())
     m = conn.execute("SELECT grupo_id FROM rosto_membros WHERE rosto_id = ?", (rosto_id,)).fetchone()
     return _registrar(
         conn,
@@ -378,7 +382,7 @@ def buscar_rosto(
         motivo=motivo,
         ip=ip,
         rosto_id=rosto_id,
-        extra={"grupo_do_rosto": _retrato_grupo(conn, m[0]) if m else None},
+        extra={"grupo_do_rosto": _retrato_grupo(conn, m[0]) if m else None} | (extra or {}),
     )
 
 
@@ -467,7 +471,7 @@ def descricao(b) -> str:
 
 # ─── Consultas ───────────────────────────────────────────────────────────────
 
-_COM_GRUPO = (
+COM_GRUPO = (
     "SELECT b.*, g.rotulo AS grupo, e.nome AS pessoa_grupo FROM rosto_buscas b "
     "LEFT JOIN rosto_grupos g ON g.id = b.grupo_id "
     "LEFT JOIN entidades e ON e.id = g.entidade_id AND g.estado = 'confirmada' "
@@ -483,7 +487,7 @@ def _resumo(r: sqlite3.Row) -> dict:
 
 
 def listar(conn: sqlite3.Connection, limite: int = 200) -> list[dict]:
-    return [_resumo(r) for r in conn.execute(_COM_GRUPO + "ORDER BY b.id DESC LIMIT ?", (limite,))]
+    return [_resumo(r) for r in conn.execute(COM_GRUPO + "ORDER BY b.id DESC LIMIT ?", (limite,))]
 
 
 def ver(conn: sqlite3.Connection, busca_id: int) -> dict:
@@ -491,7 +495,7 @@ def ver(conn: sqlite3.Connection, busca_id: int) -> dict:
     (grupo, pessoa confirmada, onde aparece)."""
     from kinsight.rostos.grupos import _nomes_conversas, _origens
 
-    b = conn.execute(_COM_GRUPO + "WHERE b.id = ?", (busca_id,)).fetchone()
+    b = conn.execute(COM_GRUPO + "WHERE b.id = ?", (busca_id,)).fetchone()
     if b is None:
         raise KeyError("Busca não encontrada.")
     res = json.loads(b["resultados"] or "[]")

@@ -5056,6 +5056,17 @@
             ],
             "title": "Revisado Por"
           },
+          "semelhanca_rosto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semelhanca Rosto"
+          },
           "sessao": {
             "title": "Sessao",
             "type": "integer"
@@ -5737,6 +5748,17 @@
             "default": false,
             "title": "Resposta Sem Alvo",
             "type": "boolean"
+          },
+          "semelhanca_rosto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semelhanca Rosto"
           },
           "sessao": {
             "title": "Sessao",
@@ -22316,6 +22338,30 @@
         "title": "FiltroPronto",
         "type": "object"
       },
+      "FiltroRostos": {
+        "properties": {
+          "faltam": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Faltam",
+            "type": "array"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenciaFiltro"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens",
+          "faltam"
+        ],
+        "title": "FiltroRostos",
+        "type": "object"
+      },
       "FiltrosBusca": {
         "properties": {
           "ate": {
@@ -24711,6 +24757,43 @@
           "conversa_id"
         ],
         "title": "FotoAcervo",
+        "type": "object"
+      },
+      "FotoDoFiltro": {
+        "properties": {
+          "nome": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "seqs": {
+            "description": "Rostos da foto escolhidos.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Seqs",
+            "type": "array"
+          },
+          "sha256": {
+            "description": "Foto já enviada (POST /busca/foto).",
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "seqs"
+        ],
+        "title": "FotoDoFiltro",
         "type": "object"
       },
       "FotoEnviada": {
@@ -28674,6 +28757,17 @@
             "title": "Resposta Sem Alvo",
             "type": "boolean"
           },
+          "semelhanca_rosto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semelhanca Rosto"
+          },
           "sessao": {
             "title": "Sessao",
             "type": "integer"
@@ -29282,6 +29376,17 @@
             "default": false,
             "title": "Resposta Sem Alvo",
             "type": "boolean"
+          },
+          "semelhanca_rosto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semelhanca Rosto"
           },
           "sessao": {
             "title": "Sessao",
@@ -30560,6 +30665,17 @@
             "default": false,
             "title": "Resposta Sem Alvo",
             "type": "boolean"
+          },
+          "semelhanca_rosto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semelhanca Rosto"
           },
           "sessao": {
             "title": "Sessao",
@@ -38308,6 +38424,57 @@
           "nome"
         ],
         "title": "NovoCaso",
+        "type": "object"
+      },
+      "NovoFiltro": {
+        "properties": {
+          "foto": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FotoDoFiltro"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minimo": {
+            "anyOf": [
+              {
+                "maximum": 0.99,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimo"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Por que a busca foi feita (registro).",
+            "title": "Motivo"
+          },
+          "rostos": {
+            "description": "Rostos do caso.",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "title": "Rostos",
+            "type": "array"
+          }
+        },
+        "title": "NovoFiltro",
         "type": "object"
       },
       "NovoFuso": {
@@ -46893,6 +47060,84 @@
           "resumo"
         ],
         "title": "RefAudio",
+        "type": "object"
+      },
+      "ReferenciaFiltro": {
+        "description": "Um rosto do filtro por rosto da Análise (uma busca registrada).",
+        "properties": {
+          "cortado": {
+            "title": "Cortado",
+            "type": "boolean"
+          },
+          "criado_em": {
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "descricao": {
+            "title": "Descricao",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "minimo": {
+            "title": "Minimo",
+            "type": "number"
+          },
+          "n_resultados": {
+            "title": "N Resultados",
+            "type": "integer"
+          },
+          "origem": {
+            "enum": [
+              "foto",
+              "rosto",
+              "grupo"
+            ],
+            "title": "Origem",
+            "type": "string"
+          },
+          "rosto_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rosto Id"
+          },
+          "tem_recorte": {
+            "title": "Tem Recorte",
+            "type": "boolean"
+          },
+          "usuario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario"
+          }
+        },
+        "required": [
+          "id",
+          "origem",
+          "rosto_id",
+          "tem_recorte",
+          "minimo",
+          "n_resultados",
+          "cortado",
+          "descricao",
+          "usuario",
+          "criado_em"
+        ],
+        "title": "ReferenciaFiltro",
         "type": "object"
       },
       "RefsInvalidas": {
@@ -61108,6 +61353,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -62194,6 +62477,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -63277,6 +63598,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -68695,7 +69054,7 @@
             "required": false,
             "schema": {
               "default": "ts",
-              "pattern": "^(ts|duracao|confianca|conversa|ocorrencias|id|llm|tipo|relevancia|fonte)$",
+              "pattern": "^(ts|duracao|confianca|conversa|ocorrencias|id|llm|tipo|relevancia|fonte|similaridade)$",
               "title": "Ordem",
               "type": "string"
             }
@@ -69744,6 +70103,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -70887,6 +71284,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -72016,6 +72451,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -72173,7 +72646,7 @@
             "required": false,
             "schema": {
               "default": "ts",
-              "pattern": "^(ts|duracao|confianca|conversa|ocorrencias|id|llm|tipo|relevancia|fonte)$",
+              "pattern": "^(ts|duracao|confianca|conversa|ocorrencias|id|llm|tipo|relevancia|fonte|similaridade)$",
               "title": "Ordem",
               "type": "string"
             }
@@ -73182,6 +73655,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -74305,6 +74816,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -75446,6 +75995,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -75563,7 +76150,7 @@
             "required": false,
             "schema": {
               "default": "ts",
-              "pattern": "^(ts|duracao|confianca|conversa|ocorrencias|id|llm|tipo|relevancia|fonte)$",
+              "pattern": "^(ts|duracao|confianca|conversa|ocorrencias|id|llm|tipo|relevancia|fonte|similaridade)$",
               "title": "Ordem",
               "type": "string"
             }
@@ -76572,6 +77159,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -77664,6 +78289,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -83060,6 +83723,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -89899,6 +90600,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -91071,6 +91810,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -92314,6 +93091,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -93568,6 +94383,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -94690,6 +95543,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {
@@ -96183,6 +97074,44 @@
             }
           },
           {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
             "description": "Só os itens que faltam nesta etapa da central de processamento",
             "in": "query",
             "name": "pendente",
@@ -97004,6 +97933,128 @@
           }
         },
         "summary": "Foto Da Busca",
+        "tags": [
+          "rostos"
+        ]
+      }
+    },
+    "/api/rostos/filtro": {
+      "get": {
+        "description": "O que o chip do filtro por rosto mostra de cada busca.",
+        "operationId": "ver_filtro_api_rostos_filtro_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "maxLength": 1200,
+              "title": "Ids",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltroRostos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Filtro",
+        "tags": [
+          "rostos"
+        ]
+      },
+      "post": {
+        "description": "Registra uma busca por rosto escolhido; a Análise filtra por elas (``rostos`` ou ``e_rostos`` = os ids).",
+        "operationId": "criar_filtro_api_rostos_filtro_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoFiltro"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiltroRostos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Criar Filtro",
         "tags": [
           "rostos"
         ]
@@ -100505,6 +101556,44 @@
               "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
               "title": "Fora Da Triagem",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
             }
           },
           {

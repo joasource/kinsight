@@ -8,6 +8,7 @@ import { FontesSuspenso, corDaFonte, lerFontes } from "@/components/FontesChips"
 import { CaixaBusca } from "@/components/CaixaBusca";
 import FiltrosSalvos from "@/components/FiltrosSalvos";
 import { abrirCombinado, BotaoCombinado } from "@/components/FiltroCombinado";
+import { BotaoRosto, ReferenciasRosto } from "@/components/FiltroRosto";
 import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { useMeta } from "./Layout";
 import { Secao } from "./FiltroCampos";
@@ -167,6 +168,7 @@ export default function FilterBar({
         </button>
         <FiltrosSalvos filtros={filtros} set={set} />
         <BotaoCombinado filtros={filtros} set={set} />
+        <BotaoRosto />
         {children}
       </div>
       {aberto && (
@@ -209,6 +211,8 @@ export default function FilterBar({
                 <button type="button" className="text-left hover:text-accent" onClick={abrirCombinado} title="Editar o filtro combinado">
                   {nomeValor(k, filtros[k]!)}
                 </button>
+              ) : k === "rostos" ? (
+                <ReferenciasRosto filtros={filtros} />
               ) : (
                 frase(nomeValor, k, filtros)
               )}

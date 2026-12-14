@@ -109,7 +109,7 @@ def _biometria(conn) -> None:
         rosto = conn.execute(
             "INSERT INTO rostos(arquivo_id, seq, caixa, deteccao, lado_px, qualidade, vetor) "
             "VALUES (?, 1, '[0,0,1,1]', 0.99, 120, 'boa', ?)",
-            (arq, np.ones(4, np.float32).tobytes()),
+            (arq, np.full(4, 0.5, np.float32).tobytes()),
         ).lastrowid
         relativo = f"midia/rostos/e2/r{rosto}.jpg"
         destino = pasta_do_caso(conn) / relativo
@@ -122,7 +122,42 @@ def _biometria(conn) -> None:
             (pessoa[0], agora, agora),
         ).lastrowid
         conn.execute("INSERT INTO rosto_membros(rosto_id, grupo_id, similaridade) VALUES (?, ?, 0.9)", (rosto, grupo))
+    _rostos_semelhantes(conn)
     conn.commit()
+
+
+def _rostos_semelhantes(conn) -> None:
+    """Para o filtro por rosto: o rosto da Pessoa E2E numa imagem e um diferente em outro anexo (sem grupo)."""
+    import numpy as np
+
+    from kinsight.db import now_iso
+    from kinsight.midia import pasta_do_caso
+    from kinsight.rostos.motor import jpeg
+
+    livres = conn.execute(
+        "SELECT x.id FROM anexos x JOIN audios a ON a.id = x.audio_id "
+        "WHERE x.arquivo_local IS NOT NULL AND a.conversa_id IS NOT NULL AND a.duplicata_de IS NULL "
+        "AND x.id NOT IN (SELECT anexo_id FROM rosto_origens WHERE anexo_id IS NOT NULL) "
+        "GROUP BY a.id ORDER BY min(x.tipo != 'imagem'), min(x.id) LIMIT 2"
+    ).fetchall()
+    igual, outro = [0.5, 0.5, 0.5, 0.5], [0.5, -0.5, 0.5, -0.5]
+    for n, (anexo, vetor) in enumerate(zip(livres, (igual, outro), strict=False)):
+        arq = conn.execute(
+            "INSERT INTO rosto_arquivos(sha256, motor, tipo, status, n_rostos, criado_em) "
+            "VALUES (?, 'e2e:1', 'imagem', 'ok', 1, ?)",
+            (f"e{n + 3}" * 32, now_iso()),
+        ).lastrowid
+        conn.execute("INSERT INTO rosto_origens(arquivo_id, anexo_id) VALUES (?, ?)", (arq, anexo[0]))
+        rosto = conn.execute(
+            "INSERT INTO rostos(arquivo_id, seq, caixa, deteccao, lado_px, qualidade, vetor) "
+            "VALUES (?, 1, '[0.1,0.1,0.9,0.9]', 0.99, 120, 'boa', ?)",
+            (arq, np.asarray(vetor, np.float32).tobytes()),
+        ).lastrowid
+        relativo = f"midia/rostos/e2/r{rosto}.jpg"
+        destino = pasta_do_caso(conn) / relativo
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        sha = jpeg(np.full((32, 32, 3), 90, np.uint8), destino)
+        conn.execute("UPDATE rostos SET recorte = ?, recorte_sha256 = ? WHERE id = ?", (relativo, sha, rosto))
 
 
 def _imagens_reais(conn) -> None:

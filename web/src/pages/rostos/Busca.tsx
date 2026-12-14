@@ -1,11 +1,14 @@
 import clsx from "clsx";
 import { useMutation } from "@tanstack/react-query";
-import { Search, Upload, X } from "lucide-react";
+import { ScanFace, Search, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, urlBuscaRosto, urlRosto, urlRostoEnviado } from "@/api/client";
+import { BotaoColarImagem, useColarImagem } from "@/components/ColarImagem";
 import { FAIXA, type Faixa, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim2, useInvalidarRostos } from "@/components/Rostos";
 import { useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { usePC } from "@/lib/celular";
 import { dataHora, num } from "@/lib/format";
 import { Aviso, type BuscaDetalhe, type FotoEnviada, nomeGrupo } from "./comum";
 
@@ -15,6 +18,7 @@ export function Resultado({ b, grupos }: { b: BuscaDetalhe; grupos: GrupoOpcao[]
   const { podeEditar } = useAuth();
   const toast = useToast();
   const invalidar = useInvalidarRostos();
+  const pc = usePC();
   const [aberto, setAberto] = useState<Rosto | null>(null);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [destino, setDestino] = useState<string>(b.origem === "grupo" && b.grupo_id ? String(b.grupo_id) : "");
@@ -75,6 +79,11 @@ export function Resultado({ b, grupos }: { b: BuscaDetalhe; grupos: GrupoOpcao[]
             ))}
           </div>
         </div>
+        {b.n_resultados ? (
+          <Link className="btn px-2 py-1 text-xs" to={`${pc ? "/analise" : "/explorar"}?rostos=${b.id}&ordem=similaridade&dir=desc`}>
+            <ScanFace className="size-3.5" /> Abrir na Análise
+          </Link>
+        ) : null}
       </div>
       {podeEditar && sel.size > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft/30 px-3 py-2 text-sm">
@@ -202,6 +211,9 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
     onError: (e) => toast(msgErro(e), "erro"),
   });
   const escolher = (f: File | undefined) => f && enviar.mutate(f);
+  // Colar também vale com um rosto ou grupo escolhido: a foto colada passa a ser o procurado.
+  const usarColada = (f: File) => void (enviar.isPending || enviar.mutate(f));
+  useColarImagem(!!podeEditar, usarColada, true);
   const pronto = origem === "foto" ? seq != null : origem != null;
   const grupoNome = grupos.find((g) => g.id === grupo);
 
@@ -247,9 +259,10 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
                     }}
                   >
                     <Upload className="size-5" />
-                    {enviar.isPending ? "Procurando rostos na foto…" : "Arraste uma foto aqui ou clique para escolher"}
+                    {enviar.isPending ? "Procurando rostos na foto…" : "Arraste uma foto aqui, cole com Ctrl+V ou clique para escolher"}
                     <span className="text-xs text-faint">A foto fica guardada no caso com o SHA-256 (vai no pacote do caso).</span>
                     <input ref={arquivo} type="file" accept="image/*" className="hidden" onChange={(e) => escolher(e.target.files?.[0])} />
+                    <BotaoColarImagem usar={usarColada} desativado={enviar.isPending} />
                   </div>
                   {foto && foto.rostos.length > 0 && (
                     <div className="mt-3">

@@ -4711,6 +4711,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rostos/filtro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver Filtro
+         * @description O que o chip do filtro por rosto mostra de cada busca.
+         */
+        get: operations["ver_filtro_api_rostos_filtro_get"];
+        put?: never;
+        /**
+         * Criar Filtro
+         * @description Registra uma busca por rosto escolhido; a Análise filtra por elas (``rostos`` ou ``e_rostos`` = os ids).
+         */
+        post: operations["criar_filtro_api_rostos_filtro_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rostos/grupos": {
         parameters: {
             query?: never;
@@ -7312,6 +7336,8 @@ export interface components {
             revisado_em: string | null;
             /** Revisado Por */
             revisado_por: string | null;
+            /** Semelhanca Rosto */
+            semelhanca_rosto?: number | null;
             /** Sessao */
             sessao: number;
             /** Sha256 */
@@ -7446,6 +7472,8 @@ export interface components {
              * @default false
              */
             resposta_sem_alvo: boolean;
+            /** Semelhanca Rosto */
+            semelhanca_rosto?: number | null;
             /** Sessao */
             sessao: number;
             /** Status Msg */
@@ -12180,6 +12208,13 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** FiltroRostos */
+        FiltroRostos: {
+            /** Faltam */
+            faltam: number[];
+            /** Itens */
+            itens: components["schemas"]["ReferenciaFiltro"][];
+        };
         /** FiltrosBusca */
         FiltrosBusca: {
             /** Ate */
@@ -12808,6 +12843,21 @@ export interface components {
             tipo: string;
             /** Ts Utc */
             ts_utc: string | null;
+        };
+        /** FotoDoFiltro */
+        FotoDoFiltro: {
+            /** Nome */
+            nome?: string | null;
+            /**
+             * Seqs
+             * @description Rostos da foto escolhidos.
+             */
+            seqs: number[];
+            /**
+             * Sha256
+             * @description Foto já enviada (POST /busca/foto).
+             */
+            sha256: string;
         };
         /** FotoEnviada */
         FotoEnviada: {
@@ -14017,6 +14067,8 @@ export interface components {
              * @default false
              */
             resposta_sem_alvo: boolean;
+            /** Semelhanca Rosto */
+            semelhanca_rosto?: number | null;
             /** Sessao */
             sessao: number;
             /** Status Msg */
@@ -14143,6 +14195,8 @@ export interface components {
              * @default false
              */
             resposta_sem_alvo: boolean;
+            /** Semelhanca Rosto */
+            semelhanca_rosto?: number | null;
             /** Sessao */
             sessao: number;
             /** Status Msg */
@@ -14406,6 +14460,8 @@ export interface components {
              * @default false
              */
             resposta_sem_alvo: boolean;
+            /** Semelhanca Rosto */
+            semelhanca_rosto?: number | null;
             /** Sessao */
             sessao: number;
             /** Status Msg */
@@ -16674,6 +16730,22 @@ export interface components {
             pasta_mae?: string | null;
             /** Timezone */
             timezone?: string | null;
+        };
+        /** NovoFiltro */
+        NovoFiltro: {
+            foto?: components["schemas"]["FotoDoFiltro"] | null;
+            /** Minimo */
+            minimo?: number | null;
+            /**
+             * Motivo
+             * @description Por que a busca foi feita (registro).
+             */
+            motivo?: string | null;
+            /**
+             * Rostos
+             * @description Rostos do caso.
+             */
+            rostos?: number[];
         };
         /** NovoFuso */
         NovoFuso: {
@@ -19270,6 +19342,35 @@ export interface components {
             resumo: string | null;
             /** Ts Local */
             ts_local: string | null;
+        };
+        /**
+         * ReferenciaFiltro
+         * @description Um rosto do filtro por rosto da Análise (uma busca registrada).
+         */
+        ReferenciaFiltro: {
+            /** Cortado */
+            cortado: boolean;
+            /** Criado Em */
+            criado_em: string;
+            /** Descricao */
+            descricao: string;
+            /** Id */
+            id: number;
+            /** Minimo */
+            minimo: number;
+            /** N Resultados */
+            n_resultados: number;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "foto" | "rosto" | "grupo";
+            /** Rosto Id */
+            rosto_id: number | null;
+            /** Tem Recorte */
+            tem_recorte: boolean;
+            /** Usuario */
+            usuario: string | null;
         };
         /** RefsInvalidas */
         RefsInvalidas: {
@@ -23357,6 +23458,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -23492,6 +23597,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -23627,6 +23736,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -26717,6 +26830,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -26881,6 +26998,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -27017,6 +27138,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -27183,6 +27308,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -27317,6 +27446,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -27484,6 +27617,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -27620,6 +27757,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -27752,6 +27893,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -30080,6 +30225,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -33117,6 +33266,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -33259,6 +33412,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -33407,6 +33564,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -33609,6 +33770,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -33746,6 +33911,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -34035,6 +34204,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
@@ -34469,6 +34642,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ver_filtro_api_rostos_filtro_get: {
+        parameters: {
+            query: {
+                ids: string;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiltroRostos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    criar_filtro_api_rostos_filtro_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoFiltro"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiltroRostos"];
                 };
             };
             /** @description Validation Error */
@@ -35853,6 +36095,10 @@ export interface operations {
                 com_lugar_reconhecido?: boolean | null;
                 /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
                 fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
                 /** @description Só os itens que faltam nesta etapa da central de processamento */
                 pendente?: string | null;
                 /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */

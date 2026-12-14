@@ -68,6 +68,8 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   fontes: "Fonte",
   duplicatas: "Entre fontes",
   combinado: "Combinado",
+  rostos: "Rosto",
+  e_rostos: "Rosto",
   // Os de E e NÃO entram no filtro do campo (ver ``porCampo``); o rótulo é o mesmo.
   e_na_imagem: "Na imagem",
   nao_na_imagem: "Na imagem",
@@ -196,6 +198,11 @@ export function useNomeFiltro() {
         .map((t) => TRIAGEM[t as keyof typeof TRIAGEM] ?? t)
         .join(" ou ");
     if (k === "tag") return v.split(",").join(" ou ");
+    if (k === "rostos")
+      return v
+        .split(",")
+        .map((id) => `busca #${id}`)
+        .join(" ou ");
     if (k === "analisado") return v === "true" ? "sim" : "não";
     if (k === "entidade") return `#${v}`;
     if (k === "identificador") return identificadorLegivel(v);

@@ -12,11 +12,12 @@ from starlette.concurrency import run_in_threadpool
 
 from kinsight import entidades as ent
 from kinsight import rostos as rs
-from kinsight.api.deps import Conn, PodeEditar, User, client_ip
+from kinsight.api.deps import Conn, PodeEditar, User, client_ip, lista_int
 from kinsight.api.respostas import Ok, contrato
 from kinsight.api.respostas.rostos import (
     BuscaDetalhe,
     BuscasRostos,
+    FiltroRostos,
     FotoEnviada,
     GrupoDetalhe,
     GruposRostos,
@@ -27,6 +28,7 @@ from kinsight.api.respostas.rostos import (
 )
 from kinsight.config import get_config
 from kinsight.rostos import busca as bs
+from kinsight.rostos import filtro as fr
 from kinsight.rostos import grupos as gr
 
 router = APIRouter(prefix="/api/rostos", tags=["rostos"])
@@ -320,6 +322,51 @@ async def buscar(body: Busca, request: Request, conn: Conn, u=PodeEditar) -> dic
     except bs.ErroBusca as e:
         raise HTTPException(422, str(e)) from e
     return bs.ver(conn, bid)
+
+
+class FotoDoFiltro(BaseModel):
+    sha256: str = Field(description="Foto já enviada (POST /busca/foto).")
+    nome: str | None = Field(default=None, max_length=255)
+    seqs: list[int] = Field(min_length=1, max_length=fr.MAX_ROSTOS, description="Rostos da foto escolhidos.")
+
+
+class NovoFiltro(BaseModel):
+    rostos: list[int] = Field(default_factory=list, max_length=fr.MAX_ROSTOS, description="Rostos do caso.")
+    foto: FotoDoFiltro | None = None
+    minimo: float | None = Field(default=None, ge=0.1, le=0.99)
+    motivo: str | None = Field(default=None, max_length=2000, description="Por que a busca foi feita (registro).")
+
+
+@router.post("/filtro", **contrato(FiltroRostos))
+async def criar_filtro(body: NovoFiltro, request: Request, conn: Conn, u=PodeEditar) -> dict:
+    """Registra uma busca por rosto escolhido; a Análise filtra por elas (``rostos`` ou ``e_rostos`` = os ids)."""
+    cfg = get_config().rostos
+    kw = {
+        "minimo": body.minimo,
+        "usuario": u["login"],
+        "motivo": (body.motivo or "").strip() or None,
+        "ip": client_ip(request),
+    }
+    try:
+        if body.foto:
+            motor = await run_in_threadpool(_motor_busca)
+            ft = body.foto
+            ids = await run_in_threadpool(
+                fr.registrar, conn, cfg, sha=ft.sha256, seqs=ft.seqs, nome=ft.nome, motor=motor, **kw
+            )
+        else:
+            ids = fr.registrar(conn, cfg, rostos=body.rostos, **kw)
+    except KeyError as e:
+        raise _404(e) from e
+    except bs.ErroBusca as e:
+        raise HTTPException(422, str(e)) from e
+    return fr.referencias(conn, ids)
+
+
+@router.get("/filtro", **contrato(FiltroRostos))
+def ver_filtro(conn: Conn, _u: User, ids: str = Query(max_length=1200)) -> dict:
+    """O que o chip do filtro por rosto mostra de cada busca."""
+    return fr.referencias(conn, lista_int(ids)[: 2 * fr.MAX_ROSTOS])
 
 
 @router.get("/buscas", **contrato(BuscasRostos))

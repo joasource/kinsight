@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { RotateCcw, X } from "lucide-react";
 import { abrirCombinado } from "@/components/FiltroCombinado";
+import { ReferenciasRosto } from "@/components/FiltroRosto";
 import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { CHAVES, type Filtros, porCampo, semCampo } from "@/lib/filtros";
 
@@ -29,6 +30,8 @@ export function PainelFiltros({ filtros, set, limpar }: { filtros: Filtros; set:
                   </button>
                 ) : k === "q" && filtros.modo && filtros.modo !== "exata" ? (
                   `${filtros.q} (por significado)`
+                ) : k === "rostos" ? (
+                  <ReferenciasRosto filtros={filtros} />
                 ) : (
                   frase(nomeValor, k, filtros)
                 )}

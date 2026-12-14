@@ -139,6 +139,16 @@ SQL_TRANSCRICAO_MANUAL = (
 )
 
 
+# Itens em que aparece um rosto achado por uma busca registrada (``rosto_buscas``, filtro por rosto da Análise; ver
+# ``rostos.filtro``). Rosto marcado depois como "não é rosto" ou "irrelevante" deixa de contar na hora. Foto de perfil
+# não é item: a origem dela não tem anexo e cai na junção.
+SQL_ITENS_DO_ROSTO = (
+    "FROM rosto_buscas b JOIN json_each(b.resultados) j "
+    "JOIN rostos ro ON ro.id = json_extract(j.value, '$.rosto_id') "
+    "JOIN rosto_origens o ON o.arquivo_id = ro.arquivo_id JOIN anexos x ON x.id = o.anexo_id "
+    "WHERE (ro.marca IS NULL OR ro.marca = 'menor')"
+)
+
 _MARCA_MENOR = (
     "EXISTS (SELECT 1 FROM anexos x JOIN extracoes e ON e.anexo_id = x.id WHERE x.audio_id = a.id "
     "AND e.tipo = 'descricao' AND json_extract(e.dados, '$.possivel_menor') = {})"
@@ -203,6 +213,10 @@ class Filtros:
     nao_tag: list[str] = field(default_factory=list)
     nao_lugar_reconhecido: list[str] = field(default_factory=list)
     nao_itens: list[str] = field(default_factory=list)
+    # Filtro por rosto: ids de buscas registradas (uma por rosto escolhido). ``rostos``: ao menos um; ``e_rostos``:
+    # todos (cada um tem que aparecer no item).
+    rostos: list[int] = field(default_factory=list)
+    e_rostos: list[int] = field(default_factory=list)
     fora_da_triagem: bool = False  # sem análise de texto ou relevância < 2 (não aparece na Triagem)
     voz_remetente: str | None = None  # confere | diverge: a voz do áudio é (ou não) a do remetente declarado
     remetentes: list[str] = field(default_factory=list)  # chave do remetente ou "titular" (qualquer um)
@@ -371,6 +385,7 @@ class Filtros:
             self.e_na_imagem,
             self.nao_na_imagem,
         )
+        marcados(f"a.id IN (SELECT x.audio_id {SQL_ITENS_DO_ROSTO} AND b.id IN (<?>))", self.rostos, self.e_rostos, [])
         if self.possivel_menor:
             w.append(f"({SQL_PRIORIDADE}) IN ({','.join('?' * len(self.possivel_menor))})")
             p.extend(self.possivel_menor)
@@ -484,6 +499,8 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
     "compartilhado": ("compartilhado", "bool"),
     "so_miniatura": ("so_miniatura", "bool"),
     "fora_da_triagem": ("fora_da_triagem", "bool"),
+    "rostos": ("rostos", "ints"),
+    "e_rostos": ("e_rostos", "ints"),
     **{
         k: (k, "strs")
         for k in (
