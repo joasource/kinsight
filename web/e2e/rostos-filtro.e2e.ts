@@ -48,8 +48,12 @@ test("Filtro por rosto: a foto colada da área de transferência, pelo teclado e
   const nomes: string[] = [];
   await page.route("**/api/rostos/busca/foto?*", async (rota) => {
     nomes.push(new URL(rota.request().url()).searchParams.get("nome") ?? "");
-    await rota.fulfill({ json: { sha256: "0".repeat(64), nome: nomes.at(-1), rostos: [{ seq: 0, caixa: [0.25, 0.25, 0.75, 0.75] }] } });
+    await rota.fulfill({
+      json: { sha256: "0".repeat(64), nome: nomes.at(-1), rostos: [{ seq: 1, caixa: [0.25, 0.25, 0.75, 0.75], qualidade: "boa", motivos: [], lado_px: 60 }] },
+    });
   });
+  const miniatura = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>`;
+  await page.route(`**/${"0".repeat(64)}/**`, (rota) => rota.fulfill({ body: miniatura, contentType: "image/svg+xml" }));
   await page.goto("/analise");
   await assentar(page);
   await page.getByRole("button", { name: "Rosto", exact: true }).click();
@@ -65,4 +69,11 @@ test("Filtro por rosto: a foto colada da área de transferência, pelo teclado e
   await expect(page.getByRole("button", { name: "Rosto 1 da imagem" })).toBeVisible();
   await page.getByRole("button", { name: "Colar imagem" }).click();
   await expect.poll(() => nomes).toEqual(["imagem colada.png", "imagem colada.png"]);
+
+  // a busca da página Rostos cola do mesmo jeito
+  await page.goto("/rostos?aba=busca");
+  await expect(page.getByRole("button", { name: "Colar imagem" })).toBeVisible();
+  await page.keyboard.press("Control+V");
+  await expect(page.getByText("Rosto encontrado na foto:")).toBeVisible();
+  await expect.poll(() => nomes.length).toBe(3);
 });

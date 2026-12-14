@@ -4,7 +4,8 @@ import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui";
 import { Envoltorio, resposta } from "@/test/util";
-import { abrirFiltroRosto, arquivoColado, FiltroRostoHost } from "./FiltroRosto";
+import { arquivoColado } from "./ColarImagem";
+import { abrirFiltroRosto, FiltroRostoHost } from "./FiltroRosto";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ podeEditar: true, admin: false, user: { nome: "teste" } }) }));
 
