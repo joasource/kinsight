@@ -164,9 +164,13 @@ function Mesa() {
   const alternarCabecalho = () => definir("analise.cabecalho.recolhido", !recolhido);
   // Proteção do analista (como no IPED): desfoque e cinza nas imagens da página toda; "Mostrar este" abre só o
   // item no visualizador, até destacar outro.
-  // Filtrando nudez ou a prioridade de revisão, as imagens ficam desfocadas mesmo com o Desfoque desligado.
-  const desfoqueForcado = !!filtros.possivel_menor || !!filtros.na_imagem?.split(",").includes("nudez");
-  const desfoque = prefs["analise.desfoque"] || desfoqueForcado;
+  // Filtrando nudez ou a prioridade de revisão, o desfoque entra ligado mesmo que o analista o deixe desligado. O
+  // botão o tira de tudo enquanto o filtro durar, sem mexer na preferência; ao entrar de novo no filtro, ele volta.
+  const filtroSensivel = !!filtros.possivel_menor || !!filtros.na_imagem?.split(",").includes("nudez");
+  const [liberado, setLiberado] = useState(false);
+  if (!filtroSensivel && liberado) setLiberado(false);
+  const desfoque = filtroSensivel ? !liberado : prefs["analise.desfoque"];
+  const alternarDesfoque = () => (filtroSensivel ? setLiberado(!liberado) : definir("analise.desfoque", !desfoque));
   const cinza = prefs["analise.cinza"];
   const protegido = desfoque || cinza;
   const colunas = prefs["analise.galeria.colunas"];
@@ -322,7 +326,7 @@ function Mesa() {
     "analise.cabecalho": alternarCabecalho,
     "analise.maximizar": maximizarVisualizador,
     "analise.galeria": alternarVisao,
-    "analise.desfoque": () => definir("analise.desfoque", !prefs["analise.desfoque"]),
+    "analise.desfoque": alternarDesfoque,
     "analise.cinza": () => definir("analise.cinza", !cinza),
     "analise.marcadores": () => setGerenciador(true),
     // Enter num botão ou link é dele.
@@ -637,12 +641,11 @@ function Mesa() {
     <>
       <BotaoProtecao
         ativo={desfoque}
-        onClick={() => definir("analise.desfoque", !prefs["analise.desfoque"])}
-        titulo={
-          desfoqueForcado
-            ? "Desfoque ligado pelo filtro de nudez ou de prioridade; use Mostrar este para ver um item"
-            : comTecla("Desfocar as imagens da galeria e do visualizador", "analise.desfoque")
-        }
+        onClick={alternarDesfoque}
+        titulo={comTecla(
+          filtroSensivel && desfoque ? "Ligado pelo filtro: mostrar todas as imagens enquanto ele durar" : "Desfocar as imagens da galeria e do visualizador",
+          "analise.desfoque",
+        )}
       >
         Desfoque
       </BotaoProtecao>

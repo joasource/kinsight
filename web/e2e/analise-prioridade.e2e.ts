@@ -15,4 +15,10 @@ test("Análise: filtrar pela prioridade de revisão desfoca as imagens", async (
   await page.goto("/analise?possivel_menor=marcado");
   await assentar(page);
   await expect(page.locator(".k-desfoque").first()).toBeAttached();
+  // O botão tira o desfoque de tudo e põe de volta.
+  const botao = page.getByRole("button", { name: "Desfoque", exact: true });
+  await botao.click();
+  await expect(page.locator(".k-desfoque")).toHaveCount(0);
+  await botao.click();
+  await expect(page.locator(".k-desfoque").first()).toBeAttached();
 });
