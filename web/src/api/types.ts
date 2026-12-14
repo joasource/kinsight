@@ -376,6 +376,7 @@ export type Pendencia = Schemas["Pendencia"];
 export type ResultadoAcao = Schemas["ResultadoAcao"];
 export type TabelaDados = Schemas["TabelaDados"];
 export type PaginaDados = Schemas["PaginaDados"];
+export type ContagensProdutos = Schemas["ContagensProdutos"];
 
 // ─── Leitor (assistente de exportação) ───────────────────────────────────────
 

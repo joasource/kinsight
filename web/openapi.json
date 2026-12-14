@@ -12150,6 +12150,121 @@
         "title": "ContagemTipoFato",
         "type": "object"
       },
+      "ContagensProdutos": {
+        "description": "Quanto há de cada produto que se pode zerar.",
+        "properties": {
+          "analise": {
+            "title": "Analise",
+            "type": "integer"
+          },
+          "busca": {
+            "title": "Busca",
+            "type": "integer"
+          },
+          "busca_mb": {
+            "title": "Busca Mb",
+            "type": "integer"
+          },
+          "calibracao": {
+            "title": "Calibracao",
+            "type": "integer"
+          },
+          "decisoes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Decisoes",
+            "type": "object"
+          },
+          "identificacao": {
+            "title": "Identificacao",
+            "type": "integer"
+          },
+          "identificadores": {
+            "title": "Identificadores",
+            "type": "integer"
+          },
+          "impressoes_voz": {
+            "title": "Impressoes Voz",
+            "type": "integer"
+          },
+          "midia": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Midia",
+            "type": "object"
+          },
+          "perguntas": {
+            "title": "Perguntas",
+            "type": "integer"
+          },
+          "rede": {
+            "title": "Rede",
+            "type": "integer"
+          },
+          "rede_revisadas": {
+            "title": "Rede Revisadas",
+            "type": "integer"
+          },
+          "rostos_agrupados": {
+            "title": "Rostos Agrupados",
+            "type": "integer"
+          },
+          "rostos_detectados": {
+            "title": "Rostos Detectados",
+            "type": "integer"
+          },
+          "rostos_marcados": {
+            "title": "Rostos Marcados",
+            "type": "integer"
+          },
+          "rostos_mb": {
+            "title": "Rostos Mb",
+            "type": "integer"
+          },
+          "sintese": {
+            "title": "Sintese",
+            "type": "integer"
+          },
+          "transcricoes": {
+            "title": "Transcricoes",
+            "type": "integer"
+          },
+          "videos": {
+            "title": "Videos",
+            "type": "integer"
+          },
+          "vozes": {
+            "title": "Vozes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "analise",
+          "sintese",
+          "transcricoes",
+          "midia",
+          "busca",
+          "busca_mb",
+          "rostos_mb",
+          "identificadores",
+          "vozes",
+          "impressoes_voz",
+          "rostos_agrupados",
+          "rostos_detectados",
+          "rostos_marcados",
+          "videos",
+          "identificacao",
+          "rede",
+          "rede_revisadas",
+          "perguntas",
+          "calibracao",
+          "decisoes"
+        ],
+        "title": "ContagensProdutos",
+        "type": "object"
+      },
       "ContagensRepetidos": {
         "properties": {
           "diss": {
@@ -36341,6 +36456,59 @@
         "title": "MidiaPendente",
         "type": "object"
       },
+      "MidiaZerada": {
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup"
+          },
+          "extracoes": {
+            "title": "Extracoes",
+            "type": "integer"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "operacao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacao"
+          },
+          "resumo": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Resumo",
+            "type": "object"
+          }
+        },
+        "required": [
+          "operacao",
+          "resumo",
+          "backup",
+          "extracoes",
+          "itens"
+        ],
+        "title": "MidiaZerada",
+        "type": "object"
+      },
       "MiniRede": {
         "properties": {
           "arestas": {
@@ -56869,6 +57037,64 @@
         "title": "TranscricoesImportadas",
         "type": "object"
       },
+      "TranscricoesZeradas": {
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup"
+          },
+          "mantidas_avaliacao": {
+            "title": "Mantidas Avaliacao",
+            "type": "integer"
+          },
+          "operacao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacao"
+          },
+          "resumo": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Resumo",
+            "type": "object"
+          },
+          "versoes": {
+            "title": "Versoes",
+            "type": "integer"
+          },
+          "voltaram": {
+            "title": "Voltaram",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "operacao",
+          "resumo",
+          "backup",
+          "versoes",
+          "voltaram",
+          "mantidas_avaliacao"
+        ],
+        "title": "TranscricoesZeradas",
+        "type": "object"
+      },
       "Trecho": {
         "description": "Frase que a IA citou do item, conferida com a transcrição (``kinsight.pipeline.analise``).",
         "properties": {
@@ -58349,6 +58575,59 @@
         "title": "ViaRede",
         "type": "object"
       },
+      "VideosZerados": {
+        "properties": {
+          "backup": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "operacao": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacao"
+          },
+          "pastas": {
+            "title": "Pastas",
+            "type": "integer"
+          },
+          "resumo": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Resumo",
+            "type": "object"
+          }
+        },
+        "required": [
+          "operacao",
+          "resumo",
+          "backup",
+          "itens",
+          "pastas"
+        ],
+        "title": "VideosZerados",
+        "type": "object"
+      },
       "VisaoRede": {
         "properties": {
           "alterada_em": {
@@ -59634,6 +59913,132 @@
           "chaves"
         ],
         "title": "Zerar",
+        "type": "object"
+      },
+      "ZerarMidia": {
+        "properties": {
+          "conversa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vazio = todo o caso.",
+            "title": "Conversa Id"
+          },
+          "forcar": {
+            "default": false,
+            "title": "Forcar",
+            "type": "boolean"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vazio = motivo da sessão.",
+            "title": "Motivo"
+          },
+          "sem_rastro": {
+            "default": false,
+            "title": "Sem Rastro",
+            "type": "boolean"
+          },
+          "tipos": {
+            "items": {
+              "enum": [
+                "ocr",
+                "documento",
+                "fala",
+                "descricao"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Tipos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tipos"
+        ],
+        "title": "ZerarMidia",
+        "type": "object"
+      },
+      "ZerarRede": {
+        "properties": {
+          "com_revisadas": {
+            "default": false,
+            "title": "Com Revisadas",
+            "type": "boolean"
+          },
+          "forcar": {
+            "default": false,
+            "title": "Forcar",
+            "type": "boolean"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vazio = motivo da sessão.",
+            "title": "Motivo"
+          },
+          "sem_rastro": {
+            "default": false,
+            "title": "Sem Rastro",
+            "type": "boolean"
+          }
+        },
+        "title": "ZerarRede",
+        "type": "object"
+      },
+      "ZerarRostos": {
+        "properties": {
+          "com_deteccao": {
+            "default": false,
+            "title": "Com Deteccao",
+            "type": "boolean"
+          },
+          "forcar": {
+            "default": false,
+            "title": "Forcar",
+            "type": "boolean"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vazio = motivo da sessão.",
+            "title": "Motivo"
+          },
+          "sem_rastro": {
+            "default": false,
+            "title": "Sem Rastro",
+            "type": "boolean"
+          }
+        },
+        "title": "ZerarRostos",
         "type": "object"
       },
       "ZerarVozes": {
@@ -67312,6 +67717,179 @@
         ]
       }
     },
+    "/api/admin/produtos/busca/zerar": {
+      "post": {
+        "operationId": "zerar_busca_api_admin_produtos_busca_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Escopo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Busca",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/calibracao/zerar": {
+      "post": {
+        "operationId": "zerar_calibracao_api_admin_produtos_calibracao_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Calibracao",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/contagens": {
+      "get": {
+        "operationId": "contagens_api_admin_produtos_contagens_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContagensProdutos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Contagens",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
     "/api/admin/produtos/decisoes/{tabela}/reabrir": {
       "post": {
         "operationId": "reabrir_api_admin_produtos_decisoes__tabela__reabrir_post",
@@ -67327,7 +67905,10 @@
                 "voz_sugestoes",
                 "rosto_sugestoes",
                 "fatos",
-                "fios"
+                "fios",
+                "rede_relacoes",
+                "rede_papeis",
+                "glossario"
               ],
               "title": "Tabela",
               "type": "string"
@@ -67385,6 +67966,250 @@
           }
         },
         "summary": "Reabrir",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/identificacao/zerar": {
+      "post": {
+        "operationId": "zerar_identificacao_api_admin_produtos_identificacao_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Identificacao",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/identificadores/zerar": {
+      "post": {
+        "operationId": "zerar_identificadores_api_admin_produtos_identificadores_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Escopo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Identificadores",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/midia/zerar": {
+      "post": {
+        "operationId": "zerar_midia_api_admin_produtos_midia_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZerarMidia"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MidiaZerada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Midia",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/perguntas/apagar": {
+      "post": {
+        "operationId": "apagar_perguntas_api_admin_produtos_perguntas_apagar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Perguntas",
         "tags": [
           "controle do admin: dados"
         ]
@@ -67460,6 +68285,67 @@
         ]
       }
     },
+    "/api/admin/produtos/rede/zerar": {
+      "post": {
+        "operationId": "zerar_rede_api_admin_produtos_rede_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZerarRede"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItensZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Rede",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
     "/api/admin/produtos/rostos/zerar": {
       "post": {
         "operationId": "zerar_rostos_api_admin_produtos_rostos_zerar_post",
@@ -67487,7 +68373,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Acao"
+                "$ref": "#/components/schemas/ZerarRostos"
               }
             }
           },
@@ -67577,6 +68463,128 @@
           }
         },
         "summary": "Zerar Sintese",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/transcricoes/zerar": {
+      "post": {
+        "operationId": "zerar_transcricoes_api_admin_produtos_transcricoes_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Escopo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscricoesZeradas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Transcricoes",
+        "tags": [
+          "controle do admin: dados"
+        ]
+      }
+    },
+    "/api/admin/produtos/videos/zerar": {
+      "post": {
+        "operationId": "zerar_videos_api_admin_produtos_videos_zerar_post",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideosZerados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Zerar Videos",
         "tags": [
           "controle do admin: dados"
         ]

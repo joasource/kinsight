@@ -174,6 +174,47 @@ class ItensZerados(ResultadoAcao):
     itens: int
 
 
+class TranscricoesZeradas(ResultadoAcao):
+    versoes: int
+    voltaram: int
+    mantidas_avaliacao: int
+
+
+class MidiaZerada(ResultadoAcao):
+    extracoes: int
+    itens: int
+
+
+class VideosZerados(ResultadoAcao):
+    itens: int
+    pastas: int
+
+
+class ContagensProdutos(Resposta):
+    """Quanto há de cada produto que se pode zerar."""
+
+    analise: int
+    sintese: int
+    transcricoes: int
+    midia: dict[str, int]  # ocr | documento | fala | descricao
+    busca: int
+    busca_mb: int
+    rostos_mb: int
+    identificadores: int
+    vozes: int
+    impressoes_voz: int
+    rostos_agrupados: int
+    rostos_detectados: int
+    rostos_marcados: int
+    videos: int
+    identificacao: int
+    rede: int
+    rede_revisadas: int
+    perguntas: int
+    calibracao: int
+    decisoes: dict[str, int]  # tabela → decisões já tomadas
+
+
 class DecisoesReabertas(ResultadoAcao):
     reabertas: int
 

@@ -1035,6 +1035,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/produtos/busca/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Busca */
+        post: operations["zerar_busca_api_admin_produtos_busca_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/calibracao/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Calibracao */
+        post: operations["zerar_calibracao_api_admin_produtos_calibracao_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/contagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contagens */
+        get: operations["contagens_api_admin_produtos_contagens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/produtos/decisoes/{tabela}/reabrir": {
         parameters: {
             query?: never;
@@ -1052,6 +1103,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/produtos/identificacao/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Identificacao */
+        post: operations["zerar_identificacao_api_admin_produtos_identificacao_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/identificadores/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Identificadores */
+        post: operations["zerar_identificadores_api_admin_produtos_identificadores_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/midia/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Midia */
+        post: operations["zerar_midia_api_admin_produtos_midia_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/perguntas/apagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apagar Perguntas */
+        post: operations["apagar_perguntas_api_admin_produtos_perguntas_apagar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/produtos/pix/importacoes/{importacao_id}/apagar": {
         parameters: {
             query?: never;
@@ -1063,6 +1182,23 @@ export interface paths {
         put?: never;
         /** Apagar Importacao Pix */
         post: operations["apagar_importacao_pix_api_admin_produtos_pix_importacoes__importacao_id__apagar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/rede/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Rede */
+        post: operations["zerar_rede_api_admin_produtos_rede_zerar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1097,6 +1233,40 @@ export interface paths {
         put?: never;
         /** Zerar Sintese */
         post: operations["zerar_sintese_api_admin_produtos_sintese_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/transcricoes/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Transcricoes */
+        post: operations["zerar_transcricoes_api_admin_produtos_transcricoes_zerar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/produtos/videos/zerar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zerar Videos */
+        post: operations["zerar_videos_api_admin_produtos_videos_zerar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9383,6 +9553,56 @@ export interface components {
             /** Vinculo */
             vinculo?: number | null;
         };
+        /**
+         * ContagensProdutos
+         * @description Quanto há de cada produto que se pode zerar.
+         */
+        ContagensProdutos: {
+            /** Analise */
+            analise: number;
+            /** Busca */
+            busca: number;
+            /** Busca Mb */
+            busca_mb: number;
+            /** Calibracao */
+            calibracao: number;
+            /** Decisoes */
+            decisoes: {
+                [key: string]: number;
+            };
+            /** Identificacao */
+            identificacao: number;
+            /** Identificadores */
+            identificadores: number;
+            /** Impressoes Voz */
+            impressoes_voz: number;
+            /** Midia */
+            midia: {
+                [key: string]: number;
+            };
+            /** Perguntas */
+            perguntas: number;
+            /** Rede */
+            rede: number;
+            /** Rede Revisadas */
+            rede_revisadas: number;
+            /** Rostos Agrupados */
+            rostos_agrupados: number;
+            /** Rostos Detectados */
+            rostos_detectados: number;
+            /** Rostos Marcados */
+            rostos_marcados: number;
+            /** Rostos Mb */
+            rostos_mb: number;
+            /** Sintese */
+            sintese: number;
+            /** Transcricoes */
+            transcricoes: number;
+            /** Videos */
+            videos: number;
+            /** Vozes */
+            vozes: number;
+        };
         /** ContagensRepetidos */
         ContagensRepetidos: {
             /** Diss */
@@ -16132,6 +16352,23 @@ export interface components {
             /** Provaveis Miniaturas */
             provaveis_miniaturas: number;
         };
+        /** MidiaZerada */
+        MidiaZerada: {
+            /** Backup */
+            backup: string | null;
+            /** Extracoes */
+            extracoes: number;
+            /** Itens */
+            itens: number;
+            /** Operacao */
+            operacao: number | null;
+            /** Resumo */
+            resumo: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
         /** MiniRede */
         MiniRede: {
             /** Arestas */
@@ -22251,6 +22488,25 @@ export interface components {
             /** Itens */
             itens: components["schemas"]["TranscricaoImportada"][];
         };
+        /** TranscricoesZeradas */
+        TranscricoesZeradas: {
+            /** Backup */
+            backup: string | null;
+            /** Mantidas Avaliacao */
+            mantidas_avaliacao: number;
+            /** Operacao */
+            operacao: number | null;
+            /** Resumo */
+            resumo: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Versoes */
+            versoes: number;
+            /** Voltaram */
+            voltaram: number;
+        };
         /**
          * Trecho
          * @description Frase que a IA citou do item, conferida com a transcrição (``kinsight.pipeline.analise``).
@@ -22705,6 +22961,23 @@ export interface components {
             /** No */
             no: string;
         };
+        /** VideosZerados */
+        VideosZerados: {
+            /** Backup */
+            backup: string | null;
+            /** Itens */
+            itens: number;
+            /** Operacao */
+            operacao: number | null;
+            /** Pastas */
+            pastas: number;
+            /** Resumo */
+            resumo: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
         /** VisaoRede */
         VisaoRede: {
             /** Alterada Em */
@@ -23083,6 +23356,77 @@ export interface components {
         Zerar: {
             /** Chaves */
             chaves: string[];
+        };
+        /** ZerarMidia */
+        ZerarMidia: {
+            /**
+             * Conversa Id
+             * @description Vazio = todo o caso.
+             */
+            conversa_id?: number | null;
+            /**
+             * Forcar
+             * @default false
+             */
+            forcar: boolean;
+            /**
+             * Motivo
+             * @description Vazio = motivo da sessão.
+             */
+            motivo?: string | null;
+            /**
+             * Sem Rastro
+             * @default false
+             */
+            sem_rastro: boolean;
+            /** Tipos */
+            tipos: ("ocr" | "documento" | "fala" | "descricao")[];
+        };
+        /** ZerarRede */
+        ZerarRede: {
+            /**
+             * Com Revisadas
+             * @default false
+             */
+            com_revisadas: boolean;
+            /**
+             * Forcar
+             * @default false
+             */
+            forcar: boolean;
+            /**
+             * Motivo
+             * @description Vazio = motivo da sessão.
+             */
+            motivo?: string | null;
+            /**
+             * Sem Rastro
+             * @default false
+             */
+            sem_rastro: boolean;
+        };
+        /** ZerarRostos */
+        ZerarRostos: {
+            /**
+             * Com Deteccao
+             * @default false
+             */
+            com_deteccao: boolean;
+            /**
+             * Forcar
+             * @default false
+             */
+            forcar: boolean;
+            /**
+             * Motivo
+             * @description Vazio = motivo da sessão.
+             */
+            motivo?: string | null;
+            /**
+             * Sem Rastro
+             * @default false
+             */
+            sem_rastro: boolean;
         };
         /** ZerarVozes */
         ZerarVozes: {
@@ -25866,6 +26210,110 @@ export interface operations {
             };
         };
     };
+    zerar_busca_api_admin_produtos_busca_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Escopo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensZerados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zerar_calibracao_api_admin_produtos_calibracao_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensZerados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contagens_api_admin_produtos_contagens_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContagensProdutos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reabrir_api_admin_produtos_decisoes__tabela__reabrir_post: {
         parameters: {
             query?: {
@@ -25874,7 +26322,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                tabela: "entidade_ids" | "resolucoes" | "voz_sugestoes" | "rosto_sugestoes" | "fatos" | "fios";
+                tabela: "entidade_ids" | "resolucoes" | "voz_sugestoes" | "rosto_sugestoes" | "fatos" | "fios" | "rede_relacoes" | "rede_papeis" | "glossario";
             };
             cookie?: never;
         };
@@ -25891,6 +26339,150 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecisoesReabertas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zerar_identificacao_api_admin_produtos_identificacao_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensZerados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zerar_identificadores_api_admin_produtos_identificadores_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Escopo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensZerados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zerar_midia_api_admin_produtos_midia_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZerarMidia"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MidiaZerada"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_perguntas_api_admin_produtos_perguntas_apagar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensZerados"];
                 };
             };
             /** @description Validation Error */
@@ -25942,6 +26534,42 @@ export interface operations {
             };
         };
     };
+    zerar_rede_api_admin_produtos_rede_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZerarRede"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItensZerados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     zerar_rostos_api_admin_produtos_rostos_zerar_post: {
         parameters: {
             query?: {
@@ -25954,7 +26582,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Acao"];
+                "application/json": components["schemas"]["ZerarRostos"];
             };
         };
         responses: {
@@ -26001,6 +26629,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultadoAcao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zerar_transcricoes_api_admin_produtos_transcricoes_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Escopo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TranscricoesZeradas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    zerar_videos_api_admin_produtos_videos_zerar_post: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideosZerados"];
                 };
             };
             /** @description Validation Error */

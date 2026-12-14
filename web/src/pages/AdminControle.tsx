@@ -84,6 +84,9 @@ const DICA: Record<string, string> = {
   analise: "rode a análise por IA da conversa (blocos inalterados vêm do cache)",
   sintese: "rode a síntese de novo depois da análise",
   vozes: "rode “Agrupar vozes” em Tarefas",
+  identificadores: "rode “Extrair identificadores” na Central de processamento",
+  identificacao: "rode “Identificar pessoas”",
+  rostos: "rode os rostos na Central de processamento",
 };
 
 function Pendencias() {

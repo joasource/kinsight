@@ -11,16 +11,20 @@ from pydantic import Field
 from kinsight.api.deps import CasoAtual, CfgCaso, Conn, Inst, SoAdmin
 from kinsight.api.respostas import contrato
 from kinsight.api.respostas.controle import (
+    ContagensProdutos,
     DecisoesReabertas,
     ItensZerados,
     LinhasApagadas,
+    MidiaZerada,
     PaginaDados,
     ResultadoAcao,
     TabelaDados,
+    TranscricoesZeradas,
+    VideosZerados,
 )
 from kinsight.api.routes.controle import _ERROS, Acao, Modo, _erro
 from kinsight.api.routes.controle_acervo import _executar
-from kinsight.controle import dados, produtos
+from kinsight.controle import dados, produtos, refazer
 
 router = APIRouter(prefix="/api/admin", tags=["controle do admin: dados"])
 
@@ -60,9 +64,71 @@ def zerar_vozes(body: ZerarVozes, conn: Conn, inst: Inst, caso: CasoAtual, m: Mo
     return _executar(produtos.zerar_vozes, conn, inst, caso, m, body, com_vetores=body.com_vetores)
 
 
+class ZerarRostos(Acao):
+    com_deteccao: bool = False
+
+
 @router.post("/produtos/rostos/zerar", **contrato(ResultadoAcao))
-def zerar_rostos(body: Acao, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
-    return _executar(produtos.zerar_rostos, conn, inst, caso, m, body)
+def zerar_rostos(body: ZerarRostos, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(produtos.zerar_rostos, conn, inst, caso, m, body, com_deteccao=body.com_deteccao)
+
+
+@router.get("/produtos/contagens", **contrato(ContagensProdutos))
+def contagens(conn: Conn, _u=SoAdmin) -> dict:
+    return refazer.contagens(conn)
+
+
+@router.post("/produtos/transcricoes/zerar", **contrato(TranscricoesZeradas))
+def zerar_transcricoes(body: Escopo, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_transcricoes, conn, inst, caso, m, body, body.conversa_id)
+
+
+class ZerarMidia(Escopo):
+    tipos: list[Literal["ocr", "documento", "fala", "descricao"]] = Field(min_length=1)
+
+
+@router.post("/produtos/midia/zerar", **contrato(MidiaZerada))
+def zerar_midia(body: ZerarMidia, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_midia, conn, inst, caso, m, body, body.tipos, body.conversa_id)
+
+
+@router.post("/produtos/busca/zerar", **contrato(ItensZerados))
+def zerar_busca(body: Escopo, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_busca, conn, inst, caso, m, body, body.conversa_id)
+
+
+@router.post("/produtos/identificadores/zerar", **contrato(ItensZerados))
+def zerar_identificadores(body: Escopo, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_identificadores, conn, inst, caso, m, body, body.conversa_id)
+
+
+@router.post("/produtos/videos/zerar", **contrato(VideosZerados))
+def zerar_videos(body: Acao, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_videos, conn, inst, caso, m, body)
+
+
+@router.post("/produtos/identificacao/zerar", **contrato(ItensZerados))
+def zerar_identificacao(body: Acao, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_identificacao, conn, inst, caso, m, body)
+
+
+class ZerarRede(Acao):
+    com_revisadas: bool = False
+
+
+@router.post("/produtos/rede/zerar", **contrato(ItensZerados))
+def zerar_rede(body: ZerarRede, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_rede_ia, conn, inst, caso, m, body, com_revisadas=body.com_revisadas)
+
+
+@router.post("/produtos/perguntas/apagar", **contrato(ItensZerados))
+def apagar_perguntas(body: Acao, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.apagar_perguntas, conn, inst, caso, m, body)
+
+
+@router.post("/produtos/calibracao/zerar", **contrato(ItensZerados))
+def zerar_calibracao(body: Acao, conn: Conn, inst: Inst, caso: CasoAtual, m: Modo) -> dict:
+    return _executar(refazer.zerar_calibracao, conn, inst, caso, m, body)
 
 
 class Reabrir(Acao):
@@ -71,7 +137,17 @@ class Reabrir(Acao):
 
 @router.post("/produtos/decisoes/{tabela}/reabrir", **contrato(DecisoesReabertas))
 def reabrir(
-    tabela: Literal["entidade_ids", "resolucoes", "voz_sugestoes", "rosto_sugestoes", "fatos", "fios"],
+    tabela: Literal[
+        "entidade_ids",
+        "resolucoes",
+        "voz_sugestoes",
+        "rosto_sugestoes",
+        "fatos",
+        "fios",
+        "rede_relacoes",
+        "rede_papeis",
+        "glossario",
+    ],
     body: Reabrir,
     conn: Conn,
     inst: Inst,

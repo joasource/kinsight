@@ -3,7 +3,7 @@
 import pytest
 
 from kinsight import controle
-from kinsight.controle import dados, produtos
+from kinsight.controle import dados, produtos, refazer
 from tests.conftest import _foto
 
 CTX = {"usuario": "adm", "motivo": "teste"}
@@ -222,3 +222,219 @@ def test_cli_produtos(cheio, caso):
     assert r.exit_code == 1 and "Tabela sem decisões" in r.stdout
     r = run.invoke(app, ["admin", "apagar-importacao-pix", "99", "-m", "x", "-C", caso.slug])
     assert r.exit_code == 1 and "não encontrada" in r.stdout
+
+
+# ─── O que as tarefas sabem refazer ──────────────────────────────────────────
+
+
+@pytest.fixture
+def refaveis(cheio, caso):
+    """Transcrições, texto das mídias, índices, sugestões da IA, rostos e vídeos, todos sintéticos."""
+    c = cheio
+    ins = c.execute
+    ins("UPDATE audios SET transcricao='do whisper', transcricao_versao='whisper:large-v3' WHERE id=1")
+    for audio, versao, texto in (
+        (1, "iped", None),
+        (1, "whisper:large-v3", "do whisper"),
+        (1, "whisper:small", "outra"),
+        (2, "iped", "da fonte"),
+        (2, "manual", "do analista"),
+        (2, "whisper:large-v3", "comparada"),
+        (2, "whisper:small", "comparada também"),
+    ):
+        par = '{"status_transcricao": "pendente"}' if versao == "iped" else None
+        ins(
+            "INSERT INTO transcricoes(audio_id, versao, texto, parametros, criado_em) VALUES (?,?,?,?,?)",
+            (audio, versao, texto, par, AGORA),
+        )
+    ins(
+        "INSERT INTO avaliacoes_transcricao(nome, audio_id, estrato, versao_1, versao_2, ordem, criado_em) "
+        "VALUES ('a', 2, 'aleatorio', 'whisper:large-v3', 'whisper:small', 1, ?)",
+        (AGORA,),
+    )
+    ins("INSERT INTO anexos(id, audio_id, seq, tipo, nome) VALUES (900, 3, 90, 'imagem', 'a.jpg')")
+    for tipo, versao, texto, em_uso in (
+        ("ocr", "tesseract:5", "lido pelo motor", 1),
+        ("descricao", "ollama:visao", "uma arma", 1),
+        ("ocr", "analista", "corrigido", 0),
+    ):
+        dados_ = '{"itens": [{"categoria": "arma", "detalhe": "pistola"}]}' if tipo == "descricao" else None
+        ins(
+            "INSERT INTO extracoes(anexo_id, tipo, versao, status, texto, dados, em_uso, criado_em) "
+            "VALUES (900,?,?,'ok',?,?,?,?)",
+            (tipo, versao, texto, dados_, em_uso, AGORA),
+        )
+    ins("UPDATE audios SET midia='lido pelo motor' WHERE id=3")
+    ins("INSERT INTO midia_itens(audio_id, anexo_id, categoria, detalhe) VALUES (3, 900, 'arma', 'pistola')")
+    ins(
+        "INSERT INTO emb_trechos(audio_id, modelo, seq, inicio, fim, texto_hash, vetor) "
+        "VALUES (1, 'm', 0, 0, 5, 'h', x'0000803f')"
+    )
+    ins("INSERT OR REPLACE INTO meta(chave, valor) VALUES ('emb_versao', '1')")
+    ins(
+        "INSERT INTO identificadores(audio_id, tipo, valor, valor_norm, campo, inicio, fim) "
+        "VALUES (1, 'placa', 'ABC1D23', 'ABC1D23', 'transcricao', 0, 7)"
+    )
+    ins("INSERT OR REPLACE INTO identificadores_lidos(audio_id, versao) VALUES (1, '2'), (3, '2')")
+    ins(
+        "INSERT INTO entidades(id, tipo, nome, origem, estado, criado_em, atualizado_em) "
+        "VALUES (50, 'pessoa', 'Sugerida', 'llm', 'sugerida', ?, ?)",
+        (AGORA, AGORA),
+    )
+    ins(
+        "INSERT INTO resolucoes_ia(chave, entrada_hash, modelo, pedido, criado_em) VALUES ('k', 'h', 'm', '[]', ?)",
+        (AGORA,),
+    )
+    for no, estado in (("n1", "sugestao"), ("n2", "confirmado")):
+        ins(
+            "INSERT INTO rede_papeis(no, conteudo, entrada_hash, estado, gerado_em) VALUES (?, '{}', 'h', ?, ?)",
+            (no, estado, AGORA),
+        )
+    for pid, estado in ((1, "pronta"), (2, "pensando")):
+        ins(
+            "INSERT INTO perguntas_ia(id, alvo, pergunta, modo, estado, criada_em) "
+            "VALUES (?, '1', 'q', 'inteira', ?, ?)",
+            (pid, estado, AGORA),
+        )
+        ins(
+            "INSERT INTO sintese_ia(chave, entrada_hash, modelo, pedido, criado_em) VALUES (?, ?, 'm', '[]', ?)",
+            (f"pergunta|{pid}", f"p{pid}", AGORA),
+        )
+    for termo, estado in (("sug", "sugerido"), ("conf", "confirmado")):
+        ins(
+            "INSERT INTO glossario(termo, termo_norm, tipo, estado, origem, criado_em, atualizado_em) "
+            "VALUES (?, ?, 'giria', ?, 'ia', ?, ?)",
+            (termo, termo, estado, AGORA, AGORA),
+        )
+    ins("INSERT INTO videos_exibicao(chave, situacao, em) VALUES ('s', 'convertido', ?)", (AGORA,))
+    ins(
+        "INSERT INTO rosto_arquivos(id, sha256, motor, tipo, status, criado_em) "
+        "VALUES (1, 's', 'm', 'imagem', 'ok', ?)",
+        (AGORA,),
+    )
+    ins(
+        "INSERT INTO rostos(id, arquivo_id, seq, caixa, qualidade, vetor, marca) "
+        "VALUES (1, 1, 0, '[0,0,1,1]', 'boa', x'0000803f', 'irrelevante')"
+    )
+    c.commit()
+    for rel in ("midia/rostos/ab/r.jpg", "midia/rostos/buscas/cd/foto.jpg", "midia/exibicao/ab/v.mp4"):
+        f = caso.pasta / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x")
+    return c
+
+
+def test_zerar_transcricoes(refaveis):
+    c = refaveis
+    antes = _foto(c)
+    lidos = _n(c, "identificadores_lidos")
+    r = refazer.zerar_transcricoes(c, **CTX)
+    assert (r["versoes"], r["voltaram"], r["mantidas_avaliacao"]) == (3, 1, 2)
+    a = c.execute("SELECT transcricao, status_transcricao, transcricao_versao FROM audios WHERE id=1").fetchone()
+    assert tuple(a) == (None, "pendente", None)
+    assert {x[0] for x in c.execute("SELECT versao FROM transcricoes WHERE audio_id=2")} == {
+        "iped",
+        "manual",
+        "whisper:large-v3",
+        "whisper:small",
+    }
+    assert _n(c, "identificadores") == 0
+    _volta(c, antes, r)
+    assert _n(c, "identificadores_lidos") == lidos
+    outra = c.execute("SELECT max(id) + 1 FROM conversas").fetchone()[0]
+    assert refazer.zerar_transcricoes(c, outra, **CTX)["versoes"] == 0
+
+
+def test_zerar_midia(refaveis):
+    c = refaveis
+    antes = _foto(c)
+    r = refazer.zerar_midia(c, ["ocr", "descricao"], **CTX)
+    assert r["extracoes"] == 2 and r["itens"] == 1
+    assert [tuple(x) for x in c.execute("SELECT versao, em_uso FROM extracoes")] == [("analista", 1)]
+    assert c.execute("SELECT midia FROM audios WHERE id=3").fetchone()[0] == "corrigido"
+    assert _n(c, "midia_itens") == 0
+    assert c.execute("SELECT count(*) FROM audios_fts WHERE audios_fts MATCH 'corrigido'").fetchone()[0] == 1
+    _volta(c, antes, r)
+    assert c.execute("SELECT count(*) FROM audios_fts WHERE audios_fts MATCH 'corrigido'").fetchone()[0] == 0
+    with pytest.raises(ValueError):
+        refazer.zerar_midia(c, [], **CTX)
+
+
+def test_zerar_indices_sugestoes_e_arquivos(refaveis, caso):
+    c = refaveis
+    antes = _foto(c)
+
+    r = refazer.zerar_busca(c, **CTX)
+    assert _n(c, "emb_trechos") == 0
+    assert c.execute("SELECT valor FROM meta WHERE chave='emb_versao'").fetchone()[0] != "1"
+    _volta(c, antes, r)
+
+    r = refazer.zerar_identificadores(c, **CTX)
+    assert _n(c, "identificadores") == 0 and _n(c, "identificadores_lidos") == 0
+    _volta(c, antes, r)
+
+    r = refazer.zerar_identificacao(c, **CTX)
+    assert _n(c, "entidades", "id=50") == 0 and _n(c, "entidades", "id=1") == 1 and _n(c, "resolucoes_ia") == 0
+    _volta(c, antes, r)
+
+    r = refazer.zerar_rede_ia(c, **CTX)
+    assert _n(c, "rede_papeis") == 1
+    _volta(c, antes, r)
+    r = refazer.zerar_rede_ia(c, com_revisadas=True, **CTX)
+    assert _n(c, "rede_papeis") == 0
+    _volta(c, antes, r)
+    r = produtos.reabrir_decisoes(c, "rede_papeis", **CTX)
+    assert r["reabertas"] == 1
+    _volta(c, antes, r)
+
+    r = refazer.apagar_perguntas(c, **CTX)
+    assert [x[0] for x in c.execute("SELECT id FROM perguntas_ia")] == [2]
+    assert [x[0] for x in c.execute("SELECT chave FROM sintese_ia WHERE chave LIKE 'pergunta|%'")] == ["pergunta|2"]
+    _volta(c, antes, r)
+
+    r = refazer.zerar_calibracao(c, **CTX)
+    assert [x[0] for x in c.execute("SELECT termo FROM glossario")] == ["conf"]
+    _volta(c, antes, r)
+
+    video = caso.pasta / "midia/exibicao/ab/v.mp4"
+    r = refazer.zerar_videos(c, **CTX)
+    assert r["pastas"] == 1 and not video.exists() and _n(c, "videos_exibicao") == 0
+    _volta(c, antes, r)
+    assert video.exists()
+
+    recorte, busca = caso.pasta / "midia/rostos/ab/r.jpg", caso.pasta / "midia/rostos/buscas/cd/foto.jpg"
+    r = produtos.zerar_rostos(c, **CTX)
+    assert _n(c, "rostos") == 1 and recorte.exists()
+    r = produtos.zerar_rostos(c, com_deteccao=True, **CTX)
+    assert _n(c, "rostos") == 0 and _n(c, "rosto_arquivos") == 0 and not recorte.exists() and busca.exists()
+    controle.desfazer(c, r["operacao"], usuario="adm", motivo="volta")
+    assert recorte.exists() and _n(c, "rostos", "marca='irrelevante'") == 1
+
+    produtos.zerar_rostos(c, com_deteccao=True, sem_rastro=True, **CTX)
+    assert not recorte.exists() and busca.exists() and not list((caso.pasta / "lixeira").rglob("r.jpg"))
+
+
+def test_api_contagens_e_zerar(api, refaveis):
+    r = api.get("/api/admin/produtos/contagens")
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["transcricoes"] == 3 and d["midia"]["ocr"] == 1 and d["busca"] == 1 and d["rede_revisadas"] == 1
+    api.post("/api/admin/modo", json={"senha": "senha-forte-123", "motivo": "limpeza de teste"})
+    for rota, corpo in (
+        ("transcricoes/zerar", {}),
+        ("midia/zerar", {"tipos": ["ocr"]}),
+        ("busca/zerar", {}),
+        ("identificadores/zerar", {}),
+        ("identificacao/zerar", {}),
+        ("rede/zerar", {"com_revisadas": True}),
+        ("perguntas/apagar", {}),
+        ("calibracao/zerar", {}),
+        ("videos/zerar", {}),
+        ("rostos/zerar", {"com_deteccao": True}),
+        ("decisoes/glossario/reabrir", {}),
+    ):
+        r = api.post(f"/api/admin/produtos/{rota}", json=corpo)
+        assert r.status_code == 200, f"{rota}: {r.text}"
+    assert api.post("/api/admin/produtos/midia/zerar", json={"tipos": []}).status_code == 422
+    d = api.get("/api/admin/produtos/contagens").json()
+    assert d["transcricoes"] == d["busca"] == d["rede"] == d["rede_revisadas"] == d["videos"] == 0

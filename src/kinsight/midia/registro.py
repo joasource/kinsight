@@ -202,18 +202,14 @@ def apagar_anteriores(conn: sqlite3.Connection, anexos: list[int], tipos: set[st
     return n
 
 
-def atualizar_busca(conn: sqlite3.Connection, audio_ids: list[int] | set[int] | None = None) -> int:
-    """Copia para ``audios.midia`` o texto em uso dos anexos de cada item (None: todos os que têm anexos) e refaz
-    ``midia_itens`` (o que a IA de visão viu, sem as marcações negadas)."""
-    if audio_ids is None:
-        audio_ids = [r[0] for r in conn.execute("SELECT DISTINCT audio_id FROM anexos")]
-    audio_ids = list(audio_ids)
-    n = 0
+def busca_calculada(conn: sqlite3.Connection, audio_ids: list[int]) -> tuple[dict[int, str | None], list[tuple]]:
+    """O que ``audios.midia`` e ``midia_itens`` devem ter para estes itens, pelo texto em uso dos anexos (só lê)."""
+    textos: dict[int, str | None] = {}
+    itens: list[tuple] = []
     for i in range(0, len(audio_ids), 500):
         lote = audio_ids[i : i + 500]
         marcas = ",".join("?" * len(lote))
-        textos: dict[int, list[str]] = {a: [] for a in lote}
-        itens: list[tuple] = []
+        partes: dict[int, list[str]] = {a: [] for a in lote}
         for r in conn.execute(
             f"""
                 SELECT x.audio_id, e.anexo_id, e.tipo, e.texto, e.dados FROM extracoes e
@@ -224,18 +220,31 @@ def atualizar_busca(conn: sqlite3.Connection, audio_ids: list[int] | set[int] | 
             lote,
         ):
             dados = json.loads(r[4]) if r[2] == "descricao" and r[4] else None
-            textos[r[0]].append(texto_limpo(r[3], dados))
+            partes[r[0]].append(texto_limpo(r[3], dados))
             for it in itens_validos((dados or {}).get("itens")):
                 instantes = it.get("instantes")
                 itens.append(
                     (r[0], r[1], it["categoria"], it["detalhe"].strip(), json.dumps(instantes) if instantes else None)
                 )
-        conn.execute(f"DELETE FROM midia_itens WHERE audio_id IN ({marcas})", lote)
+        textos.update({a: "\n\n".join(p) or None for a, p in partes.items()})
+    return textos, itens
+
+
+def atualizar_busca(conn: sqlite3.Connection, audio_ids: list[int] | set[int] | None = None) -> int:
+    """Copia para ``audios.midia`` o texto em uso dos anexos de cada item (None: todos os que têm anexos) e refaz
+    ``midia_itens`` (o que a IA de visão viu, sem as marcações negadas)."""
+    if audio_ids is None:
+        audio_ids = [r[0] for r in conn.execute("SELECT DISTINCT audio_id FROM anexos")]
+    audio_ids = list(audio_ids)
+    n = 0
+    for i in range(0, len(audio_ids), 500):
+        lote = audio_ids[i : i + 500]
+        textos, itens = busca_calculada(conn, lote)
+        conn.execute(f"DELETE FROM midia_itens WHERE audio_id IN ({','.join('?' * len(lote))})", lote)
         conn.executemany(
             "INSERT INTO midia_itens(audio_id, anexo_id, categoria, detalhe, instantes) VALUES (?,?,?,?,?)", itens
         )
-        for aid, partes in textos.items():
-            novo = "\n\n".join(partes) or None
+        for aid, novo in textos.items():
             n += conn.execute("UPDATE audios SET midia = ? WHERE id = ? AND midia IS NOT ?", (novo, aid, novo)).rowcount
     return n
 

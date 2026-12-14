@@ -11,6 +11,7 @@ import sqlite3
 
 from kinsight.controle import anexar
 from kinsight.controle.acervo import _op, _pendencia, _resultado
+from kinsight.controle.refazer import descartar_pastas, pasta_do_banco
 
 # ─── Análise por LLM ─────────────────────────────────────────────────────────
 
@@ -161,15 +162,38 @@ def zerar_vozes(conn: sqlite3.Connection, *, com_vetores: bool = False, **ctx) -
 # ─── Rostos ──────────────────────────────────────────────────────────────────
 
 
-def zerar_rostos(conn: sqlite3.Connection, **ctx) -> dict:
-    """Apaga o agrupamento de rostos (grupos, membros, exclusões, separações e sugestões). Os rostos detectados e
-    as marcas do analista sobre eles ficam."""
+def zerar_rostos(conn: sqlite3.Connection, *, com_deteccao: bool = False, **ctx) -> dict:
+    """Apaga o agrupamento de rostos (grupos, membros, exclusões, separações e sugestões). ``com_deteccao`` apaga
+    também os rostos detectados, com os recortes e as marcas do analista (as fotos das buscas ficam)."""
+    from kinsight.rostos.deteccao import PASTA_ROSTOS
+
     anexar(conn)
+    pasta = pasta_do_banco(conn) if com_deteccao else None
     n = conn.execute("SELECT count(*) FROM rosto_membros").fetchone()[0]
-    with _op(conn, "apagar", "Zerou o agrupamento de rostos", alvo="rostos", estimativa=n, **ctx) as op:
+    if com_deteccao:
+        n += conn.execute("SELECT count(*) FROM rostos").fetchone()[0]
+    with _op(
+        conn,
+        "apagar",
+        "Zerou o agrupamento de rostos" + (" e os rostos detectados" if com_deteccao else ""),
+        alvo="rostos",
+        estimativa=n,
+        registra_ajustes=False,
+        **ctx,
+    ) as op:
         op.apagar("rosto_grupos", "1=1")
         op.apagar("rosto_separacoes", "1=1")
-        _pendencia(op, "rostos", "caso", "Agrupamento de rostos apagado: rode “Agrupar rostos”.")
+        if com_deteccao:
+            op.apagar("rosto_arquivos", "1=1")
+            descartar_pastas(op, pasta, PASTA_ROSTOS, menos=("buscas",))
+        _pendencia(
+            op,
+            "rostos",
+            "caso",
+            "Rostos apagados: rode “Detectar rostos”."
+            if com_deteccao
+            else "Agrupamento de rostos apagado: rode “Agrupar rostos”.",
+        )
     return _resultado(op)
 
 
@@ -182,6 +206,9 @@ _DECISOES = {
     "rosto_sugestoes": "sugerida",
     "fatos": "sugerido",
     "fios": "pendente",
+    "rede_relacoes": "sugestao",
+    "rede_papeis": "sugestao",
+    "glossario": "sugerido",
 }
 
 
@@ -196,7 +223,9 @@ def reabrir_decisoes(conn: sqlite3.Connection, tabela: str, ids: list[int] | Non
     if ids:
         w += f" AND id IN ({','.join('?' * len(ids))})"
         p += ids
-    valores = {"estado": pendente} | {c: None for c in ("decidido_por", "decidido_em") if c in cols}
+    valores = {"estado": pendente} | {
+        c: None for c in ("decidido_por", "decidido_em", "revisado_por", "revisado_em") if c in cols
+    }
     with _op(conn, "editar", f"Reabriu decisões em {tabela}", alvo=tabela, **ctx) as op:
         n = op.alterar(tabela, w, tuple(p), valores)
         op.descricao = f"Reabriu {n} decisão(ões) em {tabela}"

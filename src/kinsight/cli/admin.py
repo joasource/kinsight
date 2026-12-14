@@ -413,7 +413,8 @@ def admin_zerar_rostos(
 @admin_app.command("reabrir")
 def admin_reabrir(
     tabela: Annotated[
-        str, typer.Argument(help="entidade_ids | resolucoes | voz_sugestoes | rosto_sugestoes | fatos | fios")
+        str,
+        typer.Argument(help="entidade_ids, resolucoes, voz_sugestoes, rosto_sugestoes, fatos, fios…"),
     ],
     motivo: MotivoOpt,
     ids: Annotated[list[int] | None, typer.Argument(help="Só estas linhas (vazio = todas).")] = None,

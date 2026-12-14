@@ -306,12 +306,16 @@ class Operacao:
         forcada: bool = False,
         backup: str | None = None,
         alvo: str | None = None,
+        registra_ajustes: bool = True,
     ):
         if not (motivo or "").strip():
             raise ValueError("Informe o motivo da operação.")
         self.conn, self.usuario, self.motivo, self.tipo = conn, usuario, motivo.strip(), tipo
         self.descricao, self.ip, self.sem_rastro, self.forcada = descricao, ip, sem_rastro, forcada
         self.backup, self.alvo = backup, alvo
+        # Índices e sugestões refeitos por tarefa não marcam o item como "ajustado" no relatório.
+        self.registra_ajustes = registra_ajustes
+        self._apagar_depois: list[Path] = []
         self.id: int | None = None
         self.resumo: dict[str, dict[str, int]] = {}
         self._cache: dict[tuple, object] = {}
@@ -354,7 +358,8 @@ class Operacao:
             if tabela in self.resumo:
                 f(self.conn)
         if self.id is not None:
-            self._registrar_ajustes()
+            if self.registra_ajustes:
+                self._registrar_ajustes()
             if self.backup:
                 self.conn.execute(
                     "UPDATE adm.backups SET op_id=? WHERE arquivo=? AND op_id IS NULL", (self.id, self.backup)
@@ -371,6 +376,11 @@ class Operacao:
             for de, para in reversed(feitos):
                 shutil.move(str(para), str(de))
             raise
+        for alvo in self._apagar_depois:
+            if alvo.is_dir():
+                shutil.rmtree(alvo, ignore_errors=True)
+            else:
+                alvo.unlink(missing_ok=True)
         if not self.sem_rastro:
             self._auditar()
 
@@ -445,6 +455,10 @@ class Operacao:
                 "INSERT INTO adm.arquivos(op_id, de, para, descartar) VALUES (?,?,?,?)",
                 (self.id, str(de), str(para), int(descartar)),
             )
+
+    def descartar_depois(self, alvo: Path) -> None:
+        """Apaga ``alvo`` de vez depois que a operação estiver gravada (ações sem rastro)."""
+        self._apagar_depois.append(Path(alvo))
 
     def _conta(self, tabela: str, acao: str, n: int) -> None:
         if n:
