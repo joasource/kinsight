@@ -74,7 +74,7 @@ function EmailsPC() {
         e.metaKey ||
         e.altKey ||
         emCampo(e.target) ||
-        document.querySelector(".k-modal, .k-menu")
+        document.querySelector(".k-modal, .k-popup")
       )
         return;
       e.preventDefault();

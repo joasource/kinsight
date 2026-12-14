@@ -562,7 +562,7 @@ export function Menu({
     <div
       ref={caixa}
       className={clsx(
-        "k-menu fade-in fixed z-50 w-72 rounded-lg border border-border-strong bg-surface py-1 text-[0.8125rem] text-text shadow-xl",
+        "k-popup fade-in fixed z-50 w-72 rounded-lg border border-border-strong bg-surface py-1 text-[0.8125rem] text-text shadow-xl",
         rodape && "max-h-[70vh] overflow-y-auto",
       )}
       style={pos}

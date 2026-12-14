@@ -87,7 +87,7 @@ export function useTeclasMarcadores(alvo: number[], podeEditar: boolean, vazio =
   useEffect(() => {
     const aoTeclar = (e: KeyboardEvent) => {
       const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
-      if (!d || e.ctrlKey || e.metaKey || e.defaultPrevented || e.repeat || emCampo(e.target) || document.querySelector(".k-modal, .k-menu")) return;
+      if (!d || e.ctrlKey || e.metaKey || e.defaultPrevented || e.repeat || emCampo(e.target) || document.querySelector(".k-modal, .k-popup")) return;
       if (e.code.startsWith("Numpad") && !/^\d$/.test(e.key)) return;
       const tirar = e.altKey || e.shiftKey;
       const v = lerPreferencias();

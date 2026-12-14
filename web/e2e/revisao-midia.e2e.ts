@@ -60,3 +60,31 @@ test("Análise: revisar pela mídia aberta mantém o item que saiu do filtro e c
     await page.request.delete(`/api/marcadores/${encodeURIComponent(nome)}`, { headers: CABECALHOS }).catch(() => undefined);
   }
 });
+
+// Com o programa inteiro montado (o menu lateral junto), que os testes de componente não montam: por isso a tecla do
+// marcador passava neles e não fazia nada na tela.
+test("Análise: a tecla do marcador põe no item destacado e na mídia aberta", async ({ page }) => {
+  test.skip(celular(page), "A Análise não abre no celular");
+  const nome = "teste e2e tecla";
+  const enviados: { ids: number[]; remover: boolean }[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/api/marcadores/aplicar")) enviados.push(r.postDataJSON());
+  });
+  try {
+    expect((await page.request.post("/api/marcadores", { headers: CABECALHOS, data: { nome, tecla: "6" } })).ok()).toBe(true);
+    await page.goto("/analise?itens=imagem");
+    await assentar(page);
+    await page.locator("[data-item]").first().click();
+    await page.keyboard.press("6");
+    await expect.poll(() => enviados.map((e) => e.remover)).toEqual([false]);
+    await page.keyboard.press("Alt+6");
+    await expect.poll(() => enviados.map((e) => e.remover)).toEqual([false, true]);
+    await page.keyboard.press("Enter");
+    const tela = page.getByRole("dialog", { name: /Mídia do item/ });
+    await expect(tela).toBeVisible();
+    await page.keyboard.press("6");
+    await expect(tela.getByTestId("revisao-midia").getByText(nome)).toBeVisible();
+  } finally {
+    await page.request.delete(`/api/marcadores/${encodeURIComponent(nome)}`, { headers: CABECALHOS }).catch(() => undefined);
+  }
+});
