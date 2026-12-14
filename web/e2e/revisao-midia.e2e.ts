@@ -10,6 +10,8 @@ test("Análise: revisar pela mídia aberta mantém o item que saiu do filtro e c
   page.on("request", (r) => {
     if (r.method() === "POST" && /\/api\/(audios\/lote|marcadores\/aplicar)$/.test(r.url())) (r.postDataJSON().ids as number[]).forEach((i) => gravados.add(i));
   });
+  // A Galeria não pode ficar guardada na conta (os outros testes abrem a Análise na Tabela): aqui nada é gravado.
+  await page.route("**/api/preferencias/**", (rota) => (rota.request().method() === "PUT" ? rota.fulfill({ json: {} }) : rota.continue()));
   try {
     await page.goto("/analise?verificado=false");
     await assentar(page);
@@ -53,14 +55,6 @@ test("Análise: revisar pela mídia aberta mantém o item que saiu do filtro e c
     await expect(tela.getByText(/saiu do filtro/)).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(tela).toHaveCount(0);
-    // A visão escolhida fica guardada na conta: volta à Tabela para não mudar o que os outros testes veem.
-    const voltou = page.waitForResponse((r) => r.url().includes("/api/preferencias") && r.request().method() !== "GET");
-    await page
-      .getByRole("tab", { name: "Tabela" })
-      .or(page.getByRole("button", { name: "Tabela" }))
-      .first()
-      .click();
-    await voltou;
   } finally {
     if (gravados.size) await page.request.post("/api/audios/lote", { headers: CABECALHOS, data: { ids: [...gravados], relevancia: null, verificado: false } });
     await page.request.delete(`/api/marcadores/${encodeURIComponent(nome)}`, { headers: CABECALHOS }).catch(() => undefined);
