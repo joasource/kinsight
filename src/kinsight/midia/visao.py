@@ -10,7 +10,14 @@ from collections.abc import Callable
 from kinsight.llm.provedores import ErroConfiguracao
 from kinsight.log import logger
 from kinsight.midia import motores, paralelo
-from kinsight.midia.itens import CATEGORIAS, _linha_itens, itens_validos, sem_idade_com_nudez, sem_marca_de_arma
+from kinsight.midia.itens import (
+    CATEGORIAS,
+    _linha_itens,
+    itens_validos,
+    marca_prioridade,
+    sem_idade_com_nudez,
+    sem_marca_de_arma,
+)
 from kinsight.midia.registro import (
     Estatisticas,
     Heranca,
@@ -36,8 +43,8 @@ TIPOS_IMAGEM = ("foto", "captura_de_tela", "documento", "comprovante", "arte_ou_
 # v6: simulacro só com sinal claro (pistola real virava simulacro por uma peça colorida do carregador).
 # v7: haxixe e outras formas além de crack/cocaína/erva (bloco de haxixe partido em filme plástico, ao lado de uma
 # etiqueta com o nome da variedade, virava "objeto arredondado com interior granular" e a etiqueta nem era lida).
-# v8: categoria nudez.
-ROTEIRO_VERSAO = "descricao-v8"
+# v8: categoria nudez. v9: marca de prioridade de revisão (só com modelo local).
+ROTEIRO_VERSAO = "descricao-v9"
 # Vale também para os vídeos (midia.video). O aspecto é indício para o analista conferir, nunca afirmação.
 REGRA_DROGA = (
     "Material com aspecto de entorpecente vai na categoria droga, dizendo o aspecto e com o que é compatível, sem "
@@ -73,6 +80,12 @@ REGRA_NUDEZ = (
     "gráfica. Roupa de banho, roupa íntima sem nudez, decote, homem sem camisa, obra de arte e anúncio comum não "
     "contam. Em imagem com nudez ou ato sexual, nunca estime idade nem diga que alguém é criança, adolescente, "
     "menor ou jovem, em nenhum campo: idade não se avalia pela imagem e essa análise é do analista."
+)
+REGRA_PRIORIDADE = (
+    "Só se houver nudez ou ato sexual: em possivel_menor, responda true se alguma pessoa envolvida puder ser menor "
+    "de idade, inclusive na dúvida, para o analista examinar primeiro; senão, false. Sem nudez, false. É só uma "
+    "marca de prioridade de revisão: não escreva idade nem faixa etária, não descreva o corpo e não mencione esta "
+    "marca em nenhum outro campo."
 )
 SISTEMA_DESCRICAO = (
     "Você descreve imagens apreendidas em uma investigação, para triagem por um analista. Seja objetivo e factual: "
@@ -116,6 +129,25 @@ SCHEMA_DESCRICAO = {
 }
 
 
+def pede_prioridade(provedor) -> bool:
+    """A marca "possível menor" só é pedida a modelo local: com API externa, nem se pergunta."""
+    return provedor.perfil.tipo == "ollama" and not provedor.remoto
+
+
+def com_prioridade(sistema: str, schema: dict, pedir: bool) -> tuple[str, dict]:
+    """Instrução e formato da resposta com a marca de prioridade, quando ``pedir``. O campo vai por último, para o
+    modelo decidir depois de listar os itens."""
+    if not pedir:
+        return sistema, schema
+    campo = {"type": "boolean", "description": "prioridade de revisão (só com nudez); não é estimativa de idade"}
+    novo = {
+        **schema,
+        "required": [*schema["required"], "possivel_menor"],
+        "properties": {**schema["properties"], "possivel_menor": campo},
+    }
+    return f"{sistema} {REGRA_PRIORIDADE}", novo
+
+
 def verificar_visao(provedor, autorizacao_caso: str | None = None) -> dict:
     """Ollama: o modelo precisa ser local e ter capacidade de visão. Provedor de API (Azure, compatível com a
     OpenAI): as imagens só saem com ``allow_remote`` no perfil e a autorização registrada no caso, como o texto."""
@@ -157,18 +189,21 @@ def _texto_descricao(d: dict) -> str:
 def _descrever_imagem(provedor, caminho: str, versao: str, parametros: dict, sha: str | None) -> Registro:
     t0 = time.monotonic()
     img = base64.b64encode(motores.jpeg_reduzido(caminho)).decode()
+    pedir = bool(parametros.get("prioridade_revisao"))
+    sistema, schema = com_prioridade(SISTEMA_DESCRICAO, SCHEMA_DESCRICAO, pedir)
     resp = provedor.gerar(
         [
-            {"role": "system", "content": SISTEMA_DESCRICAO},
+            {"role": "system", "content": sistema},
             {"role": "user", "content": "Descreva esta imagem.", "images": [img]},
         ],
-        SCHEMA_DESCRICAO,
+        schema,
         "descricao_imagem",
         vigiar_repeticao=True,
     )
     d = resp.dados if isinstance(resp.dados, dict) else {}
     marcas = sem_marca_de_arma(d, ("descricao", "texto_visivel"))
     idade = sem_idade_com_nudez(d, ("descricao",))
+    marca = marca_prioridade(d, pedir)
     texto = _texto_descricao(d)
     return Registro(
         "descricao",
@@ -183,6 +218,7 @@ def _descrever_imagem(provedor, caminho: str, versao: str, parametros: dict, sha
             "descricao": d.get("descricao"),
             **({"marcas_tiradas": marcas} if marcas else {}),
             **({"idade_tirada": idade} if idade else {}),
+            **marca,
             "tokens": [resp.tokens_entrada, resp.tokens_saida],
         },
         parametros,
@@ -212,6 +248,7 @@ def descrever(
         "roteiro": ROTEIRO_VERSAO,
         "temperatura": provedor.perfil.temperature,
         "lado_max": 1280,
+        "prioridade_revisao": pede_prioridade(provedor),
         **(info_modelo or {}),
     }
     conc = paralelo.concorrencia(provedor, len(fila))

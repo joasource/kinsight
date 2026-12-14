@@ -233,3 +233,25 @@ def test_api_e_copia_no_relatorio(api, rico, videos, tmp_path):
     r._conteudo_item({"conteudo": [b], "tipo_rotulo": "Vídeo"}, {})
     xml = r.doc.element.xml
     assert xml.count("<w:drawing>") == len(qs) and "(quadro ilegível)" not in xml and " do vídeo" in xml
+
+
+def test_video_com_nudez_recebe_marca_fora_do_texto(banco, videos):
+    _requer_portugues()
+
+    class ComNudez(VisaoVideoFalsa):
+        def gerar(self, mensagens, schema, nome_schema="saida", **_) -> Resposta:
+            r = super().gerar(mensagens, schema, nome_schema)
+            r.dados["itens"] = [{"categoria": "nudez", "detalhe": "pessoa nua", "instantes": [4.5]}]
+            r.dados["possivel_menor"] = True
+            return r
+
+    c = banco
+    v = _anexo(c, 1, 1, "video", videos["cenas"])
+    c.commit()
+    prov = ComNudez()
+    midia.analisar_videos(c, prov, midia.selecionar(c, ["video"]), info_modelo={"modelo": "visao:teste"})
+    e = _ext(c, v, "descricao")
+    assert __import__("json").loads(e["dados"]).get("possivel_menor") is (
+        True if prov.perfil.tipo == "ollama" else None
+    )
+    assert "menor" not in e["texto"]

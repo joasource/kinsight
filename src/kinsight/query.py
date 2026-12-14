@@ -139,6 +139,18 @@ SQL_TRANSCRICAO_MANUAL = (
 )
 
 
+_MARCA_MENOR = (
+    "EXISTS (SELECT 1 FROM anexos x JOIN extracoes e ON e.anexo_id = x.id WHERE x.audio_id = a.id "
+    "AND e.tipo = 'descricao' AND json_extract(e.dados, '$.possivel_menor') = {})"
+)
+# Prioridade de revisão dada pela IA local a itens com nudez (midia.itens.marca_prioridade). NULL: não se aplica.
+# "sem_marca" não quer dizer descartado, e "nao_avaliado" é a nudez descrita sem a pergunta.
+SQL_PRIORIDADE = (
+    f"CASE WHEN {_MARCA_MENOR.format(1)} THEN 'marcado' WHEN {_MARCA_MENOR.format(0)} THEN 'sem_marca' "
+    "WHEN a.id IN (SELECT audio_id FROM midia_itens WHERE categoria = 'nudez') THEN 'nao_avaliado' END"
+)
+
+
 @dataclass
 class Filtros:
     contas: list[int] = field(default_factory=list)
@@ -179,6 +191,7 @@ class Filtros:
     com_lugar_reconhecido: bool | None = None
     com_midia: bool | None = None  # tem texto extraído dos anexos (OCR, PDF, fala do vídeo, descrição)
     na_imagem: list[str] = field(default_factory=list)  # a IA de visão viu (arma, droga…; qualquer uma delas)
+    possivel_menor: list[str] = field(default_factory=list)  # SQL_PRIORIDADE: marcado | sem_marca | nao_avaliado
     # Marcação por valor nas listas: os campos sem prefixo são o OU (basta um); ``e_``: o item tem que ter cada um;
     # ``nao_``: não pode ter nenhum. Tipo de item só tem ``nao_`` (cada item é de um tipo só).
     e_na_imagem: list[str] = field(default_factory=list)
@@ -358,6 +371,9 @@ class Filtros:
             self.e_na_imagem,
             self.nao_na_imagem,
         )
+        if self.possivel_menor:
+            w.append(f"({SQL_PRIORIDADE}) IN ({','.join('?' * len(self.possivel_menor))})")
+            p.extend(self.possivel_menor)
         if self.fora_da_triagem:
             w.append("(l.audio_id IS NULL OR l.relevancia < 2)")
         if self.voz_remetente in ("confere", "diverge"):
@@ -429,6 +445,7 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
     "itens": ("tipos_item", "strs"),
     "conteudo": ("conteudo", "strs"),
     "na_imagem": ("na_imagem", "strs"),
+    "possivel_menor": ("possivel_menor", "strs"),
     "categoria_gmail": ("categoria_gmail", "strs"),
     "atividade": ("atividade", "strs"),
     "lugar_consultado": ("lugar_consultado", "bool"),

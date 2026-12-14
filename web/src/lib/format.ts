@@ -234,6 +234,13 @@ export const CATEGORIA_IMAGEM: Record<string, string> = {
   outro: "outro",
 };
 
+/** Prioridade de revisão ("possível menor") que a IA local dá a itens com nudez. */
+export const PRIORIDADE_REVISAO: Record<string, string> = {
+  marcado: "possível menor (IA)",
+  sem_marca: "com nudez, sem marca",
+  nao_avaliado: "com nudez, não avaliadas",
+};
+
 export const TIPO_ITEM: Record<string, string> = {
   audio: "Áudios",
   texto: "Textos",

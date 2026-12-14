@@ -51,6 +51,7 @@ class DadosExtracao(BaseModel):
     paginas_ocr: list[int] | None = None
     paginas_sem_ocr: list[int] | None = None
     itens: list[ItemDescricao] | None = None
+    possivel_menor: bool | None = None  # prioridade de revisão (só com nudez e modelo local)
     video: bool | None = None  # análise de vídeo pela IA: quadros escolhidos, conclusão…
     quadros: list[QuadroVideo] | None = None
     conclusao: str | None = None

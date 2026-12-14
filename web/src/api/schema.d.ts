@@ -10160,6 +10160,8 @@ export interface components {
             paginas_ocr?: number[] | null;
             /** Paginas Sem Ocr */
             paginas_sem_ocr?: number[] | null;
+            /** Possivel Menor */
+            possivel_menor?: boolean | null;
             /** Quadros */
             quadros?: components["schemas"]["QuadroVideo"][] | null;
             /** Sem Trilha De Audio */
@@ -23321,6 +23323,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -23454,6 +23458,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -23587,6 +23593,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -26675,6 +26683,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -26837,6 +26847,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -26971,6 +26983,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -27135,6 +27149,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -27267,6 +27283,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -27432,6 +27450,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -27566,6 +27586,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -27696,6 +27718,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -30022,6 +30046,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -33057,6 +33083,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -33197,6 +33225,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -33343,6 +33373,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -33543,6 +33575,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -33678,6 +33712,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -33965,6 +34001,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
@@ -35781,6 +35819,8 @@ export interface operations {
                 com_tag?: boolean | null;
                 /** @description O analista deu relevância */
                 com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */

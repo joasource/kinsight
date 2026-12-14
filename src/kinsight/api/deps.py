@@ -236,6 +236,9 @@ def get_filtros(
     com_remetente: Annotated[bool | None, Query(description="Tem remetente (ou é do titular)")] = None,
     com_tag: Annotated[bool | None, Query(description="Tem algum marcador")] = None,
     com_relevancia: Annotated[bool | None, Query(description="O analista deu relevância")] = None,
+    possivel_menor: Annotated[
+        str | None, Query(description="Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)")
+    ] = None,
     na_imagem: Annotated[
         str | None, Query(description="A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)")
     ] = None,
@@ -349,6 +352,7 @@ def get_filtros(
         com_tag=com_tag,
         com_relevancia=com_relevancia,
         na_imagem=_lista_str(na_imagem),
+        possivel_menor=_lista_str(possivel_menor),
         e_na_imagem=_lista_str(e_na_imagem),
         e_categoria=_lista_str(e_categoria),
         e_tag=_lista_str(e_tag),

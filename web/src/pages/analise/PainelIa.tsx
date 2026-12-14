@@ -32,6 +32,17 @@ export function PainelIa({ detalhe: a }: { detalhe: AudioDetalhe }) {
               {n.nome ?? `anexo ${n.id}`} · {motor(e.versao)}
             </span>
           </div>
+          {e.dados?.itens?.some((it) => it.categoria === "nudez") && (
+            <p className="mb-2 text-xs">
+              <span className="chip">
+                {e.dados.possivel_menor === true
+                  ? "Prioridade de revisão: possível menor (sugestão da IA)"
+                  : e.dados.possivel_menor === false
+                    ? "Sem marca de prioridade: não quer dizer descartado"
+                    : "Prioridade de revisão não avaliada"}
+              </span>
+            </p>
+          )}
           {e.texto && <p className="whitespace-pre-wrap text-sm leading-relaxed">{e.texto}</p>}
           {!!e.dados?.itens?.length && (
             <ul className="mt-2 space-y-0.5 text-xs">

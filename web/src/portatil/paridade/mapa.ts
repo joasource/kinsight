@@ -71,6 +71,7 @@ export const FILTROS: Record<keyof Filtros, Entrada> = {
   categoria_gmail: { classe: "B", nota: 'categoria do Gmail: filtro e contagem (camada "origem")' },
   atividade: { classe: "B", nota: 'grupo da Minha Atividade (camada "origem")' },
   lugar_consultado: { classe: "B", nota: 'lugar consultado na Minha Atividade (camada "origem")' },
+  possivel_menor: { classe: "D", nota: "sugestão de prioridade de revisão: fora do pacote por decisão" },
   lugar_reconhecido: { classe: "D", nota: "palpite do Google pela imagem: fora do pacote por decisão (plano do Google, 11.2)" },
   com_lugar_reconhecido: { classe: "D", nota: "palpite do Google pela imagem: fora do pacote por decisão (plano do Google, 11.2)" },
   fora_da_triagem: { classe: "B", nota: "fora da triagem" },

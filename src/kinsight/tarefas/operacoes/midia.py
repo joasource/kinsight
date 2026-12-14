@@ -55,7 +55,8 @@ class ParamsMidia(BaseModel):
     perfil: str | None = Field(
         default=None,
         title="Perfil de LLM (visão)",
-        description="Vazio: o perfil padrão do caso. Precisa ser local (Ollama) e aceitar imagens.",
+        description="Vazio: o perfil padrão do caso. Precisa aceitar imagens. "
+        'A marca "possível menor" só é pedida a modelo local.',
         json_schema_extra={"formato": "perfil_llm"},
     )
     conversas: list[int] = Field(
