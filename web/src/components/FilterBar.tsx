@@ -1,14 +1,14 @@
 import clsx from "clsx";
 import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Filtros } from "@/lib/filtros";
+import { type Filtros, porCampo, semCampo } from "@/lib/filtros";
 import { type Alvo, lerAlvoExplicito } from "./IrParaItem";
 import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
 import { FontesSuspenso, corDaFonte, lerFontes } from "@/components/FontesChips";
 import { CaixaBusca } from "@/components/CaixaBusca";
 import FiltrosSalvos from "@/components/FiltrosSalvos";
 import { abrirCombinado, BotaoCombinado } from "@/components/FiltroCombinado";
-import { ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
+import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { useMeta } from "./Layout";
 import { Secao } from "./FiltroCampos";
 import { useSecoesFiltro } from "./SecoesFiltro";
@@ -90,7 +90,9 @@ export default function FilterBar({
   // itens") não está no seletor e mantém o filtro "Fontes" comum.
   const fontesUmaAUma = variasFontes && idsFonte.every((id) => opcoesFonte.some((f) => f.id === id));
   const escolhidas = fontesUmaAUma ? opcoesFonte.filter((f) => idsFonte.includes(f.id)) : [];
-  const chips = (Object.keys(ROTULOS_FILTRO) as (keyof Filtros)[]).filter((k) => filtros[k] && (k !== "q" || !busca) && (k !== "fontes" || !fontesUmaAUma));
+  const chips = porCampo(
+    (Object.keys(ROTULOS_FILTRO) as (keyof Filtros)[]).filter((k) => filtros[k] && (k !== "q" || !busca) && (k !== "fontes" || !fontesUmaAUma)),
+  );
 
   const secoes = useSecoesFiltro(filtros, set, aberto, true);
   const noPainel = new Set(secoes.flatMap((sec) => sec.chaves));
@@ -208,9 +210,9 @@ export default function FilterBar({
                   {nomeValor(k, filtros[k]!)}
                 </button>
               ) : (
-                nomeValor(k, filtros[k]!)
+                frase(nomeValor, k, filtros)
               )}
-              <button onClick={() => set({ [k]: undefined })} className="text-faint hover:text-danger">
+              <button onClick={() => set(semCampo(k))} className="text-faint hover:text-danger" aria-label={`Tirar o filtro ${ROTULOS_FILTRO[k]}`}>
                 <X className="size-3" />
               </button>
             </span>

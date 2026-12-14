@@ -1,8 +1,11 @@
 import clsx from "clsx";
+import { BotoesEstado } from "@/components/BotoesEstado";
+import type { Estado } from "@/lib/filtros";
 import { num } from "@/lib/format";
 
 // Listas de filtro da coluna da esquerda, como as árvores do IPED: clicar soma a opção (OU dentro da lista),
-// clicar de novo tira; listas diferentes se somam com E (é a regra dos filtros do Explorador).
+// clicar de novo tira; listas diferentes se somam com E (é a regra dos filtros do Explorador). Nas listas marcáveis, cada
+// valor também pode ser E (o item tem que ter) ou NÃO (não pode ter).
 
 export type Opcao = { valor: string; rotulo: string; n?: number | null; cor?: string; dica?: string };
 
@@ -21,12 +24,15 @@ export function ListaFaceta({
   selecionados,
   onAlternar,
   rodape,
+  estados,
 }: {
   titulo: string;
   opcoes: Opcao[];
   selecionados: string[];
   onAlternar: (valor: string) => void;
   rodape?: string;
+  /** Valores em E e NÃO; sem ``e``, a lista só tem o NÃO. ``fixos`` são as opções sem esses botões. */
+  estados?: { e?: string[]; nao: string[]; onMarcar: (valor: string, estado: Estado) => void; fixos?: string[] };
 }) {
   return (
     <div className="py-1">
@@ -35,21 +41,43 @@ export function ListaFaceta({
       <ul>
         {opcoes.map((o) => {
           const sel = selecionados.includes(o.valor);
+          const exigido = !!estados?.e?.includes(o.valor);
+          const excluido = !!estados?.nao.includes(o.valor);
+          const marcavel = !!estados && !estados.fixos?.includes(o.valor);
           return (
-            <li key={o.valor}>
+            <li
+              key={o.valor}
+              className={clsx(
+                "group flex items-center transition",
+                marcavel && "pr-2",
+                excluido ? "bg-danger/10 text-danger" : sel || exigido ? "bg-accent-soft text-accent" : "hover:bg-surface-2",
+              )}
+            >
               <button
                 onClick={() => onAlternar(o.valor)}
                 title={o.dica}
                 aria-pressed={sel}
                 className={clsx(
-                  "flex w-full items-center gap-2 px-3 py-1 text-left text-[0.8125rem] transition",
-                  sel ? "bg-accent-soft font-medium text-accent" : o.n === 0 ? "text-faint hover:bg-surface-2" : "hover:bg-surface-2",
+                  "flex min-w-0 flex-1 items-center gap-2 px-3 py-1 text-left text-[0.8125rem]",
+                  sel || exigido || excluido ? "font-medium" : o.n === 0 && "text-faint",
                 )}
               >
                 {o.cor && <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: o.cor }} />}
-                <span className="min-w-0 flex-1 truncate">{o.rotulo}</span>
-                {o.n != null && <span className={clsx("text-xs tabular-nums", sel ? "text-accent" : "text-faint")}>({num(o.n)})</span>}
+                <span className={clsx("min-w-0 flex-1 truncate", excluido && "line-through")}>{o.rotulo}</span>
+                {o.n != null && (
+                  <span className={clsx("text-xs tabular-nums", excluido ? "text-danger" : sel || exigido ? "text-accent" : "text-faint")}>({num(o.n)})</span>
+                )}
               </button>
+              {marcavel && (
+                <BotoesEstado
+                  recolhe
+                  rotulo={o.rotulo}
+                  e={exigido}
+                  nao={excluido}
+                  onE={estados.e && (() => estados.onMarcar(o.valor, "e"))}
+                  onNao={() => estados.onMarcar(o.valor, "nao")}
+                />
+              )}
             </li>
           );
         })}

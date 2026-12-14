@@ -143,3 +143,43 @@ def test_marca_de_arma_sai_da_descricao():
     # Palavras comuns não são marca.
     d2 = {"descricao": "Arma longa com mira e carregador; fuzil.", "itens": [{"categoria": "arma", "detalhe": "fuzil"}]}
     assert sem_marca_de_arma(d2, ("descricao",)) == []
+
+
+def test_marcar_ou_e_nao(banco):
+    """OU (basta um), E (tem que ter cada um) e NÃO (nenhum) somam entre si; quem não tem análise passa no NÃO."""
+    c = banco
+    _descricao(c, 1, {"itens": [{"categoria": "arma", "detalhe": "x"}, {"categoria": "dinheiro", "detalhe": "y"}]}, "a")
+    _descricao(c, 2, {"itens": [{"categoria": "droga", "detalhe": "z"}]}, "b")
+    todos = _ids(c, Filtros())
+
+    assert _ids(c, Filtros(e_na_imagem=["arma", "dinheiro"])) == {1}
+    assert not _ids(c, Filtros(e_na_imagem=["arma", "droga"]))
+    assert _ids(c, Filtros(na_imagem=["arma", "droga"], e_na_imagem=["dinheiro"])) == {1}
+    assert _ids(c, Filtros(nao_na_imagem=["arma"])) == todos - {1}
+    assert _ids(c, Filtros(na_imagem=["arma", "droga"], nao_na_imagem=["dinheiro"])) == {2}
+    tipo = c.execute("SELECT tipo FROM audios WHERE id = 1").fetchone()[0]
+    assert 1 not in _ids(c, Filtros(nao_itens=[tipo]))
+    a = Filtros(e_na_imagem=["droga", "arma"], nao_tag=["b", "a"]).sql("America/Sao_Paulo")
+    assert a == Filtros(e_na_imagem=["arma", "droga"], nao_tag=["a", "b"]).sql("America/Sao_Paulo")
+
+
+def test_api_ou_e_nao(api, rico):
+    c = rico
+    _descricao(c, 1, {"itens": [{"categoria": "arma", "detalhe": "x"}, {"categoria": "dinheiro", "detalhe": "y"}]}, "a")
+    _descricao(c, 2, {"itens": [{"categoria": "arma", "detalhe": "z"}]}, "b")
+
+    def ids(**params):
+        return {i["id"] for i in api.get("/api/audios", params=params).json()["itens"]}
+
+    assert ids(e_na_imagem="arma,dinheiro") == {1}
+    assert ids(na_imagem="arma", nao_na_imagem="dinheiro") == {2}
+    combinado = json.dumps({"f": {"e_na_imagem": "arma,dinheiro"}})
+    assert ids(combinado=combinado) == {1}
+
+    def contagem(**params):
+        r = api.get("/api/audios/facetas", params={"campos": "na_imagem", **params}).json()
+        return {x["valor"]: x["n"] for x in r["campos"]["na_imagem"]}
+
+    # O NÃO e o OU do próprio campo saem da contagem (o excluído continua mostrando quantos tem); o E fica.
+    assert contagem(nao_na_imagem="dinheiro") == {"arma": 2, "dinheiro": 1}
+    assert contagem(e_na_imagem="dinheiro", na_imagem="arma") == {"arma": 1, "dinheiro": 1}

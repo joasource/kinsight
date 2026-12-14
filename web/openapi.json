@@ -60808,6 +60808,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -61710,6 +61876,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -62609,6 +62941,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -68895,6 +69393,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -69851,6 +70515,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -70793,6 +71623,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -71781,6 +72777,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -72717,6 +73879,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -73674,6 +75002,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -74619,6 +76113,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -75524,6 +77184,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -80736,6 +82562,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -87391,6 +89383,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -88379,6 +90537,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -89438,6 +91762,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -90508,6 +92998,172 @@
             }
           },
           {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
             "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
             "in": "query",
             "name": "categoria_gmail",
@@ -91446,6 +94102,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -92752,6 +95574,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {
@@ -96893,6 +99881,172 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
             }
           },
           {

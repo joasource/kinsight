@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { Facetas, NaImagem } from "@/api/types";
-import type { Filtros } from "@/lib/filtros";
+import { chavesDoCampo, type Estado, estadosDe, type Filtros, type Marcavel, MARCAVEIS, marcarEstado } from "@/lib/filtros";
 import { CATEGORIA_IMAGEM, CONTEUDO, DIAS_CURTOS, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_ITEM } from "@/lib/format";
 import { useFontes } from "@/lib/fontes";
 import { rotuloChave, TRIAGEM, useCategorias } from "@/lib/llm";
@@ -72,6 +72,14 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
   const lista = (k: keyof Filtros) => lerLista(filtros[k]);
   const marcar = (k: keyof Filtros) => (v: string[]) => set({ [k]: juntarLista(v) });
   const vazio = (k: keyof Filtros, texto = "todos") => (filtros[k] ? undefined : texto);
+  /** OU, E e NÃO por valor (ver ``MARCAVEIS``). */
+  const estados = (k: Marcavel) => {
+    const { e, nao } = estadosDe(filtros, k);
+    return { e: MARCAVEIS[k].e ? e : undefined, nao, onMarcar: (v: string, s: Estado) => set(marcarEstado(filtros, k, v, s)) };
+  };
+  const usa = (k: Marcavel) => chavesDoCampo(k).some((c) => filtros[c]);
+  const vazioM = (k: Marcavel, texto = "todos") => (usa(k) ? undefined : texto);
+  const marcados = (k: Marcavel) => Object.values(estadosDe(filtros, k)).flat();
   // Campos que só valem para alguns tipos de item somem quando esses tipos não estão marcados (a não ser que já
   // estejam em uso, para poder tirá-los).
   const tiposMarcados = lista("itens");
@@ -88,24 +96,24 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
   ];
   const mostrar = {
     conteudo: (pc && conteudos.length > 1) || !!filtros.conteudo,
-    itens: tiposItem.length > 1 || !!filtros.itens,
+    itens: tiposItem.length > 1 || usa("itens"),
     tipos: tiposConversa.length > 1 || !!filtros.tipos,
     apagado: !!meta?.apagados || !!filtros.apagado,
     so_miniatura: !!meta?.so_miniatura || !!filtros.so_miniatura,
-    na_imagem: (paraTipos("imagem", "video") && !!naImagem.data?.categorias.length) || !!filtros.na_imagem,
+    na_imagem: (paraTipos("imagem", "video") && !!naImagem.data?.categorias.length) || usa("na_imagem"),
     status: (paraTipos("audio", "video") && statusCaso.length > 0) || !!filtros.status,
     duracao: paraTipos("audio", "video", "ligacao") || !!filtros.dur_min || !!filtros.dur_max,
     com_midia: (paraTipos("imagem", "video", "documento") && !!meta?.com_midia) || !!filtros.com_midia,
     transcricao_manual: (paraTipos("audio", "video") && !!meta?.transcricoes_manuais) || !!filtros.transcricao_manual,
     voz: (paraTipos("audio") && Object.keys(meta?.voz_remetente ?? {}).length > 0) || !!filtros.voz_remetente,
-    tag: !!meta?.tags.length || !!filtros.tag,
+    tag: !!meta?.tags.length || usa("tag"),
     gmail: !!meta?.emails_gmail || !!filtros.categoria_gmail,
     compartilhado: !!meta?.arquivos_compartilhados || !!filtros.compartilhado,
   };
   return [
     {
       titulo: "O quê",
-      chaves: ["conteudo", "itens", "tipos", "origem", "apagado", "so_miniatura", "categoria_gmail", "compartilhado"],
+      chaves: ["conteudo", "itens", "nao_itens", "tipos", "origem", "apagado", "so_miniatura", "categoria_gmail", "compartilhado"],
       campos: (
         <>
           {mostrar.conteudo && (
@@ -118,8 +126,9 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
             </Campo>
           )}
           {mostrar.itens && (
-            <Campo rotulo="Tipo de item" vazio={vazio("itens")}>
+            <Campo rotulo="Tipo de item" vazio={vazioM("itens")}>
               <Opcoes
+                estados={estados("itens")}
                 opcoes={tiposItem.map(([k, c]) => ({ v: k, rotulo: TIPO_ITEM[k] ?? k, n: n("itens", k, c) }))}
                 valor={lista("itens")}
                 onChange={marcar("itens")}
@@ -232,7 +241,7 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
     },
     {
       titulo: "Minha análise",
-      chaves: ["relevancia_min", "verificado", "tag"],
+      chaves: ["relevancia_min", "verificado", "tag", "e_tag", "nao_tag"],
       campos: (
         <>
           <Campo rotulo="Minha relevância" dica="A relevância que o analista deu ao item: esta ou maior" vazio={vazio("relevancia_min", "qualquer")}>
@@ -247,8 +256,9 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
             <Opcoes unico opcoes={simNaoN("verificado", "Verificados", "Não verificados")} valor={lista("verificado")} onChange={marcar("verificado")} />
           </Campo>
           {mostrar.tag && (
-            <Campo rotulo="Marcador" dica="Itens com qualquer um dos marcadores escolhidos" vazio={vazio("tag", "todas")}>
+            <Campo rotulo="Marcador" dica="Clique: qualquer um deles; E: tem que ter; ⊘: não pode ter" vazio={vazioM("tag", "todas")}>
               <ListaMarcar
+                estados={estados("tag")}
                 buscar="Procurar marcador"
                 opcoes={(meta?.tags ?? []).map((t) => ({ v: t, rotulo: t, n: n("tag", t) }))}
                 valor={lista("tag")}
@@ -261,7 +271,18 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
     },
     {
       titulo: "Análise da IA",
-      chaves: ["triagem", "llm_rel_min", "categoria", "na_imagem", "fora_da_triagem", "analisado"],
+      chaves: [
+        "triagem",
+        "llm_rel_min",
+        "categoria",
+        "e_categoria",
+        "nao_categoria",
+        "na_imagem",
+        "e_na_imagem",
+        "nao_na_imagem",
+        "fora_da_triagem",
+        "analisado",
+      ],
       campos: (
         <>
           <Campo rotulo="Analisado pela IA" vazio={vazio("analisado")}>
@@ -298,8 +319,9 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
               onChange={marcar("fora_da_triagem")}
             />
           </Campo>
-          <Campo rotulo="Categoria" dica="Itens com qualquer uma das categorias marcadas" vazio={vazio("categoria", "todas")}>
+          <Campo rotulo="Categoria" dica="Clique: qualquer uma delas; E: tem que ter; ⊘: não pode ter" vazio={vazioM("categoria", "todas")}>
             <ListaMarcar
+              estados={estados("categoria")}
               buscar="Procurar categoria"
               opcoes={categorias.map((c) => ({ v: c.chave, rotulo: rotuloChave(c.chave), dica: descricao(c.chave), n: n("categoria", c.chave) }))}
               valor={lista("categoria")}
@@ -309,17 +331,18 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
           {mostrar.na_imagem && (
             <Campo
               rotulo="Na imagem"
-              dica="O que a IA de visão descreveu nas fotos e vídeos (sugestão da IA, a conferir); qualquer um dos marcados"
-              vazio={vazio("na_imagem")}
+              dica="O que a IA de visão descreveu nas fotos e vídeos (sugestão da IA, a conferir). Clique: qualquer um; E: tem que ter; ⊘: não pode ter"
+              vazio={vazioM("na_imagem")}
             >
               <Opcoes
+                estados={estados("na_imagem")}
                 opcoes={[
                   ...(naImagem.data?.categorias ?? []).map((c) => ({
                     v: c.categoria,
                     rotulo: CATEGORIA_IMAGEM[c.categoria] ?? c.categoria,
                     n: n("na_imagem", c.categoria, c.n),
                   })),
-                  ...lista("na_imagem")
+                  ...marcados("na_imagem")
                     .filter((c) => !naImagem.data?.categorias.some((x) => x.categoria === c))
                     .map((c) => ({ v: c, rotulo: CATEGORIA_IMAGEM[c] ?? c })),
                 ]}

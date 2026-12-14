@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type BlocoExplorador, type MetaExplorador, juntarBlocos } from "../listas";
 import { errosDoContrato } from "./contrato";
 import { contagemDoCombinado, filtrosProntos } from "./combinado";
-import { CombinadoInvalido, lerCombinado } from "./filtros";
+import { clausulas, CombinadoInvalido, lerCombinado, linhasDoFiltro } from "./filtros";
 import { FUSO_PADRAO, epochDeLocal, fusoDoPacote } from "./fuso";
 import { linhaDoTempoDoFiltro, momentoDoItem, rotinaDoFiltro } from "./visuais";
 import { api } from "@/api/client";
@@ -636,5 +636,20 @@ describe("servidor emulado: apagar marcador do analista", () => {
     esquecerTabela();
     window.localStorage.clear();
     vi.restoreAllMocks();
+  });
+});
+
+describe("OU, E e NÃO por valor", () => {
+  const meta = { ...META, imgs: ["arma", "droga"] };
+  const tabela = juntarBlocos(meta, [{ ...bloco, img: [[0], [0, 1], [1], [], []] }]);
+  const linhas = (query: string) => linhasDoFiltro(clausulas(new URLSearchParams(query), tabela, meta), tabela.n);
+
+  it("E exige cada valor, NÃO tira qualquer um deles e item sem o dado passa no NÃO", () => {
+    expect(linhas("e_na_imagem=arma,droga")).toEqual([1]);
+    expect(linhas("nao_na_imagem=arma")).toEqual([2, 3, 4]);
+    expect(linhas("na_imagem=arma,droga&nao_na_imagem=droga")).toEqual([0]);
+    expect(linhas("e_tag=Pagamento")).toEqual([0]);
+    expect(linhas("nao_tag=Pagamento")).toEqual([1, 2, 3, 4]);
+    expect(linhas("nao_itens=texto")).toEqual([1, 2]);
   });
 });

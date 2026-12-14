@@ -142,7 +142,9 @@ def facetas(
             continue
         campo, expr, juncao = FACETAS[nome]
         vazio = [] if isinstance(getattr(f, campo), list) else None
-        where, p = replace(f, **{campo: vazio}).sql(cc.timezone)
+        # Sai o filtro do próprio campo (o OU e o NÃO); o E fica: a contagem diz quantos restam com cada valor.
+        sem = {campo: vazio, **({f"nao_{nome}": []} if hasattr(f, f"nao_{nome}") else {})}
+        where, p = replace(f, **sem).sql(cc.timezone)
         rows = conn.execute(
             f"SELECT {expr} AS v, count(DISTINCT a.id) {BASE_FROM} {juncao} WHERE {where} AND {expr} IS NOT NULL "
             "GROUP BY v ORDER BY count(DISTINCT a.id) DESC, v",
@@ -161,7 +163,15 @@ def _facetas_juntas(conn, cc, f: Filtros, pedidos: list[str]) -> dict[str, list[
         v = getattr(f, campo)
         return v is None or v is False or v == []
 
-    nomes = [n for n in pedidos if n in FACETAS and n != "fontes" and not FACETAS[n][2] and livre(FACETAS[n][0])]
+    nomes = [
+        n
+        for n in pedidos
+        if n in FACETAS
+        and n != "fontes"
+        and not FACETAS[n][2]
+        and livre(FACETAS[n][0])
+        and not getattr(f, f"nao_{n}", None)
+    ]
     if len(nomes) < 2:
         return {}
     where, p = f.sql(cc.timezone)
@@ -405,7 +415,7 @@ def _faceta_fontes(conn, cc, f) -> list[dict]:
 def na_imagem(conn: Conn, cc: CfgCaso, _u: User, f: Filt) -> dict:
     """Quantos itens do recorte têm cada categoria vista pela IA de visão (sem os itens que ela mesma nega) e
     quantos desses ainda não aparecem na Triagem. O próprio filtro "na_imagem" não entra na contagem."""
-    where, p = replace(f, na_imagem=[]).sql(cc.timezone)
+    where, p = replace(f, na_imagem=[], nao_na_imagem=[]).sql(cc.timezone)
     rows = conn.execute(
         f"""
         SELECT m.categoria, count(DISTINCT a.id),

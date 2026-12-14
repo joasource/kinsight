@@ -239,6 +239,23 @@ def get_filtros(
     na_imagem: Annotated[
         str | None, Query(description="A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)")
     ] = None,
+    e_na_imagem: Annotated[str | None, Query(description="Na imagem: tem que ter cada um (vírgula)")] = None,
+    e_categoria: Annotated[
+        str | None, Query(max_length=400, description="Categorias da IA: tem que ter cada uma (vírgula)")
+    ] = None,
+    e_tag: Annotated[str | None, Query(description="Marcadores: tem que ter cada um (vírgula)")] = None,
+    e_lugar_reconhecido: Annotated[
+        str | None, Query(max_length=4000, description="Lugares reconhecidos: tem que ter cada um (vírgula)")
+    ] = None,
+    nao_na_imagem: Annotated[str | None, Query(description="Na imagem: não pode ter nenhum (vírgula)")] = None,
+    nao_categoria: Annotated[
+        str | None, Query(max_length=400, description="Categorias da IA: não pode ter nenhuma (vírgula)")
+    ] = None,
+    nao_tag: Annotated[str | None, Query(description="Marcadores: não pode ter nenhum (vírgula)")] = None,
+    nao_lugar_reconhecido: Annotated[
+        str | None, Query(max_length=4000, description="Lugares reconhecidos: não pode ter nenhum (vírgula)")
+    ] = None,
+    nao_itens: Annotated[str | None, Query(description="Tipos de item que ficam de fora (vírgula)")] = None,
     categoria_gmail: Annotated[
         str | None, Query(max_length=200, description="Categorias do Gmail ou Enviados (vírgula: qualquer uma)")
     ] = None,
@@ -332,6 +349,15 @@ def get_filtros(
         com_tag=com_tag,
         com_relevancia=com_relevancia,
         na_imagem=_lista_str(na_imagem),
+        e_na_imagem=_lista_str(e_na_imagem),
+        e_categoria=_lista_str(e_categoria),
+        e_tag=_lista_str(e_tag),
+        e_lugar_reconhecido=_lista_str(e_lugar_reconhecido),
+        nao_na_imagem=_lista_str(nao_na_imagem),
+        nao_categoria=_lista_str(nao_categoria),
+        nao_tag=_lista_str(nao_tag),
+        nao_lugar_reconhecido=_lista_str(nao_lugar_reconhecido),
+        nao_itens=_lista_str(nao_itens),
         fora_da_triagem=fora_da_triagem,
         ids=ids,
         duplicatas=None if duplicatas == "todas" else duplicatas,

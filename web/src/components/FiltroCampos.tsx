@@ -1,7 +1,9 @@
 import clsx from "clsx";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
+import type { Estado } from "@/lib/filtros";
 import { num } from "@/lib/format";
+import { BotoesEstado } from "./BotoesEstado";
 
 /** "a,b" (da URL) → ["a", "b"]. */
 export const lerLista = (v?: string | null) => (v ? v.split(",").filter(Boolean) : []);
@@ -51,10 +53,26 @@ export function Campo({ rotulo, dica, vazio, children }: { rotulo: string; dica?
   );
 }
 
+/** Valores em E e NÃO das opções (o clique na opção é o OU); sem ``e``, só o NÃO. */
+export type Estados = { e?: string[]; nao: string[]; onMarcar: (v: string, estado: Estado) => void };
+
 /** Opções à vista, em botões. ``unico``: só uma por vez (clicar na marcada desmarca); senão, quantas quiser
  * (qualquer uma delas vale). */
-export function Opcoes({ opcoes, valor, onChange, unico }: { opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void; unico?: boolean }) {
+export function Opcoes({
+  opcoes,
+  valor,
+  onChange,
+  unico,
+  estados,
+}: {
+  opcoes: Opcao[];
+  valor: string[];
+  onChange: (v: string[]) => void;
+  unico?: boolean;
+  estados?: Estados;
+}) {
   const clicar = (v: string) => {
+    if (estados) return estados.onMarcar(v, "ou");
     if (v === "") return onChange([]);
     if (unico) return onChange(valor.includes(v) ? [] : [v]);
     onChange(valor.includes(v) ? valor.filter((x) => x !== v) : [...valor, v]);
@@ -63,7 +81,9 @@ export function Opcoes({ opcoes, valor, onChange, unico }: { opcoes: Opcao[]; va
     <div className="flex flex-wrap gap-1.5" role="group">
       {opcoes.map((o) => {
         const on = o.v === "" ? !valor.length : valor.includes(o.v);
-        return (
+        const exigido = !!estados?.e?.includes(o.v);
+        const excluido = !!estados?.nao.includes(o.v);
+        const botao = (
           <button
             key={o.v}
             type="button"
@@ -72,7 +92,11 @@ export function Opcoes({ opcoes, valor, onChange, unico }: { opcoes: Opcao[]; va
             onClick={() => clicar(o.v)}
             className={clsx(
               "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition",
-              on ? "border-accent bg-accent/15 font-medium text-accent" : "border-border bg-surface-2 text-muted hover:border-border-strong hover:text-text",
+              excluido
+                ? "border-danger bg-danger/10 font-medium text-danger line-through"
+                : on || exigido
+                  ? "border-accent bg-accent/15 font-medium text-accent"
+                  : "border-border bg-surface-2 text-muted hover:border-border-strong hover:text-text",
             )}
           >
             {!unico && (
@@ -84,6 +108,19 @@ export function Opcoes({ opcoes, valor, onChange, unico }: { opcoes: Opcao[]; va
             {o.n !== undefined && <span className={clsx("tabular-nums", on ? "text-accent/80" : "text-faint")}>{num(o.n)}</span>}
           </button>
         );
+        if (!estados) return botao;
+        return (
+          <span key={o.v} className="group inline-flex max-w-full items-center gap-0.5">
+            {botao}
+            <BotoesEstado
+              rotulo={o.rotulo}
+              e={exigido}
+              nao={excluido}
+              onE={estados.e && (() => estados.onMarcar(o.v, "e"))}
+              onNao={() => estados.onMarcar(o.v, "nao")}
+            />
+          </span>
+        );
       })}
     </div>
   );
@@ -91,13 +128,24 @@ export function Opcoes({ opcoes, valor, onChange, unico }: { opcoes: Opcao[]; va
 
 /** Lista longa (categorias, marcadores): busca + caixas de marcar; as marcadas ficam em cima. Até 8 opções, vira
  * botões como as outras. */
-export function ListaMarcar({ opcoes, valor, onChange, buscar }: { opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void; buscar: string }) {
+export function ListaMarcar({
+  opcoes,
+  valor,
+  onChange,
+  buscar,
+  estados,
+}: {
+  opcoes: Opcao[];
+  valor: string[];
+  onChange: (v: string[]) => void;
+  buscar: string;
+  estados?: Estados;
+}) {
   const [q, setQ] = useState("");
-  if (opcoes.length <= 8) return <Opcoes opcoes={opcoes} valor={valor} onChange={onChange} />;
+  if (opcoes.length <= 8) return <Opcoes opcoes={opcoes} valor={valor} onChange={onChange} estados={estados} />;
+  const marcado = (v: string) => valor.includes(v) || !!estados?.e?.includes(v) || !!estados?.nao.includes(v);
   const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const visiveis = opcoes
-    .filter((o) => valor.includes(o.v) || norm(o.rotulo).includes(norm(q)))
-    .sort((a, b) => Number(valor.includes(b.v)) - Number(valor.includes(a.v)));
+  const visiveis = opcoes.filter((o) => marcado(o.v) || norm(o.rotulo).includes(norm(q))).sort((a, b) => Number(marcado(b.v)) - Number(marcado(a.v)));
   return (
     <div className="rounded-lg border border-border bg-surface-2/60">
       <div className="relative border-b border-border">
@@ -107,17 +155,33 @@ export function ListaMarcar({ opcoes, valor, onChange, buscar }: { opcoes: Opcao
       <div className="max-h-44 overflow-y-auto p-1">
         {visiveis.map((o) => {
           const on = valor.includes(o.v);
-          return (
-            <label key={o.v} title={o.dica} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-surface-3">
+          const excluido = !!estados?.nao.includes(o.v);
+          const linha = (
+            <label key={o.v} title={o.dica} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-surface-3">
               <input
                 type="checkbox"
                 className="accent-[var(--accent)]"
                 checked={on}
-                onChange={() => onChange(on ? valor.filter((x) => x !== o.v) : [...valor, o.v])}
+                onChange={() => (estados ? estados.onMarcar(o.v, "ou") : onChange(on ? valor.filter((x) => x !== o.v) : [...valor, o.v]))}
               />
-              <span className={clsx("min-w-0 flex-1 truncate", on ? "font-medium text-text" : "text-muted")}>{o.rotulo}</span>
+              <span className={clsx("min-w-0 flex-1 truncate", excluido ? "text-danger line-through" : on ? "font-medium text-text" : "text-muted")}>
+                {o.rotulo}
+              </span>
               {o.n !== undefined && <span className="tabular-nums text-faint">{num(o.n)}</span>}
             </label>
+          );
+          if (!estados) return linha;
+          return (
+            <div key={o.v} className="group flex items-center gap-1 pr-1">
+              {linha}
+              <BotoesEstado
+                rotulo={o.rotulo}
+                e={!!estados.e?.includes(o.v)}
+                nao={excluido}
+                onE={estados.e && (() => estados.onMarcar(o.v, "e"))}
+                onNao={() => estados.onMarcar(o.v, "nao")}
+              />
+            </div>
           );
         })}
         {!visiveis.length && <p className="px-2 py-1.5 text-xs text-faint">Nada com “{q}”.</p>}

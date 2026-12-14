@@ -63,6 +63,17 @@ export interface Filtros {
   so_miniatura?: string;
   /** A IA de visão viu na mídia (arma, droga…), separados por vírgula: qualquer um deles. */
   na_imagem?: string;
+  /** Marcação por valor nas listas (ver `MARCAVEIS`): o campo sem prefixo é o OU; `e_`, o item tem que ter cada um; `nao_`,
+   *  nenhum deles. */
+  e_na_imagem?: string;
+  nao_na_imagem?: string;
+  e_categoria?: string;
+  nao_categoria?: string;
+  e_tag?: string;
+  nao_tag?: string;
+  e_lugar_reconhecido?: string;
+  nao_lugar_reconhecido?: string;
+  nao_itens?: string;
   /** Gmail: categorias (Pessoal, Promoções…) ou "Enviados", separadas por vírgula: qualquer uma. */
   categoria_gmail?: string;
   /** Só o que a Triagem não mostra: sem análise de texto ou com relevância < 2. */
@@ -125,7 +136,80 @@ export const CHAVES: (keyof Filtros)[] = [
   "fontes",
   "duplicatas",
   "combinado",
+  "e_na_imagem",
+  "nao_na_imagem",
+  "e_categoria",
+  "nao_categoria",
+  "e_tag",
+  "nao_tag",
+  "e_lugar_reconhecido",
+  "nao_lugar_reconhecido",
+  "nao_itens",
 ];
+
+// ─── Marcar valor a valor: OU, E e NÃO ───
+
+/** Listas em que cada valor pode ser OU (o clique), E ou NÃO, com os parâmetros de cada estado. Tipo de item não tem E:
+ *  cada item é de um tipo só. */
+export const MARCAVEIS = {
+  na_imagem: { e: "e_na_imagem", nao: "nao_na_imagem" },
+  categoria: { e: "e_categoria", nao: "nao_categoria" },
+  tag: { e: "e_tag", nao: "nao_tag" },
+  lugar_reconhecido: { e: "e_lugar_reconhecido", nao: "nao_lugar_reconhecido" },
+  itens: { e: null, nao: "nao_itens" },
+} as const;
+
+export type Marcavel = keyof typeof MARCAVEIS;
+export type Estado = "ou" | "e" | "nao";
+
+export const ehMarcavel = (k: string): k is Marcavel => Object.hasOwn(MARCAVEIS, k);
+
+/** Os parâmetros de um campo (o do OU e os de E e NÃO). */
+export function chavesDoCampo(k: Marcavel): (keyof Filtros)[] {
+  const { e, nao } = MARCAVEIS[k];
+  return e ? [k, e, nao] : [k, nao];
+}
+
+/** O campo de um parâmetro: ``e_tag`` e ``nao_tag`` são de ``tag``; os demais, eles mesmos. */
+export function campoDe(k: keyof Filtros): keyof Filtros {
+  const base = k.replace(/^(e|nao)_/, "");
+  return base !== k && ehMarcavel(base) ? base : k;
+}
+
+/** Uma entrada por campo, na ordem em que o primeiro parâmetro dele aparece (``tag`` e ``nao_tag`` viram um filtro só). */
+export const porCampo = (chaves: readonly (keyof Filtros)[]) => [...new Set(chaves.map(campoDe))];
+
+/** O que tirar de um filtro ativo: todos os parâmetros do campo. */
+export function semCampo(k: keyof Filtros): Partial<Filtros> {
+  return Object.fromEntries((ehMarcavel(k) ? chavesDoCampo(k) : [k]).map((c) => [c, undefined]));
+}
+
+/** Os valores de um campo em cada estado. */
+export function estadosDe(f: Filtros, k: Marcavel): Record<Estado, string[]> {
+  const ler = (c: keyof Filtros | null) => (c ? (f[c]?.split(",").filter(Boolean) ?? []) : []);
+  return { ou: ler(k), e: ler(MARCAVEIS[k].e), nao: ler(MARCAVEIS[k].nao) };
+}
+
+/** Marca ``valor`` no estado pedido (ou tira, se já está nele). Um valor fica em um estado só. */
+export function marcarEstado(f: Filtros, k: Marcavel, valor: string, estado: Estado): Partial<Filtros> {
+  const atual = estadosDe(f, k);
+  const ligar = !atual[estado].includes(valor);
+  const chave = { ou: k, e: MARCAVEIS[k].e, nao: MARCAVEIS[k].nao };
+  const patch: Partial<Filtros> = {};
+  for (const s of ["ou", "e", "nao"] as const) {
+    const c = chave[s];
+    if (!c) continue;
+    const l = atual[s].filter((v) => v !== valor);
+    if (s === estado && ligar) l.push(valor);
+    patch[c] = l.join(",") || undefined;
+  }
+  // Pedir um marcador ou um lugar substitui o "sem marcador" e o "todos com lugar reconhecido".
+  if (ligar && estado !== "nao") {
+    if (k === "tag") patch.com_tag = undefined;
+    if (k === "lugar_reconhecido") patch.com_lugar_reconhecido = undefined;
+  }
+  return patch;
+}
 
 export function useFiltros() {
   const [sp, setSp] = useSearchParams();
@@ -174,7 +258,21 @@ export function filtrosParaQuery(f: Filtros): string {
 
 /** Filtros que apontam para coisas de um caso (contas, conversas, pessoas, fontes, marcadores…): o filtro salvo com
  *  eles só aparece naquele caso. Sem eles (tipo, datas, busca, relevância…), vale em qualquer caso. */
-const DO_CASO: (keyof Filtros)[] = ["contas", "conversas", "entidade", "fontes", "tag", "sha256", "categoria", "remetentes", "combinado"];
+const DO_CASO: (keyof Filtros)[] = [
+  "contas",
+  "conversas",
+  "entidade",
+  "fontes",
+  "tag",
+  "sha256",
+  "categoria",
+  "remetentes",
+  "combinado",
+  "e_tag",
+  "nao_tag",
+  "e_categoria",
+  "nao_categoria",
+];
 
 export type FiltroSalvo = { caso: string; nome: string; filtros: Filtros; texto: string };
 

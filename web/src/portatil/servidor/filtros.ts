@@ -74,6 +74,13 @@ export const PARAMETROS = [
   "compartilhado",
   "atividade",
   "lugar_consultado",
+  "e_na_imagem",
+  "nao_na_imagem",
+  "e_categoria",
+  "nao_categoria",
+  "e_tag",
+  "nao_tag",
+  "nao_itens",
 ] as const;
 export type Parametro = (typeof PARAMETROS)[number];
 
@@ -112,6 +119,40 @@ const FABRICAS: Record<Parametro, Fabrica> = {
   na_imagem: (v, t, m) => {
     const cats = lista(v);
     return cats.length ? (i) => t.img[i].some((k) => cats.includes(m.imgs[k])) : null;
+  },
+  // E: cada valor tem que estar no item; NÃO: nenhum deles (item sem o dado passa), como no servidor.
+  e_na_imagem: (v, t, m) => {
+    const cats = lista(v);
+    return cats.length ? (i) => cats.every((c) => t.img[i].some((k) => m.imgs[k] === c)) : null;
+  },
+  nao_na_imagem: (v, t, m) => {
+    const cats = lista(v);
+    return cats.length ? (i) => !t.img[i].some((k) => cats.includes(m.imgs[k])) : null;
+  },
+  e_categoria: (v, t, m) => {
+    const cats = lista(v);
+    return cats.length ? (i) => cats.every((c) => t.cats[i].some((k) => m.cats[k] === c)) : null;
+  },
+  nao_categoria: (v, t, m) => {
+    const cats = lista(v);
+    return cats.length ? (i) => !t.cats[i].some((k) => cats.includes(m.cats[k])) : null;
+  },
+  e_tag: (v, t, m) => {
+    const nomes = lista(v);
+    return nomes.length
+      ? (i) => {
+          const tem = tagsEfetivas(t, m, i);
+          return nomes.every((n) => tem.includes(n));
+        }
+      : null;
+  },
+  nao_tag: (v, t, m) => {
+    const nomes = lista(v);
+    return nomes.length ? (i) => !tagsEfetivas(t, m, i).some((n) => nomes.includes(n)) : null;
+  },
+  nao_itens: (v, t, m) => {
+    const tipos = lista(v);
+    return tipos.length ? (i) => !(t.tipo[i] != null && tipos.includes(m.tipos[t.tipo[i] as number])) : null;
   },
   status: (v, t, m) => {
     const st = lista(v);

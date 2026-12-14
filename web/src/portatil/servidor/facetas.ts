@@ -26,12 +26,12 @@ interface Def {
 const um = (v: string | null | undefined) => (v == null ? [] : [v]);
 
 const DEFS: Record<string, Def> = {
-  itens: { ignorar: ["itens"], valores: (t, m, i) => um(t.tipo[i] == null ? null : m.tipos[t.tipo[i] as number]) },
+  itens: { ignorar: ["itens", "nao_itens"], valores: (t, m, i) => um(t.tipo[i] == null ? null : m.tipos[t.tipo[i] as number]) },
   conteudo: { ignorar: ["conteudo"], valores: (t, m, i) => [conteudoDoItem(t, m, i)] },
-  tag: { ignorar: ["tag"], valores: (t, m, i) => tagsEfetivas(t, m, i) },
+  tag: { ignorar: ["tag", "nao_tag"], valores: (t, m, i) => tagsEfetivas(t, m, i) },
   com_tag: { ignorar: ["com_tag"], valores: (t, m, i) => [bool(tagsEfetivas(t, m, i).length > 0)] },
-  categoria: { ignorar: ["categoria"], valores: (t, m, i) => t.cats[i].map((k) => m.cats[k]) },
-  na_imagem: { ignorar: ["na_imagem"], valores: (t, m, i) => t.img[i].map((k) => m.imgs[k]) },
+  categoria: { ignorar: ["categoria", "nao_categoria"], valores: (t, m, i) => t.cats[i].map((k) => m.cats[k]) },
+  na_imagem: { ignorar: ["na_imagem", "nao_na_imagem"], valores: (t, m, i) => t.img[i].map((k) => m.imgs[k]) },
   categoria_gmail: { ignorar: ["categoria_gmail"], valores: (t, m, i) => um(t.cgm[i] == null ? null : m.cats_gmail?.[t.cgm[i] as number]) },
   triagem: {
     ignorar: ["triagem"],
@@ -157,7 +157,7 @@ const ORDEM_VISAO = ["documento_pessoal", "comprovante_financeiro", "dinheiro", 
 
 /** `GET /audios/na-imagem`: itens por categoria vista na mídia (sem o próprio filtro) e quantos ainda estão fora da Triagem. */
 export function naImagemDoFiltro(t: TabelaExplorador, meta: MetaExplorador, q: URLSearchParams) {
-  const passa = passador(clausulas(q, t, meta), ["na_imagem"]);
+  const passa = passador(clausulas(q, t, meta), ["na_imagem", "nao_na_imagem"]);
   const n = new Map<string, { n: number; fora: number }>();
   for (let i = 0; i < t.n; i++) {
     if (!passa(i)) continue;
