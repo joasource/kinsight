@@ -27,6 +27,7 @@ from kinsight.query import (
     JSON_LUGAR_RECONHECIDO,
     SQL_CONTEUDO,
     SQL_LUGAR_RECONHECIDO,
+    SQL_PRIORIDADE,
     SQL_TRANSCRICAO_MANUAL,
     Filtros,
     ativa,
@@ -52,6 +53,7 @@ FACETAS: dict[str, tuple[str, str, str]] = {
     ),
     "categoria": ("categoria", "lc.categoria", "JOIN llm_item_categorias lc ON lc.audio_id = a.id"),
     "na_imagem": ("na_imagem", "m.categoria", "JOIN midia_itens m ON m.audio_id = a.id"),
+    "possivel_menor": ("possivel_menor", SQL_PRIORIDADE, ""),
     "categoria_gmail": ("categoria_gmail", "json_extract(a.detalhes, '$.gmail.categoria')", ""),
     "lugar_reconhecido": ("lugar_reconhecido", sql_nome_lugar("lr"), f"JOIN json_each({JSON_LUGAR_RECONHECIDO}) lr"),
     "com_lugar_reconhecido": (

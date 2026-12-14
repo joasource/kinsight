@@ -122,7 +122,7 @@ def test_roteiro_aponta_aspecto_de_droga():
         assert "Nunca diga marca nem modelo" in sistema
         # Haxixe em filme plástico virava "objeto arredondado" e a etiqueta com o nome da variedade nem era lida.
         assert "compatível com haxixe" in sistema and "filme plástico" in sistema and "Kush" in sistema
-    assert visao.ROTEIRO_VERSAO == "descricao-v8" and video.ROTEIRO_VIDEO == "video-v8"
+    assert visao.ROTEIRO_VERSAO == "descricao-v9" and video.ROTEIRO_VIDEO == "video-v9"
 
 
 def test_nudez_no_roteiro_e_na_interface():
@@ -164,6 +164,45 @@ def test_filtro_nudez(banco):
     _descricao(c, 1, dados, "Itens: nudez: pessoa nua deitada na cama")
     assert _ids(c, Filtros(na_imagem=["nudez"])) == {1}
     assert 1 not in _ids(c, Filtros(nao_na_imagem=["nudez"]))
+
+
+def test_marca_possivel_menor_so_local_e_com_nudez():
+    from kinsight.midia import visao
+    from kinsight.midia.itens import marca_prioridade
+
+    nudez = [{"categoria": "nudez", "detalhe": "pessoa nua"}]
+    assert marca_prioridade({"itens": nudez, "possivel_menor": True}, True) == {"possivel_menor": True}
+    assert marca_prioridade({"itens": nudez, "possivel_menor": False}, True) == {"possivel_menor": False}
+    assert marca_prioridade({"itens": nudez, "possivel_menor": True}, False) == {}
+    assert marca_prioridade({"itens": [], "possivel_menor": True}, True) == {}
+
+    class P:
+        def __init__(self, tipo, remoto):
+            self.perfil, self.remoto = type("Perfil", (), {"tipo": tipo})(), remoto
+
+    assert visao.pede_prioridade(P("ollama", False))
+    assert not visao.pede_prioridade(P("ollama", True)) and not visao.pede_prioridade(P("azure", False))
+    sistema, schema = visao.com_prioridade(visao.SISTEMA_DESCRICAO, visao.SCHEMA_DESCRICAO, True)
+    assert "possivel_menor" in sistema and list(schema["properties"])[-1] == "possivel_menor"
+    assert "possivel_menor" in schema["required"] and "possivel_menor" not in visao.SCHEMA_DESCRICAO["properties"]
+    assert visao.com_prioridade("x", visao.SCHEMA_DESCRICAO, False) == ("x", visao.SCHEMA_DESCRICAO)
+
+
+def test_filtro_prioridade(banco):
+    c = banco
+    dados = {"itens": [{"categoria": "nudez", "detalhe": "pessoa nua"}]}
+    ext = _descricao(c, 1, {**dados, "possivel_menor": True}, "Itens: nudez: pessoa nua")
+    _descricao(c, 2, dados, "Itens: nudez: pessoa nua", seq=2)
+    assert ext
+    assert _ids(c, Filtros(possivel_menor=["marcado"])) == {1}
+    assert _ids(c, Filtros(possivel_menor=["nao_avaliado"])) == {2}
+    assert not _ids(c, Filtros(possivel_menor=["sem_marca"]))
+
+
+def test_api_prioridade(api, rico):
+    assert api.get("/api/audios", params={"possivel_menor": "marcado"}).json()["total"] == 0
+    r = api.get("/api/audios/facetas", params={"campos": "possivel_menor"}).json()
+    assert r["campos"]["possivel_menor"] == []
 
 
 def test_marca_de_arma_sai_da_descricao():

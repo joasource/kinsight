@@ -22,6 +22,7 @@ from kinsight.midia.itens import (
     SEM_MARCA,
     _linha_itens,
     itens_validos,
+    marca_prioridade,
     sem_idade_com_nudez,
     sem_marca_de_arma,
 )
@@ -33,6 +34,8 @@ from kinsight.midia.visao import (
     ROTEIRO_VERSAO,
     _chave_sha,
     _descrever_imagem,
+    com_prioridade,
+    pede_prioridade,
     versao_visao,
 )
 
@@ -41,7 +44,7 @@ log = logger(__name__)
 # ─── Análise de vídeo por modelo de visão ────────────────────────────────────
 
 # v3: droga e apetrechos; v5: sem marca de arma; v6: simulacro; v7: haxixe e outras formas (midia.visao.REGRA_*)
-ROTEIRO_VIDEO = "video-v8"
+ROTEIRO_VIDEO = "video-v9"
 LADO_QUADRO_IA = 896
 SISTEMA_VIDEO = (
     "Você analisa vídeos apreendidos em uma investigação, para triagem por um analista. Recebe alguns quadros do "
@@ -193,9 +196,11 @@ def _analisar_video(
             linhas.append(f"OCR do quadro {n} ({mmss(q.tempo)}): {o[:600]}")
     linhas.append(f"Transcrição automática da fala: {fala}")
     imgs = [base64.b64encode(motores.jpeg_reduzido(str(q.caminho), LADO_QUADRO_IA)).decode() for q in qs]
+    pedir = bool(parametros.get("prioridade_revisao"))
+    sistema, schema = com_prioridade(SISTEMA_VIDEO, SCHEMA_VIDEO, pedir)
     resp = provedor.gerar(
-        [{"role": "system", "content": SISTEMA_VIDEO}, {"role": "user", "content": "\n".join(linhas), "images": imgs}],
-        SCHEMA_VIDEO,
+        [{"role": "system", "content": sistema}, {"role": "user", "content": "\n".join(linhas), "images": imgs}],
+        schema,
         "analise_video",
         vigiar_repeticao=True,
     )
@@ -225,6 +230,7 @@ def _analisar_video(
         for q in quadros:
             q["descricao"], n = IDADE.subn(SEM_IDADE, q["descricao"] or "")
             idade += n
+    marca = marca_prioridade(d, pedir)
     texto = _texto_video(d, quadros)
     return Registro(
         "descricao",
@@ -243,6 +249,7 @@ def _analisar_video(
             "fala": fala_origem,
             **({"marcas_tiradas": marcas} if marcas else {}),
             **({"idade_tirada": idade} if idade else {}),
+            **marca,
             "tokens": [resp.tokens_entrada, resp.tokens_saida],
         },
         parametros,
@@ -285,12 +292,14 @@ def analisar_videos(
         "lado_max": LADO_QUADRO_IA,
         "quadros_max": motores.QUADROS_MAX,
         "ocr": motores.versao_tesseract(),
+        "prioridade_revisao": pede_prioridade(provedor),
         **(info_modelo or {}),
     }
     param_imagem = {
         "roteiro": ROTEIRO_VERSAO,
         "temperatura": provedor.perfil.temperature,
         "lado_max": 1280,
+        "prioridade_revisao": pede_prioridade(provedor),
         **(info_modelo or {}),
     }
     caso = pasta_do_caso(conn)

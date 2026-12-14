@@ -35,7 +35,7 @@ import {
 } from "@/lib/filtros";
 import { useCaso } from "@/lib/caso";
 import { useFontes } from "@/lib/fontes";
-import { CATEGORIA_IMAGEM, CONTEUDO, num, RELEVANCIA, termosBusca, TIPO_ITEM, nomeDoLugar } from "@/lib/format";
+import { CATEGORIA_IMAGEM, PRIORIDADE_REVISAO, CONTEUDO, num, RELEVANCIA, termosBusca, TIPO_ITEM, nomeDoLugar } from "@/lib/format";
 import { rotuloChave, TRIAGEM, useCategorias } from "@/lib/llm";
 import { alvoDasAcoes, COR_SEM, useMarcadores } from "@/lib/marcadores";
 import { APARELHO, definir, lerPreferencias, usePreferencias } from "@/lib/preferencias";
@@ -68,7 +68,7 @@ import { ehItemDeAcervo } from "@/lib/acervos";
 const CAMPOS_ABA: Record<string, string[]> = {
   tipos: ["conteudo", "itens"],
   fontes: ["fontes"],
-  ia: ["analisado", "llm_rel_min", "triagem", "categoria", "na_imagem", "lugar_reconhecido"],
+  ia: ["analisado", "llm_rel_min", "triagem", "categoria", "na_imagem", "possivel_menor", "lugar_reconhecido"],
   minha: ["tag", "com_tag", "relevancia_min", "verificado"],
   filtros: [],
 };
@@ -78,6 +78,7 @@ const FILTROS_IA: (keyof Filtros)[] = [
   "triagem",
   "categoria",
   "na_imagem",
+  "possivel_menor",
   "lugar_reconhecido",
   "com_lugar_reconhecido",
   "fora_da_triagem",
@@ -163,7 +164,9 @@ function Mesa() {
   const alternarCabecalho = () => definir("analise.cabecalho.recolhido", !recolhido);
   // Proteção do analista (como no IPED): desfoque e cinza nas imagens da página toda; "Mostrar este" abre só o
   // item no visualizador, até destacar outro.
-  const desfoque = prefs["analise.desfoque"];
+  // Filtrando nudez ou a prioridade de revisão, as imagens ficam desfocadas mesmo com o Desfoque desligado.
+  const desfoqueForcado = !!filtros.possivel_menor || !!filtros.na_imagem?.split(",").includes("nudez");
+  const desfoque = prefs["analise.desfoque"] || desfoqueForcado;
   const cinza = prefs["analise.cinza"];
   const protegido = desfoque || cinza;
   const colunas = prefs["analise.galeria.colunas"];
@@ -319,7 +322,7 @@ function Mesa() {
     "analise.cabecalho": alternarCabecalho,
     "analise.maximizar": maximizarVisualizador,
     "analise.galeria": alternarVisao,
-    "analise.desfoque": () => definir("analise.desfoque", !desfoque),
+    "analise.desfoque": () => definir("analise.desfoque", !prefs["analise.desfoque"]),
     "analise.cinza": () => definir("analise.cinza", !cinza),
     "analise.marcadores": () => setGerenciador(true),
     // Enter num botão ou link é dele.
@@ -501,6 +504,17 @@ function Mesa() {
         {...marcavel("na_imagem")}
         rodape={`${rodapeNivel} E: tem que ter; ⊘: não pode ter.`}
       />
+      {(!!filtros.possivel_menor || !!contagem("possivel_menor")?.size) && (
+        <ListaFaceta
+          titulo="Prioridade de revisão (IA local)"
+          opcoes={comContagem(
+            Object.entries(PRIORIDADE_REVISAO).map(([k, v]) => ({ valor: k, rotulo: v })),
+            contagem("possivel_menor"),
+          )}
+          {...lista("possivel_menor")}
+          rodape="Sugestão para olhar primeiro; não é constatação nem estimativa de idade. Sem marca não quer dizer descartado: a IA erra e, no vídeo, vê só até 6 quadros."
+        />
+      )}
       {lugares.length > 0 && (
         <ListaFaceta
           titulo="Lugar reconhecido na imagem (palpite do Google)"
@@ -623,8 +637,12 @@ function Mesa() {
     <>
       <BotaoProtecao
         ativo={desfoque}
-        onClick={() => definir("analise.desfoque", !desfoque)}
-        titulo={comTecla("Desfocar as imagens da galeria e do visualizador", "analise.desfoque")}
+        onClick={() => definir("analise.desfoque", !prefs["analise.desfoque"])}
+        titulo={
+          desfoqueForcado
+            ? "Desfoque ligado pelo filtro de nudez ou de prioridade; use Mostrar este para ver um item"
+            : comTecla("Desfocar as imagens da galeria e do visualizador", "analise.desfoque")
+        }
       >
         Desfoque
       </BotaoProtecao>

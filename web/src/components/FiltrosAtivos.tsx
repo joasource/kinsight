@@ -1,6 +1,6 @@
 import { type Bloco, descrever, lerCombinado } from "@/lib/combinado";
 import { campoDe, ehMarcavel, estadosDe, type Filtros, porCampo } from "@/lib/filtros";
-import { CATEGORIA_IMAGEM, CONTEUDO, DIAS_CURTOS, nomeDoLugar, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_ITEM } from "@/lib/format";
+import { CATEGORIA_IMAGEM, PRIORIDADE_REVISAO, CONTEUDO, DIAS_CURTOS, nomeDoLugar, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_ITEM } from "@/lib/format";
 import { nomeFonte, useFontes } from "@/lib/fontes";
 import { rotuloChave, TRIAGEM } from "@/lib/llm";
 import { identificadorLegivel } from "@/lib/identificadores";
@@ -28,6 +28,7 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   transcricao_manual: "Transcrição manual",
   compartilhado: "Compartilhado no Drive",
   na_imagem: "Na imagem",
+  possivel_menor: "Prioridade de revisão",
   categoria_gmail: "E-mail (Gmail)",
   atividade: "Minha Atividade",
   lugar_consultado: "Lugar consultado",
@@ -171,6 +172,11 @@ export function useNomeFiltro() {
       return v
         .split(",")
         .map((c) => CATEGORIA_IMAGEM[c] ?? c)
+        .join(" ou ");
+    if (k === "possivel_menor")
+      return v
+        .split(",")
+        .map((c) => PRIORIDADE_REVISAO[c] ?? c)
         .join(" ou ");
     if (k === "categoria_gmail") return v.split(",").join(" ou ");
     if (k === "lugar_reconhecido") return v.split(",").map(nomeDoLugar).join(" ou ");

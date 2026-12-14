@@ -15412,6 +15412,17 @@
             ],
             "title": "Paginas Sem Ocr"
           },
+          "possivel_menor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Possivel Menor"
+          },
           "quadros": {
             "anyOf": [
               {
@@ -61035,6 +61046,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -62141,6 +62170,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -63244,6 +63291,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -69734,6 +69799,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -70894,6 +70977,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -72040,6 +72141,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -73232,6 +73351,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -74372,6 +74509,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -75533,6 +75688,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -76682,6 +76855,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -77791,6 +77982,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -83207,6 +83416,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -90066,6 +90293,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -91258,6 +91503,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -92521,6 +92784,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -93795,6 +94076,24 @@
             }
           },
           {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
             "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
             "in": "query",
             "name": "na_imagem",
@@ -94937,6 +95236,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -96447,6 +96764,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {
@@ -100914,6 +101249,24 @@
               ],
               "description": "O analista deu relevância",
               "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
             }
           },
           {

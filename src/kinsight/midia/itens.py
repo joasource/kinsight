@@ -69,7 +69,7 @@ def sem_marca_de_arma(d: dict, campos: tuple[str, ...]) -> list[str]:
 # caso (ou no relatório) passaria por constatação, e essa análise é do analista.
 IDADE = re.compile(
     r"(?<!\w)("
-    r"menor(?:es)?\s+de\s+idade|de\s+menor|crian[çc]as?|infantil|infantis|(?:pr[ée]-)?adolescentes?|beb[êe]s?|"
+    r"poss[ií]vel(?:mente)?\s+menor(?:es)?|menor(?:es)?\s+de\s+idade|de\s+menor|crian[çc]as?|infantil|infantis|(?:pr[ée]-)?adolescentes?|beb[êe]s?|"
     r"menin[oa]s?|garot[oa]s?|novinh[oa]s?|jove(?:m|ns)|\d{1,2}\s*(?:a\s*\d{1,2}\s*)?anos"
     r")(?!\w)",
     re.IGNORECASE,
@@ -99,6 +99,15 @@ def sem_idade_com_nudez(d: dict, campos: tuple[str, ...]) -> int:
         if isinstance(i, dict):
             i["detalhe"] = limpar(i.get("detalhe"))
     return total
+
+
+def marca_prioridade(d: dict, pedida: bool) -> dict:
+    """A marca "possível menor" da resposta, só para o analista olhar primeiro. Vale quando foi pedida (modelo local)
+    e a resposta tem nudez; fica apenas nos dados da extração, fora do texto, da busca, do leitor e do relatório."""
+    valor = d.pop("possivel_menor", None)
+    if not pedida or not any(i["categoria"] == "nudez" for i in itens_validos(d.get("itens"))):
+        return {}
+    return {"possivel_menor": valor is True}
 
 
 def itens_validos(itens: list[dict] | None) -> list[dict]:
