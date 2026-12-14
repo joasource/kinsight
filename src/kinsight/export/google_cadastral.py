@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from kinsight.ingest.google.conta import lista_logins
 from kinsight.ingest.google.retornos import custodia
 from kinsight.versao import VERSAO_COMPLETA
 
@@ -393,7 +394,7 @@ def _alinea_contas(contas: list[dict], relogio: Relogio) -> str | None:
             partes.append(f"e-mail de recuperação {conta['email_recuperacao']}")
         if conta.get("sms_recuperacao"):
             partes.append(f"SMS de recuperação {_sms(conta['sms_recuperacao'])}")
-        logins = [relogio.hora(x) for x in conta.get("ultimos_logins") or []]
+        logins = [relogio.hora(x) for x in lista_logins(conta.get("ultimos_logins"))]
         if logins := [x for x in logins if x]:
             partes.append(f"{'último acesso em' if len(logins) == 1 else 'últimos acessos em'} {lista_e(logins)}")
         if conta.get("exclusao"):

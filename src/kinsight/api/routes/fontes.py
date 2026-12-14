@@ -15,6 +15,7 @@ from kinsight.ingest.apple import grupos
 from kinsight.ingest.google import backup, drive, fotos, gmail, minha_atividade, retornos
 from kinsight.ingest.google import grupos as grupos_google
 from kinsight.ingest.google.citacao import contagens_atividade, contagens_internos
+from kinsight.ingest.google.conta import lista_logins
 from kinsight.ingest.google.cruzar import aparelhos_google
 
 router = APIRouter(prefix="/api/fontes", tags=["fontes"])
@@ -56,6 +57,8 @@ def listar(conn: Conn, _u: User) -> list[dict]:
         elif d["tipo"] == "apple_telematico":
             d["grupos"] = grupos.resumo(conn, d["id"])
         elif d["tipo"] == "google_telematico":
+            if "ultimos_logins" in (conta := d["parametros"].get("conta") or {}):
+                conta["ultimos_logins"] = lista_logins(conta["ultimos_logins"])
             d["google"] = _google(conn, d["id"], [a for a in google if a["fonte_id"] == d["id"]])
             d["grupos"] = grupos_google.resumo(conn, d["id"])
         out.append(d)

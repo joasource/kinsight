@@ -282,6 +282,26 @@ def test_ultimos_logins_no_mesmo_momento(api, cruzado, conn):
     assert m["acessos"] == [] and m["total_acessos"] == 0  # não viram acesso com IP
 
 
+def test_ultimos_logins_gravados_como_texto(api, conn):
+    """Conta importada antes de o campo virar lista: a página Fontes quebrava ao percorrer o texto."""
+    conn.execute(
+        GOOGLE,
+        (
+            json.dumps(
+                {"email": "a@exemplo.com", "conta": {"ultimos_logins": "2025-01-02 00:00:00 Z, 2025-01-01 00:00:00 Z"}}
+            ),
+            now_iso(),
+        ),
+    )
+    conn.commit()
+    datas = ["2025-01-02T00:00:00Z", "2025-01-01T00:00:00Z"]
+    fontes = [f for f in api.get("/api/fontes").json() if f["tipo"] == "google_telematico"]
+    assert [f["parametros"]["conta"]["ultimos_logins"] for f in fontes] == [datas]
+    from zoneinfo import ZoneInfo
+
+    assert [x["ts_utc"] for x in acessos.ultimos_logins(conn, ZoneInfo("UTC"))] == datas[::-1]
+
+
 def test_ultimos_logins_ignora_o_que_nao_e_data_e_ordena(conn):
     from zoneinfo import ZoneInfo
 

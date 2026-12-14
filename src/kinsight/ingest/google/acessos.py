@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from kinsight.export import _limpa_xlsx
+from kinsight.ingest.google.conta import lista_logins
 from kinsight.query import FONTES_FORA
 
 AVISO = (
@@ -178,7 +179,7 @@ def ultimos_logins(
         par = json.loads(r["parametros"] or "{}")
         conta = par.get("conta") or {}
         email = par.get("email") or conta.get("email") or r["rotulo"] or f"Fonte {r['id']}"
-        for v in conta.get("ultimos_logins") or []:
+        for v in lista_logins(conta.get("ultimos_logins")):
             try:
                 d = datetime.fromisoformat(str(v).replace("Z", "+00:00"))
             except ValueError:

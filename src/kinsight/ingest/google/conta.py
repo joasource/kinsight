@@ -107,6 +107,14 @@ def _acessos(t: Tabela, d: DadosConta) -> None:
         d.avisos.append(f"{ruins} linhas de acesso sem data ou IP legíveis")
 
 
+def lista_logins(valor: str | list[str] | None) -> list[str]:
+    """``ultimos_logins`` como lista. Conta importada antes de o campo virar lista o tem gravado como texto, com as
+    datas separadas por vírgula, e percorrer esse texto como lista quebrava a página Fontes."""
+    if isinstance(valor, str):
+        return [datas.iso(x) or x.strip() for x in valor.split(",") if x.strip()]
+    return list(valor or [])
+
+
 def ler_subscriber(dados: bytes) -> DadosConta:
     d = DadosConta()
     madison: list[str] = []
@@ -146,7 +154,7 @@ def ler_subscriber(dados: bytes) -> DadosConta:
                 d.conta[chave] = [x.strip() for x in valor.split(",") if x.strip()]
             elif chave == "ultimos_logins":
                 # só datas, sem IP (o retorno cadastral não traz a tabela de acessos): lista para a linha do tempo
-                d.conta[chave] = [datas.iso(x) or x.strip() for x in valor.split(",") if x.strip()]
+                d.conta[chave] = lista_logins(valor)
             elif chave in _DATAS:
                 d.conta[chave] = datas.iso(valor) or valor
             elif chave == "nascimento":
