@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
-import { ScanFace, Upload } from "lucide-react";
+import { ClipboardPaste, ScanFace, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, urlBuscaRosto, urlImagemAnexo, urlRosto, urlRostoEnviado } from "@/api/client";
@@ -108,6 +108,15 @@ function useAplicar() {
     }
     nav({ pathname: destino, search: `?${p}` }, { replace: aqui });
   };
+}
+
+/**
+ * A imagem colada vira arquivo. O que vem de um print ou de "copiar imagem" não tem nome de verdade ("image.png" ou
+ * nenhum), e o nome fica no registro da busca: diz-se que foi colada.
+ */
+export function arquivoColado(dados: Blob, nome = "") {
+  if (nome && !/^image\.\w+$/i.test(nome)) return new File([dados], nome, { type: dados.type });
+  return new File([dados], `imagem colada.${dados.type.split("/")[1] || "png"}`, { type: dados.type });
 }
 
 /** Um rosto a escolher: o número dele (no caso ou na foto enviada) e como desenhá-lo. */
@@ -248,6 +257,44 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
   });
   const escolher = (f: File | undefined) => f && enviar.mutate(f);
 
+  // Colar vale na janela inteira, também quando ela abriu de um item: passa a valer a foto colada. Texto colado no
+  // motivo segue normal, porque só a imagem é tomada aqui.
+  const usarColada = (f: File) => {
+    if (enviar.isPending) return;
+    if (!externa) {
+      setExterna(true);
+      setFora(new Set());
+    }
+    enviar.mutate(f);
+  };
+  const colada = useRef(usarColada);
+  colada.current = usarColada;
+  useEffect(() => {
+    if (!podeEditar) return;
+    const colar = (e: ClipboardEvent) => {
+      const img = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
+      if (!img) return;
+      e.preventDefault();
+      colada.current(arquivoColado(img, img.name));
+    };
+    document.addEventListener("paste", colar);
+    return () => document.removeEventListener("paste", colar);
+  }, [podeEditar]);
+
+  // O botão é para quem não tem Ctrl+V (celular). Só existe em página segura (https ou localhost).
+  const podeLerAreaDeTransferencia = !!navigator.clipboard?.read;
+  const colarPeloBotao = async () => {
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const tipo = item.types.find((t) => t.startsWith("image/"));
+        if (tipo) return usarColada(arquivoColado(await item.getType(tipo)));
+      }
+      toast("Não há imagem na área de transferência", "erro");
+    } catch {
+      toast("O navegador não deixou ler a área de transferência: use Ctrl+V", "erro");
+    }
+  };
+
   return (
     <Modal titulo="Filtrar por rosto" onClose={onClose} largura="max-w-3xl">
       {!podeEditar ? (
@@ -265,9 +312,22 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
               }}
             >
               <Upload className="size-5" />
-              {enviar.isPending ? "Procurando rostos na foto…" : foto ? "Trocar a foto" : "Arraste uma foto aqui ou clique para escolher"}
+              {enviar.isPending ? "Procurando rostos na foto…" : foto ? "Trocar a foto" : "Arraste uma foto aqui, cole com Ctrl+V ou clique para escolher"}
               <span className="text-xs text-faint">A foto fica guardada no caso com o SHA-256.</span>
               <input ref={arquivo} type="file" accept="image/*" className="hidden" aria-label="Foto externa" onChange={(e) => escolher(e.target.files?.[0])} />
+              {podeLerAreaDeTransferencia && (
+                <button
+                  type="button"
+                  className="btn mt-1 px-2 py-1 text-xs"
+                  disabled={enviar.isPending}
+                  onClick={(e) => {
+                    e.stopPropagation(); // o clique na área abre a escolha de arquivo
+                    void colarPeloBotao();
+                  }}
+                >
+                  <ClipboardPaste className="size-3.5" /> Colar imagem
+                </button>
+              )}
             </div>
           )}
           {carregando && <p className="text-sm text-muted">Procurando os rostos do item…</p>}

@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui";
 import { Envoltorio, resposta } from "@/test/util";
-import { abrirFiltroRosto, FiltroRostoHost } from "./FiltroRosto";
+import { abrirFiltroRosto, arquivoColado, FiltroRostoHost } from "./FiltroRosto";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ podeEditar: true, admin: false, user: { nome: "teste" } }) }));
 
@@ -24,6 +24,7 @@ function montar(url: string) {
         envios.push(corpo);
         return resposta({ itens: corpo.rostos.map((r) => ({ id: r * 10 })), faltam: [] });
       }
+      if (String(alvo).includes("/rostos/busca/foto")) return resposta({ sha256: "a".repeat(64), nome: "f.png", rostos: [] });
       return resposta({});
     }),
   );
@@ -70,6 +71,28 @@ describe("filtro por rosto", () => {
     act(() => void abrirFiltroRosto({ rostos: [rosto(5)] }));
     await screen.findByText("Rostos selecionados: 1/1");
     expect((screen.getByLabelText("Todos os rostos selecionados") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("imagem colada vira a foto procurada, também na janela aberta de um item", async () => {
+    montar("/analise");
+    act(() => void abrirFiltroRosto({ rostos: [rosto(1)] }));
+    await screen.findByText("Rostos selecionados: 1/1");
+    const texto = { clipboardData: { files: [] } };
+    expect(fireEvent.paste(document.body, texto)).toBe(true); // texto: o navegador cola como sempre
+    expect(screen.queryByLabelText("Foto externa")).toBeNull();
+    const imagem = new File(["x"], "image.png", { type: "image/png" });
+    expect(fireEvent.paste(document.body, { clipboardData: { files: [imagem] } })).toBe(false);
+    expect(await screen.findByLabelText("Foto externa")).toBeTruthy();
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("/rostos/busca/foto"))).toBe(true));
+    const url = String(vi.mocked(fetch).mock.calls.find(([u]) => String(u).includes("/rostos/busca/foto"))![0]);
+    expect(new URL(url, "http://x").searchParams.get("nome")).toBe("imagem colada.png");
+  });
+
+  it("o nome de um arquivo copiado é mantido; o genérico do print, não", () => {
+    const png = new Blob(["x"], { type: "image/png" });
+    expect(arquivoColado(png, "suspeito.png").name).toBe("suspeito.png");
+    expect(arquivoColado(png, "image.png").name).toBe("imagem colada.png");
+    expect(arquivoColado(png).name).toBe("imagem colada.png");
   });
 
   it("sem o filtro, a ordem por semelhança volta à anterior", async () => {

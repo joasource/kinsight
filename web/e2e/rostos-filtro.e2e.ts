@@ -40,3 +40,29 @@ test("Filtro por rosto: do item destacado, as duas mídias parecidas, com o chip
   await expect(page).not.toHaveURL(/rostos=/);
   await expect(page).not.toHaveURL(/ordem=similaridade/);
 });
+
+test("Filtro por rosto: a foto colada da área de transferência, pelo teclado e pelo botão", async ({ page, context }) => {
+  test.skip(celular(page), "a janela é a mesma; o celular não tem Ctrl+V");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  // a leitura dos rostos da foto pede os modelos, que o servidor de teste não tem: só essa resposta é de mentira
+  const nomes: string[] = [];
+  await page.route("**/api/rostos/busca/foto?*", async (rota) => {
+    nomes.push(new URL(rota.request().url()).searchParams.get("nome") ?? "");
+    await rota.fulfill({ json: { sha256: "0".repeat(64), nome: nomes.at(-1), rostos: [{ seq: 0, caixa: [0.25, 0.25, 0.75, 0.75] }] } });
+  });
+  await page.goto("/analise");
+  await assentar(page);
+  await page.getByRole("button", { name: "Rosto", exact: true }).click();
+  await page.evaluate(async () => {
+    const tela = document.createElement("canvas");
+    tela.width = tela.height = 120;
+    tela.getContext("2d")!.fillRect(30, 30, 60, 60);
+    const png = await new Promise<Blob>((ok) => tela.toBlob((b) => ok(b!), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+  });
+  await page.keyboard.press("Control+V");
+  await expect(page.getByText("Rostos selecionados: 1/1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rosto 1 da imagem" })).toBeVisible();
+  await page.getByRole("button", { name: "Colar imagem" }).click();
+  await expect.poll(() => nomes).toEqual(["imagem colada.png", "imagem colada.png"]);
+});
