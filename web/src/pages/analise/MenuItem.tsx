@@ -411,7 +411,8 @@ export function MenuItem({
   return <Menu x={alvo.x} y={alvo.y} titulo={titulo} entradas={entradas} onFechar={onFechar} />;
 }
 
-function NovoMarcador({ onCriar }: { onCriar: (nome: string) => void }) {
+/** ``focar``: o menu abre com o cursor neste campo. */
+export function NovoMarcador({ onCriar, focar }: { onCriar: (nome: string) => void; focar?: boolean }) {
   const [nome, setNome] = useState("");
   return (
     <form
@@ -428,6 +429,7 @@ function NovoMarcador({ onCriar }: { onCriar: (nome: string) => void }) {
         value={nome}
         onChange={(e) => setNome(e.target.value)}
         aria-label="Novo marcador"
+        data-foco-inicial={focar || undefined}
       />
       <button type="submit" className="btn btn-primary px-2 py-0.5 text-xs" disabled={!nome.trim()}>
         Pôr
@@ -440,7 +442,22 @@ function NovoMarcador({ onCriar }: { onCriar: (nome: string) => void }) {
 
 const opcoes = (lista: Element | null) => [...(lista?.querySelectorAll<HTMLButtonElement>(":scope > li > [role^='menuitem']:not(:disabled)") ?? [])];
 
-export function Menu({ x, y, titulo, entradas, onFechar }: { x: number; y: number; titulo: string; entradas: Entrada[]; onFechar: () => void }) {
+export function Menu({
+  x,
+  y,
+  titulo,
+  entradas,
+  onFechar,
+  rodape,
+}: {
+  x: number;
+  y: number;
+  titulo: string;
+  entradas: Entrada[];
+  onFechar: () => void;
+  /** Embaixo das opções (o campo de marcador novo). */
+  rodape?: ReactNode;
+}) {
   const caixa = useRef<HTMLDivElement>(null);
   const [aberto, setAberto] = useState<string | null>(null);
   // Submenu aberto pelo teclado: o foco vai para a primeira opção dele.
@@ -461,7 +478,8 @@ export function Menu({ x, y, titulo, entradas, onFechar }: { x: number; y: numbe
   // não ser que a ação tenha posto o foco em outro lugar (ex.: o campo de uma janela que abriu).
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null;
-    opcoes(caixa.current?.querySelector("[role='menu']") ?? null)[0]?.focus();
+    const inicial = caixa.current?.querySelector<HTMLElement>("[data-foco-inicial]");
+    (inicial ?? opcoes(caixa.current?.querySelector("[role='menu']") ?? null)[0])?.focus();
     return () => {
       const agora = document.activeElement;
       if (!agora || agora === document.body || !agora.isConnected) antes?.focus?.();
@@ -496,6 +514,7 @@ export function Menu({ x, y, titulo, entradas, onFechar }: { x: number; y: numbe
     if (alvo.tagName === "INPUT") {
       if (e.key === "Escape") {
         e.preventDefault();
+        if (!noSub) return onFechar();
         setAberto(null);
         pai()?.focus();
       }
@@ -542,7 +561,10 @@ export function Menu({ x, y, titulo, entradas, onFechar }: { x: number; y: numbe
   return (
     <div
       ref={caixa}
-      className="k-menu fade-in fixed z-50 w-72 rounded-lg border border-border-strong bg-surface py-1 text-[0.8125rem] shadow-xl"
+      className={clsx(
+        "k-menu fade-in fixed z-50 w-72 rounded-lg border border-border-strong bg-surface py-1 text-[0.8125rem] text-text shadow-xl",
+        rodape && "max-h-[70vh] overflow-y-auto",
+      )}
       style={pos}
       onKeyDown={teclado}
       onContextMenu={(e) => e.preventDefault()}
@@ -557,6 +579,7 @@ export function Menu({ x, y, titulo, entradas, onFechar }: { x: number; y: numbe
         }}
         focarSub={focarSub}
         rotulo={titulo}
+        rodape={rodape}
       />
     </div>
   );

@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { urlAnexo } from "@/api/client";
 import type { AudioItem } from "@/api/types";
 import { useToast } from "@/components/ui";
-import { blocoCarregado } from "@/lib/analise";
+import { blocoCarregado, recolocar } from "@/lib/analise";
 import { documentoDoItem, midiasDoItem, type Aberta } from "./Midia";
 
 /** Mídia em tela cheia da Análise (duplo clique ou Enter): foto, vídeo e áudio abrem nela; documento, numa aba nova.
@@ -16,6 +16,7 @@ export function useTelaCheia({
   destacar,
   setParam,
   setLateral,
+  filtro,
 }: {
   sel: number | null;
   linhas: (AudioItem | undefined)[];
@@ -25,6 +26,8 @@ export function useTelaCheia({
   destacar: (id: number | null) => void;
   setParam: (k: string, v: string | null) => void;
   setLateral: (id: number | null) => void;
+  /** Filtros, busca e ordem de agora: o item aberto só é mantido fora do resultado enquanto eles não mudam. */
+  filtro: string;
 }) {
   const toast = useToast();
   const [aberta, setAberta] = useState<(Aberta & { lista?: AudioItem[] }) | null>(null);
@@ -56,14 +59,23 @@ export function useTelaCheia({
   const fecharAberta = useCallback(() => setAberta(null), []);
   // Tela cheia pelo resultado: ← → andam pelo trecho já carregado em volta do item, e as páginas vizinhas vão sendo
   // pedidas (nos dois sentidos) conforme ele anda.
-  const idxAberta = aberta && !aberta.lista ? (indice.get(aberta.item) ?? -1) : -1;
+  // Revisado na própria tela cheia, o item pode sair do filtro: fica na posição em que estava até se andar para outro.
+  const id = aberta && !aberta.lista ? aberta.item : null;
+  const achado = id != null ? indice.get(id) : undefined;
+  const visto = useRef<{ item: AudioItem; i: number; filtro: string } | null>(null);
+  const atual = achado != null ? linhas[achado] : undefined;
+  if (achado != null && atual) visto.current = { item: atual, i: achado, filtro };
+  const v = visto.current;
+  const guardado = achado == null && v && v.item.id === id && v.filtro === filtro ? v : null;
+  const idxAberta = achado ?? guardado?.i ?? -1;
   const blocoAberta = useMemo(() => {
-    const [ini, fim] = blocoCarregado(linhas, idxAberta);
-    return { ini, fim, itens: linhas.slice(ini, fim) as AudioItem[] };
-  }, [linhas, idxAberta]);
+    const todas = guardado ? recolocar(linhas, guardado.i, guardado.item) : linhas;
+    const [ini, fim] = blocoCarregado(todas, idxAberta);
+    return { ini, fim, itens: todas.slice(ini, fim) as AudioItem[] };
+  }, [linhas, idxAberta, guardado]);
   useEffect(() => {
     if (idxAberta >= 0) pedir(idxAberta - 40, idxAberta + 40);
   }, [idxAberta, pedir]);
   const maisAberta = useCallback(() => pedir(blocoAberta.fim, blocoAberta.fim + 40), [pedir, blocoAberta.fim]);
-  return { aberta, setAberta, abrir, trocarAberta, trocarAbertaRel, fecharAberta, blocoAberta, maisAberta };
+  return { aberta, setAberta, abrir, trocarAberta, trocarAbertaRel, fecharAberta, blocoAberta, maisAberta, foraDoFiltro: !!guardado };
 }

@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { blocoCarregado, distancia, guardarArranjo, juntarPaginas, lerArranjo, limitarColunas, PAINEIS, paineisNovos, paginasEntre, vizinho } from "./analise";
+import {
+  blocoCarregado,
+  distancia,
+  guardarArranjo,
+  juntarPaginas,
+  lerArranjo,
+  limitarColunas,
+  PAINEIS,
+  paineisNovos,
+  paginasEntre,
+  recolocar,
+  vizinho,
+} from "./analise";
 
 describe("arranjo da mesa", () => {
   const arranjo = {
@@ -82,6 +94,14 @@ describe("janelas esparsas", () => {
     expect(blocoCarregado(l, 7)).toEqual([7, 8]);
     expect(blocoCarregado(l, 5)).toEqual([5, 5]);
     expect(blocoCarregado(l, -1)).toEqual([-1, -1]);
+  });
+});
+
+describe("item que saiu do filtro com a mídia aberta", () => {
+  it("volta à posição que tinha, e o seguinte continua sendo o que veio para o lugar dele", () => {
+    expect(recolocar([1, 3, 4], 1, 2)).toEqual([1, 2, 3, 4]);
+    expect(recolocar([], 0, 2)).toEqual([2]);
+    expect(recolocar([1], 5, 2)).toEqual([1, 2]);
   });
 });
 

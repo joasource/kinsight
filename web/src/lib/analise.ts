@@ -132,6 +132,14 @@ export function juntarPaginas(antes: number[], agora: number[], max: number): nu
   return [...agora, ...resto.slice(0, Math.max(0, max - agora.length))];
 }
 
+/** As linhas com o item recolocado na posição ``i`` que ele tinha: a tela cheia não fecha nem pula quando o item aberto
+ * sai do filtro, e o seguinte continua sendo o que veio para o lugar dele. */
+export function recolocar<T>(linhas: readonly T[], i: number, item: T): T[] {
+  const r = linhas.slice();
+  r.splice(Math.min(i, r.length), 0, item);
+  return r;
+}
+
 /** Trecho carregado sem buracos em volta da linha ``i``: [início, fim) (vazio se ela não está carregada). */
 export function blocoCarregado(linhas: readonly unknown[], i: number): [number, number] {
   if (i < 0 || i >= linhas.length || linhas[i] === undefined) return [i, i];

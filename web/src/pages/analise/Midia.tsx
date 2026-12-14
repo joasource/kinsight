@@ -12,12 +12,14 @@ import { dataHora, nomeConversa, num } from "@/lib/format";
 import { usePreferencia } from "@/lib/preferencias";
 import { DocumentoAberto } from "./Documento";
 import { InfoMidia } from "./InfoMidia";
+import { useRevisaoMidia } from "./RevisaoMidia";
 import { remetenteDe } from "./Tabela";
 
 // Mídia aberta da página Análise (duplo clique ou Enter na tabela/galeria): foto, vídeo ou áudio em tela cheia, com
 // ← → passando pelas mídias do item e depois pelas dos itens seguintes do resultado, na ordem da tabela. Documento
 // (PDF e outros) abre numa aba nova. A proteção (desfoque/cinza) vale aqui também, com "Mostrar este". Informações
-// (tecla i) abre ao lado o painel do arquivo e do item, e fica aberto nas próximas mídias.
+// (tecla i) abre ao lado o painel do arquivo e do item, e fica aberto nas próximas mídias. A faixa de baixo revisa o
+// item sem sair daqui (RevisaoMidia).
 
 /** Mídia que abre na tela cheia; áudio com ``anexo`` null é o próprio áudio do item (mensagem de voz). */
 export type Midia =
@@ -90,6 +92,7 @@ export function MidiaAberta({
   onClose,
   acoes,
   arquivo = false,
+  foraDoFiltro = false,
 }: {
   itens: AudioItem[];
   /** Posição no resultado do primeiro de ``itens`` (o trecho carregado em volta do item). */
@@ -107,6 +110,8 @@ export function MidiaAberta({
   acoes?: React.ReactNode;
   /** Modo arquivo: cada item é um arquivo só e o documento abre aqui (página Arquivos), em vez de numa aba nova. */
   arquivo?: boolean;
+  /** O item deixou de atender ao filtro depois de aberto (revisado aqui), e continua na tela. */
+  foraDoFiltro?: boolean;
 }) {
   const comTecla = useTecla();
   const pos = itens.findIndex((x) => x.id === aberta.item);
@@ -149,8 +154,19 @@ export function MidiaAberta({
     const el = caixa.current?.querySelector<HTMLMediaElement>("video, audio");
     if (el) void (el.paused ? el.play().catch(() => undefined) : el.pause());
   };
+  // O foco vem para a tela cheia: na Galeria ele ficava por baixo, e ela tomava as setas. Ao fechar, volta para onde estava.
+  const tela = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    tela.current?.focus();
+    return () => {
+      if (antes?.isConnected) antes.focus();
+    };
+  }, []);
+  const revisao = useRevisaoMidia(a);
   // Tela cheia: enquanto aberta, só as teclas dela valem.
   useAtalhos("imagem", {
+    ...revisao.acoes,
     "imagem.fechar": onClose,
     "imagem.anterior": ant && (() => onTrocar(ant)),
     "imagem.proximo": prox && (() => onTrocar(prox)),
@@ -169,7 +185,13 @@ export function MidiaAberta({
   const urlDaImagem = m.anexo ? urlImagemAnexo(m.anexo) : url; // o HEIC do iPhone/iCloud o navegador não abre: vem a cópia JPEG
   const nome = m.anexo?.nome || nomeTipo(m.tipo, 1);
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/90 text-white" role="dialog" aria-label={`Mídia do item ${a.id}`}>
+    <div
+      ref={tela}
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex flex-col bg-black/90 text-white outline-none"
+      role="dialog"
+      aria-label={`Mídia do item ${a.id}`}
+    >
       <div className="flex min-w-0 shrink-0 items-center gap-3 px-4 py-2 text-xs text-white/75">
         <span className="font-semibold text-white">Item #{a.id}</span>
         <span className="tabular-nums">{dataHora(a.ts_local)}</span>
@@ -177,7 +199,7 @@ export function MidiaAberta({
           {nomeConversa(a)} · {remetenteDe(a)}
         </span>
         <span className="ml-auto shrink-0 tabular-nums" title="Posição do item no resultado">
-          {num(deslocamento + pos + 1)} de {num(total)} itens
+          {foraDoFiltro ? `saiu do filtro · ${num(total)} no resultado` : `${num(deslocamento + pos + 1)} de ${num(total)} itens`}
           {midias.length > 1 && ` · mídia ${aberta.k + 1} de ${midias.length}`}
         </span>
         {acoes}
@@ -213,7 +235,7 @@ export function MidiaAberta({
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div ref={caixa} className={clsx("relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-16 pb-4", revelado && "k-revelar")}>
+        <div ref={caixa} className={clsx("relative flex min-h-0 min-w-0 flex-1 items-center justify-center px-16 pb-1", revelado && "k-revelar")}>
           <button
             className="btn btn-ghost absolute left-3 p-2 text-white disabled:opacity-20"
             disabled={!ant}
@@ -231,10 +253,10 @@ export function MidiaAberta({
                 alt={nome}
                 onLoad={(e) => setRes([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
                 // Imagens pequenas (miniaturas) são ampliadas para ficarem legíveis; a resolução real vai na legenda.
-                className={clsx("max-h-[80vh] max-w-full object-contain", res && res[1] < 300 && "h-[50vh] [image-rendering:pixelated]")}
+                className={clsx("max-h-[75vh] max-w-full object-contain", res && res[1] < 300 && "h-[50vh] [image-rendering:pixelated]")}
               />
             ) : m.tipo === "video" ? (
-              <VideoAnexo id={m.anexo.id} autoPlay className="max-h-[80vh] max-w-full" />
+              <VideoAnexo id={m.anexo.id} autoPlay className="max-h-[75vh] max-w-full" />
             ) : m.tipo === "documento" ? (
               <DocumentoAberto a={a} anexo={m.anexo} termos={termos} />
             ) : (
@@ -273,6 +295,7 @@ export function MidiaAberta({
         </div>
         {info && <InfoMidia a={a} m={m} res={res} dur={dur} termos={termos} nomeFonte={nomeFonte} onClose={() => setInfo(false)} />}
       </div>
+      {revisao.barra}
     </div>
   );
 }

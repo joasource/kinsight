@@ -238,7 +238,6 @@ export default function Arquivos() {
           onClose={() => abrirArquivo(null)}
           acoes={
             <>
-              <MenuMarcadores ids={[item]} desligado={!podeEditar} dica="Põe ou tira marcadores deste arquivo" />
               <Link className="btn btn-ghost px-2 py-0.5 text-xs text-white" to={`/analise?conteudo=arquivos&audio=${item}`} title="Abrir o item na Análise">
                 <ExternalLink className="size-3.5" /> Abrir na Análise
               </Link>

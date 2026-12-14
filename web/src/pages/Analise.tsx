@@ -259,7 +259,7 @@ function Mesa() {
     podeEditar,
     destacar,
   });
-  const { aberta, setAberta, abrir, trocarAberta, trocarAbertaRel, fecharAberta, blocoAberta, maisAberta } = useTelaCheia({
+  const { aberta, setAberta, abrir, trocarAberta, trocarAbertaRel, fecharAberta, blocoAberta, maisAberta, foraDoFiltro } = useTelaCheia({
     sel,
     linhas,
     itens,
@@ -268,6 +268,7 @@ function Mesa() {
     destacar,
     setParam,
     setLateral,
+    filtro: [...sp.entries()].filter(([k]) => k !== "audio").join("&"),
   });
   const urlExplorador = (id?: number) => {
     const p = new URLSearchParams([...sp.entries()].filter(([k]) => k !== "ordem" && k !== "dir"));
@@ -1058,7 +1059,8 @@ function Mesa() {
             total={total}
             termos={termos}
             nomeFonte={nomeFonteDe}
-            temMais={blocoAberta.fim < total}
+            temMais={blocoAberta.fim < total + (foraDoFiltro ? 1 : 0)}
+            foraDoFiltro={foraDoFiltro}
             onMais={maisAberta}
             onTrocar={trocarAberta}
             onClose={fecharAberta}

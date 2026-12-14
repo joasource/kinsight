@@ -54,7 +54,7 @@ export function Teclas({ id, className, todas }: { id: string; className?: strin
 }
 
 /** Linha "Atalhos: espaço tocar · j próximo …"; cada item é [id, rótulo] ou [id, id, rótulo] (faixa, como 0–3). */
-export function DicaAtalhos({ ids, className }: { ids: string[][]; className?: string }) {
+export function DicaAtalhos({ ids, className, semTodos }: { ids: string[][]; className?: string; semTodos?: boolean }) {
   const v = usePreferencias();
   const vale = (id: string) => teclasDe(id, v).some((t) => v["atalhos.simples"] || !umaTecla(t));
   const itens = ids.filter((x) => x.slice(0, -1).every(vale));
@@ -74,7 +74,7 @@ export function DicaAtalhos({ ids, className }: { ids: string[][]; className?: s
           {x[x.length - 1]}
         </span>
       ))}
-      {APARELHO === "pc" && (
+      {APARELHO === "pc" && !semTodos && (
         <>
           {" · "}
           <Teclas id="global.ajuda" /> todos

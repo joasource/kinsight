@@ -64,6 +64,9 @@ describe("teclas", () => {
     expect(conflito("gaveta.proximo", "v", sem)?.id).toBe("gaveta.verificado");
     expect(conflito("gaveta.proximo", "c", sem)?.id).toBe("triagem.confirmar");
     expect(conflito("calibracao.nota", "c", sem)).toBeNull();
+    // Relevância e verificado valem também na mídia aberta: não podem tomar uma tecla dela.
+    expect(conflito("gaveta.verificado", "i", sem)?.id).toBe("imagem.info");
+    expect(conflito("imagem.marcadores", "2", sem)?.id).toBe("gaveta.relevancia-2");
     // Começo de sequência choca com a sequência.
     expect(conflito("gaveta.verificado", "g", sem)?.id).toMatch(/^ir\./);
   });

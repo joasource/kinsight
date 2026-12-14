@@ -6,6 +6,8 @@ import { voltarPadrao } from "@/lib/preferencias";
 import { Envoltorio, fetchFalso } from "@/test/util";
 import { MidiaAberta } from "./Midia";
 
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ podeEditar: true }) }));
+
 const anexo = (id: number, tipo: string, nome: string, mime: string, extra = {}) => ({
   id,
   tipo,

@@ -78,7 +78,7 @@ export function useMarcacao({ id, destacado, podeEditar }: { id: string | undefi
 
 /** Teclas dos marcadores (1 a 0 põem; Alt ou Shift tira) sobre ``alvo``: as mesmas da Análise (uma tecla que um atalho
  *  já usa fica com o atalho). Usado por Conversas e pela página E-mails; ``vazio`` completa o aviso de "sem alvo". */
-export function useTeclasMarcadores(alvo: number[], podeEditar: boolean, vazio = "Abra ou selecione mensagens") {
+export function useTeclasMarcadores(alvo: number[], podeEditar: boolean, vazio = "Abra ou selecione mensagens", capturar = false) {
   const marcadores = useMarcadores();
   const { aplicar } = useAplicarMarcadores();
   const toast = useToast();
@@ -99,9 +99,9 @@ export function useTeclasMarcadores(alvo: number[], podeEditar: boolean, vazio =
       if (!r.alvo.length) r.toast(`${r.vazio} para ${tirar ? "tirar" : "pôr"} “${m.nome}”.`, "erro");
       else r.aplicar(r.alvo, [m.nome], tirar);
     };
-    window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
-  }, []);
+    window.addEventListener("keydown", aoTeclar, capturar);
+    return () => window.removeEventListener("keydown", aoTeclar, capturar);
+  }, [capturar]);
 }
 
 /** "N selecionadas" + menu Marcador (pôr, tirar, criar) da barra da conversa. Só para quem pode editar. */

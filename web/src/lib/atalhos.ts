@@ -22,7 +22,8 @@ export const CONTEXTOS: { id: Contexto; rotulo: string; sub: string; junto: Cont
   { id: "menu", rotulo: "Menu aberto", sub: "menu do usuário, menu do celular e menu do item na Análise", junto: [] },
 ];
 
-export type Atalho = { id: string; contexto: Contexto; teclas: readonly string[]; descricao: string };
+/** ``tambem``: outros contextos em que o mesmo atalho (com as mesmas teclas) vale. */
+export type Atalho = { id: string; contexto: Contexto; tambem?: Contexto[]; teclas: readonly string[]; descricao: string };
 
 /** Páginas do menu com atalho padrão "g" + letra; as demais podem ganhar um em Personalizar. */
 const IR: Record<string, string> = { painel: "p", explorar: "e", analise: "a", conversas: "c", pessoas: "s", rede: "r", triagem: "t", tarefas: "f" };
@@ -58,7 +59,7 @@ export const ATALHOS: Atalho[] = [
     teclas: ["enter"],
     descricao: "Abrir a mídia do item destacado (foto, vídeo e áudio em tela cheia; documento numa aba nova)",
   },
-  { id: "analise.marcadores", contexto: "analise", teclas: ["ctrl+b"], descricao: "Abrir o gerenciador de marcadores" },
+  { id: "analise.marcadores", contexto: "analise", tambem: ["imagem"], teclas: ["ctrl+b"], descricao: "Abrir o gerenciador de marcadores" },
   { id: "analise.menu", contexto: "analise", teclas: ["shift+f10", "contextmenu"], descricao: "Abrir o menu do item destacado (o mesmo do clique direito)" },
   {
     id: "analise.relacionamentos",
@@ -69,8 +70,14 @@ export const ATALHOS: Atalho[] = [
   { id: "gaveta.tocar", contexto: "gaveta", teclas: ["space"], descricao: "Tocar ou pausar" },
   { id: "gaveta.proximo", contexto: "gaveta", teclas: ["j", "arrowdown"], descricao: "Próximo item" },
   { id: "gaveta.anterior", contexto: "gaveta", teclas: ["k", "arrowup"], descricao: "Item anterior" },
-  ...[0, 1, 2, 3].map((n) => ({ id: `gaveta.relevancia-${n}`, contexto: "gaveta" as const, teclas: [String(n)], descricao: `Relevância ${n}` })),
-  { id: "gaveta.verificado", contexto: "gaveta", teclas: ["v"], descricao: "Marcar ou desmarcar verificado" },
+  ...[0, 1, 2, 3].map((n) => ({
+    id: `gaveta.relevancia-${n}`,
+    contexto: "gaveta" as const,
+    tambem: ["imagem" as const],
+    teclas: [String(n)],
+    descricao: `Relevância ${n} (também na mídia aberta)`,
+  })),
+  { id: "gaveta.verificado", contexto: "gaveta", tambem: ["imagem"], teclas: ["v"], descricao: "Marcar ou desmarcar verificado (também na mídia aberta)" },
   { id: "gaveta.fechar", contexto: "gaveta", teclas: ["esc"], descricao: "Fechar a gaveta" },
   { id: "triagem.confirmar", contexto: "triagem", teclas: ["c"], descricao: "Aceitar a relevância sugerida pela IA" },
   { id: "triagem.descartar", contexto: "triagem", teclas: ["x"], descricao: "Descartar a sugestão (falso positivo)" },
@@ -85,6 +92,8 @@ export const ATALHOS: Atalho[] = [
   { id: "imagem.fechar", contexto: "imagem", teclas: ["esc"], descricao: "Fechar a imagem" },
   { id: "imagem.tocar", contexto: "imagem", teclas: ["space"], descricao: "Tocar ou pausar o vídeo ou o áudio aberto" },
   { id: "imagem.info", contexto: "imagem", teclas: ["i"], descricao: "Mostrar ou esconder as informações da mídia (Análise)" },
+  { id: "imagem.marcadores", contexto: "imagem", teclas: ["t"], descricao: "Pôr ou tirar marcadores do item aberto (mídia aberta)" },
+  { id: "imagem.novo-marcador", contexto: "imagem", teclas: ["n"], descricao: "Criar um marcador e pôr no item aberto (mídia aberta)" },
   { id: "menu.fechar", contexto: "menu", teclas: ["esc"], descricao: "Fechar o menu" },
 ];
 
@@ -174,8 +183,9 @@ export function conflito(id: string, tecla: string, v: Pick<Valores, "atalhos.te
   const meu = atalho(id);
   if (!meu) return null;
   const choca = (a: string, b: string) => a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `);
-  for (const outro of ATALHOS)
-    if (outro.id !== id && coexistem(meu.contexto, outro.contexto) && teclasDe(outro.id, v).some((t) => choca(t, tecla))) return outro;
+  const onde = (a: Atalho) => [a.contexto, ...(a.tambem ?? [])];
+  const juntos = (a: Atalho) => onde(meu).some((x) => onde(a).some((y) => coexistem(x, y)));
+  for (const outro of ATALHOS) if (outro.id !== id && juntos(outro) && teclasDe(outro.id, v).some((t) => choca(t, tecla))) return outro;
   return null;
 }
 
