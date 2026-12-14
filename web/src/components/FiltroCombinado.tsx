@@ -4,7 +4,7 @@ import { Check, Pencil, Save, Trash2, Workflow, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api, ApiError } from "@/api/client";
 import type { ContagemCombinado, FiltrosProntos } from "@/api/types";
-import { ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
+import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { FontesSuspenso, lerFontes } from "@/components/FontesChips";
 import { Modal, Segmentado } from "@/components/ui";
 import { useCaso } from "@/lib/caso";
@@ -30,7 +30,7 @@ import {
   tirar,
   trocar,
 } from "@/lib/combinado";
-import { type Filtros, filtrosParaQuery, salvosDoCaso } from "@/lib/filtros";
+import { type Filtros, filtrosParaQuery, porCampo, salvosDoCaso } from "@/lib/filtros";
 import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
 import { num } from "@/lib/format";
 import { travada, usePreferencia } from "@/lib/preferencias";
@@ -110,8 +110,8 @@ function EditorCombinado({ filtros, set, onClose }: { filtros: Filtros; set: (p:
   }, [contagem.data, atraso, texto, limpo]);
   // Com nome (pronto, salvo), só os valores ao lado dele; sem nome, cada filtro com o seu rótulo ("Apagado no aparelho sim").
   const nomeBloco = (b: Bloco) =>
-    Object.entries(b.f)
-      .map(([k, v]) => (b.r ? "" : `${ROTULOS_FILTRO[k as keyof Filtros] ?? k} `) + nomeFiltro(k as keyof Filtros, v))
+    porCampo(Object.keys(b.f) as (keyof Filtros)[])
+      .map((k) => (b.r ? "" : `${ROTULOS_FILTRO[k] ?? k} `) + frase(nomeFiltro, k, b.f as Filtros))
       .join(" · ");
   const salvosDoCasoC = combinadosDoCaso(salvosC, caso?.slug);
   const preso = travada("filtros.combinados");

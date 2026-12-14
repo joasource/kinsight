@@ -179,6 +179,17 @@ class Filtros:
     com_lugar_reconhecido: bool | None = None
     com_midia: bool | None = None  # tem texto extraído dos anexos (OCR, PDF, fala do vídeo, descrição)
     na_imagem: list[str] = field(default_factory=list)  # a IA de visão viu (arma, droga…; qualquer uma delas)
+    # Marcação por valor nas listas: os campos sem prefixo são o OU (basta um); ``e_``: o item tem que ter cada um;
+    # ``nao_``: não pode ter nenhum. Tipo de item só tem ``nao_`` (cada item é de um tipo só).
+    e_na_imagem: list[str] = field(default_factory=list)
+    e_categoria: list[str] = field(default_factory=list)
+    e_tag: list[str] = field(default_factory=list)
+    e_lugar_reconhecido: list[str] = field(default_factory=list)
+    nao_na_imagem: list[str] = field(default_factory=list)
+    nao_categoria: list[str] = field(default_factory=list)
+    nao_tag: list[str] = field(default_factory=list)
+    nao_lugar_reconhecido: list[str] = field(default_factory=list)
+    nao_itens: list[str] = field(default_factory=list)
     fora_da_triagem: bool = False  # sem análise de texto ou relevância < 2 (não aparece na Triagem)
     voz_remetente: str | None = None  # confere | diverge: a voz do áudio é (ou não) a do remetente declarado
     remetentes: list[str] = field(default_factory=list)  # chave do remetente ou "titular" (qualquer um)
@@ -217,13 +228,31 @@ class Filtros:
                 w.append(f"{coluna} IN ({','.join('?' * len(valores))})")
                 p.extend(valores)
 
+        def marcados(molde: str, ou: list, e: list, nao: list) -> None:
+            """``molde`` é a condição, com ``<?>`` no lugar das interrogações. OU: basta um; E: cada valor é uma
+            condição; NÃO: nenhum deles (o que dá NULL não tem o valor, então passa, como no NÃO do combinado)."""
+
+            def cond(valores: list) -> str:
+                return molde.replace("<?>", ",".join("?" * len(valores)))
+
+            if ou:
+                w.append(cond(ou))
+                p.extend(ou)
+            for v in sorted(set(e)):
+                w.append(cond([v]))
+                p.append(v)
+            if nao:
+                fora = sorted(set(nao))
+                w.append(f"NOT coalesce(({cond(fora)}), 0)")
+                p.extend(fora)
+
         if not self.fora_do_caso and not self.fontes:
             w.append(ativa())
         em("a.conta_id", self.contas)
         em("a.conversa_id", self.conversas)
         em("a.fonte_id", self.fontes)
         em("c.tipo", self.tipos_conversa)
-        em("a.tipo", self.tipos_item)
+        marcados("a.tipo IN (<?>)", self.tipos_item, [], self.nao_itens)
         em(SQL_CONTEUDO, self.conteudo)
         em("a.status_transcricao", self.status)
         em("a.origem", self.origem)
@@ -254,9 +283,7 @@ class Filtros:
         if self.relevancia_min is not None:
             w.append("coalesce(r.relevancia, -1) >= ?")
             p.append(self.relevancia_min)
-        if self.tag:
-            w.append(f"a.id IN (SELECT audio_id FROM audio_tags WHERE tag IN ({','.join('?' * len(self.tag))}))")
-            p.extend(self.tag)
+        marcados("a.id IN (SELECT audio_id FROM audio_tags WHERE tag IN (<?>))", self.tag, self.e_tag, self.nao_tag)
         hora = "CAST(strftime('%H', a.ts_local) AS INTEGER)"
         if self.hora_de is not None and self.hora_ate is not None and self.hora_de > self.hora_ate:
             # De 22 a 5: vira a meia-noite (22h às 5h59).
@@ -275,12 +302,12 @@ class Filtros:
         if self.llm_rel_min is not None:
             w.append("l.relevancia >= ?")
             p.append(self.llm_rel_min)
-        if self.categoria:
-            w.append(
-                "a.id IN (SELECT audio_id FROM llm_item_categorias "
-                f"WHERE categoria IN ({','.join('?' * len(self.categoria))}))"
-            )
-            p.extend(self.categoria)
+        marcados(
+            "a.id IN (SELECT audio_id FROM llm_item_categorias WHERE categoria IN (<?>))",
+            self.categoria,
+            self.e_categoria,
+            self.nao_categoria,
+        )
         if self.triagem:
             cond = []
             if "pendente" in self.triagem:
@@ -317,19 +344,20 @@ class Filtros:
             w.append(("" if self.lugar_consultado else "NOT ") + SQL_LUGAR_CONSULTADO)
         if self.com_lugar_reconhecido is not None:
             w.append(("" if self.com_lugar_reconhecido else "NOT ") + SQL_LUGAR_RECONHECIDO)
-        if self.lugar_reconhecido:
-            w.append(
-                f"EXISTS (SELECT 1 FROM json_each({JSON_LUGAR_RECONHECIDO}) lr0 "
-                f"WHERE {sql_nome_lugar('lr0')} IN ({','.join('?' * len(self.lugar_reconhecido))}))"
-            )
-            p.extend(self.lugar_reconhecido)
+        marcados(
+            f"EXISTS (SELECT 1 FROM json_each({JSON_LUGAR_RECONHECIDO}) lr0 WHERE {sql_nome_lugar('lr0')} IN (<?>))",
+            self.lugar_reconhecido,
+            self.e_lugar_reconhecido,
+            self.nao_lugar_reconhecido,
+        )
         if self.com_midia is not None:
             w.append("a.midia IS NOT NULL" if self.com_midia else "a.midia IS NULL")
-        if self.na_imagem:
-            w.append(
-                f"a.id IN (SELECT audio_id FROM midia_itens WHERE categoria IN ({','.join('?' * len(self.na_imagem))}))"
-            )
-            p.extend(self.na_imagem)
+        marcados(
+            "a.id IN (SELECT audio_id FROM midia_itens WHERE categoria IN (<?>))",
+            self.na_imagem,
+            self.e_na_imagem,
+            self.nao_na_imagem,
+        )
         if self.fora_da_triagem:
             w.append("(l.audio_id IS NULL OR l.relevancia < 2)")
         if self.voz_remetente in ("confere", "diverge"):
@@ -439,6 +467,20 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
     "compartilhado": ("compartilhado", "bool"),
     "so_miniatura": ("so_miniatura", "bool"),
     "fora_da_triagem": ("fora_da_triagem", "bool"),
+    **{
+        k: (k, "strs")
+        for k in (
+            "e_na_imagem",
+            "e_categoria",
+            "e_tag",
+            "e_lugar_reconhecido",
+            "nao_na_imagem",
+            "nao_categoria",
+            "nao_tag",
+            "nao_lugar_reconhecido",
+            "nao_itens",
+        )
+    },
 }
 
 

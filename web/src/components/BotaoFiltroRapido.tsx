@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { BookmarkPlus, Check } from "lucide-react";
 import { ativosDe } from "@/pages/analise/PainelFiltros";
-import { ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
+import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { useToast } from "@/components/ui";
 import { useCaso } from "@/lib/caso";
 import { type Filtros, mesmosFiltros, salvoParaTexto, salvosDoCaso } from "@/lib/filtros";
@@ -18,7 +18,7 @@ export function BotaoFiltroRapido({ filtros, compacto = false }: { filtros: Filt
   const ativos = ativosDe(filtros);
   if (!ativos.length || travada("filtros.salvos")) return null;
   const salvo = salvosDoCaso(lista, caso?.slug).find((s) => mesmosFiltros(s.filtros, filtros));
-  const nome = ativos.map((k) => `${ROTULOS_FILTRO[k] ?? k}: ${nomeFiltro(k, filtros[k]!)}`).join(" · ");
+  const nome = ativos.map((k) => `${ROTULOS_FILTRO[k] ?? k}: ${frase(nomeFiltro, k, filtros)}`).join(" · ");
   const criar = () => {
     const texto = salvoParaTexto(nome, filtros, caso?.slug ?? "");
     if (!texto) return;

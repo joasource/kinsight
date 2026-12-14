@@ -1,5 +1,5 @@
 import { type Bloco, descrever, lerCombinado } from "@/lib/combinado";
-import type { Filtros } from "@/lib/filtros";
+import { campoDe, ehMarcavel, estadosDe, type Filtros, porCampo } from "@/lib/filtros";
 import { CATEGORIA_IMAGEM, CONTEUDO, DIAS_CURTOS, nomeDoLugar, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_ITEM } from "@/lib/format";
 import { nomeFonte, useFontes } from "@/lib/fontes";
 import { rotuloChave, TRIAGEM } from "@/lib/llm";
@@ -67,6 +67,16 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   fontes: "Fonte",
   duplicatas: "Entre fontes",
   combinado: "Combinado",
+  // Os de E e NÃO entram no filtro do campo (ver ``porCampo``); o rótulo é o mesmo.
+  e_na_imagem: "Na imagem",
+  nao_na_imagem: "Na imagem",
+  e_categoria: "Categoria",
+  nao_categoria: "Categoria",
+  e_tag: "Marcador",
+  nao_tag: "Marcador",
+  e_lugar_reconhecido: "Lugar reconhecido na imagem",
+  nao_lugar_reconhecido: "Lugar reconhecido na imagem",
+  nao_itens: "Item",
 };
 
 const ETAPA_PENDENTE: Record<string, string> = {
@@ -93,6 +103,8 @@ export function useNomeFiltro() {
   const { data: meta } = useMeta();
   const { porId: fontePorId } = useFontes();
   const nome = (k: keyof Filtros, v: string): string => {
+    const campo = campoDe(k);
+    if (campo !== k) return nome(campo, v);
     if (k === "combinado") {
       const g = lerCombinado(v);
       return g ? descrever(g, (b) => nomeBloco(b)) : "ilegível";
@@ -192,8 +204,20 @@ export function useNomeFiltro() {
   };
   // Bloco sem rótulo: os filtros dele, como nos chips ("Marcador pix · Dia sáb").
   const nomeBloco = (b: Bloco): string =>
-    Object.entries(b.f)
-      .map(([k, v]) => `${ROTULOS_FILTRO[k as keyof Filtros] ?? k} ${nome(k as keyof Filtros, v)}`)
+    porCampo(Object.keys(b.f) as (keyof Filtros)[])
+      .map((k) => `${ROTULOS_FILTRO[k] ?? k} ${frase(nome, k, b.f as Filtros)}`)
       .join(" · ");
   return nome;
+}
+
+/** O filtro de um campo por extenso: "(A ou B) e C, exceto D". Campo sem marcação por valor: o valor dele. */
+export function frase(nome: (k: keyof Filtros, v: string) => string, k: keyof Filtros, f: Filtros): string {
+  if (!ehMarcavel(k)) return nome(k, f[k] ?? "");
+  const { ou, e, nao } = estadosDe(f, k);
+  const ouTexto = ou.length ? nome(k, ou.join(",")) : "";
+  const partes = [ouTexto && ou.length > 1 && e.length ? `(${ouTexto})` : ouTexto, ...e.map((v) => nome(k, v))].filter(Boolean);
+  const sim = partes.join(" e ");
+  if (!nao.length) return sim;
+  const fora = `exceto ${nao.map((v) => nome(k, v)).join(" e ")}`;
+  return sim ? `${sim}, ${fora}` : fora;
 }

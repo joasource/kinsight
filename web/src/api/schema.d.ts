@@ -23323,6 +23323,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -23438,6 +23456,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -23553,6 +23589,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -26623,6 +26677,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -26767,6 +26839,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -26883,6 +26973,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -27029,6 +27137,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -27143,6 +27269,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -27290,6 +27434,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -27406,6 +27568,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -27518,6 +27698,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -29826,6 +30024,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -32843,6 +33059,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -32965,6 +33199,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -33093,6 +33345,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -33275,6 +33545,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -33392,6 +33680,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -33661,6 +33967,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
@@ -35459,6 +35783,24 @@ export interface operations {
                 com_relevancia?: boolean | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
                 /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
                 categoria_gmail?: string | null;
                 /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */

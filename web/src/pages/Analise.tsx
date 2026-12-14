@@ -11,7 +11,7 @@ import { ComboFiltro } from "@/components/ComboFiltro";
 import { BotaoFiltroRapido } from "@/components/BotaoFiltroRapido";
 import { corDaFonte } from "@/components/FontesChips";
 import FilterBar from "@/components/FilterBar";
-import { ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
+import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { GerenciadorMarcadores } from "@/components/GerenciadorMarcadores";
 import { useMeta } from "@/components/Layout";
 import { useAplicarMarcadores } from "@/components/Marcadores";
@@ -21,7 +21,18 @@ import { GRUPOS_PADRAO, limitarColunas, type Disposicao } from "@/lib/analise";
 import { emCampo, teclaOcupada, useAtalhos, useTecla } from "@/lib/atalhos";
 import { useAuth } from "@/lib/auth";
 import { usePC } from "@/lib/celular";
-import { CHAVES, type Filtros, filtrosParaQuery, useFiltros, useLembrarFiltros } from "@/lib/filtros";
+import {
+  CHAVES,
+  type Filtros,
+  filtrosParaQuery,
+  useFiltros,
+  useLembrarFiltros,
+  type Estado,
+  estadosDe,
+  type Marcavel,
+  MARCAVEIS,
+  marcarEstado,
+} from "@/lib/filtros";
 import { useCaso } from "@/lib/caso";
 import { useFontes } from "@/lib/fontes";
 import { CATEGORIA_IMAGEM, CONTEUDO, num, RELEVANCIA, termosBusca, TIPO_ITEM, nomeDoLugar } from "@/lib/format";
@@ -70,8 +81,14 @@ const FILTROS_IA: (keyof Filtros)[] = [
   "lugar_reconhecido",
   "com_lugar_reconhecido",
   "fora_da_triagem",
+  "e_categoria",
+  "nao_categoria",
+  "e_na_imagem",
+  "nao_na_imagem",
+  "e_lugar_reconhecido",
+  "nao_lugar_reconhecido",
 ];
-const FILTROS_MINHA: (keyof Filtros)[] = ["tag", "com_tag", "relevancia_min", "verificado"];
+const FILTROS_MINHA: (keyof Filtros)[] = ["tag", "e_tag", "nao_tag", "com_tag", "relevancia_min", "verificado"];
 const VISOES = GRUPOS_PADRAO.vis;
 /** Opção "[Sem marcador]" da lista de marcadores (filtro com_tag=false). */
 const SEM_MARCADOR = "[sem]";
@@ -419,6 +436,13 @@ function Mesa() {
     selecionados: lerLista(filtros[k]),
     onAlternar: (v: string) => set({ [k]: alternar(filtros[k], v) }),
   });
+  // Listas com OU (o clique), E e NÃO por valor.
+  const marcavel = (k: Marcavel) => {
+    const { ou, e, nao } = estadosDe(filtros, k);
+    const marcar = (v: string, estado: Estado) => set(marcarEstado(filtros, k, v, estado));
+    return { selecionados: ou, onAlternar: (v: string) => marcar(v, "ou"), estados: { e: MARCAVEIS[k].e ? e : undefined, nao, onMarcar: marcar } };
+  };
+  const marcadosEm = (k: Marcavel) => Object.values(estadosDe(filtros, k)).flat();
   // Sim/não: uma opção por vez (as duas juntas seriam tudo).
   const unico = (k: keyof Filtros) => ({
     selecionados: filtros[k] ? [filtros[k]!] : [],
@@ -436,7 +460,7 @@ function Mesa() {
   // ── Painéis da mesa: conteúdo, aba e botões de cada um (pages/analise/Doca.tsx desenha) ──
   const rodapeNivel = `${rodape} Relevância: escolhe o mínimo (ele e os de cima).`;
   // Palpite do Google Fotos pela imagem: a lista só aparece quando há algum no resultado ou um nome marcado.
-  const lugaresMarcados = lerLista(filtros.lugar_reconhecido);
+  const lugaresMarcados = marcadosEm("lugar_reconhecido");
   const contagemLugares = contagem("lugar_reconhecido");
   const lugares = [...new Set([...(contagemLugares?.keys() ?? []), ...lugaresMarcados])].map((v) => ({
     valor: v,
@@ -466,24 +490,22 @@ function Mesa() {
           categorias.map((c) => ({ valor: c.chave, rotulo: rotuloChave(c.chave), dica: descricaoCategoria(c.chave) })),
           contagem("categoria"),
         ).map((o) => ({ ...o, rotulo: rotuloChave(o.valor) }))}
-        {...lista("categoria")}
+        {...marcavel("categoria")}
       />
       <ListaFaceta
         titulo="Na imagem"
         opcoes={comContagem(
           Object.entries(CATEGORIA_IMAGEM).map(([k, v]) => ({ valor: k, rotulo: v })),
           contagem("na_imagem"),
-        ).filter((o) => o.n !== 0 || lerLista(filtros.na_imagem).includes(o.valor))}
-        {...lista("na_imagem")}
-        rodape={rodapeNivel}
+        ).filter((o) => o.n !== 0 || marcadosEm("na_imagem").includes(o.valor))}
+        {...marcavel("na_imagem")}
+        rodape={`${rodapeNivel} E: tem que ter; ⊘: não pode ter.`}
       />
       {lugares.length > 0 && (
         <ListaFaceta
           titulo="Lugar reconhecido na imagem (palpite do Google)"
           opcoes={lugares}
-          selecionados={lugaresMarcados}
-          // Um nome marcado substitui o "todos com lugar reconhecido" (filtro pronto).
-          onAlternar={(v) => set({ lugar_reconhecido: alternar(filtros.lugar_reconhecido, v), com_lugar_reconhecido: undefined })}
+          {...marcavel("lugar_reconhecido")}
           rodape="Palpite do Google pelo conteúdo da imagem; não é a localização da mídia nem do aparelho."
         />
       )}
@@ -508,9 +530,10 @@ function Mesa() {
         selecionados={filtros.com_tag === "false" ? [SEM_MARCADOR] : lerLista(filtros.tag)}
         onAlternar={(v) =>
           v === SEM_MARCADOR
-            ? set({ com_tag: filtros.com_tag === "false" ? undefined : "false", tag: undefined })
-            : set({ tag: alternar(filtros.tag, v), com_tag: undefined })
+            ? set({ com_tag: filtros.com_tag === "false" ? undefined : "false", tag: undefined, e_tag: undefined })
+            : set(marcarEstado(filtros, "tag", v, "ou"))
         }
+        estados={{ ...marcavel("tag").estados, fixos: [SEM_MARCADOR] }}
       />
       <ListaNivel
         titulo="Minha relevância"
@@ -765,8 +788,8 @@ function Mesa() {
                 Object.keys(meta?.tipos_item ?? {}).map((k) => ({ valor: k, rotulo: TIPO_ITEM[k] ?? k })),
                 contagem("itens"),
               )}
-              {...lista("itens")}
-              rodape={rodape}
+              {...marcavel("itens")}
+              rodape={`${rodape} ⊘: não pode ser.`}
             />
           </>
         );
@@ -899,7 +922,7 @@ function Mesa() {
           {ativos.length > 0 && (
             <span
               className="shrink-0 rounded bg-danger px-1.5 py-0.5 font-medium text-white"
-              title={ativos.map((k) => `${ROTULOS_FILTRO[k] ?? k} ${nomeFiltro(k, filtros[k]!)}`).join("\n")}
+              title={ativos.map((k) => `${ROTULOS_FILTRO[k] ?? k} ${frase(nomeFiltro, k, filtros)}`).join("\n")}
             >
               {ativos.length === 1 ? "1 filtro" : `${ativos.length} filtros`}
             </span>

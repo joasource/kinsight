@@ -1,12 +1,13 @@
 import clsx from "clsx";
 import { RotateCcw, X } from "lucide-react";
 import { abrirCombinado } from "@/components/FiltroCombinado";
-import { ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
-import { CHAVES, type Filtros } from "@/lib/filtros";
+import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
+import { CHAVES, type Filtros, porCampo, semCampo } from "@/lib/filtros";
 
 // Painel Filtros (como o do IPED): tudo o que está restringindo o resultado, cada filtro com o seu ✕.
 
-export const ativosDe = (f: Filtros) => CHAVES.filter((k) => k !== "modo" && f[k]);
+/** Um por filtro: o OU, o E e o NÃO do mesmo campo contam uma vez (o texto é o da ``frase``; o ✕ usa ``semCampo``). */
+export const ativosDe = (f: Filtros) => porCampo(CHAVES.filter((k) => k !== "modo" && f[k]));
 
 export function PainelFiltros({ filtros, set, limpar }: { filtros: Filtros; set: (p: Partial<Filtros>) => void; limpar: () => void }) {
   const nomeValor = useNomeFiltro();
@@ -29,11 +30,11 @@ export function PainelFiltros({ filtros, set, limpar }: { filtros: Filtros; set:
                 ) : k === "q" && filtros.modo && filtros.modo !== "exata" ? (
                   `${filtros.q} (por significado)`
                 ) : (
-                  nomeValor(k, filtros[k]!)
+                  frase(nomeValor, k, filtros)
                 )}
               </span>
             </span>
-            <button className="mt-0.5 text-faint hover:text-danger" onClick={() => set({ [k]: undefined })} title="Tirar este filtro">
+            <button className="mt-0.5 text-faint hover:text-danger" onClick={() => set(semCampo(k))} title="Tirar este filtro">
               <X className="size-3.5" />
             </button>
           </li>
