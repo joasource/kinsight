@@ -14,6 +14,7 @@ CATEGORIAS = (
     "droga",
     "veiculo",
     "placa",
+    "nudez",
     "pessoa",
     "local",
     "conversa",
@@ -62,6 +63,42 @@ def sem_marca_de_arma(d: dict, campos: tuple[str, ...]) -> list[str]:
     for i in itens:
         i["detalhe"] = limpar(i.get("detalhe"))
     return tirados
+
+
+# Idade de pessoa nua que o modelo de visão arrisca dizer. Não se avalia idade pela imagem: um palpite desses no
+# caso (ou no relatório) passaria por constatação, e essa análise é do analista.
+IDADE = re.compile(
+    r"(?<!\w)("
+    r"menor(?:es)?\s+de\s+idade|de\s+menor|crian[çc]as?|infantil|infantis|(?:pr[ée]-)?adolescentes?|beb[êe]s?|"
+    r"menin[oa]s?|garot[oa]s?|novinh[oa]s?|jove(?:m|ns)|\d{1,2}\s*(?:a\s*\d{1,2}\s*)?anos"
+    r")(?!\w)",
+    re.IGNORECASE,
+)
+SEM_IDADE = "[idade não avaliada]"
+
+
+def sem_idade_com_nudez(d: dict, campos: tuple[str, ...]) -> int:
+    """Tira menção de idade dos ``campos`` de texto e do detalhe dos itens, quando a resposta da IA de visão tem
+    nudez. O texto visível (transcrição do que está escrito) não muda. Devolve quantas menções saíram; o que saiu
+    não é guardado."""
+    if not any(i["categoria"] == "nudez" for i in itens_validos(d.get("itens"))):
+        return 0
+    total = 0
+
+    def limpar(t):
+        nonlocal total
+        if not isinstance(t, str):
+            return t
+        novo, n = IDADE.subn(SEM_IDADE, t)
+        total += n
+        return novo
+
+    for c in campos:
+        d[c] = limpar(d.get(c))
+    for i in d.get("itens") or []:
+        if isinstance(i, dict):
+            i["detalhe"] = limpar(i.get("detalhe"))
+    return total
 
 
 def itens_validos(itens: list[dict] | None) -> list[dict]:

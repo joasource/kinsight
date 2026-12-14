@@ -10,7 +10,7 @@ from collections.abc import Callable
 from kinsight.llm.provedores import ErroConfiguracao
 from kinsight.log import logger
 from kinsight.midia import motores, paralelo
-from kinsight.midia.itens import CATEGORIAS, _linha_itens, itens_validos, sem_marca_de_arma
+from kinsight.midia.itens import CATEGORIAS, _linha_itens, itens_validos, sem_idade_com_nudez, sem_marca_de_arma
 from kinsight.midia.registro import (
     Estatisticas,
     Heranca,
@@ -36,7 +36,8 @@ TIPOS_IMAGEM = ("foto", "captura_de_tela", "documento", "comprovante", "arte_ou_
 # v6: simulacro só com sinal claro (pistola real virava simulacro por uma peça colorida do carregador).
 # v7: haxixe e outras formas além de crack/cocaína/erva (bloco de haxixe partido em filme plástico, ao lado de uma
 # etiqueta com o nome da variedade, virava "objeto arredondado com interior granular" e a etiqueta nem era lida).
-ROTEIRO_VERSAO = "descricao-v7"
+# v8: categoria nudez.
+ROTEIRO_VERSAO = "descricao-v8"
 # Vale também para os vídeos (midia.video). O aspecto é indício para o analista conferir, nunca afirmação.
 REGRA_DROGA = (
     "Material com aspecto de entorpecente vai na categoria droga, dizendo o aspecto e com o que é compatível, sem "
@@ -64,16 +65,28 @@ REGRA_ARMA = (
     "com sinal claro (ponta laranja ou vermelha, aparência de brinquedo); peça colorida do carregador não é sinal, "
     "e na dúvida descreva como arma."
 )
+# Vale também para os vídeos (midia.video). A trava em itens.sem_idade_com_nudez tira o que mesmo assim vier de idade.
+REGRA_NUDEZ = (
+    "Nudez (seios, nádegas ou genitais à mostra) ou ato sexual visível vai na categoria nudez, numa frase curta e "
+    'factual, sem detalhar o corpo nem o ato (ex.: "pessoa nua deitada na cama", "duas pessoas em ato sexual", '
+    '"pessoa com seios à mostra diante do espelho"); na descrição, diga o mesmo de forma breve, sem descrição '
+    "gráfica. Roupa de banho, roupa íntima sem nudez, decote, homem sem camisa, obra de arte e anúncio comum não "
+    "contam. Em imagem com nudez ou ato sexual, nunca estime idade nem diga que alguém é criança, adolescente, "
+    "menor ou jovem, em nenhum campo: idade não se avalia pela imagem e essa análise é do analista."
+)
 SISTEMA_DESCRICAO = (
     "Você descreve imagens apreendidas em uma investigação, para triagem por um analista. Seja objetivo e factual: "
     "descreva o que é visível, em português do Brasil, sem supor identidade nem intenção. "
     "Não invente texto: em texto_visivel transcreva só o que conseguir ler (vazio se nada for legível). "
     "Em itens, liste apenas elementos de interesse que aparecem de fato (documento pessoal, comprovante "
-    "financeiro com valor, dinheiro, arma, droga, veículo, placa, pessoa, local reconhecível, conversa em tela), "
+    "financeiro com valor, dinheiro, arma, droga, veículo, placa, nudez ou ato sexual, "
+    "pessoa, local reconhecível, conversa em tela), "
     "cada um com o que se vê no detalhe; não liste categorias ausentes; lista vazia se não houver nenhum. "
     + REGRA_DROGA
     + " "
     + REGRA_ARMA
+    + " "
+    + REGRA_NUDEZ
 )
 # Os tetos (maxLength/maxItems) viram gramática no Ollama: mesmo se o modelo entrar em repetição, o JSON fecha
 # antes do limite de tokens de saída. Estão bem acima do que uma resposta normal usa; o texto completo da imagem
@@ -155,6 +168,7 @@ def _descrever_imagem(provedor, caminho: str, versao: str, parametros: dict, sha
     )
     d = resp.dados if isinstance(resp.dados, dict) else {}
     marcas = sem_marca_de_arma(d, ("descricao", "texto_visivel"))
+    idade = sem_idade_com_nudez(d, ("descricao",))
     texto = _texto_descricao(d)
     return Registro(
         "descricao",
@@ -168,6 +182,7 @@ def _descrever_imagem(provedor, caminho: str, versao: str, parametros: dict, sha
             "texto_visivel": d.get("texto_visivel") or "",
             "descricao": d.get("descricao"),
             **({"marcas_tiradas": marcas} if marcas else {}),
+            **({"idade_tirada": idade} if idade else {}),
             "tokens": [resp.tokens_entrada, resp.tokens_saida],
         },
         parametros,

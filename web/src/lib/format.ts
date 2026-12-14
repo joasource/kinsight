@@ -227,6 +227,7 @@ export const CATEGORIA_IMAGEM: Record<string, string> = {
   droga: "droga",
   veiculo: "veículo",
   placa: "placa",
+  nudez: "nudez",
   pessoa: "pessoa",
   local: "local",
   conversa: "conversa",

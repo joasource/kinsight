@@ -14,16 +14,34 @@ from kinsight.log import logger
 from kinsight.midia import motores, paralelo
 from kinsight.midia.arquivos import PASTA_QUADROS, mmss, pasta_do_caso
 from kinsight.midia.falas import _fala_em_uso, _texto_da_fala
-from kinsight.midia.itens import CATEGORIAS, MARCA_ARMA, SEM_MARCA, _linha_itens, itens_validos, sem_marca_de_arma
+from kinsight.midia.itens import (
+    CATEGORIAS,
+    IDADE,
+    MARCA_ARMA,
+    SEM_IDADE,
+    SEM_MARCA,
+    _linha_itens,
+    itens_validos,
+    sem_idade_com_nudez,
+    sem_marca_de_arma,
+)
 from kinsight.midia.registro import Estatisticas, Heranca, Registro, _falha, _sha, atualizar_busca, feitos, gravar
-from kinsight.midia.visao import REGRA_ARMA, REGRA_DROGA, ROTEIRO_VERSAO, _chave_sha, _descrever_imagem, versao_visao
+from kinsight.midia.visao import (
+    REGRA_ARMA,
+    REGRA_DROGA,
+    REGRA_NUDEZ,
+    ROTEIRO_VERSAO,
+    _chave_sha,
+    _descrever_imagem,
+    versao_visao,
+)
 
 log = logger(__name__)
 
 # ─── Análise de vídeo por modelo de visão ────────────────────────────────────
 
 # v3: droga e apetrechos; v5: sem marca de arma; v6: simulacro; v7: haxixe e outras formas (midia.visao.REGRA_*)
-ROTEIRO_VIDEO = "video-v7"
+ROTEIRO_VIDEO = "video-v8"
 LADO_QUADRO_IA = 896
 SISTEMA_VIDEO = (
     "Você analisa vídeos apreendidos em uma investigação, para triagem por um analista. Recebe alguns quadros do "
@@ -36,8 +54,14 @@ SISTEMA_VIDEO = (
     "acrescenta. Não invente nem complete texto: em texto_visivel transcreva exatamente o que se lê nos quadros "
     "(valores, nomes, placas); o que estiver cortado fica cortado. Em itens, liste apenas elementos de interesse "
     "que aparecem ou são ditos de fato (documento pessoal, comprovante financeiro com valor, dinheiro, arma, droga, "
-    "veículo, placa, pessoa, local reconhecível, conversa em tela), com os instantes (segundos) em que aparecem; "
-    "não liste categorias ausentes; lista vazia se não houver nenhum. " + REGRA_DROGA + " " + REGRA_ARMA
+    "veículo, placa, nudez ou ato sexual, "
+    "pessoa, local reconhecível, conversa em tela), com os instantes (segundos) em que aparecem; "
+    "não liste categorias ausentes; lista vazia se não houver nenhum. "
+    + REGRA_DROGA
+    + " "
+    + REGRA_ARMA
+    + " "
+    + REGRA_NUDEZ
 )
 SCHEMA_VIDEO = {
     "type": "object",
@@ -196,6 +220,11 @@ def _analisar_video(
         for q in quadros:
             marcas += [m.group(0) for m in MARCA_ARMA.finditer(q["descricao"] or "")]
             q["descricao"] = MARCA_ARMA.sub(SEM_MARCA, q["descricao"] or "")
+    idade = sem_idade_com_nudez(d, ("conclusao",))
+    if any(i["categoria"] == "nudez" for i in itens_validos(d["itens"])):
+        for q in quadros:
+            q["descricao"], n = IDADE.subn(SEM_IDADE, q["descricao"] or "")
+            idade += n
     texto = _texto_video(d, quadros)
     return Registro(
         "descricao",
@@ -213,6 +242,7 @@ def _analisar_video(
             "texto_visivel": d.get("texto_visivel") or "",
             "fala": fala_origem,
             **({"marcas_tiradas": marcas} if marcas else {}),
+            **({"idade_tirada": idade} if idade else {}),
             "tokens": [resp.tokens_entrada, resp.tokens_saida],
         },
         parametros,
