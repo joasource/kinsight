@@ -139,6 +139,17 @@ class RostosDoAnexo(Resposta):
 # ─── Grupos ──────────────────────────────────────────────────────────────────
 
 
+class DocumentoDaSugestao(Resposta):
+    anexo_id: int
+    audio_id: int
+    conversa_id: int | None
+    conversa: str | None
+    ts_local: str | None
+    lido_por: Literal["ocr", "descricao"]  # o que fez a imagem parecer documento
+    nome_lido: str | None  # o que a regra lê hoje; nulo: conferir no documento
+    nome_lido_de: Literal["ocr", "descricao"] | None
+
+
 class SugestaoRosto(Resposta):
     id: int
     grupo_id: int
@@ -157,6 +168,7 @@ class SugestaoRosto(Resposta):
     nome_sugerido: str | None  # o do documento ou o que o analista já dá ao número
     candidata: EntidadeRef | None  # sem pessoa com o telefone: pessoa já cadastrada com o nome sugerido
     relacao: Literal["concorda", "conflita"] | None  # no grupo identificado: com a pessoa confirmada
+    documento: DocumentoDaSugestao | None  # só a de documento
 
 
 class _GrupoBase(Resposta):

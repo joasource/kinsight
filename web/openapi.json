@@ -16792,6 +16792,97 @@
         "title": "DividirEntrada",
         "type": "object"
       },
+      "DocumentoDaSugestao": {
+        "properties": {
+          "anexo_id": {
+            "title": "Anexo Id",
+            "type": "integer"
+          },
+          "audio_id": {
+            "title": "Audio Id",
+            "type": "integer"
+          },
+          "conversa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa"
+          },
+          "conversa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa Id"
+          },
+          "lido_por": {
+            "enum": [
+              "ocr",
+              "descricao"
+            ],
+            "title": "Lido Por",
+            "type": "string"
+          },
+          "nome_lido": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Lido"
+          },
+          "nome_lido_de": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ocr",
+                  "descricao"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Lido De"
+          },
+          "ts_local": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Local"
+          }
+        },
+        "required": [
+          "anexo_id",
+          "audio_id",
+          "conversa_id",
+          "conversa",
+          "ts_local",
+          "lido_por",
+          "nome_lido",
+          "nome_lido_de"
+        ],
+        "title": "DocumentoDaSugestao",
+        "type": "object"
+      },
       "DossieDetalhe": {
         "description": "O dossiê da conversa; sem dossiê gerado, só ``conversa`` e ``dossie: null``.",
         "properties": {
@@ -54576,6 +54667,16 @@
             "title": "Criado Em",
             "type": "string"
           },
+          "documento": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentoDaSugestao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "entidade": {
             "anyOf": [
               {
@@ -54726,7 +54827,8 @@
           "telefone_fmt",
           "nome_sugerido",
           "candidata",
-          "relacao"
+          "relacao",
+          "documento"
         ],
         "title": "SugestaoRosto",
         "type": "object"

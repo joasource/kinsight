@@ -17,6 +17,7 @@ from kinsight.entidades import _nome_conversa
 from kinsight.ingest.paths import format_phone
 from kinsight.rostos import AVISO, _publico
 from kinsight.rostos.agrupamento import MARCAS, atualizar_centro, faixa, recontar, relacao, sugerir
+from kinsight.rostos.documento import documentos_dos_rostos
 from kinsight.vozes import _pessoa_pelo_nome
 
 
@@ -53,30 +54,46 @@ def situacao(conn: sqlite3.Connection) -> dict:
 def _sugestoes(conn: sqlite3.Connection, grupo_id: int) -> list[dict]:
     """Sugestões não rejeitadas. Sem pessoa com o telefone, ``candidata`` é a pessoa já cadastrada com o nome do
     documento ou com o nome que o analista deu ao número. No grupo identificado, ``relacao`` diz se a sugestão
-    concorda ou conflita com a pessoa confirmada."""
+    concorda ou conflita com a pessoa confirmada. A de documento traz ``documento`` (de onde veio) e, se não
+    foi gravada com nome, o nome lido agora."""
     from kinsight.entidades import rotulo_do_numero
 
     g = conn.execute(
         "SELECT entidade_id FROM rosto_grupos WHERE id = ? AND estado = 'confirmada'", (grupo_id,)
     ).fetchone()
-    out = []
-    for r in conn.execute(
+    linhas = conn.execute(
         """SELECT s.*, e.nome AS entidade FROM rosto_sugestoes s LEFT JOIN entidades e
                              ON e.id = s.entidade_id AND e.estado != 'mesclada'
                              WHERE s.grupo_id = ? AND s.estado != 'rejeitada'
-                             ORDER BY s.estado = 'aceita' DESC, s.tipo = 'documento' DESC, s.apoio DESC""",
+                             ORDER BY s.estado = 'aceita' DESC, s.tipo = 'documento' DESC, s.apoio DESC, s.id""",
         (grupo_id,),
-    ):
+    ).fetchall()
+    docs = _documentos(conn, linhas)
+    nomes = _nomes_conversas(conn, {d["conversa_id"] for d in docs.values()})
+    out = []
+    for r in linhas:
         d = dict(r)
         if r["entidade"] is None:
             d["entidade_id"] = None
         d["telefone_fmt"] = format_phone(r["telefone"]) if r["telefone"] else None
-        d["nome_sugerido"] = r["nome"] or (rotulo_do_numero(conn, r["telefone"]) if r["telefone"] else None)
+        doc = docs.get(r["id"])
+        d["documento"] = doc and doc | {"conversa": nomes.get(doc["conversa_id"])}
+        nome = r["nome"] or (doc and doc["nome_lido"])
+        d["nome_sugerido"] = nome or (rotulo_do_numero(conn, r["telefone"]) if r["telefone"] else None)
         c = None if d["entidade_id"] else _pessoa_pelo_nome(conn, d["nome_sugerido"])
         d["candidata"] = {"id": c["id"], "nome": c["nome"]} if c else None
-        d["relacao"] = relacao(conn, r["telefone"], r["nome"], g[0]) if g else None
+        d["relacao"] = relacao(conn, r["telefone"], nome, g[0]) if g else None
         out.append(d)
     return out
+
+
+def _documentos(conn: sqlite3.Connection, sugestoes: list[sqlite3.Row]) -> dict[int, dict]:
+    """O documento de cada sugestão desse tipo (por id da sugestão)."""
+    de_documento = {s["id"]: s["rosto_id"] for s in sugestoes if s["tipo"] == "documento" and s["rosto_id"]}
+    if not de_documento:
+        return {}
+    por_rosto = documentos_dos_rostos(conn, sorted(set(de_documento.values())))
+    return {sid: por_rosto[rid] for sid, rid in de_documento.items() if rid in por_rosto}
 
 
 def _amostras(conn: sqlite3.Connection, grupo_id: int, n: int = 6) -> list[int]:
@@ -318,12 +335,15 @@ def identificar(
             (entidade_id, sugestao_id, grupo_id),
         )
     # as outras sugestões que concordam com a pessoa (mesmo telefone ou nome) passam a apoiar a identificação
+    pendentes = conn.execute(
+        "SELECT id, tipo, telefone, nome, rosto_id FROM rosto_sugestoes WHERE grupo_id = ? AND estado = 'sugerida'",
+        (grupo_id,),
+    ).fetchall()
+    docs = _documentos(conn, pendentes)
     concordam = [
         r["id"]
-        for r in conn.execute(
-            "SELECT id, telefone, nome FROM rosto_sugestoes WHERE grupo_id = ? AND estado = 'sugerida'", (grupo_id,)
-        )
-        if relacao(conn, r["telefone"], r["nome"], entidade_id) == "concorda"
+        for r in pendentes
+        if relacao(conn, r["telefone"], r["nome"] or docs.get(r["id"], {}).get("nome_lido"), entidade_id) == "concorda"
     ]
     for sid in concordam:
         conn.execute("UPDATE rosto_sugestoes SET estado = 'aceita', entidade_id = ? WHERE id = ?", (entidade_id, sid))

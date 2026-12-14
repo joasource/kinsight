@@ -24,7 +24,6 @@ fica nele, rosto tirado de um grupo não volta a ele.
 from __future__ import annotations
 
 import json
-import re
 import sqlite3
 from collections import Counter, defaultdict
 from dataclasses import dataclass
@@ -34,6 +33,7 @@ import numpy as np
 from kinsight.config import Rostos
 from kinsight.db import now_iso
 from kinsight.ingest.paths import format_phone
+from kinsight.rostos.documento import documentos_dos_rostos, parece_documento
 from kinsight.vozes.agrupamento import _entidade_do_telefone, _norm, agrupar_vetores, consolidar, fundir_grupos
 
 HERDAR_MIN = 0.75  # semelhança entre centros para um grupo novo herdar a identidade do anterior
@@ -43,14 +43,6 @@ MARGEM = 0.05  # o grupo mais parecido precisa ficar esta distância à frente d
 SELFIE_LADO = 0.3  # o rosto ocupa pelo menos esta fração da largura ou da altura da foto
 SELFIE_MIN = 2
 SELFIE_FRACAO = 0.6
-
-DOCUMENTO = re.compile(
-    r"registro\s+geral|carteira\s+(nacional\s+)?de\s+(habilita|identidade)|"
-    r"documento\s+de\s+identi(dade|fica)|departamento\s+de\s+identifica|passaporte|"
-    r"instituto\s+de\s+identifica",
-    re.I,
-)
-_NOME_DOC = re.compile(r"(?i:\bnome\b)\s*[:\-]?\s*\n?\s*([A-ZÀ-Ü][A-ZÀ-Ü' ]{4,60}[A-ZÀ-Ü])")
 
 
 def faixa(sim: float | None, cfg: Rostos) -> str | None:
@@ -346,15 +338,6 @@ def _como(sim: float, membro: bool, cfg: Rostos) -> str:
     return f"é parecido com este grupo (semelhança {sim:.2f}, faixa {nomes[faixa(sim, cfg)]})".replace(".", ",")
 
 
-def nome_do_documento(texto: str | None) -> str | None:
-    """Nome escrito no documento ("NOME FULANO DE TAL"), se o texto lido o mostra."""
-    m = _NOME_DOC.search(texto or "")
-    if not m:
-        return None
-    nome = re.sub(r"\s+", " ", m.group(1)).strip()
-    return nome.title() if len(nome.split()) >= 2 else None
-
-
 def _nomes_da_pessoa(conn: sqlite3.Connection, entidade_id: int) -> set[str]:
     from kinsight.entidades import norm_id
 
@@ -470,26 +453,35 @@ def sugerir(conn: sqlite3.Connection, cfg: Rostos) -> int:
             )
 
     # documento: imagem com texto (ou descrição) de documento de identidade; o maior rosto é o da foto do documento
-    docs: dict[int, list[tuple[int, str, str]]] = defaultdict(list)
-    for r in conn.execute("""SELECT o.arquivo_id, e.anexo_id, e.tipo, e.texto FROM extracoes e
+    arquivos = []
+    for r in conn.execute("""SELECT o.arquivo_id, e.texto FROM extracoes e
                              JOIN rosto_origens o ON o.anexo_id = e.anexo_id
                              JOIN rosto_arquivos a ON a.id = o.arquivo_id
                              WHERE e.em_uso = 1 AND e.status = 'ok' AND e.texto IS NOT NULL AND a.tipo = 'imagem'
-                               AND a.n_rostos > 0 AND e.tipo IN ('ocr', 'descricao')"""):
-        if DOCUMENTO.search(r["texto"]):
-            docs[r["arquivo_id"]].append((r["anexo_id"], r["tipo"], r["texto"]))
-    for arquivo_id, textos in docs.items():
+                               AND a.n_rostos > 0 AND e.tipo IN ('ocr', 'descricao')
+                             ORDER BY o.arquivo_id, e.anexo_id, e.id"""):
+        if r["arquivo_id"] not in arquivos[-1:] and parece_documento(r["texto"]):
+            arquivos.append(r["arquivo_id"])
+    rostos = []
+    for arquivo_id in arquivos:
         rosto = conn.execute(
             f"SELECT id, vetor FROM rostos WHERE arquivo_id = ? AND (marca IS NULL OR marca NOT IN "
-            f"({fora})) ORDER BY lado_px DESC LIMIT 1",
+            f"({fora})) ORDER BY lado_px DESC, id LIMIT 1",
             (arquivo_id, *MARCAS_FORA),
         ).fetchone()
-        g = centros.de(rosto["id"], rosto["vetor"]) if rosto else None
-        if not g:
+        if rosto:
+            rostos.append(rosto)
+    docs = documentos_dos_rostos(conn, [r["id"] for r in rostos])
+    # documento já decidido não volta, mesmo que só agora o nome tenha sido lido
+    ja = {tuple(r) for r in conn.execute("SELECT grupo_id, rosto_id FROM rosto_sugestoes WHERE tipo = 'documento'")}
+    for rosto in rostos:
+        doc = docs.get(rosto["id"])
+        g = centros.de(rosto["id"], rosto["vetor"]) if doc else None
+        if not g or (g[0], rosto["id"]) in ja:
             continue
-        nome = next((nm for _, t, tx in textos if t == "ocr" and (nm := nome_do_documento(tx))), None)
-        anexo = textos[0][0]
-        lido = "pelo texto lido" if any(t == "ocr" for _, t, _ in textos) else "pela descrição da IA"
+        nome = doc["nome_lido"]
+        lido = "pelo texto lido" if doc["lido_por"] == "ocr" else "pela descrição da IA"
+        onde = "no documento" if doc["nome_lido_de"] == "ocr" else "na descrição da IA"
         add(
             g[0],
             "documento",
@@ -498,8 +490,8 @@ def sugerir(conn: sqlite3.Connection, cfg: Rostos) -> int:
             rosto["id"],
             None,
             None,
-            f"O rosto de uma imagem que parece documento de identidade ({lido}, anexo #{anexo}) "
-            f"{_como(g[1], g[2], cfg)}." + (f" Nome no documento: {nome}." if nome else ""),
+            f"O rosto de uma imagem que parece documento de identidade ({lido}, anexo #{doc['anexo_id']}) "
+            f"{_como(g[1], g[2], cfg)}." + (f" Nome {onde}: {nome}." if nome else ""),
         )
 
     # selfie: fotos com um só rosto, grande, enviadas pelo mesmo número

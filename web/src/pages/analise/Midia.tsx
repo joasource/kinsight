@@ -93,6 +93,7 @@ export function MidiaAberta({
   acoes,
   arquivo = false,
   foraDoFiltro = false,
+  info: abrirInfo,
 }: {
   itens: AudioItem[];
   /** Posição no resultado do primeiro de ``itens`` (o trecho carregado em volta do item). */
@@ -112,6 +113,8 @@ export function MidiaAberta({
   arquivo?: boolean;
   /** O item deixou de atender ao filtro depois de aberto (revisado aqui), e continua na tela. */
   foraDoFiltro?: boolean;
+  /** Abre já com o painel de Informações, sem mexer na preferência do aparelho (documento das sugestões de rosto). */
+  info?: boolean;
 }) {
   const comTecla = useTecla();
   const pos = itens.findIndex((x) => x.id === aberta.item);
@@ -123,7 +126,10 @@ export function MidiaAberta({
   const [revelado, setRevelado] = useState(false);
   const [res, setRes] = useState<[number, number] | null>(null);
   const [dur, setDur] = useState<number | null>(null);
-  const [info, setInfo] = usePreferencia("analise.midia.info");
+  const [preferido, preferir] = usePreferencia("analise.midia.info");
+  const [local, setLocal] = useState(abrirInfo);
+  const info = local ?? preferido;
+  const setInfo = (v: boolean) => (local === undefined ? preferir(v) : setLocal(v));
   const chave = `${aberta.item}:${aberta.k}`;
   useEffect(() => {
     setRevelado(false);

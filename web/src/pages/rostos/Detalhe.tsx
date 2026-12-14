@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, CircleSlash, Combine, EyeOff, Pencil, Search, ShieldAlert, Split, Undo2, UserPlus, X } from "lucide-react";
+import { Check, CircleSlash, Combine, EyeOff, FileSearch, Pencil, Search, ShieldAlert, Split, Undo2, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, urlRosto } from "@/api/client";
@@ -9,7 +9,8 @@ import { FAIXA, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { data, num } from "@/lib/format";
-import { type GrupoDetalhe, type SugestaoRosto, TIPO_SUG, nomeGrupo } from "./comum";
+import { DocumentoDaSugestaoAberto } from "./Documento";
+import { type GrupoDetalhe, type SugestaoRosto, TIPO_SUG, nomeGrupo, tituloSugestao } from "./comum";
 
 // ─── Identidade do grupo ─────────────────────────────────────────────────────
 
@@ -19,6 +20,7 @@ function Identidade({ g }: { g: GrupoDetalhe }) {
   const invalidar = useInvalidarRostos();
   const [nova, setNova] = useState<{ sugestao?: SugestaoRosto; nome: string } | null>(null);
   const [outra, setOutra] = useState<number | null>(null);
+  const [vendo, setVendo] = useState<SugestaoRosto | null>(null);
   const pessoas = useQuery({
     queryKey: ["entidades", "com-sugeridas"],
     queryFn: () => api.get<{ itens: EntidadeResumo[] }>("/entidades", { sugeridas: "true" }),
@@ -75,7 +77,12 @@ function Identidade({ g }: { g: GrupoDetalhe }) {
           {apoios.map((s) => (
             <span key={s.id} className="chip py-0 text-[0.625rem]" title={s.justificativa}>
               {TIPO_SUG[s.tipo].rotulo}
-              {s.nome ? `: ${s.nome}` : s.telefone_fmt ? `: ${s.telefone_fmt}` : ""}
+              {s.tipo === "documento" ? `: ${s.nome_sugerido ?? "nome não lido"}` : s.telefone_fmt ? `: ${s.telefone_fmt}` : ""}
+              {s.documento && (
+                <button className="ml-1 text-accent hover:underline" onClick={() => setVendo(s)}>
+                  ver
+                </button>
+              )}
             </span>
           ))}
         </div>
@@ -87,13 +94,20 @@ function Identidade({ g }: { g: GrupoDetalhe }) {
               key={s.id}
               className={clsx("flex gap-3 rounded-lg border p-3 text-sm", s.relacao === "conflita" ? "border-danger/60 bg-danger/5" : "border-border")}
             >
-              {s.rosto_id != null && <img src={urlRosto(s.rosto_id)} alt="" className="size-14 shrink-0 rounded object-cover" loading="lazy" />}
+              {s.rosto_id != null &&
+                (s.documento ? (
+                  <button className="shrink-0 self-start" onClick={() => setVendo(s)} title="Ver o documento" aria-label="Abrir o documento">
+                    <img src={urlRosto(s.rosto_id)} alt="" className="size-14 rounded object-cover" loading="lazy" />
+                  </button>
+                ) : (
+                  <img src={urlRosto(s.rosto_id)} alt="" className="size-14 shrink-0 rounded object-cover" loading="lazy" />
+                ))}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="chip py-0 text-[0.625rem] text-accent" title={TIPO_SUG[s.tipo].titulo}>
                     {TIPO_SUG[s.tipo].rotulo}
                   </span>
-                  <b className="font-medium">{s.entidade ?? s.nome ?? s.nome_sugerido ?? s.telefone_fmt ?? "—"}</b>
+                  <b className="font-medium">{tituloSugestao(s)}</b>
                   {s.telefone_fmt && (s.entidade || s.nome || s.nome_sugerido) && <span className="text-xs text-faint">{s.telefone_fmt}</span>}
                   {s.relacao === "conflita" && (
                     <span className="chip py-0 text-[0.625rem] text-danger" title="A sugestão aponta para outra pessoa: confira os rostos e decida">
@@ -102,6 +116,7 @@ function Identidade({ g }: { g: GrupoDetalhe }) {
                   )}
                 </div>
                 <div className="mt-1 text-xs text-muted">{s.justificativa}</div>
+                {s.documento && <OrigemDocumento s={s} onVer={() => setVendo(s)} />}
                 {podeEditar && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {!s.entidade_id && s.candidata && (
@@ -148,6 +163,7 @@ function Identidade({ g }: { g: GrupoDetalhe }) {
       <div className="mt-3 flex items-start gap-1.5 text-xs text-faint">
         <ShieldAlert className="mt-0.5 size-3.5 shrink-0" /> Confira os rostos antes de confirmar: fotos de perfil e documentos podem ser de outra pessoa.
       </div>
+      {vendo?.documento && <DocumentoDaSugestaoAberto doc={vendo.documento} nome={vendo.nome_sugerido} onClose={() => setVendo(null)} />}
       {nova && (
         <Modal titulo="Cadastrar pessoa e confirmar o rosto" onClose={() => setNova(null)}>
           <label className="text-sm">
@@ -170,6 +186,26 @@ function Identidade({ g }: { g: GrupoDetalhe }) {
         </Modal>
       )}
     </section>
+  );
+}
+
+/** De onde veio o documento da sugestão, com o botão que o abre aqui mesmo. */
+function OrigemDocumento({ s, onVer }: { s: SugestaoRosto; onVer: () => void }) {
+  const d = s.documento!;
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <button className="btn px-2 py-0.5 text-xs" onClick={onVer}>
+        <FileSearch className="size-3.5" /> Ver documento
+      </button>
+      <Link className="text-accent hover:underline" to={d.conversa_id ? `/conversas/${d.conversa_id}?audio=${d.audio_id}` : `/analise?audio=${d.audio_id}`}>
+        item #{d.audio_id}
+        {d.conversa ? ` · ${d.conversa}` : ""}
+        {d.ts_local ? ` · ${data(d.ts_local)}` : ""}
+      </Link>
+      {!s.nome && d.nome_lido && <span>{d.nome_lido_de === "ocr" ? "nome lido no texto" : "nome pela descrição da IA"}</span>}
+      {s.nome && d.nome_lido_de === "descricao" && <span>nome pela descrição da IA</span>}
+      {!s.nome && !d.nome_lido && <span className="text-warn">confira o nome no documento</span>}
+    </div>
   );
 }
 

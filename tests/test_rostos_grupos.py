@@ -311,11 +311,11 @@ def test_sugestoes_perfil_documento_selfie(cenario):
 
 
 def test_nome_do_documento():
-    from kinsight.rostos.agrupamento import DOCUMENTO, nome_do_documento
+    from kinsight.rostos.documento import nome_do_documento, parece_documento
 
     assert nome_do_documento("DEI\n\nnome TEODORO EXEMPLO LIMA\n\nFILIAÇÃO") == "Teodoro Exemplo Lima"
     assert nome_do_documento("sem nome aqui") is None
-    assert DOCUMENTO.search("CARTEIRA NACIONAL DE HABILITAÇÃO") and not DOCUMENTO.search("vídeo de festa")
+    assert parece_documento("CARTEIRA NACIONAL DE HABILITAÇÃO") and not parece_documento("vídeo de festa")
 
 
 def test_faixas():
@@ -449,3 +449,62 @@ def test_contrato_decisoes_e_buscas(api, rico):
     rico.commit()
     assert any(x.get("apagado") for x in ok(api.get(f"/api/rostos/buscas/{bg['id']}"))["resultados"])
     assert len(ok(api.get("/api/rostos/buscas"))["itens"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("texto", "nome"),
+    [
+        ("Nome: Fulana Exemplo da Silva", "Fulana Exemplo Da Silva"),
+        ("2 e 1 NOME E SOBRENOME\nFULANA EXEMPLO SILVA\n3 DATA, LOCAL", "Fulana Exemplo Silva"),
+        ("NOME FULANA EXEMPLO SILVA DATA DE NASCIMENTO", "Fulana Exemplo Silva"),
+        ("NOME SOCIAL\n---\nNOME / NAME\nFULANA EXEMPLO", "Fulana Exemplo"),
+        ("PASSAPORTE\nSOBRENOME / SURNAME\nEXEMPLO\nNOME / GIVEN NAMES\nFULANA", "Fulana Exemplo"),
+        ("P<BRAEXEMPLO<SILVA<<FULANA<<<<<<<<", "Fulana Exemplo Silva"),
+        ("IDBRA0000<<<<<\n000000<<<<\nEXEMPLO<<FULANA<<<<<<<", "Fulana Exemplo"),
+        ("NOME\nFILIAÇÃO\nBELTRANO EXEMPLO\nSICRANA EXEMPLO", None),
+        ("NOME DO PAI: BELTRANO EXEMPLO", None),
+        ("REPÚBLICA FEDERATIVA DO BRASIL\no nome da rua é outro", None),
+    ],
+)
+def test_nome_por_layout(texto, nome):
+    from kinsight.rostos.documento import nome_do_documento
+
+    assert nome_do_documento(texto) == nome
+
+
+def test_tipos_de_documento():
+    from kinsight.rostos.documento import nome_na_descricao, parece_documento
+
+    assert parece_documento("CARTEIRA DE TRABALHO DIGITAL") and parece_documento("IDENTIDADE FUNCIONAL")
+    assert parece_documento("P<BRAEXEMPLO<<FULANA") and not parece_documento("vou ao trabalho com a carteira")
+    assert nome_na_descricao('Documento com o nome "Fulana Exemplo".') == "Fulana Exemplo"
+    assert nome_na_descricao("Foto de um documento; o nome está ilegível.") is None
+
+
+def test_documento_na_sugestao(cenario):
+    """A sugestão diz de onde veio, lê o nome das gravadas sem ele e não volta depois de rejeitada."""
+    from kinsight.rostos import grupos as gr
+    from kinsight.rostos.agrupamento import agrupar
+
+    k, _ = cenario
+    c = k.conn
+    a = [k.arquivo([(_vetor(0, 0.02, i), "boa")])[0] for i in range(3)]
+    anexo = k.anexo_de(a[0])
+    agora = now_iso()
+    c.execute(
+        "INSERT INTO extracoes(anexo_id, tipo, versao, status, texto, em_uso, criado_em) "
+        "VALUES (?, 'ocr', 'falso', 'ok', ?, 1, ?)",
+        (anexo, "CARTEIRA DE IDENTIDADE\nNome: Fulana Exemplo", agora),
+    )
+    c.commit()
+    agrupar(c, CFG)
+    gid = c.execute("SELECT grupo_id FROM rosto_membros WHERE rosto_id = ?", (a[0],)).fetchone()[0]
+    c.execute("UPDATE rosto_sugestoes SET nome = NULL")  # como as gravadas antes desta regra
+    c.commit()
+    (s,) = gr.ver(c, gid)["sugestoes"]
+    assert s["nome"] is None and s["nome_sugerido"] == "Fulana Exemplo"
+    assert s["documento"]["anexo_id"] == anexo and s["documento"]["nome_lido_de"] == "ocr"
+    assert c.execute("SELECT nome FROM rosto_sugestoes").fetchone()[0] is None  # consultar não grava
+    gr.rejeitar_sugestao(c, s["id"], usuario="analista")
+    agrupar(c, CFG)
+    assert not gr.ver(c, gid)["sugestoes"]

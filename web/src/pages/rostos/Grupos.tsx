@@ -6,7 +6,7 @@ import { type GrupoOpcao } from "@/components/Rostos";
 import { Segmentado } from "@/components/ui";
 import { VoltarCelular } from "@/lib/celular";
 import { num } from "@/lib/format";
-import { Aviso, type Lista, TIPO_SUG, nomeGrupo } from "./comum";
+import { Aviso, type Lista, TIPO_SUG, nomeGrupo, tituloSugestao } from "./comum";
 import { Detalhe } from "./Detalhe";
 
 // ─── Aba Grupos ──────────────────────────────────────────────────────────────
@@ -71,11 +71,7 @@ export function Grupos({
                     <span className="shrink-0 text-xs text-muted">{num(g.n_arquivos)}</span>
                   </div>
                   <div className="truncate text-xs text-muted">
-                    {g.estado === "confirmada"
-                      ? g.rotulo
-                      : sug
-                        ? `${TIPO_SUG[sug.tipo].rotulo}: ${sug.entidade ?? sug.nome ?? sug.nome_sugerido ?? sug.telefone_fmt ?? "?"}`
-                        : `${num(g.n_rostos)} rostos`}
+                    {g.estado === "confirmada" ? g.rotulo : sug ? `${TIPO_SUG[sug.tipo].rotulo}: ${tituloSugestao(sug)}` : `${num(g.n_rostos)} rostos`}
                     {" · "}
                     {num(g.n_conversas)} conversas
                   </div>

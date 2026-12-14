@@ -123,7 +123,70 @@ def _biometria(conn) -> None:
         ).lastrowid
         conn.execute("INSERT INTO rosto_membros(rosto_id, grupo_id, similaridade) VALUES (?, ?, 0.9)", (rosto, grupo))
     _rostos_semelhantes(conn)
+    _documento_rosto(conn)
     conn.commit()
+
+
+def _documento_rosto(conn) -> None:
+    """Para as sugestões de documento: um grupo sem identidade cujo rosto está numa imagem de identidade, com a
+    sugestão gravada sem nome (o nome é lido na hora). A imagem é própria e vai no último item de texto sem anexo:
+    os anexos que já existem são dos outros testes."""
+    import numpy as np
+
+    from kinsight.anexos_io import referencia_da_linha
+    from kinsight.db import now_iso
+    from kinsight.midia import pasta_do_caso
+    from kinsight.rostos.motor import jpeg
+
+    base = conn.execute(
+        "SELECT * FROM anexos WHERE tipo = 'imagem' AND arquivo_local IS NOT NULL ORDER BY id LIMIT 1"
+    ).fetchone()
+    item = conn.execute(
+        "SELECT max(id) FROM audios WHERE tipo = 'texto' AND conversa_id IS NOT NULL AND duplicata_de IS NULL "
+        "AND id NOT IN (SELECT audio_id FROM anexos)"
+    ).fetchone()[0]
+    if base is None or item is None:
+        return
+    origem = Path(referencia_da_linha(conn, base).arquivo)
+    shutil.copyfile(origem, origem.with_name("identidade.jpg"))
+    anexo = conn.execute(
+        "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, arquivo_local) "
+        "VALUES (?, 1, 'imagem', 'identidade.jpg', 'image/jpeg', ?)",
+        (item, str(Path(base["arquivo_local"]).with_name("identidade.jpg"))),
+    ).lastrowid
+    agora = now_iso()
+    conn.execute(
+        "INSERT INTO extracoes(anexo_id, tipo, versao, status, texto, em_uso, criado_em) "
+        "VALUES (?, 'ocr', 'e2e:1', 'ok', ?, 1, ?)",
+        (anexo, "CARTEIRA DE IDENTIDADE\nNOME\nFULANA EXEMPLO SINTÉTICA\nFILIAÇÃO", agora),
+    )
+    arq = conn.execute(
+        "INSERT INTO rosto_arquivos(sha256, motor, tipo, status, n_rostos, criado_em) "
+        "VALUES (?, 'e2e:1', 'imagem', 'ok', 1, ?)",
+        ("e9" * 32, agora),
+    ).lastrowid
+    conn.execute("INSERT INTO rosto_origens(arquivo_id, anexo_id) VALUES (?, ?)", (arq, anexo))
+    rosto = conn.execute(
+        "INSERT INTO rostos(arquivo_id, seq, caixa, deteccao, lado_px, qualidade, vetor) "
+        "VALUES (?, 1, '[0,0,1,1]', 0.99, 120, 'boa', ?)",
+        (arq, np.array([0.5, 0.5, -0.5, -0.5], np.float32).tobytes()),
+    ).lastrowid
+    relativo = f"midia/rostos/e9/r{rosto}.jpg"
+    destino = pasta_do_caso(conn) / relativo
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    sha = jpeg(np.full((32, 32, 3), 90, np.uint8), destino)
+    conn.execute("UPDATE rostos SET recorte = ?, recorte_sha256 = ? WHERE id = ?", (relativo, sha, rosto))
+    grupo = conn.execute(
+        "INSERT INTO rosto_grupos(rotulo, n_rostos, n_arquivos, capa_id, estado, criado_em, atualizado_em) "
+        "VALUES ('Rosto 2', 1, 1, ?, 'sem_identidade', ?, ?)",
+        (rosto, agora, agora),
+    ).lastrowid
+    conn.execute("INSERT INTO rosto_membros(rosto_id, grupo_id, similaridade) VALUES (?, ?, 0.9)", (rosto, grupo))
+    conn.execute(
+        "INSERT INTO rosto_sugestoes(grupo_id, tipo, rosto_id, justificativa, estado, criado_em) "
+        "VALUES (?, 'documento', ?, 'Rosto numa imagem que parece documento de identidade.', 'sugerida', ?)",
+        (grupo, rosto, agora),
+    )
 
 
 def _rostos_semelhantes(conn) -> None:

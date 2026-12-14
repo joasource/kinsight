@@ -10549,6 +10549,28 @@ export interface components {
             /** Texto */
             texto: string;
         };
+        /** DocumentoDaSugestao */
+        DocumentoDaSugestao: {
+            /** Anexo Id */
+            anexo_id: number;
+            /** Audio Id */
+            audio_id: number;
+            /** Conversa */
+            conversa: string | null;
+            /** Conversa Id */
+            conversa_id: number | null;
+            /**
+             * Lido Por
+             * @enum {string}
+             */
+            lido_por: "ocr" | "descricao";
+            /** Nome Lido */
+            nome_lido: string | null;
+            /** Nome Lido De */
+            nome_lido_de: ("ocr" | "descricao") | null;
+            /** Ts Local */
+            ts_local: string | null;
+        };
         /**
          * DossieDetalhe
          * @description O dossiê da conversa; sem dossiê gerado, só ``conversa`` e ``dossie: null``.
@@ -21631,6 +21653,7 @@ export interface components {
             candidata: components["schemas"]["EntidadeRef"] | null;
             /** Criado Em */
             criado_em: string;
+            documento: components["schemas"]["DocumentoDaSugestao"] | null;
             /** Entidade */
             entidade: string | null;
             /** Entidade Id */

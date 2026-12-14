@@ -18,6 +18,10 @@ export const TIPO_SUG: Record<TipoSugestao, { rotulo: string; titulo: string }> 
   selfie: { rotulo: "selfies", titulo: "A maioria das fotos com um só rosto, grande, deste grupo foi enviada por este número" },
 };
 
+/** O nome que a sugestão propõe; o documento sem nome legível diz isso, para conferir abrindo. */
+export const tituloSugestao = (s: SugestaoRosto) =>
+  s.entidade ?? s.nome ?? s.nome_sugerido ?? s.telefone_fmt ?? (s.tipo === "documento" ? "nome não lido" : "—");
+
 export const nomeGrupo = (g: { rotulo: string; entidade?: string | null; estado?: string }) =>
   g.estado === "confirmada" && g.entidade ? g.entidade : g.rotulo;
 

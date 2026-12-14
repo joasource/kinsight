@@ -341,6 +341,7 @@ export type Marca = NonNullable<Rosto["marca"]>;
 export type RostosSituacao = Schemas["RostosSituacao"];
 export type RostosDoAnexo = Schemas["RostosDoAnexo"];
 export type SugestaoRosto = Schemas["SugestaoRosto"];
+export type DocumentoDaSugestao = Schemas["DocumentoDaSugestao"];
 export type GrupoRosto = Schemas["GrupoRosto"];
 export type GruposRostos = Schemas["GruposRostos"];
 export type GrupoDetalhe = Schemas["GrupoDetalhe"];
