@@ -104,3 +104,15 @@ test("Servidor local do pacote: a janela Filtrar por rosto abre do rosto em Rost
   await expect(page).toHaveURL(/rostos=\d+/);
   expect(problemas).toEqual([]);
 });
+
+test("Servidor local do pacote: Conversas e mídias abre por HTTP", async ({ page }) => {
+  const endereco = await subir();
+  const falhas: string[] = [];
+  page.on("requestfailed", (r) => r.failure()?.errorText === "csp" && falhas.push(r.url()));
+  await page.goto(new URL(`/conversas.html${new URL(endereco).search}`, endereco).href);
+  // a página só aceitava script de file:, e por HTTP os dados do leitor eram bloqueados
+  await expect.poll(() => page.evaluate(() => document.scripts.length > 1)).toBe(true);
+  await expect(page.getByText("Não foi possível abrir o leitor")).toBeHidden();
+  await expect(page.getByText("Contato Um").filter({ visible: true }).first()).toBeVisible();
+  expect(falhas).toEqual([]);
+});

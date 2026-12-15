@@ -142,3 +142,16 @@ def test_busca_sem_numpy_da_o_mesmo_resultado(tmp_path, monkeypatch):
     assert [x["rosto_id"] for x in com] == [x["rosto_id"] for x in sem]
     assert max(abs(a["similaridade"] - b["similaridade"]) for a, b in zip(com, sem, strict=True)) < 0.01
     assert all(x["rosto_id"] != 3 for x in sem)
+
+
+def test_so_as_paginas_do_pacote_tem_a_politica_ajustada(tmp_path):
+    csp = "script-src file: 'sha256-x'; connect-src 'none'"
+    (tmp_path / "midia").mkdir()
+    for nome in ("index.html", "conversas.html", "midia/conversas.html", "midia/index.html"):
+        (tmp_path / nome).write_text(csp, encoding="utf-8")
+    assert b"script-src 'self' file:" in sv.pagina_servida(tmp_path, tmp_path / "conversas.html", False)
+    assert b"connect-src 'self'" in sv.pagina_servida(tmp_path, tmp_path / "index.html", True)
+    assert sv.pagina_servida(tmp_path, tmp_path / "index.html", False) is None
+    # anexo apreendido com o mesmo nome de uma página do pacote vai como está
+    assert sv.pagina_servida(tmp_path, tmp_path / "midia" / "conversas.html", True) is None
+    assert sv.pagina_servida(tmp_path, tmp_path / "midia" / "index.html", True) is None

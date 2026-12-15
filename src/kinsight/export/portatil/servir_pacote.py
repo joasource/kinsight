@@ -183,6 +183,19 @@ def carregar_vetores(pasta: Path) -> Vetores | None:
         return None
 
 
+def pagina_servida(pasta: Path, arquivo: Path, com_busca: bool) -> bytes | None:
+    """O HTML como vai por HTTP, ou ``None`` (vai como está no disco). Só as duas páginas do próprio pacote mudam: um
+    ``.html`` que veio do aparelho apreendido nunca ganha permissão. O arquivo em disco segue como foi gerado.
+
+    - ``conversas.html`` só aceita script de ``file:``; por HTTP o navegador bloqueava os dados e o leitor não abria.
+    - ``index.html`` fecha ``connect-src``; com a busca de rosto ele precisa falar com este servidor (e só com ele)."""
+    if arquivo == pasta / "conversas.html":
+        return arquivo.read_bytes().replace(b"script-src file:", b"script-src 'self' file:", 1)
+    if arquivo == pasta / "index.html" and com_busca:
+        return arquivo.read_bytes().replace(b"connect-src 'none'", b"connect-src 'self'", 1)
+    return None
+
+
 def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = None) -> tuple[ThreadingHTTPServer, str]:
     """(servidor ainda parado, token da sessão). ``porta`` 0 sorteia uma livre."""
     pasta = pasta.resolve()
@@ -236,11 +249,7 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             arquivo = resolver(pasta, url.path)
             if arquivo is None:
                 return self._recusar(HTTPStatus.NOT_FOUND, "Não encontrado.")
-            corpo_html = None
-            if arquivo.suffix.lower() == ".html" and vetores is not None:
-                # Com a busca de rosto a página precisa falar com este servidor (e só com ele): a política da cópia
-                # servida libera ``connect-src 'self'``; o arquivo do pacote em disco segue fechado.
-                corpo_html = arquivo.read_bytes().replace(b"connect-src 'none'", b"connect-src 'self'")
+            corpo_html = pagina_servida(pasta, arquivo, vetores is not None)
             tamanho = len(corpo_html) if corpo_html is not None else arquivo.stat().st_size
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", tipo_do_arquivo(arquivo))
