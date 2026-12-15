@@ -31,7 +31,7 @@ test("Caso portátil: prévia, gerar e baixar", async ({ page }) => {
   await main.getByRole("checkbox", { name: /^Fatos/ }).check();
   await expect(main.getByRole("checkbox", { name: /Síntese da IA/ })).toBeEnabled();
   await main.getByLabel("Predefinição").selectOption({ label: "Equipe (com IA)" });
-  await expect(main.getByText(/Camadas da análise: 13 de 13/)).toBeVisible();
+  await expect(main.getByText(/Camadas da análise: 14 de 14/)).toBeVisible();
   // "Só prova" exige marcador: sem ele não gera
   await main.getByLabel("Predefinição").selectOption({ label: "Só prova (marcados)" });
   await expect(main.getByRole("button", { name: "Gerar pacote" })).toBeDisabled();
