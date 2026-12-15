@@ -12,6 +12,7 @@ import { relEfetiva, tagsEfetivas, verEfetivo } from "./revisaoLocal";
 import { transcricaoEscrita } from "./transcricoesLocais";
 import { conteudoDoItem } from "./conteudo";
 import { idDaFonte } from "./ids";
+import { notasDoFiltro } from "../aoVivo";
 
 export type Clausula = (i: number) => boolean;
 const TODOS: Clausula = () => true;
@@ -81,6 +82,8 @@ export const PARAMETROS = [
   "e_tag",
   "nao_tag",
   "nao_itens",
+  "rostos",
+  "e_rostos",
 ] as const;
 export type Parametro = (typeof PARAMETROS)[number];
 
@@ -91,6 +94,16 @@ export const SEM_DADO: readonly Parametro[] = [];
 type Fabrica = (v: string, t: TabelaExplorador, meta: MetaExplorador) => Clausula | null;
 
 const FABRICAS: Record<Parametro, Fabrica> = {
+  // Filtro por rosto: os ids são de buscas feitas nesta sessão no servidor local (aoVivo.ts); "ao menos um" e "todos" juntos
+  // valem como no servidor (basta ter um dos `rostos` e todos os `e_rostos`).
+  rostos: (v, t) => {
+    const notas = notasDoFiltro(inteiros(v), []);
+    return (i) => notas.has(t.id[i]);
+  },
+  e_rostos: (v, t) => {
+    const notas = notasDoFiltro([], inteiros(v));
+    return (i) => notas.has(t.id[i]);
+  },
   contas: (v, t) => {
     const ids = inteiros(v);
     return ids.length ? (i) => t.conta[i] != null && ids.includes((t.conta[i] as number) + 1) : null;

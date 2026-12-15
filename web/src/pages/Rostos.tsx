@@ -7,7 +7,7 @@ import { type GrupoOpcao } from "@/components/Rostos";
 import { Carregando, Erro, Segmentado, Vazio } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { num } from "@/lib/format";
-import { emPacote } from "@/lib/pacote";
+import { semBuscaDeRosto } from "@/lib/pacote";
 import { type Lista, type Situacao, useAgrupar } from "./rostos/comum";
 import { Grupos } from "./rostos/Grupos";
 import { Busca } from "./rostos/Busca";
@@ -48,7 +48,7 @@ export default function Rostos() {
         sub="Rostos das imagens e vídeos agrupados por semelhança, sugestões de quem é cada um e busca por foto: pista, não perícia facial."
       >
         {/* No Caso portátil não há motor nem registro de buscas: só os grupos. */}
-        {!emPacote() && (
+        {!semBuscaDeRosto() && (
           <Segmentado
             valor={aba}
             onChange={(v) => mudar({ aba: v === "grupos" ? null : v })}

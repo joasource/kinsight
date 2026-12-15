@@ -102,7 +102,14 @@ def test_grupos_de_rosto_e_de_voz(com_biometria, visualizador, tmp_path):  # noq
     principal = (pasta / "dados/biometria-grupos.js").read_text(encoding="utf-8")
     assert not re.search(r"vetor\b|centro\b|\"decidido_por\":\"", principal)
     m = json.loads(re.search(r'"biometria_grupos":(\{[^}]*\})', texto).group(1))
-    assert m == {"grupos_rosto": 2, "rostos": 3, "grupos_voz": 3, "audios_com_voz": 4, "recortes": 1}
+    assert m == {
+        "grupos_rosto": 2,
+        "rostos": 3,
+        "grupos_voz": 3,
+        "audios_com_voz": 4,
+        "recortes": 1,
+        "busca_ao_vivo": True,
+    }
     assert _verificar(pasta).returncode == 0  # o recorte e as fatias entram no SHA256SUMS
 
 
@@ -165,3 +172,78 @@ def test_exige_a_camada_da_ia(com_biometria, visualizador, tmp_path):  # noqa: F
 def test_fatias_estaveis():
     arq, carga = bg._fatiar({"/b": 1, "/a": 2, "/c": 3}, 2, "x")
     assert arq == {"dados/x-0.js": {"/a": 2, "/b": 1}, "dados/x-1.js": {"/c": 3}} and carga["/b"] == "dados/x-0.js"
+
+
+def test_vetores_ficam_ao_lado_do_pacote_e_a_busca_funciona(com_biometria, visualizador, tmp_path):  # noqa: F811
+    import http.client
+    import threading
+
+    from kinsight.export.portatil import servir_pacote as sv
+    from kinsight.export.portatil import vetores_pacote as vp
+
+    conn, cc, _ = com_biometria
+    pasta = _gerar(conn, cc, tmp_path / "v")
+    arq = vp.caminho_do(pasta)
+    assert arq.is_file() and arq.parent == pasta.parent
+    # o arquivo de vetores nunca entra no pacote nem na lista de integridade
+    assert not list(pasta.rglob("*.vetores")) and "vetores" not in (pasta / "SHA256SUMS").read_text(encoding="utf-8")
+    v = vp.ler(arq)
+    assert v["rosto"] and len(v["vetores"]) == len(v["rosto"]) * v["dim"]
+    ref = v["rosto"][0]
+
+    log = sv.Auditoria(tmp_path / "auditoria.log")
+    srv, token = sv.criar_servidor(pasta, 0, log)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    porta = srv.server_address[1]
+
+    def pedir(metodo, caminho, corpo=None, cabecalhos=None):
+        c = http.client.HTTPConnection("127.0.0.1", porta, timeout=5)
+        cab = {"Host": f"127.0.0.1:{porta}", "Cookie": f"{sv.COOKIE}={token}", **(cabecalhos or {})}
+        c.request(metodo, caminho, body=None if corpo is None else json.dumps(corpo), headers=cab)
+        r = c.getresponse()
+        return r.status, r.read()
+
+    try:
+        st, b = pedir("GET", "/api/portatil/capacidades")
+        assert st == 200 and json.loads(b)["busca_rosto"] is True
+        pedido = {"rosto_id": ref, "minimo": 0.2, "motivo": "teste"}
+        assert pedir("POST", "/api/portatil/buscar-rostos", pedido)[0] == 403  # sem o cabeçalho X-Kinsight
+        st, b = pedir("POST", "/api/portatil/buscar-rostos", pedido, {"X-Kinsight": "1"})
+        assert st == 200
+        res = json.loads(b)["resultados"]
+        assert all(r["rosto_id"] != ref for r in res)  # o próprio rosto não volta
+        assert res == sorted(res, key=lambda r: (-r["similaridade"], r["rosto_id"], r["anexo_id"]))
+        assert {"rosto_id", "anexo_id", "item_id", "grupo_id", "similaridade"} == set(res[0]) if res else True
+        assert (
+            pedir("POST", "/api/portatil/buscar-rostos", {"rosto_id": 999999, "minimo": 0.3}, {"X-Kinsight": "1"})[0]
+            == 404
+        )
+        assert pedir("POST", "/api/portatil/buscar-rostos", {"minimo": 0.3}, {"X-Kinsight": "1"})[0] == 422
+        # a página servida libera só o próprio servidor; o arquivo em disco continua fechado
+        assert "connect-src 'none'" in (pasta / "index.html").read_text(encoding="utf-8")
+        assert b"connect-src 'self'" in pedir("GET", "/index.html")[1]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    linhas = [x for x in (tmp_path / "auditoria.log").read_text(encoding="utf-8").splitlines() if "busca-rosto" in x]
+    assert len(linhas) == 1 and "teste" in linhas[0] and token not in linhas[0]
+
+
+def test_sem_vetores_nao_ha_busca(tmp_path):
+    import http.client
+    import threading
+
+    from kinsight.export.portatil import servir_pacote as sv
+
+    pasta = tmp_path / "p"
+    pasta.mkdir()
+    (pasta / "index.html").write_text("<html></html>", encoding="utf-8")
+    srv, token = sv.criar_servidor(pasta, 0, None)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+        c.request("GET", "/api/portatil/capacidades", headers={"Cookie": f"{sv.COOKIE}={token}"})
+        assert json.loads(c.getresponse().read())["busca_rosto"] is False
+    finally:
+        srv.shutdown()
+        srv.server_close()

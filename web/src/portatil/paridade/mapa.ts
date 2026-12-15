@@ -78,8 +78,8 @@ export const FILTROS: Record<keyof Filtros, Entrada> = {
   fontes: { classe: "B", nota: "fontes" },
   duplicatas: { classe: "C", nota: "duplicatas: coluna/fatia leve (22.4)" },
   combinado: { classe: "B", nota: "combinado em blocos E/OU/NÃO; motor de blocos na etapa 3" },
-  rostos: { classe: "D", nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
-  e_rostos: { classe: "D", nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
+  rostos: { classe: "B", nota: "com o servir.py e o arquivo de vetores ao lado, a busca roda no servidor local (aoVivo.ts); sem eles a entrada some" },
+  e_rostos: { classe: "B", nota: "com o servir.py e o arquivo de vetores ao lado, a busca roda no servidor local (aoVivo.ts); sem eles a entrada some" },
 };
 
 /** Pontos da API que a Análise e seus componentes chamam (parâmetros de caminho como `{}`; sem query). */
@@ -129,8 +129,16 @@ export const API: Record<string, Ponto> = {
   },
   "PUT /anexos/{}/extracoes/{}": { classe: "D", etapa: null, nota: "corrigir o texto extraído: do analista, no servidor (recusado)" },
   "POST /rostos/marcar": { classe: "D", etapa: null, nota: "marcar rosto: do analista, no servidor (recusado)" },
-  "POST /rostos/filtro": { classe: "D", etapa: null, nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
-  "GET /rostos/filtro": { classe: "D", etapa: null, nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
+  "POST /rostos/filtro": {
+    classe: "B",
+    etapa: 8,
+    nota: "com o servir.py e o arquivo de vetores ao lado, a busca roda no servidor local (aoVivo.ts); sem eles a entrada some",
+  },
+  "GET /rostos/filtro": {
+    classe: "B",
+    etapa: 8,
+    nota: "com o servir.py e o arquivo de vetores ao lado, a busca roda no servidor local (aoVivo.ts); sem eles a entrada some",
+  },
   "POST /rostos/{}/grupo": { classe: "D", etapa: null, nota: "agrupar rosto: do analista, no servidor (recusado)" },
   "GET /rostos/anexo/{}": { classe: "B", etapa: 8, nota: "rostos por anexo: com a camada biometria_grupos o pacote os leva; sem ela responde vazio e avisa" },
   "GET /tarefas": { classe: "D", etapa: null, nota: "tarefas em andamento (faixa de tarefas): o pacote responde lista vazia" },

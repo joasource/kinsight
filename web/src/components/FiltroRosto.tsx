@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { usePC } from "@/lib/celular";
 import type { Filtros } from "@/lib/filtros";
 import { dataHora, num } from "@/lib/format";
-import { emPacote } from "@/lib/pacote";
+import { emPacote, semBuscaDeRosto } from "@/lib/pacote";
 
 // Filtro por rosto, como o "rostos semelhantes" do IPED: escolhem-se um ou mais rostos (de um item ou de uma foto
 // externa) e a lista passa a mostrar só as mídias em que aparecem, das mais às menos parecidas, junto com os demais
@@ -78,7 +78,7 @@ export function FiltroRostoHost() {
     );
   }, [orfa, setSp]);
 
-  if (!alvo || emPacote()) return null;
+  if (!alvo || semBuscaDeRosto()) return null;
   return <Janela alvo={alvo} onClose={() => setAlvo(null)} />;
 }
 
@@ -345,7 +345,7 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
             </>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            {!externa && (
+            {!externa && !emPacote() && (
               <button
                 type="button"
                 className="btn px-2 py-1 text-xs"

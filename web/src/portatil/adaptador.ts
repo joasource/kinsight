@@ -6,6 +6,7 @@ import { semAcento } from "@/lib/busca";
 import type { ListaIdentificadores } from "@/api/types";
 import { responderAnalise, responderEscritaAnalise } from "./servidor";
 import { responderEmails } from "./emails";
+import { responderAoVivo, usarFetchOriginal } from "./aoVivo";
 import { filtrarFatos, filtrarFios, filtrarIdentificadores, filtrarLinha } from "./listas";
 
 const CHAVE_PREFERENCIAS = "kinsight.pacote.preferencias";
@@ -152,6 +153,7 @@ export function respostaIaRede(ia: IaDoPacote, caminho: string, q: URLSearchPara
 
 export function instalarAdaptador() {
   const original = window.fetch.bind(window);
+  usarFetchOriginal(original);
   window.fetch = async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const href = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
     const api = caminhoDaApi(href);
@@ -165,14 +167,19 @@ export function instalarAdaptador() {
       if (["usuario", "pc", "celular"].includes(escopo)) guardarPreferencias(escopo, dados);
       return json({ dados });
     }
+    let corpo: Record<string, unknown> = {};
     if (metodo !== "GET") {
-      // O que o leitor revisa na Análise (a relevância, o verificado, os marcadores dele) fica no navegador; o resto é somente leitura.
-      let corpo: Record<string, unknown> = {};
       try {
         corpo = JSON.parse(String(init?.body ?? "{}"));
       } catch {
         /* sem corpo */
       }
+    }
+    // Aberto pelo servir.py com o arquivo de vetores: a busca de rosto (filtro da Análise, aba Buscar) roda no servidor local.
+    const vivo = await responderAoVivo(metodo, api.caminho, new URLSearchParams(api.busca), corpo);
+    if (vivo) return json(vivo.corpo, vivo.status);
+    if (metodo !== "GET") {
+      // O que o leitor revisa na Análise (a relevância, o verificado, os marcadores dele) fica no navegador; o resto é somente leitura.
       const local = await responderEscritaAnalise(metodo, api.caminho, corpo);
       if (local) return json(local.corpo, local.status);
       return json({ detail: "Este pacote é somente leitura." }, 403);

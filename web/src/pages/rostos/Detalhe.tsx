@@ -9,7 +9,7 @@ import { FAIXA, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { data, num } from "@/lib/format";
-import { emPacote } from "@/lib/pacote";
+import { semBuscaDeRosto } from "@/lib/pacote";
 import { DocumentoDaSugestaoAberto } from "./Documento";
 import { type GrupoDetalhe, type SugestaoRosto, TIPO_SUG, nomeGrupo, tituloSugestao } from "./comum";
 
@@ -371,7 +371,7 @@ export function Detalhe({
             {porQualidade.ruim > 0 && ` · ${num(porQualidade.ruim)} de qualidade ruim (postos por você)`}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {!emPacote() && (
+            {!semBuscaDeRosto() && (
               <button
                 className="btn px-2 py-1 text-xs"
                 onClick={() => onBuscarGrupo(g.id)}
@@ -428,7 +428,7 @@ export function Detalhe({
           grupos={grupos}
           onClose={() => setAberto(null)}
           onBuscar={
-            emPacote()
+            semBuscaDeRosto()
               ? undefined
               : (rid) => {
                   setAberto(null);

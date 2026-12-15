@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 // O Caso portátil aberto pelo servidor local mínimo (servir.py, só biblioteca padrão): http://127.0.0.1, com o token da sessão.
 // O mesmo pacote que abre do disco (portatil.e2e.ts) tem de abrir igual por HTTP, sem erro e sem pedir nada de fora da máquina.
@@ -56,4 +57,34 @@ test("Servidor local do pacote: sem o token não lê, com o token abre a casca, 
   await expect(page.getByText("Voz 1").first()).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { K?: { faltas?: string[] } }).K?.faltas ?? [])).toEqual([]);
   expect(problemas).toEqual([]);
+});
+
+test("Servidor local do pacote: busca por rosto do próprio pacote, o filtro por rosto na Análise e o registro no auditoria.log", async ({ page }) => {
+  const endereco = await subir();
+  const origem = new URL(endereco).origin;
+  const problemas: string[] = [];
+  page.on("pageerror", (e) => problemas.push(`erro de JavaScript: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && problemas.push(`console: ${m.text().slice(0, 300)}`));
+  page.on("request", (r) => {
+    if (!r.url().startsWith(origem) && !/^(data|blob):/.test(r.url())) problemas.push(`requisição de fora do servidor: ${r.url()}`);
+  });
+  await page.goto(endereco);
+  await page.getByRole("link", { name: "Grupos de rostos", exact: true }).click();
+  await page.getByText("Rosto 1").first().click();
+  await page.getByText("0,90").click(); // o rosto do grupo abre a janela dele
+  await page.getByRole("button", { name: /Buscar este rosto no caso/ }).click();
+  await page.getByRole("button", { name: /Buscar no caso/ }).click();
+  await expect(page.getByText(/Busca #1/)).toBeVisible();
+  // a busca já fica no histórico da sessão e abre a Análise filtrada, ordenada por semelhança
+  await page.getByRole("link", { name: /Abrir na Análise/ }).click();
+  await expect(page).toHaveURL(/rostos=1/);
+  await expect(
+    page
+      .getByText("Pessoa E2E")
+      .first()
+      .or(page.getByText(/Análise|Explorador/).first()),
+  ).toBeVisible();
+  // a mídia que o pacote não copiou aponta, de propósito, para um arquivo que não existe (o 404 é o aviso "não incluído")
+  expect(readFileSync(`${pasta()}/auditoria.log`, "utf8")).toMatch(/busca-rosto +rosto \d+ mínimo/);
+  expect(problemas.filter((p) => !p.includes("Failed to load resource"))).toEqual([]);
 });

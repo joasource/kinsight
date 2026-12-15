@@ -7,3 +7,7 @@ declare module "node:child_process" {
   }
   export function spawn(comando: string, args: string[], opcoes: { stdio: string[] }): ChildProcess;
 }
+
+declare module "node:fs" {
+  export function readFileSync(caminho: string, codificacao: string): string;
+}

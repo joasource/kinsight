@@ -12,6 +12,10 @@ binário da equipe. Só usa a biblioteca padrão do Python 3.8+. Regras:
 - recusa pedido cujo ``Host`` não seja o endereço local (contra DNS rebinding) e cujo token não seja o da sessão
   (o token vai na URL que o programa abre e vira cookie ``SameSite=Strict``; outro programa da máquina que adivinhe
   a porta não lê o pacote);
+- **busca de rosto** (só se existir o arquivo ``<pasta>.vetores`` ao lado da pasta do pacote, gerado na predefinição
+  Equipe): ``POST /api/portatil/buscar-rostos`` procura, entre os rostos do pacote, os parecidos com um rosto ou com um
+  grupo dele. É a única escrita aceita (cookie da sessão e cabeçalho ``X-Kinsight``), não grava nada no pacote e cada
+  busca vira uma linha do ``auditoria.log``. Usa numpy se houver; sem ele faz a conta em Python puro, só mais devagar;
 - grava ``auditoria.log`` (texto, só acréscimo) ao lado deste arquivo: quando o servidor abriu e fechou e, se um dia
   houver pedido que não seja só ler um arquivo do pacote, quem pediu e o quê."""
 
@@ -20,8 +24,10 @@ from __future__ import annotations
 import argparse
 import getpass
 import hmac
+import json
 import mimetypes
 import secrets
+import struct
 import sys
 import threading
 import webbrowser
@@ -30,6 +36,11 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
+
+try:  # opcional: o servidor funciona sem ele
+    import numpy as np
+except Exception:  # pragma: no cover - depende da máquina
+    np = None
 
 COOKIE = "kinsight_pacote"
 TIPOS = {
@@ -80,9 +91,96 @@ def resolver(pasta: Path, caminho_url: str) -> Path | None:
     return destino if destino.is_file() else None
 
 
+MAGIA_VETORES = b"KVET1\n"
+LIMITE_RESULTADOS = 2000
+MINIMO_PADRAO = 0.35
+
+
+class Vetores:
+    """Os vetores dos rostos do pacote (arquivo ao lado da pasta; formato em ``vetores_pacote.py``), em memória."""
+
+    def __init__(self, caminho: Path) -> None:
+        b = caminho.read_bytes()
+        if not b.startswith(MAGIA_VETORES):
+            raise ValueError("Arquivo de vetores inválido.")
+        fim = b.index(b"\n", len(MAGIA_VETORES))
+        cab = json.loads(b[len(MAGIA_VETORES) : fim])
+        self.n, self.dim, pos = int(cab["n"]), int(cab["dim"]), fim + 1
+        campos = []
+        for _ in range(4):
+            campos.append(list(struct.unpack(f"<{self.n}i", b[pos : pos + 4 * self.n])))
+            pos += 4 * self.n
+        self.rosto, self.anexo, self.item, self.grupo = campos
+        bruto = b[pos : pos + self.n * self.dim]
+        if len(bruto) != self.n * self.dim:
+            raise ValueError("Arquivo de vetores cortado.")
+        self.motor = "numpy" if np is not None else "python"
+        if np is not None:
+            self.matriz = np.frombuffer(bruto, np.int8).reshape(self.n, self.dim).astype(np.float32) / 127.0
+        else:
+            self.linhas = [
+                [x - 256 if x > 127 else x for x in bruto[i * self.dim : (i + 1) * self.dim]] for i in range(self.n)
+            ]
+
+    def _referencia(self, rosto_id: int | None, grupo_id: int | None) -> tuple[list[float], set[int]] | None:
+        """(vetor de busca de norma 1, rostos que ficam fora do resultado) ou None se não há o que procurar."""
+        if rosto_id is not None:
+            quais = [i for i, r in enumerate(self.rosto) if r == rosto_id][:1]
+        else:
+            quais = [i for i, g in enumerate(self.grupo) if g == grupo_id]
+        if not quais:
+            return None
+        soma = [0.0] * self.dim
+        for i in quais:
+            linha = self.matriz[i].tolist() if np is not None else [x / 127.0 for x in self.linhas[i]]
+            soma = [soma[k] + linha[k] for k in range(self.dim)]
+        norma = sum(x * x for x in soma) ** 0.5 or 1.0
+        fora = {self.rosto[i] for i in quais}
+        return [x / norma for x in soma], fora
+
+    def buscar(
+        self, rosto_id: int | None, grupo_id: int | None, minimo: float, limite: int = LIMITE_RESULTADOS
+    ) -> list[dict] | None:
+        """Linhas (rosto, anexo, item) mais parecidas do que ``minimo``, da mais à menos parecida; empate pelo número
+        do rosto e do anexo (a ordem é sempre a mesma). ``None``: o rosto ou o grupo não está no pacote."""
+        ref = self._referencia(rosto_id, grupo_id)
+        if ref is None:
+            return None
+        vetor, fora = ref
+        if np is not None:
+            sims = (self.matriz @ np.asarray(vetor, np.float32)).tolist()
+        else:
+            sims = [sum(linha[k] * vetor[k] for k in range(self.dim)) / 127.0 for linha in self.linhas]
+        achados = [
+            {
+                "rosto_id": self.rosto[i],
+                "anexo_id": self.anexo[i],
+                "item_id": self.item[i],
+                "grupo_id": self.grupo[i] if self.grupo[i] >= 0 else None,
+                "similaridade": round(float(s), 4),
+            }
+            for i, s in enumerate(sims)
+            if s >= minimo and self.rosto[i] not in fora
+        ]
+        achados.sort(key=lambda x: (-x["similaridade"], x["rosto_id"], x["anexo_id"]))
+        return achados[:limite]
+
+
+def carregar_vetores(pasta: Path) -> Vetores | None:
+    """O arquivo de vetores ao lado da pasta do pacote, ou None (sem ele, sem busca de rosto)."""
+    caminho = pasta.parent / f"{pasta.name}.vetores"
+    if not caminho.is_file():
+        return None
+    try:
+        return Vetores(caminho)
+    except (OSError, ValueError, struct.error):
+        return None
+
+
 def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = None) -> tuple[ThreadingHTTPServer, str]:
     """(servidor ainda parado, token da sessão). ``porta`` 0 sorteia uma livre."""
     pasta = pasta.resolve()
+    vetores = carregar_vetores(pasta)
     token = secrets.token_urlsafe(24)
     log = auditoria
 
@@ -123,12 +221,21 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             cookie = self._cookie()
             if not any(t and hmac.compare_digest(t, token) for t in (enviado, cookie)):
                 return self._recusar(HTTPStatus.FORBIDDEN, "Abra o pacote pelo endereço que o programa mostrou.")
+            if url.path == "/api/portatil/capacidades" and self.command == "GET":
+                return self._json({"busca_rosto": vetores is not None, "motor": vetores.motor if vetores else None})
+            if url.path == "/api/portatil/buscar-rostos" and self.command == "POST":
+                return self._buscar(vetores, cookie)
             if self.command not in ("GET", "HEAD"):
                 return self._recusar(HTTPStatus.METHOD_NOT_ALLOWED, "Só leitura.")
             arquivo = resolver(pasta, url.path)
             if arquivo is None:
                 return self._recusar(HTTPStatus.NOT_FOUND, "Não encontrado.")
-            tamanho = arquivo.stat().st_size
+            corpo_html = None
+            if arquivo.suffix.lower() == ".html" and vetores is not None:
+                # Com a busca de rosto a página precisa falar com este servidor (e só com ele): a política da cópia
+                # servida libera ``connect-src 'self'``; o arquivo do pacote em disco segue fechado.
+                corpo_html = arquivo.read_bytes().replace(b"connect-src 'none'", b"connect-src 'self'")
+            tamanho = len(corpo_html) if corpo_html is not None else arquivo.stat().st_size
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", tipo_do_arquivo(arquivo))
             self.send_header("Content-Length", str(tamanho))
@@ -140,15 +247,60 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             self.end_headers()
             if self.command == "HEAD":
                 return
+            if corpo_html is not None:
+                self.wfile.write(corpo_html)
+                return
             with arquivo.open("rb") as f:
                 while bloco := f.read(1 << 20):
                     self.wfile.write(bloco)
 
+        def _json(self, dados: object, codigo: HTTPStatus = HTTPStatus.OK) -> None:
+            corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
+            self.send_response(codigo)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(corpo)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(corpo)
+
+        def _buscar(self, vet: Vetores | None, cookie: str | None) -> None:
+            """``POST /api/portatil/buscar-rostos``: {rosto_id | grupo_id, minimo, motivo}. Só com o cookie da sessão (o
+            token da URL não basta) e o cabeçalho ``X-Kinsight``, que um site de fora não consegue mandar."""
+            if not (cookie and hmac.compare_digest(cookie, token)) or self.headers.get("X-Kinsight") != "1":
+                return self._recusar(HTTPStatus.FORBIDDEN, "Pedido não permitido.")
+            if vet is None:
+                return self._json({"detail": "Este pacote não tem o arquivo de vetores ao lado."}, HTTPStatus.NOT_FOUND)
+            try:
+                tamanho = int(self.headers.get("Content-Length") or 0)
+                if not 0 < tamanho <= 8192:
+                    raise ValueError
+                corpo = json.loads(self.rfile.read(tamanho))
+                rosto = corpo.get("rosto_id")
+                grupo = corpo.get("grupo_id")
+                minimo = float(corpo.get("minimo", MINIMO_PADRAO))
+                motivo = str(corpo.get("motivo") or "")[:500]
+                if (rosto is None) == (grupo is None) or not 0 < minimo < 1:
+                    raise ValueError
+                rosto = None if rosto is None else int(rosto)
+                grupo = None if grupo is None else int(grupo)
+            except (ValueError, TypeError, AttributeError):
+                return self._json({"detail": "Pedido inválido."}, HTTPStatus.UNPROCESSABLE_ENTITY)
+            achados = vet.buscar(rosto, grupo, minimo)
+            if achados is None:
+                return self._json({"detail": "Este rosto ou grupo não está no pacote."}, HTTPStatus.NOT_FOUND)
+            if log:
+                alvo = f"rosto {rosto}" if rosto is not None else f"grupo {grupo}"
+                resumo = f"{alvo} mínimo {minimo:g} resultados {len(achados)}"
+                log.registrar("busca-rosto", resumo + (f" motivo {motivo!r}" if motivo else ""))
+            self._json({"resultados": achados, "cortado": len(achados) >= LIMITE_RESULTADOS})
+
         do_GET = do_HEAD = _servir
 
         def _outro_metodo(self) -> None:
-            if log:
-                log.registrar("recusado", f"{self.command} {self.path.split('?')[0]}")
+            caminho = self.path.split("?")[0]
+            if log and caminho != "/api/portatil/buscar-rostos":  # a busca de rosto tem a linha dela
+                log.registrar("recusado", f"{self.command} {caminho}")
             self._servir()
 
         do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = _outro_metodo

@@ -2,6 +2,12 @@
  * escolhas de aparelho e provas; as que dependem disso escondem o controle em vez de deixá-lo pedir o que o pacote não tem. */
 export const emPacote = () => typeof window !== "undefined" && !!(window as unknown as { K?: unknown }).K;
 
+/** Aberto pelo servir.py com o arquivo de vetores ao lado: a busca de rosto (entre os rostos do pacote) funciona (portatil/aoVivo.ts). */
+export const rostoAoVivo = () => typeof window !== "undefined" && !!(window as unknown as { K_ROSTO_AO_VIVO?: boolean }).K_ROSTO_AO_VIVO;
+
+/** Esconde o que busca rosto: no pacote sem servidor local não há quem compare os vetores. */
+export const semBuscaDeRosto = () => emPacote() && !rostoAoVivo();
+
 /** O pacote leva a tabela dos itens (módulo Explorador)? Sem ela não há como abrir um item pelo número. Fora do pacote, sempre. */
 export const pacoteTemItens = () => !emPacote() || "/portatil/explorador" in ((window as unknown as { K?: { dados?: object } }).K?.dados ?? {});
 

@@ -8,7 +8,7 @@ import type { Faixa, Marca, OrigemAnexo, OrigemPerfil, OrigemRosto, Rosto, Rosto
 import { Modal, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { dataHora } from "@/lib/format";
-import { emPacote } from "@/lib/pacote";
+import { emPacote, semBuscaDeRosto } from "@/lib/pacote";
 import { abrirFiltroRosto } from "@/components/FiltroRosto";
 
 // ─── Tipos (respostas de /api/rostos, gerados do contrato) ──────────────────
@@ -199,7 +199,7 @@ export function RostoModal({
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
-        {podeEditar && !emPacote() && (
+        {(podeEditar || emPacote()) && !semBuscaDeRosto() && (
           <button
             className="btn px-2 py-1 text-xs"
             title="Mostrar as mídias em que este rosto aparece, junto com os demais filtros"

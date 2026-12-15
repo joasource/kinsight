@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ScanFace, Search, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { emPacote, rostoAoVivo } from "@/lib/pacote";
 import { api, urlBuscaRosto, urlRosto, urlRostoEnviado } from "@/api/client";
 import { BotaoColarImagem, useColarImagem } from "@/components/ColarImagem";
 import { FAIXA, type Faixa, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim2, useInvalidarRostos } from "@/components/Rostos";
@@ -15,7 +16,8 @@ import { Aviso, type BuscaDetalhe, type FotoEnviada, nomeGrupo } from "./comum";
 // ─── Resultado de uma busca ──────────────────────────────────────────────────
 
 export function Resultado({ b, grupos }: { b: BuscaDetalhe; grupos: GrupoOpcao[] }) {
-  const { podeEditar } = useAuth();
+  const { podeEditar: editar } = useAuth();
+  const podeEditar = editar || rostoAoVivo(); // no pacote a busca é só leitura, mas roda no servidor local
   const toast = useToast();
   const invalidar = useInvalidarRostos();
   const pc = usePC();
@@ -158,7 +160,8 @@ const MINIMOS: { valor: string; rotulo: string }[] = [
 ];
 
 export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; rosto: number | null; grupo: number | null; limpar: () => void }) {
-  const { podeEditar } = useAuth();
+  const { podeEditar: editar } = useAuth();
+  const podeEditar = editar || rostoAoVivo(); // no pacote a busca é só leitura, mas roda no servidor local
   const toast = useToast();
   const invalidar = useInvalidarRostos();
   const arquivo = useRef<HTMLInputElement>(null);
@@ -229,15 +232,21 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
           <div className="card space-y-4 p-4">
             <div>
               <div className="label mb-2">1. O rosto a procurar</div>
-              {rosto != null || grupo != null ? (
+              {rosto != null || grupo != null || emPacote() ? (
                 <div className="flex items-center gap-3 text-sm">
                   {rosto != null && <img src={urlRosto(rosto)} alt="" className="size-16 rounded-lg object-cover" />}
                   <span>
-                    {rosto != null ? `Rosto ${rosto} do caso` : `Grupo ${grupoNome ? nomeGrupo(grupoNome) : grupo} (rostos que ainda não estão nele)`}
+                    {rosto == null && grupo == null
+                      ? "Neste pacote a busca é entre os rostos dele: abra um grupo e use “Buscar mais desta pessoa”, ou um rosto e use “Buscar este rosto no caso”."
+                      : rosto != null
+                        ? `Rosto ${rosto} do pacote`
+                        : `Grupo ${grupoNome ? nomeGrupo(grupoNome) : grupo} (rostos que ainda não estão nele)`}
                   </span>
-                  <button className="btn px-2 py-0.5 text-xs" onClick={limpar}>
-                    <X className="size-3.5" /> Trocar por uma foto
-                  </button>
+                  {!emPacote() && (
+                    <button className="btn px-2 py-0.5 text-xs" onClick={limpar}>
+                      <X className="size-3.5" /> Trocar por uma foto
+                    </button>
+                  )}
                 </div>
               ) : (
                 <>

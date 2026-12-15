@@ -22,6 +22,7 @@ from kinsight.ingest import sha256_arquivo
 from kinsight.rostos import grupos as gr
 
 from .itens_pacote import tabela
+from .vetores_pacote import gravar as gravar_vetores
 
 RECORTES_POR_GRUPO = 60  # rostos de cada grupo que o pacote lista (com recorte); o resto só conta
 ANEXOS_POR_FATIA = 300  # rostos por anexo: um arquivo de dados por fatia de anexos
@@ -391,6 +392,11 @@ def gerar(
         d_v, sob_v, sit_v, _arq_v = (
             _vozes(conn, ids, nomes, copias) if "vozes" in quais else (*vazio[:2], {"vozes": 0, "com_voz": 0}, {})
         )
+    vetores = {"rostos": 0, "linhas": 0}
+    if "rostos" in quais and d_r:
+        # A busca ao vivo (servir.py): vetores num arquivo ao lado do pacote, com o recorte de cada rosto que ele leva.
+        vetores = gravar_vetores(conn, ids, pasta, copias, {g["id"] for g in d_r["/rostos/grupos"]["itens"]}, arq_r)
+        d_r["/portatil/rostos-arquivos"] = {str(k): v for k, v in sorted(arq_r.items())}
     fatias_r, carga_r = _fatiar(
         {k: v for k, v in sob_r.items() if k.startswith("/rostos/grupos/")}, GRUPOS_POR_FATIA, "rostos-grupos"
     )
@@ -410,5 +416,7 @@ def gerar(
         "grupos_voz": sit_v.get("vozes", 0),
         "audios_com_voz": sit_v.get("com_voz", 0),
         "recortes": len(arq_r),
+        "busca_ao_vivo": vetores["linhas"]
+        > 0,  # só um sim ou não: o conteúdo do arquivo de vetores nunca vai ao manifesto
     }
     return arquivos, carga, resumo
