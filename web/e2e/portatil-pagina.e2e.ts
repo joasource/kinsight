@@ -36,6 +36,12 @@ test("Caso portátil: prévia, gerar e baixar", async ({ page }) => {
   await main.getByLabel("Predefinição").selectOption({ label: "Só prova (marcados)" });
   await expect(main.getByRole("button", { name: "Gerar pacote" })).toBeDisabled();
   await main.getByLabel("Predefinição").selectOption({ label: "Equipe (com IA)" });
+  // onde gravar: o padrão do caso vem marcado; "Outra pasta" abre o campo e voltar ao padrão o esconde
+  await expect(main.getByRole("radio", { name: /Padrão do caso/ })).toBeChecked();
+  await main.getByRole("radio", { name: /Outra pasta no servidor/ }).check();
+  await expect(main.getByPlaceholder("/caminho/absoluto/da/pasta")).toBeVisible();
+  await main.getByRole("radio", { name: /Padrão do caso/ }).check();
+  await expect(main.getByPlaceholder("/caminho/absoluto/da/pasta")).toHaveCount(0);
   // mídias: o padrão é original + miniatura, com todos os tipos marcados e o peso de cada um na prévia
   await expect(main.getByRole("radio", { name: /Original e miniatura/ })).toBeChecked();
   const tipos = main.getByRole("group", { name: "Tipos de mídia" });

@@ -163,12 +163,17 @@ class ConfigCaso(BaseModel):
     @field_validator("pasta_saida")
     @classmethod
     def _pasta_saida(cls, v: str | None) -> str | None:
-        v = (v or "").strip()
-        if not v:
-            return None
-        if not os.path.isabs(v):
-            raise ValueError("A pasta de saída precisa ser um caminho absoluto (ex.: /dados/saidas/caso-x).")
-        return os.path.normpath(v)
+        return normalizar_pasta_saida(v)
+
+
+def normalizar_pasta_saida(v: str | None) -> str | None:
+    """Pasta de saída digitada: vazio vira ``None``; o resto precisa ser caminho absoluto (e sai normalizado)."""
+    v = (v or "").strip()
+    if not v:
+        return None
+    if not os.path.isabs(v):
+        raise ValueError("A pasta de saída precisa ser um caminho absoluto (ex.: /dados/saidas/caso-x).")
+    return os.path.normpath(v)
 
 
 @dataclass
@@ -454,8 +459,11 @@ def abrir_caso(caso: Caso) -> sqlite3.Connection:
 # ─── Configuração do caso ────────────────────────────────────────────────────
 
 
-def pasta_saida(caso: Caso, cc: ConfigCaso) -> Path:
-    """Onde gravar as saídas do caso: a pasta escolhida nas configurações ou ``exports/`` do caso."""
+def pasta_saida(caso: Caso, cc: ConfigCaso, escolhida: str | None = None) -> Path:
+    """Onde gravar as saídas do caso: a pasta escolhida para esta geração (se houver), a das configurações do caso
+    ou ``exports/`` do caso."""
+    if escolhida:
+        return Path(escolhida)
     return Path(cc.pasta_saida) if cc.pasta_saida else caso.dir_exports
 
 

@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { api, previaDe, urlPacotePortatil } from "@/api/client";
 import type { ConversaLeitor, PacotePortatil, Tarefa } from "@/api/types";
 import { Cabecalho } from "@/components/Layout";
+import { usePastaDestino } from "@/components/PastaDestino";
 import { Carregando, Erro, Kpi, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { dataHora, num, tamanho } from "@/lib/format";
@@ -143,8 +144,10 @@ export default function CasoPortatil() {
     placeholderData: keepPreviousData,
   });
   const lista = useQuery({ queryKey: ["portatil-pacotes"], queryFn: () => api.get<{ itens: PacotePortatil[] }>("/portatil/pacotes") });
+  const { pasta: pastaDestino, bloco: blocoDestino } = usePastaDestino();
   const gerar = useMutation({
-    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "portatil", parametros: { ...params, senha: comSenha ? senha : null } }),
+    mutationFn: () =>
+      api.post<Tarefa>("/tarefas", { operacao: "portatil", parametros: { ...params, senha: comSenha ? senha : null, pasta_destino: pastaDestino } }),
     onSuccess: (t) => nav(`/tarefas/${t.id}`),
     onError: (e) => toast(e instanceof Error ? e.message : String(e), "erro"),
   });
@@ -596,6 +599,8 @@ export default function CasoPortatil() {
             ))}
           </div>
         )}
+
+        {podeEditar && <div className="card p-4">{blocoDestino}</div>}
 
         <div className="card p-4">
           <div className="mb-2 text-sm font-medium">Pacotes gerados</div>

@@ -7,13 +7,26 @@ import sqlite3
 from pydantic import BaseModel, Field, field_validator
 
 from kinsight.api.respostas.operacoes import entregas as resp
-from kinsight.casos import ConfigCaso, pasta_saida
+from kinsight.casos import ConfigCaso, conferir_pasta_saida, normalizar_pasta_saida, pasta_saida
 from kinsight.tarefas.base import Contexto, Operacao, registrar
 
 # ─── Relatório (Etapa 3d) ────────────────────────────────────────────────────
 
 
 class ParamsLeitor(BaseModel):
+    pasta_destino: str | None = Field(
+        default=None,
+        title="Pasta de destino",
+        description="Pasta (no servidor) onde gravar só este pacote. Vazio: a pasta de saída do caso (ou exports/). "
+        "Pacote gravado fora dela não entra na lista de pacotes gerados.",
+        json_schema_extra={"formato": "diretorio"},
+    )
+
+    @field_validator("pasta_destino")
+    @classmethod
+    def _pasta_destino(cls, v: str | None) -> str | None:
+        return normalizar_pasta_saida(v)
+
     conversas: list[int] = Field(
         default_factory=list,
         title="Conversas",
@@ -144,6 +157,7 @@ class GerarLeitor(Operacao):
         from kinsight.export.leitor import conversas_padrao
         from kinsight.export.leitor import recorte as rc
 
+        conferir_pasta_saida(p.pasta_destino)
         p.recorte().validar()
         rc.validar_marcadores(conn, p.marcadores)
         if p.itens:
@@ -183,7 +197,7 @@ class GerarLeitor(Operacao):
         r = gerar(
             ctx.conn,
             ctx.config,
-            pasta_saida(ctx.caso, ctx.config),
+            pasta_saida(ctx.caso, ctx.config, p.pasta_destino),
             usuario=ctx.usuario,
             conversas=p.conversas,
             colecoes=p.colecoes,

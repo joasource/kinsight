@@ -76,6 +76,22 @@ def test_exportacao_vai_para_a_pasta_escolhida(cfg, inst, caso, banco, tmp_path)
     assert not (caso.pasta / "exports").exists()
 
 
+def test_pasta_destino_da_geracao_vale_so_para_ela(cfg, inst, caso, rico, tmp_path):
+    escolhida = tmp_path / "pendrive" / "entrega"
+    conversa = rico.execute("SELECT id FROM conversas ORDER BY id LIMIT 1").fetchone()[0]
+    for operacao in ("portatil", "leitor"):
+        t = _rodar(cfg, inst, caso, rico, operacao, {"pasta_destino": str(escolhida), "conversas": [conversa]})
+        assert t["estado"] == "concluida", t["erro"]
+        assert Path(t["resultado"]["pasta"]).parent == escolhida
+    assert escolhida.is_dir()
+    # sem escolha: a pasta de saída do caso (aqui, exports/)
+    t = _rodar(cfg, inst, caso, rico, "portatil", {})
+    assert Path(t["resultado"]["pasta"]).parent == caso.dir_exports
+    # caminho relativo é recusado antes de começar
+    with pytest.raises(ValueError, match="absoluto"):
+        _rodar(cfg, inst, caso, rico, "portatil", {"pasta_destino": "relativa/x"})
+
+
 @pytest.fixture
 def client(banco, cfg, inst, caso):
     criar_usuario(inst, "admin", "senha-forte-123", "admin")

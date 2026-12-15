@@ -124,6 +124,8 @@ const CHAVES = {
   // (só existe no PC).
   "analise.disposicao": { padrao: "horizontal" as Disposicao, valido: umDe(DISPOSICOES), onde: "aparelho" },
   "analise.layout": { padrao: [] as readonly string[], valido: listaArranjo, onde: "aparelho" },
+  // Exportar (Caso portátil e Leitor): a última pasta de destino escolhida na hora de gerar ("" = o padrão do caso).
+  "exportar.pasta": { padrao: "" as string, valido: (v: unknown) => typeof v === "string" && v.length <= 1000, onde: "aparelho" },
   // Cabeçalho (barra de filtros + barra da Análise) recolhido numa linha fina, para dar espaço às regiões.
   "analise.cabecalho.recolhido": { padrao: false as boolean, valido: (v: unknown) => typeof v === "boolean", onde: "aparelho" },
   "analise.tabela.larguras": { padrao: [] as readonly string[], valido: listaPixels, onde: "aparelho" },

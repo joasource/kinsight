@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, urlLeitor, urlPacoteLeitor, previaDe } from "@/api/client";
 import type { Colecao, ConversaLeitor, ModeloRecorte as Modelo, OpcoesLeitor as Opcoes, PacoteLeitor, Remetente, Tarefa } from "@/api/types";
+import { usePastaDestino } from "@/components/PastaDestino";
 import { Carregando, Erro, Modal, Segmentado, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { dataHora, num, tamanho } from "@/lib/format";
@@ -117,8 +118,9 @@ export default function ExportarLeitor({ onClose, semente }: { onClose: () => vo
     enabled: podeEditar && !!modelo && !faltaMarcador,
   });
   const lista = useQuery({ queryKey: ["leitor-pacotes"], queryFn: () => api.get<{ itens: PacoteLeitor[] }>("/leitor/pacotes") });
+  const { pasta: pastaDestino, bloco: blocoDestino } = usePastaDestino();
   const criar = useMutation({
-    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "leitor", parametros: params }),
+    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "leitor", parametros: { ...params, pasta_destino: pastaDestino } }),
     onSuccess: (t) => nav(`/tarefas/${t.id}`),
     onError: (e) => toast(e instanceof Error ? e.message : String(e), "erro"),
   });
@@ -500,6 +502,7 @@ export default function ExportarLeitor({ onClose, semente }: { onClose: () => vo
               ) : null}
             </div>
           )}
+          {passo === 3 && <div className="mt-4">{blocoDestino}</div>}
 
           <div className="mt-4 flex items-center justify-between gap-2">
             <button type="button" className="btn" disabled={passo === 0} onClick={() => setPasso((p) => p - 1)}>
