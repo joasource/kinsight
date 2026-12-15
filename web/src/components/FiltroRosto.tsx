@@ -284,7 +284,13 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
             </div>
           )}
           {carregando && <p className="text-sm text-muted">Procurando os rostos do item…</p>}
-          {naoExaminada && <p className="text-sm text-muted">Esta mídia ainda não foi examinada: rode "Processar…" › Rostos.</p>}
+          {naoExaminada && (
+            <p className="text-sm text-muted">
+              {emPacote()
+                ? "Este pacote não tem rosto desta mídia: ou nenhum rosto foi achado nela, ou ela não foi examinada antes de o pacote ser gerado."
+                : 'Esta mídia ainda não foi examinada: rode "Processar…" › Rostos.'}
+            </p>
+          )}
           {!externa && !carregando && !naoExaminada && !chaves.length && <p className="text-sm text-muted">Nenhum rosto detectado.</p>}
           {grupos.map((g, i) => {
             if (!g.opcoes.length) return null;

@@ -46,6 +46,12 @@ export async function responderAnalise(caminho: string, q: URLSearchParams): Pro
   const parecidos = /^\/audios\/(\d+)\/parecidos$/.test(caminho);
   const doItem = /^\/identificadores\/item\/(\d+)$/.test(caminho);
   const extracoes = /^\/anexos\/(-?\d+)\/extracoes$/.exec(caminho);
+  const daLinha = /^\/rostos\/anexo\/-(\d+)$/.exec(caminho);
+  if (daLinha) {
+    const { meta, t } = await carregarTabela();
+    const item = await detalheDoItem(t, meta, Number(daLinha[1]));
+    return { corpo: await juntarRostos(item?.anexos ?? [], lerRostosDoAnexo) };
+  }
   const rostosDoAnexo = caminho.startsWith("/rostos/anexo/");
   // Com a camada biometria_grupos o pacote leva os rostos dos anexos (fatias sob demanda): quem tem a chave responde; o resto, vazio.
   if (rostosDoAnexo && (caminho in (window.K?.dados ?? {}) || window.K?.carga?.[caminho])) return undefined;
@@ -66,6 +72,23 @@ export async function responderAnalise(caminho: string, q: URLSearchParams): Pro
     if (e instanceof CombinadoInvalido) return { corpo: { detail: e.message }, status: 422 };
     throw e;
   }
+}
+
+type RostosGravados = { exame: unknown; rostos: unknown[]; aviso: string };
+
+async function lerRostosDoAnexo(id: number): Promise<RostosGravados | null> {
+  const chave = `/rostos/anexo/${id}`;
+  const dados = window.K?.dados ?? {};
+  return chave in dados || (await carregar(chave)) ? (dados[chave] as RostosGravados) : null;
+}
+
+/** Os rostos de uma linha da lista. Na tabela e na galeria o anexo da linha é inventado (id = -item, ver `anexoDaTabela`), mas os rostos
+ * estão gravados pelo id do anexo de verdade: junta os das imagens e vídeos do item. */
+export async function juntarRostos(anexos: { id: number; tipo: string }[], ler: (id: number) => Promise<RostosGravados | null>): Promise<RostosGravados> {
+  const achados = (await Promise.all(anexos.filter((a) => a.id > 0 && (a.tipo === "imagem" || a.tipo === "video")).map((a) => ler(a.id)))).filter(
+    (r): r is RostosGravados => !!r,
+  );
+  return { exame: achados.find((r) => r.exame)?.exame ?? null, rostos: achados.flatMap((r) => r.rostos), aviso: achados[0]?.aviso ?? "" };
 }
 
 async function responder(caminho: string, q: URLSearchParams, detalhe: RegExpExecArray | null): Promise<Resposta> {
