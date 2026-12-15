@@ -14,6 +14,7 @@ from kinsight.auth import criar_usuario
 from kinsight.casos import ConfigCaso, abrir_caso, conferir_pasta_saida, ler_config, pasta_saida, salvar_config
 from kinsight.export import achar_em, listar_em
 from tests.test_pacote_caso import _empacotar, _importar, _rodar
+from tests.test_portatil import visualizador  # noqa: F401  (o visualizador compilado não existe no job Python)
 from tests.usuarios import usuario
 
 H = {"X-Kinsight": "1"}
@@ -76,7 +77,7 @@ def test_exportacao_vai_para_a_pasta_escolhida(cfg, inst, caso, banco, tmp_path)
     assert not (caso.pasta / "exports").exists()
 
 
-def test_pasta_destino_da_geracao_vale_so_para_ela(cfg, inst, caso, rico, tmp_path):
+def test_pasta_destino_da_geracao_vale_so_para_ela(cfg, inst, caso, rico, visualizador, tmp_path):  # noqa: F811
     escolhida = tmp_path / "pendrive" / "entrega"
     conversa = rico.execute("SELECT id FROM conversas ORDER BY id LIMIT 1").fetchone()[0]
     for operacao in ("portatil", "leitor"):
