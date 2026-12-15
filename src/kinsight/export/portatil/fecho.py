@@ -18,6 +18,7 @@ from kinsight.export.leitor.recorte import Recorte
 from kinsight.versao import VERSAO_COMPLETA
 
 from . import pagina, predefinicoes
+from . import servir_pacote as servir
 from . import verificar_pacote as verificar
 from .cofre import ARQUIVO_CFG, Cofre
 from .conversas import Passada
@@ -242,6 +243,7 @@ def escrever_paginas_e_manifesto(
         esc.texto(ARQUIVO_CFG, cofre.configuracao())  # em claro: sal, iterações e a frase que confere a senha
         shutil.copyfile(pagina.ARQUIVO_COFRE_JS, pasta / "app" / "cofre.js")
     shutil.copyfile(Path(verificar.__file__), pasta / "verificar.py")
+    shutil.copyfile(Path(servir.__file__), pasta / "servir.py")
 
     etapa("Calculando hashes", None)
     lista_hashes = hashes(pasta)

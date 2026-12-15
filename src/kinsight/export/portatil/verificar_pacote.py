@@ -12,7 +12,7 @@ import hashlib
 import sys
 from pathlib import Path
 
-NAO_LISTADOS = {"SHA256SUMS", "manifesto.json"}
+NAO_LISTADOS = {"SHA256SUMS", "manifesto.json", "auditoria.log"}  # o log do servidor local muda a cada uso
 
 
 def sha256(caminho: Path) -> str:

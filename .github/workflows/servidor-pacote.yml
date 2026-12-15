@@ -1,0 +1,57 @@
+name: Servidor do pacote (binário da equipe)
+
+# Compila o servir.py do Caso portátil num executável só (sem Python instalado) para Linux e Windows e confere que ele
+# sobe, pede o token e serve o pacote. Só roda quando o servidor muda (ou a mão); o executável fica como artefato.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/kinsight/export/portatil/servir_pacote.py"
+      - ".github/workflows/servidor-pacote.yml"
+  pull_request:
+    paths:
+      - "src/kinsight/export/portatil/servir_pacote.py"
+      - ".github/workflows/servidor-pacote.yml"
+  workflow_dispatch:
+
+jobs:
+  binario:
+    strategy:
+      fail-fast: false
+      matrix:
+        so: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.so }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install pyinstaller
+      - name: Compilar
+        run: pyinstaller --onefile --noconfirm --name kinsight-servidor src/kinsight/export/portatil/servir_pacote.py
+      - name: Conferir que sobe, pede o token e serve o pacote
+        shell: python
+        run: |
+          import pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
+          pasta = pathlib.Path(tempfile.mkdtemp())
+          (pasta / "index.html").write_text("<html>pacote</html>", encoding="utf-8")
+          exe = next(pathlib.Path("dist").glob("kinsight-servidor*"))
+          p = subprocess.Popen([str(exe), str(pasta), "--sem-navegador"], stdout=subprocess.PIPE, text=True)
+          try:
+              linha = p.stdout.readline()
+              endereco = re.search(r"http://127\.0\.0\.1:\d+/\?t=[\w-]+", linha).group(0)
+              try:
+                  urllib.request.urlopen(endereco.split("?")[0])
+                  sys.exit("serviu sem o token")
+              except urllib.error.HTTPError as e:
+                  assert e.code == 403, e.code
+              assert urllib.request.urlopen(endereco).read() == b"<html>pacote</html>"
+          finally:
+              p.terminate()
+              p.wait(10)
+          log = (pasta / "auditoria.log").read_text(encoding="utf-8")
+          assert "abriu" in log, log
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kinsight-servidor-${{ matrix.so }}
+          path: dist/kinsight-servidor*
