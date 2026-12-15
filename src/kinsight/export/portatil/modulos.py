@@ -132,11 +132,34 @@ MODULOS: tuple[Modulo, ...] = (
         "biometria",
         "Vozes e rostos",
         "As pessoas que o analista confirmou pela voz e pelo rosto: os itens do pacote em que aparecem e, com os "
-        "arquivos copiados, até três recortes de rosto de cada uma. Grupos sem identidade e sugestões não vão.",
+        "arquivos copiados, até três recortes de rosto de cada uma. Grupos sem identidade e sugestões não vão aqui "
+        "(são dos módulos Grupos de rostos e Grupos de vozes, com a camada da IA).",
         "F4",
         sem_conversas=True,
         pronto=True,
         exige_camadas=("ia",),  # voz e pessoas pelo rosto são, no pacote, parte da análise da IA
+    ),
+    Modulo(
+        "rostos",
+        "Grupos de rostos",
+        "A página Rostos como no sistema, só leitura: os grupos de rostos (também os que ninguém identificou) com "
+        "as sugestões de quem é, os rostos de cada arquivo e os recortes dos arquivos copiados. É saída da IA, não "
+        "confirmada: não leva vetor, quem decidiu nem as buscas por foto.",
+        "B1",
+        sem_conversas=True,
+        pronto=True,
+        exige_camadas=("ia", "biometria_grupos"),
+    ),
+    Modulo(
+        "vozes",
+        "Grupos de vozes",
+        "A página Vozes como no sistema, só leitura: os grupos de voz (também os sem identidade) com as sugestões, "
+        "os áudios do pacote de cada voz e as vozes parecidas. É saída da IA, não confirmada: não leva vetor nem "
+        "quem decidiu.",
+        "B1",
+        sem_conversas=True,
+        pronto=True,
+        exige_camadas=("ia", "biometria_grupos"),
     ),
 )
 

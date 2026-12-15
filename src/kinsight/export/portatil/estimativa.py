@@ -13,6 +13,7 @@ from kinsight.export.leitor.pacote import _nomes_rem
 from kinsight.export.leitor.recorte import Recorte
 
 from . import biometria as modulo_biometria
+from . import biometria_grupos as modulo_grupos
 from . import cruzamento as modulo_cruzamento
 from . import predefinicoes
 from .modulos import MODULOS, escolhidos
@@ -104,7 +105,7 @@ def previa(
             bytes_html = int(b * HTML_SOBRE_EML)
     recortes = 0
     if modo != mp.NENHUMA and any(
-        m.chave == "biometria" for m in escolhidos_
+        m.chave in ("biometria", "rostos") for m in escolhidos_
     ):  # recortes de rosto: poucos e pequenos, mas contam
         recortes, bytes_recortes = modulo_biometria.estimativa(conn)
         bytes_midia += bytes_recortes
@@ -117,6 +118,12 @@ def previa(
         avisos.append("Nenhuma mensagem dentro do recorte: não há o que levar.")
     if not n_emails and any(m.chave == "emails" for m in escolhidos_):
         avisos.append("Nenhum e-mail dentro do recorte: o módulo E-mails não entra no pacote.")
+    if any(m.chave in ("rostos", "vozes") for m in escolhidos_):
+        avisos.append(
+            "Os grupos de rostos e de vozes são saída da IA, não confirmada: vão com o aviso de pista, sem o vetor "
+            "biométrico, sem quem decidiu e sem as buscas por foto. Cada grupo leva no máximo "
+            f"{modulo_grupos.RECORTES_POR_GRUPO} recortes de rosto, só dos arquivos copiados."
+        )
     if n_emails:
         avisos.append(
             f"{_milhar(n_emails)} e-mail(s) vão no módulo E-mails, fora de Conversas, com "

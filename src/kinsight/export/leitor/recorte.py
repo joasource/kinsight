@@ -61,8 +61,15 @@ CAMADAS: dict[str, tuple[str, str]] = {
     ),
     "origem": ("Referência de origem", "msg_uid, id Cellebrite, decodificador, caminho e offset na extração."),
     "hashes": ("Hashes das mídias", "MD5 e SHA-256 de cada mídia, como registrados na extração."),
+    "biometria_grupos": (
+        "Grupos de rostos e de vozes (IA, não confirmados)",
+        "Só no Caso portátil: as páginas Rostos e Vozes com todos os grupos, inclusive os sem identidade, as "
+        "sugestões de quem é e os recortes de rosto dos arquivos copiados. Nunca leva o vetor biométrico.",
+    ),
 }
-TODAS = list(CAMADAS)
+# Camadas que só o Caso portátil entende: nunca entram sozinhas ("tudo") nem aparecem no leitor.
+CAMADAS_SO_PORTATIL = ("biometria_grupos",)
+TODAS = [c for c in CAMADAS if c not in CAMADAS_SO_PORTATIL]
 
 # Antes da etapa 3 havia uma camada só, "transcricao": quem a pede (modelo salvo, predefinição, linha de comando) leva
 # as duas, como levava tudo.

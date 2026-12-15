@@ -83,6 +83,7 @@ def escrever_paginas_e_manifesto(
     rede_total = m_.rede_total
     cruzamento_resumo = m_.cruzamento_resumo
     biometria_resumo = m_.biometria_resumo
+    grupos_resumo = m_.grupos_resumo
     explorador_total = m_.explorador_total
     dados_pessoas = m_.dados_pessoas
     total_ident = m_.total_ident
@@ -219,6 +220,7 @@ def escrever_paginas_e_manifesto(
         "rede": rede_total,
         "cruzamento": cruzamento_resumo,
         "biometria": biometria_resumo,
+        "biometria_grupos": grupos_resumo,
         "explorador": explorador_total,
         "pessoas": len(dados_pessoas["/entidades"]["itens"]) if dados_pessoas else 0,
         "identificadores": {"total": total_ident[0], "gravados": total_ident[1]} if total_ident else None,

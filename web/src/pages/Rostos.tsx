@@ -7,6 +7,7 @@ import { type GrupoOpcao } from "@/components/Rostos";
 import { Carregando, Erro, Segmentado, Vazio } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { num } from "@/lib/format";
+import { emPacote } from "@/lib/pacote";
 import { type Lista, type Situacao, useAgrupar } from "./rostos/comum";
 import { Grupos } from "./rostos/Grupos";
 import { Busca } from "./rostos/Busca";
@@ -46,36 +47,39 @@ export default function Rostos() {
         titulo="Rostos"
         sub="Rostos das imagens e vídeos agrupados por semelhança, sugestões de quem é cada um e busca por foto: pista, não perícia facial."
       >
-        <Segmentado
-          valor={aba}
-          onChange={(v) => mudar({ aba: v === "grupos" ? null : v })}
-          opcoes={[
-            {
-              valor: "grupos",
-              rotulo: (
-                <span className="inline-flex items-center gap-1">
-                  <ScanFace className="size-3.5" /> Grupos
-                </span>
-              ),
-            },
-            {
-              valor: "busca",
-              rotulo: (
-                <span className="inline-flex items-center gap-1">
-                  <Search className="size-3.5" /> Buscar
-                </span>
-              ),
-            },
-            {
-              valor: "historico",
-              rotulo: (
-                <span className="inline-flex items-center gap-1">
-                  <History className="size-3.5" /> Buscas feitas
-                </span>
-              ),
-            },
-          ]}
-        />
+        {/* No Caso portátil não há motor nem registro de buscas: só os grupos. */}
+        {!emPacote() && (
+          <Segmentado
+            valor={aba}
+            onChange={(v) => mudar({ aba: v === "grupos" ? null : v })}
+            opcoes={[
+              {
+                valor: "grupos",
+                rotulo: (
+                  <span className="inline-flex items-center gap-1">
+                    <ScanFace className="size-3.5" /> Grupos
+                  </span>
+                ),
+              },
+              {
+                valor: "busca",
+                rotulo: (
+                  <span className="inline-flex items-center gap-1">
+                    <Search className="size-3.5" /> Buscar
+                  </span>
+                ),
+              },
+              {
+                valor: "historico",
+                rotulo: (
+                  <span className="inline-flex items-center gap-1">
+                    <History className="size-3.5" /> Buscas feitas
+                  </span>
+                ),
+              },
+            ]}
+          />
+        )}
         {podeEditar && aba === "grupos" && (
           <button
             className="btn btn-primary"

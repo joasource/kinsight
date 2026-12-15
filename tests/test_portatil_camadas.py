@@ -13,7 +13,7 @@ import pytest
 
 from kinsight.db import now_iso
 from kinsight.export import portatil as pt
-from kinsight.export.leitor.recorte import CAMADAS, TODAS, Recorte
+from kinsight.export.leitor.recorte import TODAS, Recorte
 from kinsight.transcricao.manual import salvar_manual
 from tests.test_mensagens_ia import caso_msgs  # noqa: F401 — fixture
 from tests.test_portatil import visualizador  # noqa: F401 — fixture
@@ -152,7 +152,7 @@ def test_pacote_completo_leva_as_sentinelas(com_camadas, visualizador, tmp_path)
     assert {c: f for c, f in faltam.items() if f} == {}, "a sentinela deveria chegar ao pacote quando a camada vai"
 
 
-@pytest.mark.parametrize("camada", list(CAMADAS))
+@pytest.mark.parametrize("camada", list(TODAS))  # a biometria_grupos tem o teste dela (test_portatil_biometria_grupos)
 def test_camada_tirada_nao_deixa_rastro(camada, com_camadas, visualizador, tmp_path):  # noqa: F811
     conn, cc = com_camadas
     texto = _gerar(conn, cc, tmp_path / "sem", [c for c in TODAS if c != camada])

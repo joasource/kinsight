@@ -46,13 +46,16 @@ export async function responderAnalise(caminho: string, q: URLSearchParams): Pro
   const parecidos = /^\/audios\/(\d+)\/parecidos$/.test(caminho);
   const doItem = /^\/identificadores\/item\/(\d+)$/.test(caminho);
   const extracoes = /^\/anexos\/(-?\d+)\/extracoes$/.exec(caminho);
+  const rostosDoAnexo = caminho.startsWith("/rostos/anexo/");
+  // Com a camada biometria_grupos o pacote leva os rostos dos anexos (fatias sob demanda): quem tem a chave responde; o resto, vazio.
+  if (rostosDoAnexo && (caminho in (window.K?.dados ?? {}) || window.K?.carga?.[caminho])) return undefined;
   const vazias = ["/tarefas", "/rostos/anexo/", "/llm/itens/"].some((p) => caminho.startsWith(p));
   if (!CAMINHOS.includes(caminho) && !detalhe && !parecidos && !doItem && !extracoes && !vazias) return undefined;
   // Páginas da interface que o pacote não tem por trás: as listas vêm vazias, sem fingir (tarefas, versões da IA, rostos por anexo).
   if (extracoes) return { corpo: extracoesDoAnexo(Number(extracoes[1])) };
   if (caminho === "/tarefas" || caminho.endsWith("/versoes")) return { corpo: [] };
-  if (caminho.startsWith("/rostos/anexo/"))
-    return { corpo: { exame: null, rostos: [], aviso: "Este pacote não leva os rostos de cada anexo; a página Vozes e rostos traz as pessoas confirmadas." } };
+  if (rostosDoAnexo)
+    return { corpo: { exame: null, rostos: [], aviso: "Este pacote não leva os rostos deste anexo; a página Vozes e rostos traz as pessoas confirmadas." } };
   // O pacote não leva o índice de significado (vizinhos por embeddings) nem, ainda, os identificadores de cada item: a resposta diz isso.
   if (parecidos)
     return { corpo: { indice: false, mensagem: "Este pacote não leva o índice de significado, então não há itens parecidos para mostrar.", itens: [] } };

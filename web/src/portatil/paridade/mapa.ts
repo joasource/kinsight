@@ -132,7 +132,7 @@ export const API: Record<string, Ponto> = {
   "POST /rostos/filtro": { classe: "D", etapa: null, nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
   "GET /rostos/filtro": { classe: "D", etapa: null, nota: "filtro por rosto: precisa dos vetores e do registro da busca; a entrada some no pacote" },
   "POST /rostos/{}/grupo": { classe: "D", etapa: null, nota: "agrupar rosto: do analista, no servidor (recusado)" },
-  "GET /rostos/anexo/{}": { classe: "D", etapa: null, nota: "rostos por anexo: o pacote responde sem rostos e avisa (Vozes e rostos traz as pessoas)" },
+  "GET /rostos/anexo/{}": { classe: "B", etapa: 8, nota: "rostos por anexo: com a camada biometria_grupos o pacote os leva; sem ela responde vazio e avisa" },
   "GET /tarefas": { classe: "D", etapa: null, nota: "tarefas em andamento (faixa de tarefas): o pacote responde lista vazia" },
   "GET /tarefas/{}": { classe: "D", etapa: null, nota: "acompanhar tarefa em andamento" },
   "POST /tarefas": { classe: "D", etapa: null, nota: "Processar…, exportar, análise: operações do servidor" },

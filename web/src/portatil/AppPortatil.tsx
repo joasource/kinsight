@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   Lock,
   MessagesSquare,
+  Mic,
   Monitor,
   Moon,
   PanelLeftClose,
@@ -33,6 +34,8 @@ import Inicio from "./Inicio";
 import MeusMarcadores from "./MeusMarcadores";
 import Analise from "@/pages/Analise";
 import Emails from "@/pages/Emails";
+import Rostos from "@/pages/Rostos";
+import Vozes from "@/pages/Vozes";
 import Explorador from "@/pages/Explorador";
 import { ModoAdminProvider } from "@/components/ModoAdmin";
 import FinanceiroPortatil from "./FinanceiroPortatil";
@@ -47,7 +50,11 @@ import { usePreferencia } from "@/lib/preferencias";
 import type { Caso } from "@/api/types";
 import MinhasEscolhas from "./persistencia/MinhasEscolhas";
 import MinhasMarcas from "./persistencia/MinhasMarcas";
+import { instalarRoteadorDeMidia } from "./servidor/midia";
 import { VERSAO_FORMATO_ENTENDIDA, lerManifesto, type ManifestoPacote, temModulo } from "./manifesto";
+
+// As páginas Rostos e Vozes mostram imagens e tocam áudios pelo endereço da API: o roteador troca pelos arquivos do pacote desde o início.
+instalarRoteadorDeMidia();
 
 const ICONES: Record<string, LucideIcon> = {
   conversas: MessagesSquare,
@@ -63,6 +70,8 @@ const ICONES: Record<string, LucideIcon> = {
   rede: Share2,
   cruzamento: ArrowLeftRight,
   biometria: ScanFace,
+  rostos: ScanFace,
+  vozes: Mic,
 };
 
 // ``retraido`` (só do tamanho md para cima): trilho de ícones, com o nome na dica e no aria-label.
@@ -259,6 +268,8 @@ export default function AppPortatil() {
             {tem("contatos") && <Route path="contatos" element={<ContatosPortatil m={m} />} />}
             {tem("rede") && <Route path="rede" element={<RedePortatil />} />}
             {tem("biometria") && <Route path="biometria" element={<BiometriaPortatil />} />}
+            {tem("rostos") && <Route path="rostos" element={<Rostos />} />}
+            {tem("vozes") && <Route path="vozes" element={<Vozes />} />}
             {tem("cruzamento") && <Route path="cruzamento" element={<CruzamentoPortatil />} />}
             {tem("sintese") && <Route path="sintese" element={<SintesePortatil m={m} />} />}
             <Route path="conversas/:id" element={<Conversa />} />

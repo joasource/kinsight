@@ -350,7 +350,11 @@ def test_predefinicao_alterada_se_mexer_no_modo_ou_nos_tipos(midias, visualizado
     assert igual["alterada"] is False
     assert reg("equipe", base["camadas"], "originais", list(mp.TIPOS_MIDIA), 0)["alterada"] is True
     assert reg("equipe", base["camadas"], "originais_e_miniaturas", ["imagem"], 0)["alterada"] is True
-    assert reg("leve_miniaturas", base["camadas"], "miniaturas", list(mp.TIPOS_MIDIA), 0)["alterada"] is False
+    leve = pt.predefinicoes.PREDEFINICOES["leve_miniaturas"]["valores"][
+        "camadas"
+    ]  # sem a camada dos grupos, só da Equipe
+    assert reg("leve_miniaturas", leve, "miniaturas", list(mp.TIPOS_MIDIA), 0)["alterada"] is False
+    assert reg("leve_miniaturas", base["camadas"], "miniaturas", list(mp.TIPOS_MIDIA), 0)["alterada"] is True
     pasta = _gerar(conn, cc, tmp_path / "a", predefinicao="leve_miniaturas", midia="miniaturas")
     t = (pasta / "dados/manifesto-modulos.js").read_text(encoding="utf-8")
     reg_pacote = json.loads(re.search(r'"/portatil/manifesto"\]=(.*);$', t, re.M).group(1))["recorte"]["predefinicao"]
