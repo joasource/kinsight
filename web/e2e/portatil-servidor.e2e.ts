@@ -88,3 +88,19 @@ test("Servidor local do pacote: busca por rosto do próprio pacote, o filtro por
   expect(readFileSync(`${pasta()}/auditoria.log`, "utf8")).toMatch(/busca-rosto +rosto \d+ mínimo/);
   expect(problemas.filter((p) => !p.includes("Failed to load resource"))).toEqual([]);
 });
+
+test("Servidor local do pacote: a janela Filtrar por rosto abre do rosto em Rostos e aplica o filtro na Análise", async ({ page }) => {
+  const endereco = await subir();
+  const problemas: string[] = [];
+  page.on("pageerror", (e) => problemas.push(`erro de JavaScript: ${e.message}`));
+  await page.goto(endereco);
+  await page.getByRole("link", { name: "Grupos de rostos", exact: true }).click();
+  await page.getByText("Rosto 1").first().click();
+  await page.getByText("0,90").click();
+  // antes a janela não estava montada no pacote: o botão do menu da Análise e este não faziam nada
+  await page.getByRole("button", { name: /Filtrar por este rosto/ }).click();
+  await expect(page.getByText("Filtrar por rosto").first()).toBeVisible();
+  await page.getByRole("button", { name: /^Filtrar$/ }).click();
+  await expect(page).toHaveURL(/rostos=\d+/);
+  expect(problemas).toEqual([]);
+});

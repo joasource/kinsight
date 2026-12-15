@@ -46,6 +46,7 @@ import SintesePortatil from "./SintesePortatil";
 import PessoasPortatil from "./PessoasPortatil";
 import RedePortatil from "./RedePortatil";
 import { CasoFixo } from "@/lib/caso";
+import { FiltroRostoHost } from "@/components/FiltroRosto";
 import { usePreferencia } from "@/lib/preferencias";
 import type { Caso } from "@/api/types";
 import MinhasEscolhas from "./persistencia/MinhasEscolhas";
@@ -276,6 +277,11 @@ export default function AppPortatil() {
             <Route path="explorar" element={<Explorar />} />
             <Route path="*" element={<NaoIncluido />} />
           </Routes>
+        </CasoFixo>
+        {/* A janela do filtro por rosto abre por evento, de qualquer página (menu do item na Análise, rosto aberto em Rostos): quem a
+            desenha tem de estar montada aqui, como no Layout da interface, e com acesso de escrita (o que ela grava é só a busca da sessão). */}
+        <CasoFixo caso={{ slug: "pacote", nome: m.caso, acesso: "escrita" } as unknown as Caso}>
+          <FiltroRostoHost />
         </CasoFixo>
       </main>
     </div>
