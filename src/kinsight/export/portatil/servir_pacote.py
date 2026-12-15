@@ -34,6 +34,7 @@ import webbrowser
 from datetime import UTC, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from operator import mul
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -118,9 +119,12 @@ class Vetores:
         if np is not None:
             self.matriz = np.frombuffer(bruto, np.int8).reshape(self.n, self.dim).astype(np.float32) / 127.0
         else:
-            self.linhas = [
-                [x - 256 if x > 127 else x for x in bruto[i * self.dim : (i + 1) * self.dim]] for i in range(self.n)
-            ]
+            # Sem numpy os vetores ficam como bytes (uma lista de listas de inteiros gastaria gigabytes com dezenas de
+            # milhares de rostos): cada linha é lida como int8 só na hora da conta.
+            self.bruto = memoryview(bruto).cast("b")
+
+    def _linha(self, i: int) -> list[int]:
+        return self.bruto[i * self.dim : (i + 1) * self.dim].tolist()
 
     def _referencia(self, rosto_id: int | None, grupo_id: int | None) -> tuple[list[float], set[int]] | None:
         """(vetor de busca de norma 1, rostos que ficam fora do resultado) ou None se não há o que procurar."""
@@ -132,7 +136,7 @@ class Vetores:
             return None
         soma = [0.0] * self.dim
         for i in quais:
-            linha = self.matriz[i].tolist() if np is not None else [x / 127.0 for x in self.linhas[i]]
+            linha = self.matriz[i].tolist() if np is not None else [x / 127.0 for x in self._linha(i)]
             soma = [soma[k] + linha[k] for k in range(self.dim)]
         norma = sum(x * x for x in soma) ** 0.5 or 1.0
         fora = {self.rosto[i] for i in quais}
@@ -150,7 +154,9 @@ class Vetores:
         if np is not None:
             sims = (self.matriz @ np.asarray(vetor, np.float32)).tolist()
         else:
-            sims = [sum(linha[k] * vetor[k] for k in range(self.dim)) / 127.0 for linha in self.linhas]
+            ref = [round(x * 127) for x in vetor]  # a conta em inteiros é bem mais rápida em Python puro
+            d = self.dim
+            sims = [sum(map(mul, self.bruto[i * d : (i + 1) * d], ref)) / (127.0 * 127.0) for i in range(self.n)]
         achados = [
             {
                 "rosto_id": self.rosto[i],

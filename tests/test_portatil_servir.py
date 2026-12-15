@@ -119,3 +119,26 @@ def test_pacote_leva_o_servir_e_o_verificar_ignora_o_log(tmp_path):
     assert "auditoria.log" in vp.NAO_LISTADOS and Path(sv.__file__).read_text(encoding="utf-8").startswith(
         "#!/usr/bin/env python3"
     )
+
+
+def test_busca_sem_numpy_da_o_mesmo_resultado(tmp_path, monkeypatch):
+    """Sem numpy (o executável da equipe pode não o trazer) a conta em Python puro dá a mesma ordem das notas."""
+    import struct
+
+    import numpy as np
+
+    rng = np.random.default_rng(7)
+    n, dim = 40, 16
+    v = rng.normal(size=(n, dim)).astype(np.float32)
+    v /= np.linalg.norm(v, axis=1, keepdims=True)
+    m = np.clip(np.rint(v * 127), -127, 127).astype(np.int8)
+    ids = list(range(1, n + 1))
+    corpo = b"".join(struct.pack(f"<{n}i", *x) for x in (ids, [i * 10 for i in ids], [i * 100 for i in ids], [-1] * n))
+    arq = tmp_path / "p.vetores"
+    arq.write_bytes(sv.MAGIA_VETORES + f'{{"n": {n}, "dim": {dim}}}\n'.encode() + corpo + m.tobytes())
+    com = sv.Vetores(arq).buscar(3, None, 0.0)
+    monkeypatch.setattr(sv, "np", None)
+    sem = sv.Vetores(arq).buscar(3, None, 0.0)
+    assert [x["rosto_id"] for x in com] == [x["rosto_id"] for x in sem]
+    assert max(abs(a["similaridade"] - b["similaridade"]) for a, b in zip(com, sem, strict=True)) < 0.01
+    assert all(x["rosto_id"] != 3 for x in sem)
