@@ -97,7 +97,9 @@ export default function CasoPortatil() {
   const [fixos, setFixos] = useState<string[]>([]);
   // Módulo que precisa de camada (Síntese: fatos; Vozes e rostos: IA) some quando a camada sai do recorte.
   const [exigencias, setExigencias] = useState<Record<string, string[]>>({});
-  const faltaCamada = (chave: string) => camadas !== null && (exigencias[chave] ?? []).some((x) => !camadas.includes(x));
+  const [padraoCamadas, setPadraoCamadas] = useState<string[] | null>(null); // o que `camadas: null` quer dizer (ver abaixo)
+  const camadasEfetivas = camadas ?? padraoCamadas;
+  const faltaCamada = (chave: string) => camadasEfetivas !== null && (exigencias[chave] ?? []).some((x) => !camadasEfetivas.includes(x));
   // Dependências entre módulos (Rede precisa de Pessoas, que precisa de Conversas): o servidor recusa o pacote sem elas.
   const [dependencias, setDependencias] = useState<Record<string, string[]>>({});
   const [semEmails, setSemEmails] = useState(false); // nenhum e-mail no recorte: o módulo E-mails não se aplica (nem serve de porta)
@@ -160,12 +162,19 @@ export default function CasoPortatil() {
     if (pv) setDependencias(Object.fromEntries(pv.modulos.map((m) => [m.chave, m.depende])));
   }, [pv]);
   const todasCamadas = pv?.camadas.map((c) => c.chave) ?? [];
-  const camadasAtivas = camadas ?? todasCamadas;
+  // `null` ao servidor = as camadas padrão do recorte, que NÃO incluem as só do portátil (grupos de rostos e de vozes). Guarda-se
+  // aqui o que esse padrão é, pela primeira prévia sem escolha; qualquer conjunto diferente dele (a predefinição Equipe, por
+  // exemplo) vai como lista explícita. Tratar "todas as camadas da lista" como `null` pedia os módulos de rostos sem a camada.
+  useEffect(() => {
+    if (pv && camadas === null && padraoCamadas === null) setPadraoCamadas(pv.camadas.filter((c) => c.ativa).map((c) => c.chave));
+  }, [pv, camadas, padraoCamadas]);
+  const camadasAtivas = camadasEfetivas ?? todasCamadas;
+  const igualAoPadrao = (c: string[]) => !!padraoCamadas && c.length === padraoCamadas.length && c.every((x) => padraoCamadas.includes(x));
   const escolherPredefinicao = (chave: string) => {
     setPredef(chave);
     const d = pv?.predefinicoes.find((x) => x.chave === chave);
     if (!d) return; // "Personalizado": mantém os campos como estão
-    setCamadas(d.camadas.length === todasCamadas.length ? null : d.camadas);
+    setCamadas(igualAoPadrao(d.camadas) ? null : d.camadas);
     setMidia(d.midia);
     setTiposMidia(d.tipos_midia);
     setContexto(d.contexto);
@@ -173,7 +182,7 @@ export default function CasoPortatil() {
   };
   const alternarCamada = (chave: string) => {
     const novas = camadasAtivas.includes(chave) ? camadasAtivas.filter((c) => c !== chave) : [...camadasAtivas, chave];
-    setCamadas(novas.length === todasCamadas.length ? null : novas);
+    setCamadas(igualAoPadrao(novas) ? null : novas);
   };
   const faltaMarcador = predef === "prova" && marcadoresEscolhidos.length === 0;
   const marcados = consistentes(modulos ?? pv?.modulos.filter((m) => m.selecionado && !m.fixo).map((m) => m.chave) ?? []);
