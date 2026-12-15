@@ -9,6 +9,7 @@ binário da equipe. Só usa a biblioteca padrão do Python 3.8+. Regras:
 
 - escuta **só** em 127.0.0.1, numa porta livre sorteada (nada na rede, nada de fora da máquina);
 - aceita só GET e HEAD, só arquivos de dentro da pasta do pacote (nunca ``..``), nada de listagem de pastas;
+- o que veio do aparelho (anexos, mídias) é servido em sandbox: não roda script nem enxerga o resto do pacote;
 - recusa pedido cujo ``Host`` não seja o endereço local (contra DNS rebinding) e cujo token não seja o da sessão
   (o token vai na URL que o programa abre e vira cookie ``SameSite=Strict``; outro programa da máquina que adivinhe
   a porta não lê o pacote);
@@ -196,6 +197,20 @@ def pagina_servida(pasta: Path, arquivo: Path, com_busca: bool) -> bytes | None:
     return None
 
 
+def em_sandbox(pasta: Path, arquivo: Path) -> bool:
+    """O arquivo vai com ``Content-Security-Policy: sandbox``? Um ``.html`` ou ``.svg`` do aparelho apreendido, aberto
+    por HTTP, estaria no endereço do pacote e com o cookie da sessão: o script dele leria o pacote inteiro e pediria
+    buscas de rosto. Vale para tudo, menos o que é do próprio pacote (as três páginas e o código de ``app/`` e
+    ``dados/``) e o PDF, que o visualizador do navegador não abre em sandbox e cujo script ele já isola."""
+    relativo = arquivo.relative_to(pasta)
+    partes, sufixo = relativo.parts, arquivo.suffix.lower()
+    if len(partes) == 1 and partes[0] in ("index.html", "conversas.html", "LEIA-ME.html"):
+        return False
+    if partes[0] in ("app", "dados") and sufixo in (".js", ".mjs", ".css", ".wasm"):
+        return False
+    return sufixo != ".pdf"
+
+
 def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = None) -> tuple[ThreadingHTTPServer, str]:
     """(servidor ainda parado, token da sessão). ``porta`` 0 sorteia uma livre."""
     pasta = pasta.resolve()
@@ -256,6 +271,8 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             self.send_header("Content-Length", str(tamanho))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if em_sandbox(pasta, arquivo):
+                self.send_header("Content-Security-Policy", "sandbox")
             self.send_header("Referrer-Policy", "no-referrer")
             if enviado and not (cookie and hmac.compare_digest(cookie, token)):
                 self.send_header("Set-Cookie", f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Strict")

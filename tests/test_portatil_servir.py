@@ -155,3 +155,38 @@ def test_so_as_paginas_do_pacote_tem_a_politica_ajustada(tmp_path):
     # anexo apreendido com o mesmo nome de uma página do pacote vai como está
     assert sv.pagina_servida(tmp_path, tmp_path / "midia" / "conversas.html", True) is None
     assert sv.pagina_servida(tmp_path, tmp_path / "midia" / "index.html", True) is None
+
+
+@pytest.mark.parametrize(
+    ("caminho", "esperado"),
+    [
+        ("index.html", False),
+        ("conversas.html", False),
+        ("LEIA-ME.html", False),
+        ("app/portatil.js", False),
+        ("dados/leitor-base.js", False),
+        ("midia/laudo.PDF", False),
+        ("midia/anexo.html", True),
+        ("midia/anexo.HTM", True),
+        ("midia/figura.svg", True),
+        ("midia/pagina.xhtml", True),
+        ("midia/dados.xml", True),
+        ("midia/index.html", True),
+        ("midia/app/x.js", True),
+        ("dados/anexo.html", True),
+        ("app/anexo.svg", True),
+        ("outro.html", True),
+        ("midia/sem-extensao", True),
+    ],
+)
+def test_o_que_veio_do_aparelho_vai_em_sandbox(tmp_path, caminho, esperado):
+    assert sv.em_sandbox(tmp_path, tmp_path / caminho) is esperado
+
+
+def test_o_cabecalho_de_sandbox_sai_na_resposta(servidor):
+    porta, token, raiz = servidor
+    (raiz / "pacote" / "dados" / "anexo.html").write_text("<script>1</script>", encoding="utf-8")
+    r, _ = _pedir(porta, f"/dados/anexo.html?t={token}")
+    assert r.status == 200 and r.getheader("Content-Security-Policy") == "sandbox"
+    r, _ = _pedir(porta, f"/?t={token}")
+    assert r.status == 200 and r.getheader("Content-Security-Policy") is None

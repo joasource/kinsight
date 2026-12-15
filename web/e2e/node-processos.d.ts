@@ -10,4 +10,6 @@ declare module "node:child_process" {
 
 declare module "node:fs" {
   export function readFileSync(caminho: string, codificacao: string): string;
+  export function writeFileSync(caminho: string, conteudo: string): void;
+  export function rmSync(caminho: string, opcoes: { force: boolean }): void;
 }

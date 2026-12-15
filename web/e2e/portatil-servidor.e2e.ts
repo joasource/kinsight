@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
 // O Caso portátil aberto pelo servidor local mínimo (servir.py, só biblioteca padrão): http://127.0.0.1, com o token da sessão.
 // O mesmo pacote que abre do disco (portatil.e2e.ts) tem de abrir igual por HTTP, sem erro e sem pedir nada de fora da máquina.
@@ -116,3 +116,37 @@ test("Servidor local do pacote: Conversas e mídias abre por HTTP", async ({ pag
   await expect(page.getByText("Contato Um").filter({ visible: true }).first()).toBeVisible();
   expect(falhas).toEqual([]);
 });
+
+// Um anexo do aparelho apreendido pode ser uma página ou um SVG com script. Aberto pelo servidor local ele está no mesmo endereço do
+// pacote, com o cookie da sessão no navegador: não pode ler os dados do pacote nem pedir busca de rosto.
+const ataque = `
+  window.__rodou = true;
+  fetch("/dados/manifesto-modulos.js").then((r) => { window.__leu = r.status; }, () => { window.__leu = "barrado"; });
+  fetch("/api/portatil/buscar-rostos", { method: "POST", headers: { "X-Kinsight": "1" }, body: JSON.stringify({ rosto_id: 1, minimo: 0.99, motivo: "anexo-hostil" }) })
+    .then((r) => { window.__buscou = r.status; }, () => { window.__buscou = "barrado"; });
+`;
+const hostis = {
+  html: `<!doctype html><p>anexo apreendido</p><script>${ataque}</script>`,
+  svg: `<svg xmlns="http://www.w3.org/2000/svg"><text y="20">anexo apreendido</text><script><![CDATA[${ataque}]]></script></svg>`,
+};
+for (const [ext, conteudo] of Object.entries(hostis)) {
+  test(`Servidor local do pacote: anexo .${ext} do aparelho abre sem rodar script, sem ler o pacote e sem buscar rosto`, async ({ page }) => {
+    const arquivo = `${pasta()}/midia/zz-anexo-hostil.${ext}`;
+    writeFileSync(arquivo, conteudo);
+    try {
+      const endereco = await subir();
+      await page.goto(endereco); // ganha o cookie da sessão, como o analista
+      await expect(page.getByText("somente leitura").first()).toBeVisible();
+      const resposta = await page.goto(new URL(`/midia/zz-anexo-hostil.${ext}`, endereco).href);
+      expect(resposta?.status()).toBe(200);
+      await page.waitForTimeout(1500);
+      const feito = await page.evaluate(() => {
+        const w = window as unknown as { __rodou?: boolean; __leu?: unknown; __buscou?: unknown };
+        return { rodou: !!w.__rodou, leu: w.__leu ?? null, buscou: w.__buscou ?? null };
+      });
+      expect(feito).toEqual({ rodou: false, leu: null, buscou: null });
+    } finally {
+      rmSync(arquivo, { force: true });
+    }
+  });
+}
