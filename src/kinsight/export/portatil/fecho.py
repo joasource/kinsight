@@ -11,6 +11,7 @@ from pathlib import Path
 
 from kinsight.casos import ConfigCaso
 from kinsight.db import audit, caso_uid, now_iso
+from kinsight.export.comum import copiar_arvore
 from kinsight.export.leitor import info
 from kinsight.export.leitor import recorte as rc
 from kinsight.export.leitor.pacote import _marcadores_do_pacote, _nomes_rem
@@ -239,7 +240,7 @@ def escrever_paginas_e_manifesto(
     if com_leitor:
         esc.texto("conversas.html", pagina.leitor(cofre is not None))
     esc.texto("LEIA-ME.html", pagina.leia_me_cofre() if cofre else pagina.leia_me(manifesto_modulos))
-    shutil.copytree(pagina.PASTA_WEB / "app", pasta / "app")
+    copiar_arvore(pagina.PASTA_WEB / "app", pasta / "app")
     if cofre:
         esc.texto(ARQUIVO_CFG, cofre.configuracao())  # em claro: sal, iterações e a frase que confere a senha
         shutil.copyfile(pagina.ARQUIVO_COFRE_JS, pasta / "app" / "cofre.js")

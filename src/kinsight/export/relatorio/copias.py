@@ -7,13 +7,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from kinsight.anexos_io import Origem, origem_da_linha
+from kinsight.export.comum import copiar_arquivo
 from kinsight.export.relatorio.coleta import Dados
 from kinsight.ingest import sha256_arquivo
 from kinsight.midia import mmss
 
 
 def _copiar(origem: Path, destino: Path, sha_ref: str | None) -> dict:
-    shutil.copy2(origem, destino)
+    copiar_arquivo(origem, destino)
     h = sha256_arquivo(destino)
     if sha_ref:
         situacao = "hash confere com a extração" if h.lower() == sha_ref.lower() else "HASH DIVERGE da extração"

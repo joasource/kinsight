@@ -15,7 +15,7 @@ from kinsight import colecoes as col
 from kinsight.anexos_io import Origem, pasta_cache, referencia_da_linha, tem_arquivo_sql
 from kinsight.casos import ConfigCaso
 from kinsight.db import audit, caso_uid, now_iso
-from kinsight.export.comum import entregas_geradas, localizar_entrega, zipar_pasta
+from kinsight.export.comum import copiar_arquivo, entregas_geradas, localizar_entrega, zipar_pasta
 from kinsight.export.leitor import midia_pacote as mp
 from kinsight.export.leitor import recorte as rc
 from kinsight.export.leitor.recorte import Recorte
@@ -208,7 +208,7 @@ def _copiar(origem: Origem, pasta: Path, relativo: str, sha_ref: str | None) -> 
         if not origem.disponivel():
             return falta
         destino.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(origem.arquivo, destino)
+        copiar_arquivo(origem.arquivo, destino)
     else:  # dentro de um zip: os bytes saem direto da fatia, sem passar por uma cópia temporária
         # Uma abertura só: conferir antes com disponivel() abria o zip duas vezes por anexo (milissegundos cada
         # num disco do Windows, minutos num pacote de dezenas de milhares de arquivos).
@@ -239,7 +239,7 @@ def _copia_navegador(conn: sqlite3.Connection, pasta: Path, x: dict, item_id: in
         return
     relativo = f"midia/{item_id}_{x['seq']}.navegador.mp4"
     destino = pasta / relativo
-    shutil.copy2(p, destino)
+    copiar_arquivo(p, destino)
     copias[f"exibicao:{x['id']}"] = {
         "arquivo": relativo,
         "sha256_copia": sha256_arquivo(destino),
@@ -284,7 +284,7 @@ def _copia_miniatura(conn: sqlite3.Connection, pasta: Path, x: dict, item_id: in
     relativo = f"midia/{item_id}_{x['seq']}.mini.jpg"
     destino = pasta / relativo
     destino.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(origem, destino)
+    copiar_arquivo(origem, destino)
     copias[f"miniatura:{x['id']}"] = {
         "arquivo": relativo,
         "sha256_copia": sha256_arquivo(destino),

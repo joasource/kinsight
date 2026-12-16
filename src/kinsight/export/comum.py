@@ -3,12 +3,33 @@ geradas no caso, localizar uma pelo nome e zipá-la."""
 
 from __future__ import annotations
 
+import contextlib
 import json
+import shutil
 import zipfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from kinsight.ingest import sha256_arquivo
+
+
+def copiar_arquivo(origem: str | Path, destino: str | Path) -> None:
+    """Como o ``shutil.copy2``, mas a data e as permissões são só tentadas: num disco montado com outro dono (drive do
+    Windows no WSL sem ``uid=``) dá para gravar e o ``utime`` é negado, o que derrubava a entrega no meio. A integridade
+    é conferida pelo SHA-256, não pela data. Erro ao copiar o conteúdo continua subindo."""
+    shutil.copyfile(origem, destino)
+    with contextlib.suppress(OSError):
+        shutil.copystat(origem, destino)
+
+
+def copiar_arvore(origem: Path, destino: Path) -> None:
+    """``shutil.copytree`` com ``copiar_arquivo``; o copytree ajusta também a data das pastas, sem como desligar."""
+    destino.mkdir(parents=True)
+    for p in sorted(origem.iterdir()):
+        if p.is_dir():
+            copiar_arvore(p, destino / p.name)
+        else:
+            copiar_arquivo(p, destino / p.name)
 
 
 def entregas_geradas(base: Path, prefixo: str) -> Iterator[tuple[Path, dict, dict]]:

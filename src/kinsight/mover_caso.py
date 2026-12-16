@@ -106,7 +106,8 @@ def _copiar_conferindo(de: Path, para: Path, progresso: Callable[[int], None]) -
             h2.update(bloco)
     if h.digest() != h2.digest():
         raise OSError(f"A cópia de {de.name} não confere com o original (SHA-256 diferente).")
-    shutil.copystat(de, para)
+    with contextlib.suppress(OSError):  # disco de outro dono nega o utime; o conteúdo já foi conferido
+        shutil.copystat(de, para)
     return h.hexdigest()
 
 
