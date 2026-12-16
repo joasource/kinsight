@@ -284,6 +284,68 @@ export function arquivos(d: DadosArquivos, caminho: string, q: URLSearchParams):
   };
 }
 
+// ─── Conteúdo repetido ──────────────────────────────────────────────────────
+
+type Grupo = {
+  sha256: string;
+  item_id: number;
+  nome: string | null;
+  tipo: string;
+  tamanho: number | null;
+  padroes: { id: string }[];
+  envios: number;
+  sem_horario: number;
+  conversas: number;
+  n_contas: number;
+  contas: string[];
+  remetentes: string[];
+  nomes_conversas: string[];
+  trecho: string | null;
+  primeiro: string | null;
+  relevancia: number | null;
+  relevancia_ia: number | null;
+  anexo: { id: number } | null;
+  ids: number[];
+};
+type DadosRepetidos = { itens: Grupo[]; linhas: Record<string, unknown[]> };
+
+const circulacoes = (g: Grupo) => g.envios + g.sem_horario;
+const ORDEM_REPETIDOS: Record<string, (g: Grupo) => number[]> = {
+  n: (g) => [-circulacoes(g), -g.n_contas],
+  conversas: (g) => [-g.conversas, -circulacoes(g)],
+  relevancia: (g) => [-Math.max(g.relevancia || -1, g.relevancia_ia || -1), -g.envios],
+  data: () => [],
+};
+const miudo = (g: Grupo) => g.tipo === "figurinha" || (g.tipo !== "audio" && (g.tamanho || 5120) < 5120);
+
+export function repetidos(d: DadosRepetidos, caminho: string, q: URLSearchParams): Resposta | undefined {
+  if (caminho !== "/stats/espelhos") {
+    const sha = caminho.slice("/stats/espelhos/".length);
+    const g = d.itens.find((x) => x.sha256 === sha);
+    return g ? { corpo: { grupo: g, linha: d.linhas[sha] ?? [] } } : naoAchou("Este conteúdo");
+  }
+  let grupos = d.itens;
+  const tipos = [...new Set(grupos.map((g) => g.tipo))].sort();
+  if (q.get("ocultar_miudos") !== "false") grupos = grupos.filter((g) => !miudo(g));
+  const tipo = q.get("tipo");
+  if (tipo) grupos = grupos.filter((g) => g.tipo === tipo);
+  const t = termoDe(q);
+  if (t) grupos = grupos.filter((g) => contem([g.nome, g.sha256, g.trecho, ...g.remetentes, ...g.nomes_conversas, ...g.contas].join(" "), t));
+  const contagens: Record<string, unknown> = { todos: grupos.length, tipos };
+  for (const p of ["lados", "pres", "diss", "rep", "re"]) contagens[p] = grupos.filter((g) => g.padroes.some((x) => x.id === p)).length;
+  const padrao = q.get("padrao");
+  if (padrao) grupos = grupos.filter((g) => g.padroes.some((x) => x.id === padrao));
+  const chave = ORDEM_REPETIDOS[q.get("ordem") ?? "n"] ?? ORDEM_REPETIDOS.n;
+  grupos = [...grupos].sort((a, b) => {
+    const [ka, kb] = [chave(a), chave(b)];
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
+    if ((a.primeiro === null) !== (b.primeiro === null)) return a.primeiro === null ? 1 : -1;
+    return (a.primeiro ?? "") < (b.primeiro ?? "") ? -1 : (a.primeiro ?? "") > (b.primeiro ?? "") ? 1 : a.sha256 < b.sha256 ? -1 : 1;
+  });
+  const inicio = num(q, "inicio") ?? 0;
+  return { corpo: { total: grupos.length, contagens, grupos: grupos.slice(inicio, inicio + (num(q, "limite") ?? 50)) } };
+}
+
 // ─── Entrada ────────────────────────────────────────────────────────────────
 
 const PREFIXOS: [string, string][] = [
@@ -292,6 +354,9 @@ const PREFIXOS: [string, string][] = [
   ["/atividade", "atividade"],
   ["/fotos-acervo", "fotos"],
   ["/arquivos", "arquivos"],
+  ["/participantes", "participantes"],
+  ["/stats/espelhos", "espelhos"],
+  ["/llm/resumo", "triagem"],
 ];
 
 /** Responde as rotas das páginas de acervo; `undefined` se a rota não é delas. */
@@ -340,6 +405,34 @@ export async function responderAcervos(caminho: string, q: URLSearchParams, ctx:
       const linha = new Map(t.id.map((id, i) => [id, i]));
       const corpo = r.corpo as { itens: { id: number; anexo_id: number | null }[] };
       corpo.itens = corpo.itens.map((x) => ({ ...x, anexo_id: t.arq[linha.get(x.id) ?? -1] ? -x.id : null }));
+    }
+    return r;
+  }
+  if (nome === "participantes") {
+    const d = await ler<{ itens: unknown[] }>(nome, ctx);
+    return d && caminho === "/participantes" ? { corpo: d.itens } : undefined;
+  }
+  if (nome === "triagem") {
+    const d = await ler<{ resumo: unknown }>(nome, ctx);
+    return d ? { corpo: d.resumo } : undefined;
+  }
+  if (nome === "espelhos") {
+    const d = await ler<DadosRepetidos>(nome, ctx);
+    if (!d) return undefined;
+    const r = repetidos(d, caminho, q);
+    // A miniatura é a imagem de um dos registros na tabela do pacote; o áudio toca pelo detalhe do item, que registra o arquivo.
+    const linha = new Map(t.id.map((id, i) => [id, i]));
+    const comArquivo = (g: Grupo) => {
+      const id = g.ids.find((x) => t.arq[linha.get(x) ?? -1]);
+      return { ...g, anexo: g.anexo && id != null ? { ...g.anexo, id: -id } : null };
+    };
+    if (r && !r.status) {
+      const corpo = r.corpo as { grupos?: Grupo[]; grupo?: Grupo };
+      if (corpo.grupos) return { corpo: { ...corpo, grupos: corpo.grupos.map(comArquivo) } };
+      if (corpo.grupo) {
+        await detalheDoItem(t, meta, corpo.grupo.item_id);
+        return { corpo: { ...corpo, grupo: comArquivo(corpo.grupo) } };
+      }
     }
     return r;
   }

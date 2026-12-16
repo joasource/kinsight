@@ -1,6 +1,9 @@
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import {
+  Copy as CopyIcon,
+  ListChecks,
+  Smartphone,
   ArrowLeftRight,
   Banknote,
   BookUser,
@@ -44,11 +47,14 @@ import Calendario from "@/pages/Calendario";
 import Emails from "@/pages/Emails";
 import Fotos from "@/pages/Fotos";
 import Notas from "@/pages/Notas";
+import { ModoAdminProvider } from "@/components/ModoAdmin";
+import Espelhos from "@/pages/Espelhos";
+import Participantes from "@/pages/Participantes";
+import Triagem from "@/pages/Triagem";
 import { acervosDoPacote } from "./acervos";
 import Rostos from "@/pages/Rostos";
 import Vozes from "@/pages/Vozes";
 import Explorador from "@/pages/Explorador";
-import { ModoAdminProvider } from "@/components/ModoAdmin";
 import FinanceiroPortatil from "./FinanceiroPortatil";
 import IdentificadoresPortatil from "./IdentificadoresPortatil";
 import Integridade from "./Integridade";
@@ -87,12 +93,22 @@ const ICONES: Record<string, LucideIcon> = {
 };
 
 /** As páginas de acervo não são módulos do manifesto: aparecem quando o pacote leva item daquele acervo. */
+/** A página pergunta pelo modo administrador, que aqui nunca liga. */
+const ParticipantesDoPacote = () => (
+  <ModoAdminProvider>
+    <Participantes />
+  </ModoAdminProvider>
+);
+
 const ACERVOS = [
   { chave: "arquivos", titulo: "Arquivos", Icone: FolderOpen, Pagina: Arquivos },
   { chave: "fotos", titulo: "Fotos", Icone: Images, Pagina: Fotos },
   { chave: "atividade", titulo: "Atividade", Icone: Activity, Pagina: Atividade },
   { chave: "notas", titulo: "Notas", Icone: StickyNote, Pagina: Notas },
   { chave: "calendario", titulo: "Calendário", Icone: CalendarDays, Pagina: Calendario },
+  { chave: "participantes", titulo: "Participantes", Icone: Smartphone, Pagina: ParticipantesDoPacote },
+  { chave: "espelhos", titulo: "Conteúdo repetido", Icone: CopyIcon, Pagina: Espelhos },
+  { chave: "triagem", titulo: "Triagem por IA", Icone: ListChecks, Pagina: Triagem },
 ];
 
 // ``retraido`` (só do tamanho md para cima): trilho de ícones, com o nome na dica e no aria-label.

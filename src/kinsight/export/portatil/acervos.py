@@ -1,4 +1,5 @@
-"""Caso portátil: as páginas de acervo (Notas, Calendário, Arquivos, Atividade e Fotos).
+"""Caso portátil: as páginas de acervo (Notas, Calendário, Arquivos, Atividade e Fotos) e as que se fazem do mesmo jeito
+(Participantes, Conteúdo repetido e Triagem por IA, só leitura).
 
 Os itens de acervo já vão no pacote com o Explorador; aqui se grava o que as rotas dessas páginas responderiam, e o
 navegador (``web/src/portatil/acervos.ts``) refaz o filtro e a paginação. As respostas saem das mesmas funções da
@@ -15,9 +16,23 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from zoneinfo import ZoneInfo
 
-from kinsight import arquivos, atividade, calendario, fotos_acervo, notas
+from kinsight import arquivos, atividade, calendario, fotos_acervo, notas, stats
+from kinsight.casos import ConfigCaso
 from kinsight.export.leitor.recorte import Recorte
 from kinsight.query import SQL_ATIVIDADE_FORA
+from kinsight.stats import repetidos
+
+
+@contextlib.contextmanager
+def _restringir(conn: sqlite3.Connection, **tabelas: str) -> Iterator[None]:
+    """Dentro do bloco, cada ``tabela`` é uma view temporária com o ``WHERE`` dado sobre a tabela de verdade."""
+    try:
+        for tabela, onde in tabelas.items():
+            conn.execute(f"CREATE TEMP VIEW {tabela} AS SELECT * FROM main.{tabela} WHERE {onde}")
+        yield
+    finally:
+        for tabela in tabelas:
+            conn.execute(f"DROP VIEW IF EXISTS temp.{tabela}")
 
 
 @contextlib.contextmanager
@@ -158,20 +173,79 @@ def _arquivos(conn: sqlite3.Connection, tz: ZoneInfo, r: Recorte) -> dict | None
     return {"raizes": raizes, "itens": itens, "marcadores": _marcadores(itens, conn)}
 
 
+def _participantes(conn: sqlite3.Connection, r: Recorte) -> dict | None:
+    # conversa sem item no pacote não pode entrar: a lista ao vivo inclui a conversa vazia, e aqui ela entregaria o
+    # telefone de quem ficou fora do recorte
+    with _restringir(
+        conn,
+        conversas="id IN (SELECT conversa_id FROM temp.audios)",
+        contas="id IN (SELECT conta_id FROM temp.conversas UNION SELECT conta_id FROM temp.audios)",
+    ):
+        linhas = stats.participantes(conn)
+    return {"itens": linhas} if linhas else None
+
+
+def _repetidos(conn: sqlite3.Connection, r: Recorte) -> dict | None:
+    if not r.tem("hashes"):  # a página é sobre o SHA-256
+        return None
+    grupos, _ = repetidos.filtrar(conn, ocultar_miudos=False)
+    if not grupos:
+        return None
+    com_trecho = not r.so_midias and r.tem("transcricao_auto") and r.tem("transcricao_manual")
+    itens, linhas = [], {}
+    for g in grupos:
+        d = repetidos.ocorrencias(conn, g["sha256"])
+        x = d["grupo"]
+        if not com_trecho:
+            x["trecho"] = None
+        if not r.tem("marcadores"):
+            x["marcadores"] = []
+        if not r.tem("ia"):
+            x["relevancia_ia"] = None
+        if not r.tem("triagem"):
+            x["relevancia"] = None
+        itens.append(x)
+        linhas[x["sha256"]] = d["linha"]
+    return {"itens": itens, "linhas": linhas}
+
+
+def _triagem(conn: sqlite3.Connection, r: Recorte, config: ConfigCaso) -> dict | None:
+    from kinsight.api.routes.llm import resumo
+
+    if not r.tem("ia") or r.so_midias:
+        return None
+    dos_itens = "audio_id IN (SELECT id FROM temp.audios)"
+    with _restringir(conn, llm_itens=dos_itens, llm_item_categorias=dos_itens, mencoes=dos_itens):
+        d = resumo(conn, config, None)
+    if not d["analisados"]:
+        return None
+    d["analises"], d["briefing"] = [], False  # quem rodou, quando e a que custo não é do pacote
+    if not r.tem("triagem"):
+        sugeridos = sum(d["triagem"].values())
+        d["triagem"] = {"pendente": sugeridos} if sugeridos else {}
+    return {"resumo": d}
+
+
 PAGINAS = {"arquivos": _arquivos, "fotos": _fotos, "atividade": _atividade, "notas": _notas, "calendario": _calendario}
 DE_TEXTO = ("atividade", "notas", "calendario")  # o pacote "só mídias" não leva o texto destas
 
 
-def gerar(conn: sqlite3.Connection, tz: str, itens: list[int], r: Recorte) -> dict[str, dict]:
+def gerar(conn: sqlite3.Connection, config: ConfigCaso, itens: list[int], r: Recorte) -> dict[str, dict]:
     """``página → dados``, só das páginas que têm algum item no pacote."""
     out: dict[str, dict] = {}
     if not itens:
         return out
-    fuso = ZoneInfo(tz)
+    fuso = ZoneInfo(config.timezone)
     with _so_o_pacote(conn, itens):
         for nome, gerador in PAGINAS.items():
             if r.so_midias and nome in DE_TEXTO:
                 continue
             if (dados := gerador(conn, fuso, r)) is not None:
                 out[nome] = dados
+        if (dados := _participantes(conn, r)) is not None:
+            out["participantes"] = dados
+        if (dados := _repetidos(conn, r)) is not None:
+            out["espelhos"] = dados
+        if (dados := _triagem(conn, r, config)) is not None:
+            out["triagem"] = dados
     return out

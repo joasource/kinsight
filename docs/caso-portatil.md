@@ -243,4 +243,6 @@ Cada fase é independente e liberável; o que não está pronto aparece desligad
 
 **Vozes na conversa.** O leitor conta as vozes nos áudios que estão na página (seção "Quem fala (pela voz)"), então no pacote nada se diz dos áudios que ficaram de fora.
 
-**Fica para depois (não feito).** Grupos escolhidos pelo analista e salvos, e as páginas de acervo, Participantes, Conteúdo repetido e Triagem somente leitura (P1–P6 do plano).
+**Páginas feitas com os itens do pacote.** Notas, Calendário, Arquivos, Atividade, Fotos, Participantes, Conteúdo repetido e Triagem por IA (só leitura) não são módulos do seletor: cada uma aparece quando o pacote leva o Explorador e há o que mostrar nela. `export/portatil/acervos.py` roda as mesmas funções da interface ao vivo com uma view temporária `audios` restrita aos itens do recorte (e, onde a função lê outras tabelas, `conversas`, `contas` e as da triagem também restritas), grava uma lista por página em `dados/acervos/`, e `web/src/portatil/acervos.ts` refaz filtro, ordem e paginação no navegador. Conteúdo repetido depende da camada de hashes; Triagem, da camada de IA.
+
+**Fica para depois (não feito).** Grupos escolhidos pelo analista e salvos.

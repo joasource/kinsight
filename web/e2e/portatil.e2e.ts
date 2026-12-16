@@ -1421,3 +1421,16 @@ test("Leitor: Quem fala (pela voz) lista as vozes da conversa e leva aos áudios
   await page.locator("#barraPessoa [data-pfechar]").click();
   await expect(page.locator("#msgs .da-pessoa")).toHaveCount(0);
 });
+
+for (const rota of ["participantes", "espelhos", "triagem"])
+  test(`A página ${rota} abre do disco, só leitura e sem pedidos sem resposta`, async ({ page }) => {
+    await page.goto(url("index.html#/"));
+    const tem = await page.evaluate(async () => (await (await fetch("/api/portatil/acervos")).json()) as Record<string, number>);
+    expect(tem[rota]).toBeGreaterThan(0);
+    await page.goto(url(`index.html#/${rota}`));
+    await expect(page.locator("main")).not.toContainText(/não incluíd|Carregando/i);
+    await page.waitForTimeout(1500);
+    expect(await faltas(page)).toEqual([]);
+    await expect(page.getByRole("button", { name: /Importar PIX|Nova análise|Confirmar|Descartar$/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Exportar planilha" })).toHaveCount(0);
+  });

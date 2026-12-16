@@ -278,14 +278,17 @@ def escrever_modulos(
         esc.texto("dados/explorador.js", dados_js({"/portatil/explorador": meta}) + carga_js(carga))
         scripts_dados.append("dados/explorador.js")
         # As páginas de acervo (Notas, Calendário…): os itens já vão acima; aqui, o que cada página pede.
-        paginas_acervo = modulo_acervos.gerar(conn, config.timezone, ids_itens, r)
+        paginas_acervo = modulo_acervos.gerar(conn, config, ids_itens, r)
         if paginas_acervo:
             carga = {}
             for nome, dados in paginas_acervo.items():  # cada página em arquivo próprio, lido quando ela abre
                 k = f"/portatil/acervo/{nome}"
                 carga[k] = f"dados/acervos/{nome}.js"
                 esc.texto(carga[k], dados_js({k: dados}))
-            totais = {nome: len(d["itens"]) for nome, d in paginas_acervo.items()}
+            totais = {
+                nome: d["resumo"]["analisados"] if "resumo" in d else len(d["itens"])
+                for nome, d in paginas_acervo.items()
+            }
             esc.texto("dados/acervos.js", dados_js({"/portatil/acervos": totais}) + carga_js(carga))
             scripts_dados.append("dados/acervos.js")
 
