@@ -95,6 +95,17 @@ def _biometria(conn) -> None:
         conn.executemany(
             "INSERT INTO voz_audios(audio_id, voz_id, similaridade) VALUES (?, ?, 0.9)", [(a, voz) for a in audios]
         )
+        # uma voz que ninguém identificou, para a página Vozes do pacote com os grupos da IA
+        outro = conn.execute(
+            "SELECT id FROM audios WHERE tipo = 'audio' AND id NOT IN (SELECT audio_id FROM voz_audios) ORDER BY id"
+        ).fetchone()
+        if outro:
+            solta = conn.execute(
+                "INSERT INTO vozes(rotulo, n_audios, estado, criado_em, atualizado_em) "
+                "VALUES ('Voz 2', 1, 'sem_identidade', ?, ?)",
+                (agora, agora),
+            ).lastrowid
+            conn.execute("INSERT INTO voz_audios(audio_id, voz_id, similaridade) VALUES (?, ?, 0.8)", (outro[0], solta))
     anexo = conn.execute(
         "SELECT x.id FROM anexos x JOIN audios a ON a.id = x.audio_id WHERE x.arquivo_local IS NOT NULL "
         "AND a.conversa_id IS NOT NULL ORDER BY x.id LIMIT 1"
@@ -447,6 +458,17 @@ def preparar_portatil(caso, destino: Path) -> None:
             usuario="e2e",
             nome="pacote-enxuto",
             modulos=["conversas", "integridade", "painel"],
+        )
+        # com a camada dos grupos de rosto e de voz (só a predefinição Equipe a leva): as páginas Rostos e Vozes
+        from kinsight.export.leitor.recorte import TODAS, Recorte
+
+        portatil.gerar(
+            conn,
+            ler_config(conn),
+            destino,
+            usuario="e2e",
+            nome="pacote-grupos",
+            recorte=Recorte(camadas=[*TODAS, "biometria_grupos"]),
         )
         # o mesmo caso com senha (sem mídia): o teste de navegador digita a senha e abre as duas páginas
         portatil.gerar(

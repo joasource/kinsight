@@ -7,6 +7,7 @@ import "../index.css";
 import "../lib/preferencias";
 import { AuthProvider } from "../lib/auth";
 import { instalarAdaptador } from "./adaptador";
+import { detectarAoVivo } from "./aoVivo";
 import { armazemDoPacote } from "./persistencia/armazem";
 import { hidratarMarcas } from "./persistencia/marcasArmazenadas";
 import { hidratarTranscricoes } from "./persistencia/transcricoesArmazenadas";
@@ -35,6 +36,7 @@ document.addEventListener("visibilitychange", () => {
 
 (window.Cofre?.pronto ?? Promise.resolve())
   // o que a pessoa escolheu nas visitas anteriores: as escolhas da interface e, à parte, as marcações
+  .then(() => detectarAoVivo())
   .then(() => armazemDoPacote()?.hidratar(lerManifesto()?.pacote_id ?? "sem-id"))
   .then(() => hidratarMarcas(lerManifesto()?.pacote_id ?? "sem-id", lerManifesto()?.caso_uid ?? null))
   .then(() => hidratarTranscricoes(lerManifesto()?.pacote_id ?? "sem-id", lerManifesto()?.caso_uid ?? null))

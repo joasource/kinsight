@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { usePC } from "@/lib/celular";
 import type { Filtros } from "@/lib/filtros";
 import { dataHora, num } from "@/lib/format";
-import { emPacote } from "@/lib/pacote";
+import { emPacote, semBuscaDeRosto } from "@/lib/pacote";
 
 // Filtro por rosto, como o "rostos semelhantes" do IPED: escolhem-se um ou mais rostos (de um item ou de uma foto
 // externa) e a lista passa a mostrar só as mídias em que aparecem, das mais às menos parecidas, junto com os demais
@@ -78,7 +78,7 @@ export function FiltroRostoHost() {
     );
   }, [orfa, setSp]);
 
-  if (!alvo || emPacote()) return null;
+  if (!alvo || semBuscaDeRosto()) return null;
   return <Janela alvo={alvo} onClose={() => setAlvo(null)} />;
 }
 
@@ -284,7 +284,13 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
             </div>
           )}
           {carregando && <p className="text-sm text-muted">Procurando os rostos do item…</p>}
-          {naoExaminada && <p className="text-sm text-muted">Esta mídia ainda não foi examinada: rode "Processar…" › Rostos.</p>}
+          {naoExaminada && (
+            <p className="text-sm text-muted">
+              {emPacote()
+                ? "Este pacote não tem rosto desta mídia: ou nenhum rosto foi achado nela, ou ela não foi examinada antes de o pacote ser gerado."
+                : 'Esta mídia ainda não foi examinada: rode "Processar…" › Rostos.'}
+            </p>
+          )}
           {!externa && !carregando && !naoExaminada && !chaves.length && <p className="text-sm text-muted">Nenhum rosto detectado.</p>}
           {grupos.map((g, i) => {
             if (!g.opcoes.length) return null;
@@ -345,7 +351,7 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
             </>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            {!externa && (
+            {!externa && !emPacote() && (
               <button
                 type="button"
                 className="btn px-2 py-1 text-xs"

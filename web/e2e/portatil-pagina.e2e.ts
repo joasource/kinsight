@@ -31,7 +31,10 @@ test("Caso portátil: prévia, gerar e baixar", async ({ page }) => {
   await main.getByRole("checkbox", { name: /^Fatos/ }).check();
   await expect(main.getByRole("checkbox", { name: /Síntese da IA/ })).toBeEnabled();
   await main.getByLabel("Predefinição").selectOption({ label: "Equipe (com IA)" });
-  await expect(main.getByText(/Camadas da análise: 13 de 13/)).toBeVisible();
+  await expect(main.getByText(/Camadas da análise: 14 de 14/)).toBeVisible();
+  // a Equipe leva a camada só do portátil: os módulos de rostos e de vozes valem e a prévia não recusa o pedido (antes ia como "todas")
+  await expect(main.getByRole("checkbox", { name: /Grupos de rostos/ }).first()).toBeChecked();
+  await expect(main.getByRole("button", { name: "Gerar pacote" })).toBeEnabled();
   // "Só prova" exige marcador: sem ele não gera
   await main.getByLabel("Predefinição").selectOption({ label: "Só prova (marcados)" });
   await expect(main.getByRole("button", { name: "Gerar pacote" })).toBeDisabled();

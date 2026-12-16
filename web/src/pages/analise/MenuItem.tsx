@@ -37,7 +37,7 @@ import { copiarTexto } from "@/lib/copiar";
 import type { Filtros } from "@/lib/filtros";
 import { data, dataHora, nomeConversa, num, RELEVANCIA } from "@/lib/format";
 import { useMarcadores } from "@/lib/marcadores";
-import { emPacote } from "@/lib/pacote";
+import { semBuscaDeRosto } from "@/lib/pacote";
 import { usePreferencias } from "@/lib/preferencias";
 import { ABAS_REL, useDetalhe, type AbaRel } from "./Item";
 import { documentoDoItem, midiasDoItem } from "./Midia";
@@ -387,7 +387,7 @@ export function MenuItem({
           fazer: feito(() => baixar(arquivos[0].url, arquivos[0].nome)),
         },
   );
-  if (podeEditar && !emPacote()) {
+  if (podeEditar && !semBuscaDeRosto()) {
     const comRosto = anexosVisiveis(a).filter((n) => (n.tipo === "imagem" || n.tipo === "video") && n.tem_arquivo);
     entradas.push({
       id: "rostos",

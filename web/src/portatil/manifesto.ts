@@ -52,6 +52,7 @@ export interface ManifestoPacote {
   rede?: { nos: number; arestas: number; visoes: number } | null; // a rede do recorte e as visões salvas do módulo Rede
   cruzamento?: { varias: boolean; fora_do_padrao: boolean; em_volta: number; acessos?: number } | null; // o módulo Cruzamento: o que o pacote leva
   biometria?: { pessoas: number; com_rosto: number; com_voz: number; recortes: number } | null; // as pessoas confirmadas pela voz e pelo rosto
+  biometria_grupos?: { grupos_rosto: number; rostos: number; grupos_voz: number; audios_com_voz: number; recortes: number } | null; // os grupos de rosto e de voz (camada biometria_grupos)
   explorador?: number | null; // linhas da tabela do Explorador
   identificadores?: { total: number; gravados: number } | null; // valores no recorte × os que a lista do pacote guarda
   aparelhos: { fonte_id: number; nome: string | null; fabricante: string | null; modelo: string | null; imei: string | null }[];

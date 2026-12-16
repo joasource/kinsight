@@ -13,6 +13,7 @@ import { FUSO_PADRAO, epochDeLocal } from "./fuso";
 import { registrarAnexo, registrarAudio } from "./midia";
 import { REVISOR, relEfetiva, revisadoPeloLeitor, tagsEfetivas, verEfetivo } from "./revisaoLocal";
 import { idDaFonte } from "./ids";
+import { notasDaConsulta } from "../aoVivo";
 import { transcricaoEscrita } from "./transcricoesLocais";
 
 const MAXIMO = 1000;
@@ -140,7 +141,11 @@ const CHAVE_ORDEM: Record<string, (t: TabelaExplorador, meta: MetaExplorador, i:
 /** A ordem do servidor: `col IS NULL, col dir, id dir` (sem valor no fim, empate pelo id na mesma direção). */
 export function ordemDaLista(t: TabelaExplorador, meta: MetaExplorador, q: URLSearchParams): number[] {
   const sinal = q.get("direcao") === "desc" ? -1 : 1;
-  const chave = CHAVE_ORDEM[q.get("ordem") ?? "ts"] ?? CHAVE_ORDEM.ts;
+  // Semelhança com os rostos do filtro: só vale com o filtro por rosto; sem ele a ordem é a padrão.
+  const notas = q.get("ordem") === "similaridade" ? notasDaConsulta(q) : null;
+  const chave = notas
+    ? (tb: TabelaExplorador, _m: MetaExplorador, i: number) => notas.get(tb.id[i]) ?? 0
+    : (CHAVE_ORDEM[q.get("ordem") ?? "ts"] ?? CHAVE_ORDEM.ts);
   const valores = Array.from({ length: t.n }, (_, i) => chave(t, meta, i));
   // Só as linhas que passam nos filtros, depois ordenadas.
   return linhasDoFiltro(clausulas(q, t, meta), t.n).sort((a, b) => {
@@ -157,7 +162,15 @@ export function paginaDeItens(t: TabelaExplorador, meta: MetaExplorador, q: URLS
   const ordem = ordemDaLista(t, meta, q);
   const offset = inteiro(q, "offset", 0, 0, Number.MAX_SAFE_INTEGER);
   const limit = inteiro(q, "limit", 200, 1, MAXIMO);
-  return { total: ordem.length, offset, itens: ordem.slice(offset, offset + limit).map((i) => itemDaLinha(t, meta, i)) };
+  const notas = notasDaConsulta(q);
+  return {
+    total: ordem.length,
+    offset,
+    itens: ordem.slice(offset, offset + limit).map((i) => {
+      const it = itemDaLinha(t, meta, i);
+      return notas ? { ...it, semelhanca_rosto: notas.get(t.id[i]) ?? null } : it;
+    }),
+  };
 }
 
 /** `GET /audios/ids`: os ids do filtro, na ordem da lista. */

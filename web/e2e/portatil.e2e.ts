@@ -376,6 +376,32 @@ test("Vozes e rostos: a pessoa confirmada, o recorte do rosto abre do disco e os
   await expect(page).toHaveURL(/conversas\.html#conversa=\d+&item=\d+$/);
 });
 
+// O pacote com a camada dos grupos de rosto e de voz: as páginas Rostos e Vozes da interface rodam sobre os dados do pacote.
+const urlGrupos = (arquivo: string) => url(`../pacote-grupos/${arquivo}`);
+
+test("Rostos e Vozes do pacote: grupos, detalhe e recorte abrem do disco, sem busca nem ação e sem pedidos sem resposta", async ({ page }) => {
+  await page.goto(urlGrupos("index.html"));
+  await page.getByRole("link", { name: "Grupos de rostos", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rostos", exact: true })).toBeVisible();
+  await expect(page.getByText(/pista, não perícia/).first()).toBeVisible();
+  await expect(page.getByText("Rosto 1").first()).toBeVisible();
+  // sem o motor e sem o registro de buscas: nenhuma aba de busca, nenhum botão de agrupar
+  await expect(page.getByRole("button", { name: /Buscar|Buscas feitas|Agrupar rostos/ })).toHaveCount(0);
+  await page.getByText("Rosto 1").first().click();
+  const img = page.locator('img[src*="rostos/"]:visible').first();
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
+  expect(await faltas(page)).toEqual([]);
+  await page.getByRole("link", { name: "Grupos de vozes", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Vozes", exact: true })).toBeVisible();
+  await expect(page.getByText("Voz 1").first()).toBeVisible();
+  await expect(page.getByText("Voz 2").first()).toBeVisible();
+  await page.getByText("Voz 1").first().click();
+  await expect(page.getByText(/Não incluído neste pacote/)).toHaveCount(0);
+  expect(await faltas(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
+
 // O mesmo caso com senha (AES-GCM): a página pede a senha, decifra na memória e a chave passa para o leitor na mesma aba.
 const urlSenha = (arquivo: string) => url(`../pacote-senha/${arquivo}`);
 

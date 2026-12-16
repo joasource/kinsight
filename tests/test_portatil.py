@@ -127,6 +127,7 @@ def test_pacote_completo(ufdr_sintetizado, visualizador, tmp_path):  # noqa: F81
         "conversas.html",
         "LEIA-ME.html",
         "verificar.py",
+        "servir.py",
         "SHA256SUMS",
         "manifesto.json",
         "app/portatil.js",

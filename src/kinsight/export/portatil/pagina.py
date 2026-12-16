@@ -187,6 +187,12 @@ zip).</p>
 <p>Com o Python 3 instalado: <code>python verificar.py</code>, na pasta do pacote. Ele recalcula o SHA-256 de cada
 arquivo e compara com <code>SHA256SUMS</code>. O SHA-256 do <code>manifesto.json</code> está registrado na auditoria
 do caso.</p>
+<h2>Abrir por um servidor local (opcional)</h2>
+<p><code>python servir.py</code> abre o pacote em <code>http://127.0.0.1</code>, só nesta máquina, com um endereço
+próprio da sessão, e grava <code>auditoria.log</code>. Não é necessário: dois cliques em <code>index.html</code>
+continuam abrindo o pacote. Se o arquivo <code>.vetores</code> (gerado na predefinição Equipe) estiver ao lado
+da pasta do pacote, o servidor também procura rostos parecidos entre os rostos do pacote; ele é da equipe e não
+vai dentro do pacote.</p>
 <h2>Conteúdo de IA</h2>
 <p>O que foi gerado por IA é sugestão: só o que o analista confirmou conta como achado. Onde aparece, vem
 marcado como IA.</p>

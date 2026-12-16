@@ -13,6 +13,7 @@ from kinsight.export.leitor import midia_pacote as mp
 from kinsight.export.leitor.recorte import Recorte
 
 from . import biometria as modulo_biometria
+from . import biometria_grupos as modulo_grupos
 from . import contatos as modulo_contatos
 from . import cruzamento as modulo_cruzamento
 from . import emails as modulo_emails
@@ -50,6 +51,7 @@ class DadosModulos:
     rede_total: object
     cruzamento_resumo: object
     biometria_resumo: object
+    grupos_resumo: object
     explorador_total: object
     dados_pessoas: object
     total_ident: object
@@ -222,6 +224,19 @@ def escrever_modulos(
         esc.texto("dados/biometria.js", dados_js(dados_bio))
         scripts_dados.append("dados/biometria.js")
 
+    grupos_resumo: dict | None = None
+    quais = tuple(c for c in ("rostos", "vozes") if c in chaves_mods)
+    if quais:
+        _etapa("Montando os grupos de rostos e de vozes")
+        arquivos, carga, grupos_resumo = modulo_grupos.gerar(
+            conn, ids_itens, pasta, copias if modo != mp.NENHUMA else None, nomes_conversa, quais
+        )
+        principal = arquivos.pop("dados/biometria-grupos.js")
+        for arq, dados in arquivos.items():
+            esc.texto(arq, dados_js(dados))
+        esc.texto("dados/biometria-grupos.js", dados_js(principal) + carga_js(carga))
+        scripts_dados.append("dados/biometria-grupos.js")
+
     explorador_total: int | None = None
     if tabela_itens:
         _etapa("Montando o Explorador")
@@ -271,6 +286,7 @@ def escrever_modulos(
         rede_total=rede_total,
         cruzamento_resumo=cruzamento_resumo,
         biometria_resumo=biometria_resumo,
+        grupos_resumo=grupos_resumo,
         explorador_total=explorador_total,
         dados_pessoas=dados_pessoas,
         total_ident=total_ident,

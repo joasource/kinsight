@@ -9,6 +9,7 @@ import { FAIXA, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { data, num } from "@/lib/format";
+import { semBuscaDeRosto } from "@/lib/pacote";
 import { DocumentoDaSugestaoAberto } from "./Documento";
 import { type GrupoDetalhe, type SugestaoRosto, TIPO_SUG, nomeGrupo, tituloSugestao } from "./comum";
 
@@ -370,13 +371,15 @@ export function Detalhe({
             {porQualidade.ruim > 0 && ` · ${num(porQualidade.ruim)} de qualidade ruim (postos por você)`}
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <button
-              className="btn px-2 py-1 text-xs"
-              onClick={() => onBuscarGrupo(g.id)}
-              title="Procura no caso todo rostos parecidos que ainda não estão neste grupo (também os de qualidade ruim)"
-            >
-              <Search className="size-3.5" /> Buscar mais desta pessoa
-            </button>
+            {!semBuscaDeRosto() && (
+              <button
+                className="btn px-2 py-1 text-xs"
+                onClick={() => onBuscarGrupo(g.id)}
+                title="Procura no caso todo rostos parecidos que ainda não estão neste grupo (também os de qualidade ruim)"
+              >
+                <Search className="size-3.5" /> Buscar mais desta pessoa
+              </button>
+            )}
             {podeEditar && (
               <button className="btn px-2 py-1 text-xs" onClick={() => setIrrelevante(true)} title="Artista, vídeo da internet…: os rostos saem do agrupamento">
                 <EyeOff className="size-3.5" /> Grupo irrelevante…
@@ -424,10 +427,14 @@ export function Detalhe({
           r={aberto}
           grupos={grupos}
           onClose={() => setAberto(null)}
-          onBuscar={(rid) => {
-            setAberto(null);
-            onBuscarRosto(rid);
-          }}
+          onBuscar={
+            semBuscaDeRosto()
+              ? undefined
+              : (rid) => {
+                  setAberto(null);
+                  onBuscarRosto(rid);
+                }
+          }
         />
       )}
       {irrelevante && (

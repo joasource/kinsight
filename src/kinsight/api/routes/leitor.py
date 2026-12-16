@@ -101,7 +101,11 @@ def opcoes(_u: User) -> dict:
     """Modelos, camadas e tipos de mensagem do recorte."""
     return {
         "modelos": [{"id": k, **v} for k, v in rc.MODELOS.items()],
-        "camadas": [{"id": k, "rotulo": r, "descricao": d} for k, (r, d) in rc.CAMADAS.items()],
+        "camadas": [
+            {"id": k, "rotulo": r, "descricao": d}
+            for k, (r, d) in rc.CAMADAS.items()
+            if k not in rc.CAMADAS_SO_PORTATIL
+        ],
         "tipos": [{"id": k, "rotulo": r} for k, r in rc.TIPOS.items()],
     }
 

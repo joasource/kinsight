@@ -191,7 +191,7 @@ def test_api_opcoes_e_remetentes(api_ufdr):  # noqa: F811
     c, _ = api_ufdr
     op = c.get("/api/leitor/opcoes").json()
     assert [m["id"] for m in op["modelos"]] == ["integral", "analise", "escolhidas", "marcados"]
-    assert {x["id"] for x in op["camadas"]} == set(rc.CAMADAS) and op["tipos"]
+    assert {x["id"] for x in op["camadas"]} == set(rc.TODAS) and op["tipos"]
     grupo = next(x for x in c.get("/api/leitor/conversas").json()["itens"] if x["tipo"] == "grupo")
     rems = c.get("/api/leitor/remetentes", params={"conversas": str(grupo["id"])}).json()
     assert rems and rems[0]["n"] >= 1

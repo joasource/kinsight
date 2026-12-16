@@ -32,7 +32,12 @@ PREDEFINICOES: dict[str, dict] = {
     "equipe": {
         "titulo": "Equipe (com IA)",
         "descricao": "A análise inteira: IA, triagem, comentários, marcadores, fatos e dossiês, com as mídias.",
-        "valores": {"camadas": list(TODAS), "midia": mp.PADRAO, "tipos_midia": list(mp.TIPOS_MIDIA), "contexto": 0},
+        "valores": {
+            "camadas": [*TODAS, "biometria_grupos"],
+            "midia": mp.PADRAO,
+            "tipos_midia": list(mp.TIPOS_MIDIA),
+            "contexto": 0,
+        },
     },
     "integral": {
         "titulo": "Integral (sem IA)",

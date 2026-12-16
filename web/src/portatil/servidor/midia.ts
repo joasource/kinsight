@@ -42,6 +42,9 @@ function linha(item: number): number | null {
 
 const RE_ANEXO = /^\/api\/anexos\/(-?\d+)\/(arquivo|imagem|video\/arquivo|miniatura|capa|quadros\/\d+)$/;
 const RE_AUDIO = /^\/api\/audios\/(\d+)\/arquivo$/;
+const RE_ROSTO = /^\/api\/rostos\/(\d+)\/recorte$/;
+
+const dadosDoPacote = () => (window.K?.dados ?? {}) as Record<string, Record<string, string> | undefined>;
 
 /** O endereço no pacote para um endereço da API de mídia; null se o endereço não é desse tipo (fica como veio). */
 export function enderecoDoPacote(url: string): string | null {
@@ -57,7 +60,9 @@ export function enderecoDoPacote(url: string): string | null {
     return anexos.get(n)?.arquivo ?? ARQUIVO_AUSENTE;
   }
   const au = RE_AUDIO.exec(caminho);
-  if (au) return audios.get(Number(au[1])) ?? ARQUIVO_AUSENTE;
+  if (au) return audios.get(Number(au[1])) ?? dadosDoPacote()["/portatil/vozes-audios"]?.[au[1]] ?? ARQUIVO_AUSENTE; // a página Vozes traz o mapa dos áudios
+  const ro = RE_ROSTO.exec(caminho);
+  if (ro) return dadosDoPacote()["/portatil/rostos-arquivos"]?.[ro[1]] ?? ARQUIVO_AUSENTE; // recorte do rosto (página Rostos)
   return null;
 }
 
