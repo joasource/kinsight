@@ -24,6 +24,11 @@ import {
   Tags,
   Users,
   type LucideIcon,
+  Activity,
+  CalendarDays,
+  FolderOpen,
+  Images,
+  StickyNote,
 } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import BiometriaPortatil from "./BiometriaPortatil";
@@ -33,7 +38,13 @@ import { Conversa, Explorar, NaoIncluido } from "./Destinos";
 import Inicio from "./Inicio";
 import MeusMarcadores from "./MeusMarcadores";
 import Analise from "@/pages/Analise";
+import Arquivos from "@/pages/Arquivos";
+import Atividade from "@/pages/Atividade";
+import Calendario from "@/pages/Calendario";
 import Emails from "@/pages/Emails";
+import Fotos from "@/pages/Fotos";
+import Notas from "@/pages/Notas";
+import { acervosDoPacote } from "./acervos";
 import Rostos from "@/pages/Rostos";
 import Vozes from "@/pages/Vozes";
 import Explorador from "@/pages/Explorador";
@@ -75,6 +86,15 @@ const ICONES: Record<string, LucideIcon> = {
   vozes: Mic,
 };
 
+/** As páginas de acervo não são módulos do manifesto: aparecem quando o pacote leva item daquele acervo. */
+const ACERVOS = [
+  { chave: "arquivos", titulo: "Arquivos", Icone: FolderOpen, Pagina: Arquivos },
+  { chave: "fotos", titulo: "Fotos", Icone: Images, Pagina: Fotos },
+  { chave: "atividade", titulo: "Atividade", Icone: Activity, Pagina: Atividade },
+  { chave: "notas", titulo: "Notas", Icone: StickyNote, Pagina: Notas },
+  { chave: "calendario", titulo: "Calendário", Icone: CalendarDays, Pagina: Calendario },
+];
+
 // ``retraido`` (só do tamanho md para cima): trilho de ícones, com o nome na dica e no aria-label.
 const classeItem =
   (retraido: boolean) =>
@@ -115,6 +135,11 @@ function Menu({ m, retraido }: { m: ManifestoPacote; retraido: boolean }) {
             </NavLink>
           );
         })}
+      {ACERVOS.filter((x) => x.chave in acervosDoPacote()).map(({ chave, titulo, Icone }) => (
+        <NavLink key={chave} to={`/${chave}`} className={classeItem(retraido)} title={titulo} aria-label={titulo}>
+          <Icone className={classeIcone(retraido)} /> {rotulo(titulo)}
+        </NavLink>
+      ))}
       {m.modulos.some((x) => x.chave === "explorador" && x.presente) && (
         <NavLink to="/marcadores" className={classeItem(retraido)} title="Meus marcadores" aria-label="Meus marcadores">
           <Tags className={classeIcone(retraido)} /> {rotulo("Meus marcadores")}
@@ -266,6 +291,17 @@ export default function AppPortatil() {
             {tem("explorador") && <Route path="analise" element={<Antigo />} />}
             {tem("explorador") && <Route path="marcadores" element={<MeusMarcadores />} />}
             {tem("emails") && <Route path="emails" element={<EmailsDoPacote caso={m.caso} />} />}
+            {ACERVOS.filter((x) => x.chave in acervosDoPacote()).map(({ chave, Pagina }) => (
+              <Route
+                key={chave}
+                path={chave}
+                element={
+                  <div className="-m-4 h-[calc(100dvh-1px)] md:-m-8">
+                    <Pagina />
+                  </div>
+                }
+              />
+            ))}
             {tem("contatos") && <Route path="contatos" element={<ContatosPortatil m={m} />} />}
             {tem("rede") && <Route path="rede" element={<RedePortatil />} />}
             {tem("biometria") && <Route path="biometria" element={<BiometriaPortatil />} />}

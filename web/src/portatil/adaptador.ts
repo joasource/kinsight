@@ -6,6 +6,7 @@ import { semAcento } from "@/lib/busca";
 import type { ListaIdentificadores } from "@/api/types";
 import { responderAnalise, responderEscritaAnalise } from "./servidor";
 import { responderEmails } from "./emails";
+import { responderAcervos } from "./acervos";
 import { responderAoVivo, usarFetchOriginal } from "./aoVivo";
 import { filtrarFatos, filtrarFios, filtrarIdentificadores, filtrarLinha } from "./listas";
 
@@ -215,6 +216,9 @@ export function instalarAdaptador() {
     // A página E-mails: a lista, os fios e o original são lidos dos blocos do pacote (as caixas já estão em `K.dados`).
     const emails = await responderEmails(api.caminho, q, { carregar });
     if (emails) return json(emails.corpo, emails.status);
+    // Notas, Calendário, Arquivos, Atividade e Fotos: as listas gravadas, filtradas e paginadas aqui.
+    const acervo = await responderAcervos(api.caminho, q, { carregar });
+    if (acervo) return json(acervo.corpo, acervo.status);
     // A página Análise (`#/analise`): o servidor emulado sobre a tabela do pacote responde antes de procurar dado gravado.
     const analise = await responderAnalise(api.caminho, q);
     if (analise) return json(analise.corpo, analise.status);
