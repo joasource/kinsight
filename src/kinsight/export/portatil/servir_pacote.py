@@ -544,13 +544,28 @@ def pasta_padrao() -> Path:
     return Path(__file__).resolve().parent
 
 
+def autoteste() -> int:
+    """Confere que o que a busca por foto precisa carrega nesta máquina (no executável: que entrou na compilação)."""
+    try:
+        numpy, ort = importlib.import_module("numpy"), importlib.import_module("onnxruntime")
+        _nucleo()
+    except Exception as e:
+        print(f"busca por foto indisponível: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    print(f"busca por foto ok: numpy {numpy.__version__}, onnxruntime {ort.__version__}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Abre o pacote do Caso portátil num servidor local (só 127.0.0.1).")
     ap.add_argument("pasta", nargs="?", default=None, help="pasta do pacote (padrão: a deste arquivo)")
     ap.add_argument("--porta", type=int, default=0, help="porta (padrão: uma livre, sorteada)")
     ap.add_argument("--modelos", default=None, help="pasta com os modelos de rosto, para a busca por foto nova")
     ap.add_argument("--sem-navegador", action="store_true", help="só mostra o endereço, sem abrir o navegador")
+    ap.add_argument("--autoteste", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
+    if args.autoteste:
+        return autoteste()
     pasta = Path(args.pasta).resolve() if args.pasta else pasta_padrao()
     if not (pasta / "index.html").is_file():
         print("Esta não é a pasta de um pacote (falta o index.html).", file=sys.stderr)
