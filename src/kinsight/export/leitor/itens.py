@@ -189,6 +189,7 @@ def _itens(
             lst.append({"tipo": m["tipo"], "valor": m["valor"], "confere": m["confere"], "entidade": m["entidade"]})
     vozes = {
         r["audio_id"]: {
+            "id": r["voz_id"],
             "voz": r["rotulo"],
             "pessoa": r["nome"],
             "sim": r["similaridade"],
@@ -196,7 +197,7 @@ def _itens(
         }
         for r in _por_ids(
             conn,
-            """SELECT va.audio_id, v.rotulo, e.nome, va.similaridade, va.confere_remetente
+            """SELECT va.audio_id, va.voz_id, v.rotulo, e.nome, va.similaridade, va.confere_remetente
                 FROM voz_audios va JOIN vozes v ON v.id = va.voz_id LEFT JOIN entidades e ON e.id = v.entidade_id""",
             ids,
             "va.audio_id",

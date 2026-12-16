@@ -1,11 +1,13 @@
 /* ─── Mensagens de um membro do grupo (clique no painel Membros) ───
    A referência é onde o analista está lendo: a mensagem atual da pessoa, se ainda está na tela; senão, o item no
    meio da tela. Itens escondidos pelo filtro contam pela ordem e são mostrados ao chegar neles (irPara). */
-function itensDaPessoa(c, i) {
-  const de = autoriaMembros(c);
+// p é S.pessoa: um membro ({i}) ou uma voz ({voz}).
+function itensDaPessoa(c, p) {
+  const de = p.voz != null ? (it) => it.voz?.id : autoriaMembros(c);
+  const alvo = p.voz ?? p.i;
   const l = [];
   c.itens.forEach((it, k) => {
-    if (de(it) === i) l.push(k);
+    if (de(it) === alvo) l.push(k);
   });
   return l;
 }
@@ -40,7 +42,7 @@ function naTela(el) {
 function navPessoa(passo) {
   const c = CONV.get(S.conv);
   if (!c || !S.pessoa) return;
-  const l = itensDaPessoa(c, S.pessoa.i);
+  const l = itensDaPessoa(c, S.pessoa);
   if (!l.length) return;
   const posAtual = S.pessoa.atual != null ? c.itens.findIndex((x) => x.id === S.pessoa.atual) : -1;
   let alvo;
@@ -81,14 +83,16 @@ function barraPessoa() {
   const el = $("#barraPessoa");
   if (!el) return;
   const c = CONV.get(S.conv);
-  const m = S.pessoa && c?.membros?.[S.pessoa.i];
+  const voz = S.pessoa?.voz != null ? c?.itens.find((it) => it.voz?.id === S.pessoa.voz)?.voz : null;
+  const m = voz ? { nome: voz.pessoa || voz.voz, rem: [] } : S.pessoa && c?.membros?.[S.pessoa.i];
   el.hidden = !m;
   document.querySelectorAll(".membros .pessoa[data-pessoa]").forEach((p) => p.classList.toggle("on", +p.dataset.pessoa === S.pessoa?.i));
+  document.querySelectorAll(".membros .pessoa[data-voz]").forEach((p) => p.classList.toggle("on", +p.dataset.voz === S.pessoa?.voz));
   if (!m) return (el.innerHTML = "");
-  const l = itensDaPessoa(c, S.pessoa.i);
+  const l = itensDaPessoa(c, S.pessoa);
   const pos = l.findIndex((k) => c.itens[k].id === S.pessoa.atual);
   const foto = m.rem.map((r) => c.fotos?.[r]).find((f) => f != null);
-  el.innerHTML = `${avatar(m.nome, foto, false, "avatar p")}<div class="grow"><div class="nm">${esc(m.nome)}</div><div class="pp">${pos >= 0 ? `${pos + 1} de ` : ""}${l.length} ${l.length === 1 ? "mensagem" : "mensagens"} nesta página</div></div>
+  el.innerHTML = `${avatar(m.nome, foto, false, "avatar p")}<div class="grow"><div class="nm">${esc(m.nome)}</div><div class="pp">${pos >= 0 ? `${pos + 1} de ` : ""}${l.length} ${voz ? (l.length === 1 ? "áudio" : "áudios") : l.length === 1 ? "mensagem" : "mensagens"} nesta página</div></div>
     <button data-pnav="-1" title="Mensagem anterior de ${esc(m.nome)} (Alt+↑)">▲</button><button data-pnav="1" title="Próxima mensagem de ${esc(m.nome)} (Alt+↓)">▼</button><button data-pfechar title="Parar de navegar por ${esc(m.nome)}">✕</button>`;
 }
 function marcarPessoa() {
@@ -96,6 +100,6 @@ function marcarPessoa() {
   if (!box) return;
   box.querySelectorAll(".da-pessoa").forEach((e) => e.classList.remove("da-pessoa"));
   const c = CONV.get(S.conv);
-  if (!S.pessoa || !c?.membros) return;
-  for (const k of itensDaPessoa(c, S.pessoa.i)) document.getElementById("i" + c.itens[k].id)?.classList.add("da-pessoa");
+  if (!S.pessoa || !c) return;
+  for (const k of itensDaPessoa(c, S.pessoa)) document.getElementById("i" + c.itens[k].id)?.classList.add("da-pessoa");
 }

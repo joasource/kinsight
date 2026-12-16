@@ -284,6 +284,13 @@ document.addEventListener("click", (e) => {
     navPessoa(0);
     return;
   }
+  const vz = t.closest(".membros [data-voz]");
+  if (vz) {
+    const voz = +vz.dataset.voz;
+    S.pessoa = S.pessoa?.voz === voz ? S.pessoa : { voz, atual: null };
+    navPessoa(0);
+    return;
+  }
   const pn = t.closest("[data-pnav]");
   if (pn) {
     navPessoa(+pn.dataset.pnav);
