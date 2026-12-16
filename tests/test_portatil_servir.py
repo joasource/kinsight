@@ -31,11 +31,13 @@ def servidor(tmp_path):
     srv.server_close()
 
 
-def _pedir(porta, caminho, metodo="GET", host=None, cookie=None):
+def _pedir(porta, caminho, metodo="GET", host=None, cookie=None, faixa=None):
     c = http.client.HTTPConnection("127.0.0.1", porta, timeout=5)
     cab = {"Host": host or f"127.0.0.1:{porta}"}
     if cookie:
         cab["Cookie"] = cookie
+    if faixa:
+        cab["Range"] = faixa
     c.request(metodo, caminho, headers=cab)
     r = c.getresponse()
     corpo = r.read()
@@ -70,6 +72,31 @@ def test_token_na_url_vira_cookie(servidor):
     assert r2.getheader("Set-Cookie") is None and r2.getheader("Cache-Control") == "no-store"
     r3, _ = _pedir(porta, "/dados/foto%201.jpg", cookie=pedido)  # nome com espaço
     assert r3.status == 200 and r3.getheader("Content-Type") == "image/jpeg"
+
+
+@pytest.mark.parametrize(
+    ("faixa", "status", "corpo", "content_range"),
+    [
+        (None, 200, b"0123456789", None),
+        ("bytes=2-4", 206, b"234", "bytes 2-4/10"),
+        ("bytes=7-", 206, b"789", "bytes 7-9/10"),
+        ("bytes=-3", 206, b"789", "bytes 7-9/10"),
+        ("bytes=8-99", 206, b"89", "bytes 8-9/10"),
+        ("bytes=10-", 416, b"", "bytes */10"),
+        ("bytes=0-1,4-5", 200, b"0123456789", None),
+        ("bytes=5-2", 200, b"0123456789", None),
+    ],
+)
+def test_range_para_avancar_o_video(servidor, faixa, status, corpo, content_range):
+    porta, token, raiz = servidor
+    (raiz / "pacote" / "dados" / "v.mp4").write_bytes(b"0123456789")
+    r, recebido = _pedir(porta, f"/dados/v.mp4?t={token}", faixa=faixa)
+    assert (r.status, recebido, r.getheader("Content-Range")) == (status, corpo, content_range)
+    assert r.getheader("Accept-Ranges") == "bytes" and r.getheader("Content-Security-Policy") == "sandbox"
+
+
+def test_range_sem_token_nao_le(servidor):
+    assert _pedir(servidor[0], "/dados/a.js", faixa="bytes=0-3")[0].status == 403
 
 
 def test_host_de_fora_e_recusado(servidor):

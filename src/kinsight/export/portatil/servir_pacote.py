@@ -27,6 +27,7 @@ import getpass
 import hmac
 import json
 import mimetypes
+import re
 import secrets
 import struct
 import sys
@@ -91,6 +92,24 @@ def resolver(pasta: Path, caminho_url: str) -> Path | None:
     except ValueError:
         return None
     return destino if destino.is_file() else None
+
+
+def intervalo(cabecalho: str | None, total: int) -> tuple[int, int] | None:
+    """(início, fim inclusive) do cabeçalho ``Range``, ou ``None`` (sem ele, malformado ou com vários intervalos: vai o
+    arquivo inteiro). ``ValueError``: o intervalo está fora do arquivo. Sem isto o navegador não avança um vídeo."""
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", (cabecalho or "").strip())
+    if not m or not (m[1] or m[2]):
+        return None
+    if not m[1]:  # os últimos N bytes
+        if not int(m[2]) or not total:
+            raise ValueError
+        return max(total - int(m[2]), 0), total - 1
+    ini, fim = int(m[1]), int(m[2]) if m[2] else total - 1
+    if m[2] and fim < ini:
+        return None
+    if ini >= total:
+        raise ValueError
+    return ini, min(fim, total - 1)
 
 
 MAGIA_VETORES = b"KVET1\n"
@@ -265,8 +284,25 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             if arquivo is None:
                 return self._recusar(HTTPStatus.NOT_FOUND, "Não encontrado.")
             corpo_html = pagina_servida(pasta, arquivo, vetores is not None)
-            tamanho = len(corpo_html) if corpo_html is not None else arquivo.stat().st_size
-            self.send_response(HTTPStatus.OK)
+            total = len(corpo_html) if corpo_html is not None else arquivo.stat().st_size
+            faixa, fora = None, False
+            if corpo_html is None:
+                try:
+                    faixa = intervalo(self.headers.get("Range"), total)
+                except ValueError:
+                    fora = True
+            inicio, fim = faixa or (0, total - 1)
+            tamanho = 0 if fora else fim - inicio + 1
+            if fora:
+                self.send_response(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                self.send_header("Content-Range", f"bytes */{total}")
+            elif faixa:
+                self.send_response(HTTPStatus.PARTIAL_CONTENT)
+                self.send_header("Content-Range", f"bytes {inicio}-{fim}/{total}")
+            else:
+                self.send_response(HTTPStatus.OK)
+            if corpo_html is None:
+                self.send_header("Accept-Ranges", "bytes")
             self.send_header("Content-Type", tipo_do_arquivo(arquivo))
             self.send_header("Content-Length", str(tamanho))
             self.send_header("Cache-Control", "no-store")
@@ -283,8 +319,14 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
                 self.wfile.write(corpo_html)
                 return
             with arquivo.open("rb") as f:
-                while bloco := f.read(1 << 20):
-                    self.wfile.write(bloco)
+                f.seek(inicio)
+                resta = tamanho
+                try:
+                    while resta > 0 and (bloco := f.read(min(1 << 20, resta))):
+                        self.wfile.write(bloco)
+                        resta -= len(bloco)
+                except (BrokenPipeError, ConnectionError):
+                    return  # o navegador larga o pedido ao avançar o vídeo
 
         def _json(self, dados: object, codigo: HTTPStatus = HTTPStatus.OK) -> None:
             corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")

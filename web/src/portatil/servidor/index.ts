@@ -12,7 +12,7 @@ import { detalheDoItem, idsDoFiltro, paginaDeItens, posicaoNoFiltro } from "./it
 import { casoDoPacote, fontesDoCaso, marcadoresDoCaso, metaDoCaso } from "./metas";
 import { FUSO_PADRAO } from "./fuso";
 import { linhaDoTempoDoFiltro, momentoDoItem, rotinaDoFiltro } from "./visuais";
-import { extracoesDoAnexo, instalarRoteadorDeMidia, usarTabela } from "./midia";
+import { ARQUIVO_AUSENTE, enderecoDoPacote, extracoesDoAnexo, instalarRoteadorDeMidia, usarTabela } from "./midia";
 import { aplicarLote, aplicarMarcadores, apagarMarcadorLocal, criarMarcadorLocal, editarMarcadorLocal } from "./revisaoLocal";
 import { prepararMascaras } from "./mascaras";
 import { carregarTabela } from "./tabela";
@@ -47,6 +47,10 @@ export async function responderAnalise(caminho: string, q: URLSearchParams): Pro
   const doItem = /^\/identificadores\/item\/(\d+)$/.test(caminho);
   const extracoes = /^\/anexos\/(-?\d+)\/extracoes$/.exec(caminho);
   const daLinha = /^\/rostos\/anexo\/-(\d+)$/.exec(caminho);
+  // A interface pergunta como tocar antes de desenhar o <video>. No pacote não há o que preparar: o endereço do arquivo já
+  // vira o da cópia H.264, quando ela foi, ou o do original.
+  const video = /^\/anexos\/(-?\d+)\/video$/.exec(caminho);
+  if (video) return { corpo: { situacao: enderecoDoPacote(`/api/anexos/${video[1]}/arquivo`) === ARQUIVO_AUSENTE ? "sem_arquivo" : "original" } };
   if (daLinha) {
     const { meta, t } = await carregarTabela();
     const item = await detalheDoItem(t, meta, Number(daLinha[1]));

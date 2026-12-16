@@ -329,6 +329,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Caso portátil**: os vídeos voltam a tocar na Análise do pacote (ficava uma caixa preta no lugar do vídeo) e, aberto pelo servidor local (`servir.py`), dá para avançar e voltar o vídeo. O pacote precisa ser gerado de novo para levar a correção.
 - **Rostos: nome do documento.** O nome passa a ser lido em mais layouts (rótulo e nome em linhas separadas, maiúsculas e minúsculas, CNH, passaporte e linha de leitura automática), sem pegar os nomes da filiação, e também quando só a descrição da IA indicou o documento. As sugestões já existentes mostram o nome sem reagrupar; sem nome legível aparece **nome não lido**. Carteira de trabalho e identidades funcionais passam a gerar sugestão no próximo agrupamento.
 
 ## 0.9.0 — 2026-11-10

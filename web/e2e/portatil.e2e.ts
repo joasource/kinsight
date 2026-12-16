@@ -1161,6 +1161,37 @@ test("Análise do pacote (#/analise): Galeria com as miniaturas do pacote e o it
   await expect(page.locator("img[src^='midia/']:not([src$='.mini.jpg'])")).toHaveCount(0);
 });
 
+// O vídeo pergunta ao servidor como tocar (`/anexos/{id}/video`) antes de desenhar o <video>: sem resposta no pacote, ficava uma caixa preta.
+test("Análise do pacote (#/analise): o vídeo aberto pela Galeria toca do disco", async ({ page }) => {
+  test.skip(celular(page), "a Análise ao vivo é só do computador");
+  await page.goto(urlDe("pacote-video", "index.html") + "#/analise");
+  await expect(page.getByText(/^\d+ itens$/)).toBeVisible({ timeout: 15000 });
+  await page.locator(".k-aba", { hasText: "Galeria" }).click();
+  await page.locator("img[src$='.mini.jpg']").first().click();
+  const video = page.locator("video[src$='.mp4']").first();
+  await expect(video).toBeVisible();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(160);
+  await video.evaluate((v: HTMLVideoElement) => ((v.muted = true), v.play()));
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+  expect((await faltas(page)).filter((f) => f.includes("/video"))).toEqual([]);
+});
+
+test("Leitor do pacote: o vídeo da conversa toca do disco", async ({ page }) => {
+  test.skip(celular(page), "o mesmo player; o PC basta");
+  await page.goto(urlDe("pacote-video", "conversas.html"));
+  const conversas = page.locator("#lista .conv");
+  await expect(conversas.first()).toBeVisible();
+  const video = page.locator("#msgs video").first();
+  for (let i = 0; i < (await conversas.count()) && !(await video.count()); i++) {
+    await conversas.nth(i).click();
+    await expect(page.locator("#msgs .bolha").first()).toBeVisible();
+  }
+  await video.scrollIntoViewIfNeeded();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(160);
+  await video.evaluate((v: HTMLVideoElement) => ((v.muted = true), v.play()));
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+});
+
 // O detalhe de cada item (etapa 6): vizinhos, respostas, ocorrências do arquivo, IA e voz contra o servidor real, no mesmo caso.
 // Fora da comparação, por construção (etapa 8): `outras_fontes` e `tambem_fontes` (o pacote não leva de que item uma linha é cópia),
 // os identificadores brutos e os campos de origem que o pacote não grava.

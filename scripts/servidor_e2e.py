@@ -15,10 +15,12 @@ sintético: http://127.0.0.1:8799, admin / senha-forte-123.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import signal
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -302,6 +304,33 @@ def _ia_do_pacote(conn) -> None:
     conn.commit()
 
 
+def _videos_reais(conn) -> None:
+    """As imagens do caso sintético viram vídeos de 1 s em MP4 (o contêiner dos vídeos de celular, o que o leitor toca)
+    com VP9: o Chromium do Playwright não tem H.264, e o VP9 o exportador leva como está, sem cópia de exibição."""
+    from kinsight.anexos_io import referencia_da_linha
+
+    for x in conn.execute("SELECT * FROM anexos WHERE tipo = 'imagem' AND arquivo_local IS NOT NULL").fetchall():
+        origem = referencia_da_linha(conn, x)
+        if not origem.arquivo:
+            continue
+        destino = Path(origem.arquivo).with_suffix(".mp4")
+        subprocess.run(
+            [
+                *["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=160x120:rate=10:duration=1"],
+                *["-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", str(destino)],
+            ],
+            check=True,
+        )
+        dados = destino.read_bytes()
+        conn.execute(
+            "UPDATE anexos SET tipo = 'video', mime = 'video/mp4', nome = ?, arquivo_local = ?, sha256 = ?, "
+            "hash_ok = 1, tamanho = ? WHERE id = ?",
+            (destino.name, str(destino), hashlib.sha256(dados).hexdigest(), len(dados), x["id"]),
+        )
+        conn.execute("UPDATE audios SET tipo = 'video' WHERE id = ? AND tipo = 'imagem'", (x["audio_id"],))
+    conn.commit()
+
+
 def preparar_portatil(caso, destino: Path) -> None:
     """O Caso portátil do caso sintético, gerado em ``destino/pacote/``: o teste de navegador o abre por file://."""
     from kinsight import entidades, identificadores
@@ -474,6 +503,18 @@ def preparar_portatil(caso, destino: Path) -> None:
         portatil.gerar(
             conn, ler_config(conn), destino, usuario="e2e", nome="pacote-senha", copiar=False, senha="senha-e2e"
         )
+        # as imagens viram vídeo de verdade só enquanto este pacote é gerado: o servidor ao vivo usa o mesmo caso
+        antes = conn.execute("SELECT * FROM anexos WHERE tipo = 'imagem'").fetchall()
+        tipos = conn.execute("SELECT tipo, id FROM audios WHERE tipo = 'imagem'").fetchall()
+        _videos_reais(conn)
+        portatil.gerar(conn, ler_config(conn), destino, usuario="e2e", nome="pacote-video")
+        conn.executemany(
+            "UPDATE anexos SET tipo = :tipo, mime = :mime, nome = :nome, arquivo_local = :arquivo_local, "
+            "sha256 = :sha256, hash_ok = :hash_ok, tamanho = :tamanho WHERE id = :id",
+            [dict(x) for x in antes],
+        )
+        conn.executemany("UPDATE audios SET tipo = ? WHERE id = ?", [tuple(x) for x in tipos])
+        conn.commit()
     finally:
         conn.close()
 
