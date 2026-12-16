@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
-import { buscaRostoAoVivo, definirAoVivoParaTeste, notasDaConsulta, notasDoFiltro, responderAoVivo, type BuscaLocal } from "./aoVivo";
+import { buscaRostoAoVivo, definirAoVivoParaTeste, notasDaConsulta, notasDoFiltro, responderAoVivo, usarFetchOriginal, type BuscaLocal } from "./aoVivo";
 
 const busca = (id: number, itens: [number, number][]): BuscaLocal => ({
   id,
@@ -54,9 +54,26 @@ describe("busca de rosto ao vivo", () => {
     expect(await responderAoVivo("GET", "/rostos/buscas", new URLSearchParams(), {})).toBeUndefined();
   });
 
-  it("foto nova é recusada com a razão", async () => {
-    const r = await responderAoVivo("POST", "/rostos/filtro", new URLSearchParams(), { foto: { sha256: "x", seqs: [1] } });
-    expect(r?.status).toBe(422);
+  it("foto nova: uma busca por rosto escolhido, pelo número da foto e com o rosto contado a partir de zero", async () => {
+    const pedidos: unknown[] = [];
+    usarFetchOriginal((async (_url: unknown, init?: RequestInit) => {
+      pedidos.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ resultados: [], cortado: false }));
+    }) as typeof fetch);
+    definirAoVivoParaTeste(true);
+    const r = await responderAoVivo("POST", "/rostos/filtro", new URLSearchParams(), { foto: { sha256: "f1", nome: "a.jpg", seqs: [1, 3] }, minimo: 0.5 });
+    expect(pedidos).toEqual([
+      { foto: "f1", seqs: [0], minimo: 0.5, motivo: null },
+      { foto: "f1", seqs: [2], minimo: 0.5, motivo: null },
+    ]);
+    expect((r?.corpo as { itens: { origem: string; descricao: string }[] }).itens).toMatchObject([
+      { origem: "foto", descricao: "a.jpg" },
+      { origem: "foto", descricao: "a.jpg" },
+    ]);
+    definirAoVivoParaTeste(true, [
+      { id: 1, origem: "rosto", rosto_id: 1, grupo_id: null, minimo: 0.35, motivo: null, criado_em: "", cortado: false, resultados: [] },
+      { id: 2, origem: "rosto", rosto_id: 2, grupo_id: null, minimo: 0.35, motivo: null, criado_em: "", cortado: false, resultados: [] },
+    ]);
   });
 
   it("lista as buscas da sessão e a referência do filtro", async () => {

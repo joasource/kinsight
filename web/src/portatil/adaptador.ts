@@ -176,7 +176,7 @@ export function instalarAdaptador() {
       }
     }
     // Aberto pelo servir.py com o arquivo de vetores: a busca de rosto (filtro da Análise, aba Buscar) roda no servidor local.
-    const vivo = await responderAoVivo(metodo, api.caminho, new URLSearchParams(api.busca), corpo);
+    const vivo = await responderAoVivo(metodo, api.caminho, new URLSearchParams(api.busca), corpo, init?.body);
     if (vivo) return json(vivo.corpo, vivo.status);
     if (metodo !== "GET") {
       // O que o leitor revisa na Análise (a relevância, o verificado, os marcadores dele) fica no navegador; o resto é somente leitura.

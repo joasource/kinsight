@@ -8,6 +8,8 @@ declare module "node:child_process" {
   export function spawn(comando: string, args: string[], opcoes: { stdio: string[] }): ChildProcess;
 }
 
+declare const Buffer: { from(texto: string, codificacao: "base64"): never };
+
 declare module "node:fs" {
   export function readFileSync(caminho: string, codificacao: string): string;
   export function writeFileSync(caminho: string, conteudo: string): void;

@@ -4,6 +4,8 @@
 // verdade) e as respostas no formato que as páginas já conhecem (`/rostos/filtro`, `/rostos/busca`, `/rostos/buscas`).
 // Aberto por file:// nada disto liga: a capacidade fica falsa e as páginas se comportam como antes.
 
+import { enviarFoto } from "./fotoAoVivo";
+
 export interface ResultadoLocal {
   rosto_id: number;
   anexo_id: number;
@@ -14,7 +16,8 @@ export interface ResultadoLocal {
 
 export interface BuscaLocal {
   id: number;
-  origem: "rosto" | "grupo";
+  origem: "rosto" | "grupo" | "foto";
+  nome?: string | null;
   rosto_id: number | null;
   grupo_id: number | null;
   minimo: number;
@@ -32,6 +35,7 @@ interface Resposta {
 const CHAVE = "kinsight.pacote.buscas-rosto";
 let bruto: typeof fetch = (...a) => window.fetch(...a);
 let capaz = false;
+let comFoto = false;
 let buscas: BuscaLocal[] = [];
 
 /** O fetch de verdade (o adaptador troca o `window.fetch` e deixa passar só o que não é da API do pacote). */
@@ -43,15 +47,18 @@ export const buscaRostoAoVivo = () => capaz;
 
 /** Pergunta ao servidor local se há busca de rosto. Fora de http (file://) nem tenta. */
 export async function detectarAoVivo(): Promise<boolean> {
-  capaz = false;
+  capaz = comFoto = false;
   if (typeof location === "undefined" || !["http:", "https:"].includes(location.protocol)) return false;
   try {
     const r = await bruto("/api/portatil/capacidades", { credentials: "same-origin" });
-    capaz = r.ok && !!((await r.json()) as { busca_rosto?: boolean }).busca_rosto;
+    const caps = r.ok ? ((await r.json()) as { busca_rosto?: boolean; busca_foto?: boolean }) : {};
+    capaz = !!caps.busca_rosto;
+    comFoto = capaz && !!caps.busca_foto;
   } catch {
     capaz = false;
   }
   (window as unknown as { K_ROSTO_AO_VIVO?: boolean }).K_ROSTO_AO_VIVO = capaz;
+  (window as unknown as { K_FOTO_AO_VIVO?: boolean }).K_FOTO_AO_VIVO = comFoto;
   if (capaz) {
     try {
       buscas = JSON.parse(sessionStorage.getItem(CHAVE) ?? "[]");
@@ -64,7 +71,7 @@ export async function detectarAoVivo(): Promise<boolean> {
 
 /** Só para os testes. */
 export function definirAoVivoParaTeste(ligado: boolean, lista: BuscaLocal[] = []) {
-  capaz = ligado;
+  capaz = comFoto = ligado;
   (window as unknown as { K_ROSTO_AO_VIVO?: boolean }).K_ROSTO_AO_VIVO = ligado;
   buscas = lista;
 }
@@ -81,7 +88,12 @@ const guardar = () => {
 export const buscaPorId = (id: number) => buscas.find((b) => b.id === id);
 
 /** Procura no servidor local e registra a busca (o id vale só nesta sessão do navegador). */
-export async function buscarNoServidor(alvo: { rosto_id?: number; grupo_id?: number }, minimo: number, motivo: string | null): Promise<BuscaLocal> {
+export async function buscarNoServidor(
+  alvo: { rosto_id?: number; grupo_id?: number; foto?: string; seqs?: number[] },
+  minimo: number,
+  motivo: string | null,
+  nome: string | null = null,
+): Promise<BuscaLocal> {
   const r = await bruto("/api/portatil/buscar-rostos", {
     method: "POST",
     credentials: "same-origin",
@@ -92,7 +104,8 @@ export async function buscarNoServidor(alvo: { rosto_id?: number; grupo_id?: num
   if (!r.ok) throw new ErroBusca(corpo.detail ?? "A busca não deu certo.", r.status);
   const b: BuscaLocal = {
     id: buscas.reduce((m, x) => Math.max(m, x.id), 0) + 1,
-    origem: alvo.grupo_id != null ? "grupo" : "rosto",
+    origem: alvo.foto ? "foto" : alvo.grupo_id != null ? "grupo" : "rosto",
+    nome,
     rosto_id: alvo.rosto_id ?? null,
     grupo_id: alvo.grupo_id ?? null,
     minimo,
@@ -167,7 +180,7 @@ function referencia(b: BuscaLocal) {
     minimo: b.minimo,
     n_resultados: b.resultados.length,
     cortado: b.cortado,
-    descricao: b.origem === "rosto" ? `rosto #${b.rosto_id} do pacote` : `grupo #${b.grupo_id} do pacote`,
+    descricao: b.origem === "foto" ? (b.nome ?? "foto enviada") : b.origem === "rosto" ? `rosto #${b.rosto_id} do pacote` : `grupo #${b.grupo_id} do pacote`,
     usuario: null,
     criado_em: b.criado_em,
   };
@@ -227,13 +240,22 @@ async function detalhe(b: BuscaLocal) {
 }
 
 /** Responde, com o servidor local, as rotas de busca de rosto que as páginas pedem; `undefined` se a rota não é daqui. */
-export async function responderAoVivo(metodo: string, caminho: string, q: URLSearchParams, corpo: Record<string, unknown>): Promise<Resposta | undefined> {
+export async function responderAoVivo(
+  metodo: string,
+  caminho: string,
+  q: URLSearchParams,
+  corpo: Record<string, unknown>,
+  arquivo?: unknown,
+): Promise<Resposta | undefined> {
   if (!capaz) return undefined;
   try {
     if (metodo === "POST" && caminho === "/rostos/filtro") {
-      if (corpo.foto) return { corpo: { detail: "Neste pacote só se procura por rostos do próprio pacote, não por foto nova." }, status: 422 };
       const minimo = Number(corpo.minimo ?? 0.45);
       const feitas = [];
+      const foto = corpo.foto as { sha256: string; nome: string | null; seqs: number[] } | undefined;
+      // Uma busca por rosto escolhido, como no servidor de verdade: "todos os rostos" combina as buscas.
+      for (const seq of foto?.seqs ?? [])
+        feitas.push(await buscarNoServidor({ foto: foto!.sha256, seqs: [seq - 1] }, minimo, (corpo.motivo as string) ?? null, foto!.nome));
       for (const id of (corpo.rostos as number[] | undefined) ?? [])
         feitas.push(await buscarNoServidor({ rosto_id: Number(id) }, minimo, (corpo.motivo as string) ?? null));
       return { corpo: { itens: feitas.map(referencia), faltam: [] } };
@@ -245,10 +267,23 @@ export async function responderAoVivo(metodo: string, caminho: string, q: URLSea
       return { corpo: { itens: achadas.map(referencia), faltam: ids(q.get("ids")).filter((i) => !buscaPorId(i)) } };
     }
     if (metodo === "POST" && caminho === "/rostos/busca") {
-      if (corpo.origem === "foto") return { corpo: { detail: "Neste pacote só se procura por rostos do próprio pacote, não por foto nova." }, status: 422 };
-      const alvo = corpo.origem === "grupo" ? { grupo_id: Number(corpo.grupo_id) } : { rosto_id: Number(corpo.rosto_id) };
-      const b = await buscarNoServidor(alvo, Number(corpo.minimo ?? 0.35), (corpo.motivo as string) ?? null);
+      const alvo =
+        corpo.origem === "foto"
+          ? { foto: String(corpo.sha256), seqs: [Number(corpo.seq) - 1] }
+          : corpo.origem === "grupo"
+            ? { grupo_id: Number(corpo.grupo_id) }
+            : { rosto_id: Number(corpo.rosto_id) };
+      const b = await buscarNoServidor(
+        alvo,
+        Number(corpo.minimo ?? 0.35),
+        (corpo.motivo as string) ?? null,
+        corpo.origem === "foto" ? ((corpo.nome as string) ?? null) : null,
+      );
       return { corpo: await detalhe(b) };
+    }
+    if (metodo === "POST" && caminho === "/rostos/busca/foto") {
+      if (!comFoto || !(arquivo instanceof Blob)) return { corpo: { detail: "A busca por foto nova não está disponível neste pacote." }, status: 422 };
+      return await enviarFoto(bruto, arquivo, q.get("nome"));
     }
     if (metodo === "GET" && caminho === "/rostos/buscas") return { corpo: { itens: [...buscas].reverse().map(resumo), aviso: AVISO } };
     const um = /^\/rostos\/buscas\/(\d+)$/.exec(caminho);

@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ScanFace, Search, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { emPacote, rostoAoVivo } from "@/lib/pacote";
+import { emPacote, fotoAoVivo, rostoAoVivo } from "@/lib/pacote";
 import { api, urlBuscaRosto, urlRosto, urlRostoEnviado } from "@/api/client";
 import { BotaoColarImagem, useColarImagem } from "@/components/ColarImagem";
 import { FAIXA, type Faixa, type GrupoOpcao, Miniatura, msgErro, type Rosto, RostoModal, sim2, useInvalidarRostos } from "@/components/Rostos";
@@ -232,7 +232,7 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
           <div className="card space-y-4 p-4">
             <div>
               <div className="label mb-2">1. O rosto a procurar</div>
-              {rosto != null || grupo != null || emPacote() ? (
+              {rosto != null || grupo != null || (emPacote() && !fotoAoVivo()) ? (
                 <div className="flex items-center gap-3 text-sm">
                   {rosto != null && <img src={urlRosto(rosto)} alt="" className="size-16 rounded-lg object-cover" />}
                   <span>
@@ -242,7 +242,7 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
                         ? `Rosto ${rosto} do pacote`
                         : `Grupo ${grupoNome ? nomeGrupo(grupoNome) : grupo} (rostos que ainda não estão nele)`}
                   </span>
-                  {!emPacote() && (
+                  {(!emPacote() || fotoAoVivo()) && (
                     <button className="btn px-2 py-0.5 text-xs" onClick={limpar}>
                       <X className="size-3.5" /> Trocar por uma foto
                     </button>
@@ -269,7 +269,11 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
                   >
                     <Upload className="size-5" />
                     {enviar.isPending ? "Procurando rostos na foto…" : "Arraste uma foto aqui, cole com Ctrl+V ou clique para escolher"}
-                    <span className="text-xs text-faint">A foto fica guardada no caso com o SHA-256 (vai no pacote do caso).</span>
+                    <span className="text-xs text-faint">
+                      {emPacote()
+                        ? "A foto não é gravada; o começo do SHA-256 dela vai para o auditoria.log."
+                        : "A foto fica guardada no caso com o SHA-256 (vai no pacote do caso)."}
+                    </span>
                     <input ref={arquivo} type="file" accept="image/*" className="hidden" onChange={(e) => escolher(e.target.files?.[0])} />
                     <BotaoColarImagem usar={usarColada} desativado={enviar.isPending} />
                   </div>
@@ -277,7 +281,7 @@ export function Busca({ grupos, rosto, grupo, limpar }: { grupos: GrupoOpcao[]; 
                     <div className="mt-3">
                       <div className="mb-1 text-xs text-muted">
                         {foto.rostos.length > 1 ? "A foto tem vários rostos: escolha qual procurar." : "Rosto encontrado na foto:"}{" "}
-                        <span className="font-mono text-faint">{foto.sha256.slice(0, 16)}…</span>
+                        {!emPacote() && <span className="font-mono text-faint">{foto.sha256.slice(0, 16)}…</span>}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {foto.rostos.map((r) => (

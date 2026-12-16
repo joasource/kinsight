@@ -124,6 +124,8 @@ const ataque = `
   fetch("/dados/manifesto-modulos.js").then((r) => { window.__leu = r.status; }, () => { window.__leu = "barrado"; });
   fetch("/api/portatil/buscar-rostos", { method: "POST", headers: { "X-Kinsight": "1" }, body: JSON.stringify({ rosto_id: 1, minimo: 0.99, motivo: "anexo-hostil" }) })
     .then((r) => { window.__buscou = r.status; }, () => { window.__buscou = "barrado"; });
+  fetch("/api/portatil/rostos-da-foto", { method: "POST", headers: { "X-Kinsight": "1" }, body: new Uint8Array(776) })
+    .then((r) => { window.__foto = r.status; }, () => { window.__foto = "barrado"; });
 `;
 const hostis = {
   html: `<!doctype html><p>anexo apreendido</p><script>${ataque}</script>`,
@@ -141,12 +143,39 @@ for (const [ext, conteudo] of Object.entries(hostis)) {
       expect(resposta?.status()).toBe(200);
       await page.waitForTimeout(1500);
       const feito = await page.evaluate(() => {
-        const w = window as unknown as { __rodou?: boolean; __leu?: unknown; __buscou?: unknown };
-        return { rodou: !!w.__rodou, leu: w.__leu ?? null, buscou: w.__buscou ?? null };
+        const w = window as unknown as { __rodou?: boolean; __leu?: unknown; __buscou?: unknown; __foto?: unknown };
+        return { rodou: !!w.__rodou, leu: w.__leu ?? null, buscou: w.__buscou ?? null, foto: w.__foto ?? null };
       });
-      expect(feito).toEqual({ rodou: false, leu: null, buscou: null });
+      expect(feito).toEqual({ rodou: false, leu: null, buscou: null, foto: null });
     } finally {
       rmSync(arquivo, { force: true });
     }
   });
 }
+
+// A foto nova: o navegador decodifica e manda os pixels; aqui o servidor local é respondido pelo teste (o CI não tem os modelos),
+// e o que se confere é o caminho da tela: botão, envio, rosto achado, busca pelo número da foto.
+test("Servidor local do pacote: busca por foto nova, do botão Rosto ao filtro aplicado", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 768, "o botão Rosto fica na barra de filtros da Análise, que é do computador");
+  const endereco = await subir();
+  let corpoDaFoto = 0;
+  let pedido: { foto?: string; seqs?: number[] } = {};
+  await page.route("**/api/portatil/capacidades", (r) => r.fulfill({ json: { busca_rosto: true, busca_foto: true } }));
+  await page.route("**/api/portatil/rostos-da-foto", (r) => {
+    corpoDaFoto = r.request().postDataBuffer()?.length ?? 0;
+    return r.fulfill({ json: { foto: "f".repeat(64), rostos: [{ seq: 0, caixa_rel: [0.2, 0.2, 0.8, 0.8], det: 0.9, qualidade: "boa" }] } });
+  });
+  await page.route("**/api/portatil/buscar-rostos", (r) => {
+    pedido = r.request().postDataJSON();
+    return r.fulfill({ json: { resultados: [], cortado: false } });
+  });
+  await page.goto(endereco + "#/analise");
+  await page.getByRole("button", { name: "Rosto", exact: true }).click();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByLabel("Foto externa").setInputFiles({ name: "procurado.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByText("Rostos selecionados: 1/1")).toBeVisible();
+  expect(corpoDaFoto).toBe(8 + 16 * 16 * 3); // a imagem de 1 px sobe ao mínimo de 16 px, em RGB, sem o alfa
+  await page.getByRole("button", { name: "Filtrar", exact: true }).click();
+  await expect(page).toHaveURL(/rostos=\d+/);
+  expect(pedido).toMatchObject({ foto: "f".repeat(64), seqs: [0] });
+});
