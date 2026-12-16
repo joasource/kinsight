@@ -1,6 +1,9 @@
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import {
+  Copy as CopyIcon,
+  ListChecks,
+  Smartphone,
   ArrowLeftRight,
   Banknote,
   BookUser,
@@ -24,6 +27,11 @@ import {
   Tags,
   Users,
   type LucideIcon,
+  Activity,
+  CalendarDays,
+  FolderOpen,
+  Images,
+  StickyNote,
 } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import BiometriaPortatil from "./BiometriaPortatil";
@@ -33,11 +41,20 @@ import { Conversa, Explorar, NaoIncluido } from "./Destinos";
 import Inicio from "./Inicio";
 import MeusMarcadores from "./MeusMarcadores";
 import Analise from "@/pages/Analise";
+import Arquivos from "@/pages/Arquivos";
+import Atividade from "@/pages/Atividade";
+import Calendario from "@/pages/Calendario";
 import Emails from "@/pages/Emails";
+import Fotos from "@/pages/Fotos";
+import Notas from "@/pages/Notas";
+import { ModoAdminProvider } from "@/components/ModoAdmin";
+import Espelhos from "@/pages/Espelhos";
+import Participantes from "@/pages/Participantes";
+import Triagem from "@/pages/Triagem";
+import { acervosDoPacote } from "./acervos";
 import Rostos from "@/pages/Rostos";
 import Vozes from "@/pages/Vozes";
 import Explorador from "@/pages/Explorador";
-import { ModoAdminProvider } from "@/components/ModoAdmin";
 import FinanceiroPortatil from "./FinanceiroPortatil";
 import IdentificadoresPortatil from "./IdentificadoresPortatil";
 import Integridade from "./Integridade";
@@ -74,6 +91,25 @@ const ICONES: Record<string, LucideIcon> = {
   rostos: ScanFace,
   vozes: Mic,
 };
+
+/** As páginas de acervo não são módulos do manifesto: aparecem quando o pacote leva item daquele acervo. */
+/** A página pergunta pelo modo administrador, que aqui nunca liga. */
+const ParticipantesDoPacote = () => (
+  <ModoAdminProvider>
+    <Participantes />
+  </ModoAdminProvider>
+);
+
+const ACERVOS = [
+  { chave: "arquivos", titulo: "Arquivos", Icone: FolderOpen, Pagina: Arquivos },
+  { chave: "fotos", titulo: "Fotos", Icone: Images, Pagina: Fotos },
+  { chave: "atividade", titulo: "Atividade", Icone: Activity, Pagina: Atividade },
+  { chave: "notas", titulo: "Notas", Icone: StickyNote, Pagina: Notas },
+  { chave: "calendario", titulo: "Calendário", Icone: CalendarDays, Pagina: Calendario },
+  { chave: "participantes", titulo: "Participantes", Icone: Smartphone, Pagina: ParticipantesDoPacote },
+  { chave: "espelhos", titulo: "Conteúdo repetido", Icone: CopyIcon, Pagina: Espelhos },
+  { chave: "triagem", titulo: "Triagem por IA", Icone: ListChecks, Pagina: Triagem },
+];
 
 // ``retraido`` (só do tamanho md para cima): trilho de ícones, com o nome na dica e no aria-label.
 const classeItem =
@@ -115,6 +151,11 @@ function Menu({ m, retraido }: { m: ManifestoPacote; retraido: boolean }) {
             </NavLink>
           );
         })}
+      {ACERVOS.filter((x) => x.chave in acervosDoPacote()).map(({ chave, titulo, Icone }) => (
+        <NavLink key={chave} to={`/${chave}`} className={classeItem(retraido)} title={titulo} aria-label={titulo}>
+          <Icone className={classeIcone(retraido)} /> {rotulo(titulo)}
+        </NavLink>
+      ))}
       {m.modulos.some((x) => x.chave === "explorador" && x.presente) && (
         <NavLink to="/marcadores" className={classeItem(retraido)} title="Meus marcadores" aria-label="Meus marcadores">
           <Tags className={classeIcone(retraido)} /> {rotulo("Meus marcadores")}
@@ -266,6 +307,17 @@ export default function AppPortatil() {
             {tem("explorador") && <Route path="analise" element={<Antigo />} />}
             {tem("explorador") && <Route path="marcadores" element={<MeusMarcadores />} />}
             {tem("emails") && <Route path="emails" element={<EmailsDoPacote caso={m.caso} />} />}
+            {ACERVOS.filter((x) => x.chave in acervosDoPacote()).map(({ chave, Pagina }) => (
+              <Route
+                key={chave}
+                path={chave}
+                element={
+                  <div className="-m-4 h-[calc(100dvh-1px)] md:-m-8">
+                    <Pagina />
+                  </div>
+                }
+              />
+            ))}
             {tem("contatos") && <Route path="contatos" element={<ContatosPortatil m={m} />} />}
             {tem("rede") && <Route path="rede" element={<RedePortatil />} />}
             {tem("biometria") && <Route path="biometria" element={<BiometriaPortatil />} />}

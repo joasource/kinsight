@@ -1,3 +1,4 @@
+import { emPacote } from "@/lib/pacote";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { CircleHelp, Download } from "lucide-react";
@@ -79,12 +80,14 @@ export default function Espelhos() {
               <button className="btn px-2 py-1 text-xs" onClick={() => setAjuda(true)}>
                 <CircleHelp className="size-3.5" /> O que significam as etiquetas?
               </button>
-              <a
-                className="btn px-2 py-1 text-xs"
-                href={`/api/stats/espelhos.csv${qs({ ...filtros, padrao: filtros.padrao ?? "", tipo: filtros.tipo ?? "", caso: getCasoAtual() })}`}
-              >
-                <Download className="size-3.5" /> Exportar planilha
-              </a>
+              {!emPacote() && (
+                <a
+                  className="btn px-2 py-1 text-xs"
+                  href={`/api/stats/espelhos.csv${qs({ ...filtros, padrao: filtros.padrao ?? "", tipo: filtros.tipo ?? "", caso: getCasoAtual() })}`}
+                >
+                  <Download className="size-3.5" /> Exportar planilha
+                </a>
+              )}
             </div>
             <div className="grid grid-cols-6 gap-2 max-lg:grid-cols-3 max-sm:grid-cols-2">
               {([null, "lados", "pres", "diss", "rep", "re"] as (PadraoRepetido | null)[]).map((p) => (

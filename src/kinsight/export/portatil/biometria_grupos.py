@@ -18,11 +18,13 @@ from pathlib import Path
 
 from kinsight import rostos as rs
 from kinsight import vozes as vz
+from kinsight.config import get_config
 from kinsight.ingest import sha256_arquivo
 from kinsight.rostos import grupos as gr
 
 from .itens_pacote import tabela
 from .vetores_pacote import gravar as gravar_vetores
+from .vetores_pacote import levar_modelos
 
 RECORTES_POR_GRUPO = 60  # rostos de cada grupo que o pacote lista (com recorte); o resto só conta
 ANEXOS_POR_FATIA = 300  # rostos por anexo: um arquivo de dados por fatia de anexos
@@ -396,6 +398,9 @@ def gerar(
     if "rostos" in quais and d_r:
         # A busca ao vivo (servir.py): vetores num arquivo ao lado do pacote, com o recorte de cada rosto que ele leva.
         vetores = gravar_vetores(conn, ids, pasta, copias, {g["id"] for g in d_r["/rostos/grupos"]["itens"]}, arq_r)
+        if vetores["linhas"]:
+            cfg = get_config()
+            levar_modelos(pasta, cfg.resolve(cfg.rostos.dir_modelos))
         d_r["/portatil/rostos-arquivos"] = {str(k): v for k, v in sorted(arq_r.items())}
     fatias_r, carga_r = _fatiar(
         {k: v for k, v in sob_r.items() if k.startswith("/rostos/grupos/")}, GRUPOS_POR_FATIA, "rostos-grupos"

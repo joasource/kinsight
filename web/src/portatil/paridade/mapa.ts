@@ -194,7 +194,7 @@ export const PAINEIS: Record<string, Entrada> = {
   "Combo Filtro (ComboFiltro)": { classe: "B", nota: "prontos, salvos e combinados" },
   "Filtro rápido e Salvos": { classe: "B", nota: "pelas preferências (etapa 4)" },
   "Filtro combinado em janela": { classe: "B", nota: "blocos com contagem (etapa 3)" },
-  "Filtro por rosto (FiltroRosto)": { classe: "D", nota: "o pacote não leva vetores; botão e menu somem" },
+  "Filtro por rosto (FiltroRosto)": { classe: "B", nota: "só pelo servir.py com o .vetores ao lado; foto nova também exige modelos-rostos/" },
   "Funil nas colunas": { classe: "B", nota: "/audios/facetas" },
   "Listas à esquerda": { classe: "B", nota: "ListaFaceta/ListaNivel" },
   "Painel Filtros": { classe: "B", nota: "PainelFiltros" },

@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { usePC } from "@/lib/celular";
 import type { Filtros } from "@/lib/filtros";
 import { dataHora, num } from "@/lib/format";
-import { emPacote, semBuscaDeRosto } from "@/lib/pacote";
+import { emPacote, fotoAoVivo, rostoAoVivo, semBuscaDeRosto } from "@/lib/pacote";
 
 // Filtro por rosto, como o "rostos semelhantes" do IPED: escolhem-se um ou mais rostos (de um item ou de uma foto
 // externa) e a lista passa a mostrar só as mídias em que aparecem, das mais às menos parecidas, junto com os demais
@@ -177,7 +177,8 @@ function Recortes({ opcoes, ligado, alternar }: { opcoes: Opcao[]; ligado: (chav
 }
 
 function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
-  const { podeEditar } = useAuth();
+  const { podeEditar: editar } = useAuth();
+  const podeEditar = editar || rostoAoVivo(); // no pacote a busca é só leitura, mas roda no servidor local
   const toast = useToast();
   const invalidar = useInvalidarRostos();
   const aplicar = useAplicar();
@@ -278,7 +279,9 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
             >
               <Upload className="size-5" />
               {enviar.isPending ? "Procurando rostos na foto…" : foto ? "Trocar a foto" : "Arraste uma foto aqui, cole com Ctrl+V ou clique para escolher"}
-              <span className="text-xs text-faint">A foto fica guardada no caso com o SHA-256.</span>
+              <span className="text-xs text-faint">
+                {emPacote() ? "A foto não é gravada; o começo do SHA-256 dela vai para o auditoria.log." : "A foto fica guardada no caso com o SHA-256."}
+              </span>
               <input ref={arquivo} type="file" accept="image/*" className="hidden" aria-label="Foto externa" onChange={(e) => escolher(e.target.files?.[0])} />
               <BotaoColarImagem usar={usarColada} desativado={enviar.isPending} />
             </div>
@@ -351,7 +354,7 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
             </>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            {!externa && !emPacote() && (
+            {!externa && (!emPacote() || fotoAoVivo()) && (
               <button
                 type="button"
                 className="btn px-2 py-1 text-xs"
@@ -384,13 +387,13 @@ function Janela({ alvo, onClose }: { alvo: AlvoRosto; onClose: () => void }) {
 /** "Rosto…" da barra de filtros: o filtro a partir de uma foto externa. */
 export function BotaoRosto() {
   const { podeEditar } = useAuth();
-  if (emPacote()) return null;
+  if (emPacote() && !fotoAoVivo()) return null;
   return (
     <button
       type="button"
       className="btn"
-      disabled={!podeEditar}
-      title={podeEditar ? "Filtrar pelas mídias em que aparece o rosto de uma foto" : "Precisa de acesso de escrita no caso"}
+      disabled={!podeEditar && !fotoAoVivo()}
+      title={podeEditar || fotoAoVivo() ? "Filtrar pelas mídias em que aparece o rosto de uma foto" : "Precisa de acesso de escrita no caso"}
       onClick={() => abrirFiltroRosto()}
     >
       <ScanFace className="size-4" /> Rosto

@@ -5,6 +5,9 @@ export const emPacote = () => typeof window !== "undefined" && !!(window as unkn
 /** Aberto pelo servir.py com o arquivo de vetores ao lado: a busca de rosto (entre os rostos do pacote) funciona (portatil/aoVivo.ts). */
 export const rostoAoVivo = () => typeof window !== "undefined" && !!(window as unknown as { K_ROSTO_AO_VIVO?: boolean }).K_ROSTO_AO_VIVO;
 
+/** O servidor local também acha o rosto de uma foto nova (tem os modelos ao lado): o envio de foto aparece no pacote. */
+export const fotoAoVivo = () => typeof window !== "undefined" && !!(window as unknown as { K_FOTO_AO_VIVO?: boolean }).K_FOTO_AO_VIVO;
+
 /** Esconde o que busca rosto: no pacote sem servidor local não há quem compare os vetores. */
 export const semBuscaDeRosto = () => emPacote() && !rostoAoVivo();
 

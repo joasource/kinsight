@@ -1429,3 +1429,39 @@ test("Explorador no celular: a página da interface lê a tabela do pacote, filt
   await expect(page.getByText("Seu código é 1234")).toHaveCount(0);
   expect(await faltas(page)).toEqual([]);
 });
+
+// As vozes da conversa no painel do leitor: contadas nos áudios do pacote, e o clique leva ao áudio da voz.
+test("Leitor: Quem fala (pela voz) lista as vozes da conversa e leva aos áudios de cada uma", async ({ page }) => {
+  test.skip(celular(page), "no celular o painel é uma folha; a seção e o clique são os mesmos");
+  await page.goto(url("conversas.html"));
+  const lista = page.locator("#lista .conv");
+  await expect(lista.first()).toBeVisible({ timeout: 30_000 });
+  const secao = page.locator("#info details.vozes");
+  for (let i = 0, n = await lista.count(); i < n && !(await secao.count()); i++) {
+    await lista.nth(i).click();
+    await secao.waitFor({ state: "attached", timeout: 1500 }).catch(() => {});
+  }
+  await expect(secao.locator("summary")).toContainText("Quem fala (pela voz)");
+  if (!(await secao.isVisible())) await page.locator("#btInfo").click();
+  const voz = secao.locator("[data-voz]").first();
+  await expect(voz).toContainText(/áudios?/);
+  await voz.click();
+  await expect(page.locator("#barraPessoa")).toBeVisible();
+  await expect(page.locator("#barraPessoa")).toContainText(/1 de \d+/);
+  await expect(page.locator("#msgs .da-pessoa").first()).toBeVisible();
+  await page.locator("#barraPessoa [data-pfechar]").click();
+  await expect(page.locator("#msgs .da-pessoa")).toHaveCount(0);
+});
+
+for (const rota of ["participantes", "espelhos", "triagem"])
+  test(`A página ${rota} abre do disco, só leitura e sem pedidos sem resposta`, async ({ page }) => {
+    await page.goto(url("index.html#/"));
+    const tem = await page.evaluate(async () => (await (await fetch("/api/portatil/acervos")).json()) as Record<string, number>);
+    expect(tem[rota]).toBeGreaterThan(0);
+    await page.goto(url(`index.html#/${rota}`));
+    await expect(page.locator("main")).not.toContainText(/não incluíd|Carregando/i);
+    await page.waitForTimeout(1500);
+    expect(await faltas(page)).toEqual([]);
+    await expect(page.getByRole("button", { name: /Importar PIX|Nova análise|Confirmar|Descartar$/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Exportar planilha" })).toHaveCount(0);
+  });

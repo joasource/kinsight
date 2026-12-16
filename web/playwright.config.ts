@@ -4,7 +4,7 @@ import { defineConfig } from "@playwright/test";
 // O servidor é o de verdade, montado por scripts/servidor_e2e.py numa pasta temporária, e entrega a interface
 // já construída (`npm run build` antes). Cada teste roda duas vezes: no computador e na largura de celular
 // (500 px, a mesma das conferências à mão), porque o modo celular é mantido e quebrava sem ninguém ver.
-const PORTA = 8799;
+const PORTA = Number(process.env.KINSIGHT_E2E_PORTA) || 8799; // outra porta: dois worktrees rodando os testes ao mesmo tempo
 const NO_CI = !!process.env.CI;
 const SESSAO = "e2e/.sessao/admin.json";
 const PACOTE_RESULTADOS = "e2e/.sessao/resultados.zip"; // gerado pelo servidor, lido por resultados.e2e.ts

@@ -650,7 +650,7 @@ def _caso_cadastral(cfg, inst, pasta: Path) -> None:
         raise SystemExit(f"importar_google (cadastral) não concluiu: {fim}")
 
 
-def _caso_apple(cfg, inst, pasta: Path) -> None:
+def _caso_apple(cfg, inst, pasta: Path, leitor: Path | None = None) -> None:
     """Quarto caso, só com o retorno da Apple (notas, calendário, e-mail, contatos e a fototeca do iCloud): as páginas
     Notas, Calendário e Fotos."""
     from tests.apple_sintetico import gerar_fotos, gerar_itens, gerar_retorno
@@ -671,6 +671,15 @@ def _caso_apple(cfg, inst, pasta: Path) -> None:
     fim = tarefas.executar(cfg, t["id"])
     if fim["estado"] != "concluida":
         raise SystemExit(f"importar_apple não concluiu: {fim}")
+    if leitor:  # o Caso portátil do mesmo retorno, ao lado dos do Google: Notas, Calendário e Fotos abertas do disco
+        from kinsight.casos import ler_config
+        from kinsight.export import portatil
+
+        conn = abrir_caso(caso)
+        try:
+            portatil.gerar(conn, ler_config(conn), leitor, usuario="e2e", nome="portatil-apple")
+        finally:
+            conn.close()
 
 
 def _leitor_google(caso, destino: Path) -> None:
@@ -759,7 +768,7 @@ def montar(
     _fonte_google(cfg, inst, caso, pasta)  # depois dos pacotes, que não a levam
     _caso_gmail(cfg, inst, pasta, leitor_google)
     _caso_cadastral(cfg, inst, pasta)
-    _caso_apple(cfg, inst, pasta)
+    _caso_apple(cfg, inst, pasta, leitor_google)
     inst.close()
 
 

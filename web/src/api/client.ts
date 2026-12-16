@@ -1,3 +1,4 @@
+import { recorteDaFoto } from "@/portatil/fotoAoVivo";
 // Cliente HTTP da API do kinsight.
 
 import type { Previas } from "./types";
@@ -113,7 +114,7 @@ export const urlRosto = (id: number, qual: "recorte" | "quadro" = "recorte") => 
 /** Foto enviada numa busca por rosto (ou o recorte do rosto buscado). */
 export const urlBuscaRosto = (busca: number, qual: "foto" | "recorte") => `/api/rostos/buscas/${busca}/${qual}${qs({ caso: casoAtual })}`;
 /** Recorte de um rosto de uma foto enviada, antes de buscar. */
-export const urlRostoEnviado = (sha: string, seq: number) => `/api/rostos/busca/foto/${sha}/${seq}${qs({ caso: casoAtual })}`;
+export const urlRostoEnviado = (sha: string, seq: number) => recorteDaFoto(sha, seq) ?? `/api/rostos/busca/foto/${sha}/${seq}${qs({ caso: casoAtual })}`;
 /** Leitor de conversas (página à parte, servida pelo kinsight): a conversa e o item a abrir. */
 export const urlLeitor = (conversa?: number | string | null, item?: number | null) =>
   `/leitor${conversa ? `/${conversa}` : ""}${qs({ caso: casoAtual, item })}`;

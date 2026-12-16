@@ -62,7 +62,7 @@ function renderInfo(c) {
   }
   if (!d && !m && !c.fatos?.length && TEM("ia") && TEM("dossie"))
     h += `<div class="sec"><p class="pequeno">Esta conversa tem só as observações item a item (sem dossiê, fatos ou memória da IA).</p></div>`;
-  h += secMembros(c);
+  h += secMembros(c) + secVozes(c);
   const cats = new Set(c.itens.flatMap((it) => it.ia?.cats || []));
   if (cats.size)
     h += `<div class="sec"><h3>Categorias usadas</h3><dl class="leg">${[...cats].map((k) => `<dt>${esc(catNome(k))}</dt><dd>${esc(INFO.categorias?.[k] || "")}</dd>`).join("")}</dl></div>`;
@@ -121,11 +121,46 @@ function secMembros(c) {
     ${atuais.slice(0, LIM).map(linha).join("")}${resto > 0 ? `<details><summary class="pequeno">Mostrar os outros ${resto}</summary>${atuais.slice(LIM).map(linha).join("")}</details>` : ""}${secEx}</details>`;
 }
 
+/* Quem fala nesta conversa, pela voz: contado nos áudios desta página, para o pacote não dizer nada dos que ficaram
+   de fora dele. O clique navega pelos áudios da voz, como nos membros. */
+function secVozes(c) {
+  if (!V("ia")) return "";
+  const vozes = new Map();
+  for (const it of c.itens) {
+    if (it.voz?.id == null) continue;
+    let v = vozes.get(it.voz.id);
+    if (!v)
+      vozes.set(
+        it.voz.id,
+        (v = {
+          id: it.voz.id,
+          rotulo: it.voz.voz,
+          pessoa: it.voz.pessoa,
+          n: 0,
+          difere: 0,
+        }),
+      );
+    v.n++;
+    if (it.voz.confere === 0) v.difere++;
+  }
+  if (!vozes.size) return "";
+  const linha = (v) => {
+    const nome = v.pessoa || v.rotulo;
+    const extra = [v.pessoa ? v.rotulo : "", v.difere ? `${v.difere} com voz diferente do remetente` : ""].filter(Boolean);
+    return `<div class="pessoa navegavel${S.pessoa?.voz === v.id ? " on" : ""}" data-voz="${v.id}" title="Navegar pelos áudios desta voz, a partir de onde você está">${avatar(nome, null, false, "avatar p")}<div class="grow"><div class="nm">${esc(nome)}</div><div class="pp">${extra.map(esc).join(" · ")}</div></div><div class="pp membro-n">${v.n} ${v.n === 1 ? "áudio" : "áudios"}</div></div>`;
+  };
+  const ordem = [...vozes.values()].sort((a, b) => b.n - a.n || a.id - b.id);
+  return `<details class="sec membros vozes"${(S.vozesAberta ?? ordem.length <= 15) ? " open" : ""}><summary><h3>Quem fala (pela voz) <span class="n">${ordem.length}</span></h3></summary>
+    <p class="pequeno">Vozes dos áudios que estão nesta página. É uma pista, não perícia de locutor.</p>
+    ${ordem.map(linha).join("")}</details>`;
+}
+
 // O painel é redesenhado (perguntas carregando, triagem…): a seção dos membros fica como o analista deixou.
 document.addEventListener(
   "toggle",
   (e) => {
-    if (e.target.matches?.("details.membros")) S.membrosAberto = e.target.open;
+    if (e.target.matches?.("details.vozes")) S.vozesAberta = e.target.open;
+    else if (e.target.matches?.("details.membros")) S.membrosAberto = e.target.open;
   },
   true,
 );

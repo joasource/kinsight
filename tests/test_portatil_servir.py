@@ -217,3 +217,191 @@ def test_o_cabecalho_de_sandbox_sai_na_resposta(servidor):
     assert r.status == 200 and r.getheader("Content-Security-Policy") == "sandbox"
     r, _ = _pedir(porta, f"/?t={token}")
     assert r.status == 200 and r.getheader("Content-Security-Policy") is None
+
+
+# ─── Busca por foto nova ─────────────────────────────────────────────────────
+
+
+class _Sessao:
+    """Sessão ONNX falsa: o detector acha um rosto no meio da imagem, o vetor é sempre o mesmo."""
+
+    def __init__(self, qual):
+        self.qual = qual
+
+    def get_inputs(self):
+        return [type("E", (), {"name": "x"})()]
+
+    def run(self, _saidas, _entrada):
+        import numpy as np
+
+        if self.qual == "vet":
+            v = np.zeros((1, 4), np.float32)
+            v[0, 0] = 1
+            return [v]
+        out = []
+        for largura in (1, 4, 10):
+            for passo in (8, 16, 32):
+                out.append(np.zeros(((640 // passo) ** 2 * 2, largura), np.float32))
+        meio = (20 * 40 + 20) * 2  # passo 16: a âncora em (320, 320)
+        out[1][meio, 0] = 0.9
+        out[4][meio] = 8
+        out[7][meio] = [-3, -3, 3, -3, 0, 0, -2, 3, 2, 3]
+        return out
+
+
+@pytest.fixture
+def com_foto(tmp_path, monkeypatch):
+    """Pacote com dois rostos no ``.vetores`` (um igual ao que o motor falso devolve) e modelos falsos ao lado."""
+    import hashlib
+    import json
+    import struct
+
+    pasta = tmp_path / "pacote"
+    pasta.mkdir()
+    (pasta / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    cab = json.dumps({"n": 2, "dim": 4, "motor": sv.MOTOR_DOS_MODELOS}).encode()
+    corpo = struct.pack("<8i", 7, 8, 70, 80, 700, 800, -1, -1) + struct.pack("8b", 127, 0, 0, 0, 0, 127, 0, 0)
+    (tmp_path / "pacote.vetores").write_bytes(b"KVET1\n" + cab + b"\n" + corpo)
+    modelos = tmp_path / "modelos-rostos"
+    modelos.mkdir()
+    falsos = {}
+    for nome in sv.MODELOS:
+        (modelos / nome).write_bytes(nome.encode())
+        falsos[nome] = hashlib.sha256(nome.encode()).hexdigest()
+    monkeypatch.setattr(sv, "MODELOS", falsos)
+    log = sv.Auditoria(pasta / "auditoria.log")
+    s, token = sv.criar_servidor(pasta, 0, log, fabrica=lambda d, v: (_Sessao("det"), _Sessao("vet")))
+    t = threading.Thread(target=s.serve_forever, daemon=True)
+    t.start()
+    yield s.server_address[1], token, pasta
+    s.shutdown()
+    s.server_close()
+
+
+def _post(porta, token, caminho, corpo, cabecalhos=None, cookie=True):
+    import http.client
+
+    c = http.client.HTTPConnection("127.0.0.1", porta, timeout=10)
+    h = {"X-Kinsight": "1", **(cabecalhos or {})}
+    if cookie:
+        h["Cookie"] = f"{sv.COOKIE}={token}"
+    else:
+        caminho += f"?t={token}"
+    c.request("POST", caminho, body=corpo, headers=h)
+    r = c.getresponse()
+    dados = r.read()
+    c.close()
+    return r.status, dados
+
+
+def _foto(largura=64, altura=64):
+    import struct
+
+    return struct.pack("<II", largura, altura) + bytes(largura * altura * 3)
+
+
+ROTA_FOTO = "/api/portatil/rostos-da-foto"
+SHA = {"X-Kinsight-Sha256": "ab" * 32}
+
+
+def test_busca_por_foto_acha_o_rosto_do_pacote(com_foto):
+    import json
+
+    porta, token, pasta = com_foto
+    antes = sorted(p.name for p in pasta.parent.rglob("*"))
+    status, dados = _post(porta, token, ROTA_FOTO, _foto(), SHA)
+    assert status == 200
+    r = json.loads(dados)
+    assert [x["seq"] for x in r["rostos"]] == [0] and "vetor" not in r["rostos"][0]
+    assert not (pasta / "auditoria.log").exists()  # achar os rostos não é busca: nada no log ainda
+    status, dados = _post(
+        porta, token, "/api/portatil/buscar-rostos", json.dumps({"foto": r["foto"], "seqs": [0], "motivo": "teste"})
+    )
+    assert status == 200
+    assert [x["rosto_id"] for x in json.loads(dados)["resultados"]] == [7]
+    linhas = (pasta / "auditoria.log").read_text(encoding="utf-8").splitlines()
+    assert len(linhas) == 1 and "foto sha256 abababababababab rostos 0" in linhas[0]
+    # nem a foto nem o vetor dela vão para o disco: a única novidade é o log
+    assert sorted(p.name for p in pasta.parent.rglob("*") if p.name != "auditoria.log") == antes
+
+
+@pytest.mark.parametrize(
+    ("corpo", "cabecalhos", "cookie", "esperado"),
+    [
+        (_foto(), SHA, False, 403),
+        (_foto(), {**SHA, "X-Kinsight": "0"}, True, 403),
+        (_foto(), {}, True, 422),
+        (_foto()[:-1], SHA, True, 422),
+        (_foto(8, 8), SHA, True, 422),
+    ],
+)
+def test_foto_recusada(com_foto, corpo, cabecalhos, cookie, esperado):
+    porta, token, _ = com_foto
+    assert _post(porta, token, ROTA_FOTO, corpo, cabecalhos, cookie)[0] == esperado
+
+
+def test_foto_grande_demais_e_recusada_pelo_tamanho_declarado(com_foto):
+    import http.client
+
+    porta, token, _ = com_foto
+    c = http.client.HTTPConnection("127.0.0.1", porta, timeout=10)
+    c.putrequest("POST", ROTA_FOTO)
+    for k, v in {"X-Kinsight": "1", "Cookie": f"{sv.COOKIE}={token}", "Content-Length": "999999999", **SHA}.items():
+        c.putheader(k, v)
+    c.endheaders()
+    assert c.getresponse().status == 413
+    c.close()
+
+
+def test_foto_desconhecida_ou_rosto_fora_da_foto(com_foto):
+    import json
+
+    porta, token, _ = com_foto
+    rota = "/api/portatil/buscar-rostos"
+    assert _post(porta, token, rota, json.dumps({"foto": "x"}))[0] == 410
+    foto = json.loads(_post(porta, token, ROTA_FOTO, _foto(), SHA)[1])["foto"]
+    assert _post(porta, token, rota, json.dumps({"foto": foto, "seqs": [5]}))[0] == 422
+    assert _post(porta, token, rota, json.dumps({"foto": foto, "rosto_id": 7}))[0] == 422
+
+
+def test_motivos_para_nao_haver_busca_por_foto(tmp_path, monkeypatch):
+    class V:
+        motor_do_caso = None
+
+    assert "vetores" in sv.MotorFoto(None, []).motivo
+    assert "versão anterior" in sv.MotorFoto(V(), []).motivo
+    V.motor_do_caso = "outro"
+    assert "outros modelos" in sv.MotorFoto(V(), []).motivo
+    V.motor_do_caso = sv.MOTOR_DOS_MODELOS
+    assert "Faltam os modelos" in sv.MotorFoto(V(), [tmp_path]).motivo
+    for nome in sv.MODELOS:
+        (tmp_path / nome).write_bytes(b"trocado")
+    assert "não conferem" in sv.MotorFoto(V(), [tmp_path]).motivo
+
+
+def test_os_modelos_do_servidor_sao_os_do_kinsight():
+    from kinsight.rostos.instalacao import MODELOS
+
+    assert sv.MODELOS == MODELOS
+    det, vet = (MODELOS[n][:8] for n in ("det_10g.onnx", "w600k_r50.onnx"))
+    assert f"insightface:det_10g@{det}+w600k_r50@{vet}" == sv.MOTOR_DOS_MODELOS
+
+
+def test_o_exportador_leva_os_modelos_so_se_conferem(tmp_path, monkeypatch):
+    import hashlib
+
+    from kinsight.export.portatil import vetores_pacote
+    from kinsight.rostos import instalacao
+
+    origem, saida = tmp_path / "origem", tmp_path / "saida"
+    origem.mkdir(), saida.mkdir()
+    falsos = {}
+    for nome in list(instalacao.MODELOS):
+        (origem / nome).write_bytes(nome.encode())
+        falsos[nome] = hashlib.sha256(nome.encode()).hexdigest()
+    assert not vetores_pacote.levar_modelos(saida / "pacote", origem)
+    assert not (saida / "modelos-rostos").exists()
+    for nome, sha in falsos.items():
+        monkeypatch.setitem(instalacao.MODELOS, nome, sha)
+    assert vetores_pacote.levar_modelos(saida / "pacote", origem)
+    assert sorted(p.name for p in (saida / "modelos-rostos").iterdir()) == sorted(falsos)

@@ -174,3 +174,19 @@ test("Caso portátil só de e-mails: quem lê cria um marcador, marca pelo tecla
   expect(total).toBeGreaterThan(1);
   expect(await faltas(page)).toEqual([]);
 });
+
+for (const [pacote, paginas] of [
+  ["portatil", ["arquivos", "atividade", "calendario"]],
+  ["portatil-apple", ["notas", "calendario", "fotos"]],
+] as const)
+  for (const rota of paginas)
+    test(`Caso portátil (${pacote}): a página ${rota} abre do disco com os itens do pacote e sem pedidos sem resposta`, async ({ page }) => {
+      const endereco = (r: string) => urlPortatil(r).replace("/portatil/index.html", `/${pacote}/index.html`);
+      await page.goto(endereco("#/"));
+      const tem = await page.evaluate(async () => (await (await fetch("/api/portatil/acervos")).json()) as Record<string, number>);
+      expect(tem[rota]).toBeGreaterThan(0);
+      await page.goto(endereco(`#/${rota}`));
+      await expect(page.locator("main")).not.toContainText(/não incluíd|Carregando/i);
+      await page.waitForTimeout(1200);
+      expect(await faltas(page)).toEqual([]);
+    });

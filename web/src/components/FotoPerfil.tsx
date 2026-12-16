@@ -4,6 +4,7 @@ import { Users } from "lucide-react";
 import { useState } from "react";
 import { api, getCasoAtual, urlFoto } from "@/api/client";
 import type { FotosPerfil } from "@/api/types";
+import { emPacote } from "@/lib/pacote";
 
 /** Fotos de perfil do WhatsApp em cache no aparelho (UFDR), uma consulta por caso. */
 export function useFotos() {
@@ -11,6 +12,7 @@ export function useFotos() {
     queryKey: ["fotos", getCasoAtual()],
     queryFn: () => api.get<FotosPerfil>("/fotos"),
     staleTime: 300_000,
+    enabled: !emPacote(), // o pacote não leva as fotos de perfil: ficam as iniciais
   });
 }
 
