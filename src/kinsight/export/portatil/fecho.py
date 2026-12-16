@@ -15,6 +15,7 @@ from kinsight.export.leitor import info
 from kinsight.export.leitor import recorte as rc
 from kinsight.export.leitor.pacote import _marcadores_do_pacote, _nomes_rem
 from kinsight.export.leitor.recorte import Recorte
+from kinsight.rostos import nucleo as nucleo_rostos
 from kinsight.versao import VERSAO_COMPLETA
 
 from . import pagina, predefinicoes
@@ -244,6 +245,9 @@ def escrever_paginas_e_manifesto(
         shutil.copyfile(pagina.ARQUIVO_COFRE_JS, pasta / "app" / "cofre.js")
     shutil.copyfile(Path(verificar.__file__), pasta / "verificar.py")
     shutil.copyfile(Path(servir.__file__), pasta / "servir.py")
+    shutil.copyfile(
+        Path(nucleo_rostos.__file__), pasta / "rostos_nucleo.py"
+    )  # o servir.py procura rosto de foto com ele
 
     etapa("Calculando hashes", None)
     lista_hashes = hashes(pasta)

@@ -17,6 +17,9 @@ binário da equipe. Só usa a biblioteca padrão do Python 3.8+. Regras:
   Equipe): ``POST /api/portatil/buscar-rostos`` procura, entre os rostos do pacote, os parecidos com um rosto ou com um
   grupo dele. É a única escrita aceita (cookie da sessão e cabeçalho ``X-Kinsight``), não grava nada no pacote e cada
   busca vira uma linha do ``auditoria.log``. Usa numpy se houver; sem ele faz a conta em Python puro, só mais devagar;
+- **busca por foto nova** (além do ``.vetores``: numpy, onnxruntime e os dois modelos numa pasta ``modelos-rostos`` ao
+  lado do pacote ou deste programa): ``POST /api/portatil/rostos-da-foto`` acha os rostos de uma foto que o navegador
+  manda já decodificada. A foto e os vetores dela ficam só na memória; no log vai o começo do SHA-256 dela, na busca;
 - grava ``auditoria.log`` (texto, só acréscimo) ao lado deste arquivo: quando o servidor abriu e fechou e, se um dia
   houver pedido que não seja só ler um arquivo do pacote, quem pediu e o quê."""
 
@@ -24,14 +27,18 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import hashlib
 import hmac
+import importlib
 import json
 import mimetypes
+import re
 import secrets
 import struct
 import sys
 import threading
 import webbrowser
+from collections import OrderedDict
 from datetime import UTC, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -108,6 +115,7 @@ class Vetores:
         fim = b.index(b"\n", len(MAGIA_VETORES))
         cab = json.loads(b[len(MAGIA_VETORES) : fim])
         self.n, self.dim, pos = int(cab["n"]), int(cab["dim"]), fim + 1
+        self.motor_do_caso = cab.get("motor")  # None: arquivo de antes da busca por foto
         campos = []
         for _ in range(4):
             campos.append(list(struct.unpack(f"<{self.n}i", b[pos : pos + 4 * self.n])))
@@ -144,11 +152,21 @@ class Vetores:
         return [x / norma for x in soma], fora
 
     def buscar(
-        self, rosto_id: int | None, grupo_id: int | None, minimo: float, limite: int = LIMITE_RESULTADOS
+        self,
+        rosto_id: int | None,
+        grupo_id: int | None,
+        minimo: float,
+        limite: int = LIMITE_RESULTADOS,
+        de_fora: list[list[float]] | None = None,
     ) -> list[dict] | None:
         """Linhas (rosto, anexo, item) mais parecidas do que ``minimo``, da mais à menos parecida; empate pelo número
         do rosto e do anexo (a ordem é sempre a mesma). ``None``: o rosto ou o grupo não está no pacote."""
-        ref = self._referencia(rosto_id, grupo_id)
+        if de_fora:  # rostos de uma foto nova: a referência é a média deles, e nenhum rosto do pacote fica de fora
+            soma = [sum(c) for c in zip(*de_fora, strict=True)]
+            norma = sum(x * x for x in soma) ** 0.5 or 1.0
+            ref = ([x / norma for x in soma], set())
+        else:
+            ref = self._referencia(rosto_id, grupo_id)
         if ref is None:
             return None
         vetor, fora = ref
@@ -184,6 +202,121 @@ def carregar_vetores(pasta: Path) -> Vetores | None:
         return None
 
 
+MODELOS = {
+    "det_10g.onnx": "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91",
+    "w600k_r50.onnx": "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
+}
+MOTOR_DOS_MODELOS = (
+    "insightface:det_10g@5838f7fe+w600k_r50@4c06341c"  # como o kinsight grava em ``rosto_arquivos.motor``
+)
+LADO_MAXIMO_FOTO = 1920
+FOTOS_EM_MEMORIA = 16
+
+
+def pastas_de_modelos(pasta: Path, pedida: Path | None) -> list[Path]:
+    """Onde os modelos de rosto são procurados, em ordem."""
+    ao_lado_do_programa = pasta_padrao() / "modelos-rostos"
+    out = [pedida] if pedida else []
+    return [*out, ao_lado_do_programa, pasta.parent / "modelos-rostos"]
+
+
+def _conferido(arquivo: Path, sha: str) -> bool:
+    h = hashlib.sha256()
+    with arquivo.open("rb") as f:
+        while b := f.read(1 << 20):
+            h.update(b)
+    return h.hexdigest() == sha
+
+
+def _nucleo():
+    """O código de detecção e vetor: o ``rostos_nucleo.py`` que vai no pacote ou, dentro do kinsight, o módulo dele."""
+    try:
+        return importlib.import_module("rostos_nucleo")
+    except ImportError:
+        return importlib.import_module("kinsight.rostos.nucleo")
+
+
+def _sessoes_onnx(det: Path, vet: Path):
+    import onnxruntime as ort
+
+    opc = ort.SessionOptions()
+    opc.log_severity_level = 3
+    return tuple(ort.InferenceSession(str(p), opc, providers=["CPUExecutionProvider"]) for p in (det, vet))
+
+
+class MotorFoto:
+    """Acha os rostos de uma foto nova e calcula o vetor de cada um, com os mesmos modelos que examinaram o acervo.
+    As sessões só abrem na primeira foto: o servidor continua subindo na hora."""
+
+    def __init__(self, vetores: Vetores | None, pastas: list[Path], fabrica=None) -> None:
+        self._fabrica = fabrica or _sessoes_onnx
+        self._trava = threading.Lock()
+        self._motor = None
+        self._arquivos: tuple[Path, Path] | None = None
+        self.motivo = self._preparar(vetores, pastas, fabrica is None)
+
+    def _preparar(self, vetores: Vetores | None, pastas: list[Path], exige_onnx: bool) -> str | None:
+        """Por que não há busca por foto, ou ``None``."""
+        if vetores is None:
+            return "Este pacote não tem o arquivo de vetores ao lado."
+        if not vetores.motor_do_caso:
+            return "O arquivo de vetores é de uma versão anterior: gere o pacote de novo."
+        if vetores.motor_do_caso != MOTOR_DOS_MODELOS:
+            return "Os rostos deste pacote foram examinados com outros modelos."
+        for d in pastas:
+            if all((d / n).is_file() for n in MODELOS):
+                if not all(_conferido(d / n, sha) for n, sha in MODELOS.items()):
+                    return f"Os modelos em {d} não conferem com os esperados."
+                self._arquivos = (d / "det_10g.onnx", d / "w600k_r50.onnx")
+                break
+        else:
+            return "Faltam os modelos de rosto: ponha a pasta modelos-rostos ao lado do pacote."
+        if exige_onnx:
+            try:
+                importlib.import_module("numpy"), importlib.import_module("onnxruntime")
+            except Exception:
+                return "Faltam o numpy e o onnxruntime: use o executável da equipe."
+        return None
+
+    def rostos(self, rgb: bytes, largura: int, altura: int) -> list[dict]:
+        import numpy
+
+        with self._trava:
+            if self._motor is None:
+                n = _nucleo()
+                m = n.Nucleo()
+                m.cfg = type("Cfg", (), {"det_limiar": 0.5, "min_px": 16})()
+                m.det, m.vet = self._fabrica(*self._arquivos)
+                m._det_in, m._vet_in = m.det.get_inputs()[0].name, m.vet.get_inputs()[0].name
+                self._motor = m
+            img = numpy.frombuffer(rgb, numpy.uint8).reshape(altura, largura, 3)
+            achados = self._motor.vetorizar(img, self._motor.detectar(img)[:50])
+        return [
+            {"caixa_rel": r.caixa_rel, "det": r.det, "qualidade": r.qualidade, "vetor": r.vetor.tolist()}
+            for r in achados
+        ]
+
+
+class Fotos:
+    """Os vetores das fotos desta sessão, só em memória e só as últimas."""
+
+    def __init__(self) -> None:
+        self._trava = threading.Lock()
+        self._por_id: OrderedDict[str, tuple[str, list[list[float]]]] = OrderedDict()
+
+    def guardar(self, sha: str, vetores: list[list[float]]) -> str:
+        chave = secrets.token_hex(32)
+        with self._trava:
+            self._por_id[chave] = (sha, vetores)
+            while len(self._por_id) > FOTOS_EM_MEMORIA:
+                self._por_id.popitem(last=False)
+        return chave
+
+    def pegar(self, chave: str) -> tuple[str, list[list[float]]] | None:
+        with self._trava:
+            return self._por_id.get(chave)
+
+
 def pagina_servida(pasta: Path, arquivo: Path, com_busca: bool) -> bytes | None:
     """O HTML como vai por HTTP, ou ``None`` (vai como está no disco). Só as duas páginas do próprio pacote mudam: um
     ``.html`` que veio do aparelho apreendido nunca ganha permissão. O arquivo em disco segue como foi gerado.
@@ -211,10 +344,19 @@ def em_sandbox(pasta: Path, arquivo: Path) -> bool:
     return sufixo != ".pdf"
 
 
-def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = None) -> tuple[ThreadingHTTPServer, str]:
-    """(servidor ainda parado, token da sessão). ``porta`` 0 sorteia uma livre."""
+def criar_servidor(
+    pasta: Path,
+    porta: int = 0,
+    auditoria: Auditoria | None = None,
+    modelos: Path | None = None,
+    fabrica=None,
+) -> tuple[ThreadingHTTPServer, str]:
+    """(servidor ainda parado, token da sessão). ``porta`` 0 sorteia uma livre; ``fabrica`` troca as sessões ONNX nos
+    testes."""
     pasta = pasta.resolve()
     vetores = carregar_vetores(pasta)
+    motor = MotorFoto(vetores, pastas_de_modelos(pasta, modelos), fabrica)
+    fotos = Fotos()
     token = secrets.token_urlsafe(24)
     log = auditoria
 
@@ -256,7 +398,16 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             if not any(t and hmac.compare_digest(t, token) for t in (enviado, cookie)):
                 return self._recusar(HTTPStatus.FORBIDDEN, "Abra o pacote pelo endereço que o programa mostrou.")
             if url.path == "/api/portatil/capacidades" and self.command == "GET":
-                return self._json({"busca_rosto": vetores is not None, "motor": vetores.motor if vetores else None})
+                return self._json(
+                    {
+                        "busca_rosto": vetores is not None,
+                        "motor": vetores.motor if vetores else None,
+                        "busca_foto": motor.motivo is None,
+                        "motivo_sem_foto": motor.motivo,
+                    }
+                )
+            if url.path == "/api/portatil/rostos-da-foto" and self.command == "POST":
+                return self._foto(cookie)
             if url.path == "/api/portatil/buscar-rostos" and self.command == "POST":
                 return self._buscar(vetores, cookie)
             if self.command not in ("GET", "HEAD"):
@@ -296,6 +447,34 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
             if self.command != "HEAD":
                 self.wfile.write(corpo)
 
+        def _foto(self, cookie: str | None) -> None:
+            """``POST /api/portatil/rostos-da-foto``: largura e altura (dois uint32 little-endian) e os pixels RGB. Não
+            grava nada e não escreve no log: o registro é o da busca."""
+            sha = (self.headers.get("X-Kinsight-Sha256") or "").lower()
+            if not (cookie and hmac.compare_digest(cookie, token)) or self.headers.get("X-Kinsight") != "1":
+                return self._recusar(HTTPStatus.FORBIDDEN, "Pedido não permitido.")
+            if motor.motivo:
+                return self._json({"detail": motor.motivo}, HTTPStatus.NOT_FOUND)
+            try:
+                tamanho = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                tamanho = 0
+            if tamanho > 8 + LADO_MAXIMO_FOTO * LADO_MAXIMO_FOTO * 3:
+                return self._json({"detail": "Foto grande demais."}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            corpo = self.rfile.read(tamanho) if tamanho > 8 else b""
+            largura, altura = struct.unpack("<II", corpo[:8]) if len(corpo) > 8 else (0, 0)
+            lados_ok = 16 <= largura <= LADO_MAXIMO_FOTO and 16 <= altura <= LADO_MAXIMO_FOTO
+            if not lados_ok or len(corpo) != 8 + largura * altura * 3 or not re.fullmatch(r"[0-9a-f]{64}", sha):
+                return self._json({"detail": "Foto inválida."}, HTTPStatus.UNPROCESSABLE_ENTITY)
+            try:
+                achados = motor.rostos(corpo[8:], largura, altura)
+            except Exception as e:  # modelo que não abre, DLL faltando: o analista precisa ler o motivo
+                return self._json(
+                    {"detail": f"Não foi possível examinar a foto: {e}"}, HTTPStatus.INTERNAL_SERVER_ERROR
+                )
+            chave = fotos.guardar(sha, [r.pop("vetor") for r in achados])
+            self._json({"foto": chave, "rostos": [{"seq": i, **r} for i, r in enumerate(achados)]})
+
         def _buscar(self, vet: Vetores | None, cookie: str | None) -> None:
             """``POST /api/portatil/buscar-rostos``: {rosto_id | grupo_id, minimo, motivo}. Só com o cookie da sessão (o
             token da URL não basta) e o cabeçalho ``X-Kinsight``, que um site de fora não consegue mandar."""
@@ -312,17 +491,29 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
                 grupo = corpo.get("grupo_id")
                 minimo = float(corpo.get("minimo", MINIMO_PADRAO))
                 motivo = str(corpo.get("motivo") or "")[:500]
-                if (rosto is None) == (grupo is None) or not 0 < minimo < 1:
+                foto = corpo.get("foto")
+                if sum(x is not None for x in (rosto, grupo, foto)) != 1 or not 0 < minimo < 1:
                     raise ValueError
+                de_fora, alvo = None, ""
+                if foto is not None:
+                    guardada = fotos.pegar(str(foto))
+                    if guardada is None:
+                        return self._json({"detail": "Envie a foto de novo."}, HTTPStatus.GONE)
+                    sha, todos = guardada
+                    seqs = sorted({int(x) for x in corpo.get("seqs") or range(len(todos))})
+                    if not seqs or seqs[0] < 0 or seqs[-1] >= len(todos):
+                        raise ValueError
+                    de_fora = [todos[i] for i in seqs]
+                    alvo = f"foto sha256 {sha[:16]} rostos {','.join(map(str, seqs))}"
                 rosto = None if rosto is None else int(rosto)
                 grupo = None if grupo is None else int(grupo)
             except (ValueError, TypeError, AttributeError):
                 return self._json({"detail": "Pedido inválido."}, HTTPStatus.UNPROCESSABLE_ENTITY)
-            achados = vet.buscar(rosto, grupo, minimo)
+            achados = vet.buscar(rosto, grupo, minimo, de_fora=de_fora)
             if achados is None:
                 return self._json({"detail": "Este rosto ou grupo não está no pacote."}, HTTPStatus.NOT_FOUND)
             if log:
-                alvo = f"rosto {rosto}" if rosto is not None else f"grupo {grupo}"
+                alvo = alvo or (f"rosto {rosto}" if rosto is not None else f"grupo {grupo}")
                 resumo = f"{alvo} mínimo {minimo:g} resultados {len(achados)}"
                 log.registrar("busca-rosto", resumo + (f" motivo {motivo!r}" if motivo else ""))
             self._json({"resultados": achados, "cortado": len(achados) >= LIMITE_RESULTADOS})
@@ -331,7 +522,10 @@ def criar_servidor(pasta: Path, porta: int = 0, auditoria: Auditoria | None = No
 
         def _outro_metodo(self) -> None:
             caminho = self.path.split("?")[0]
-            if log and caminho != "/api/portatil/buscar-rostos":  # a busca de rosto tem a linha dela
+            if log and caminho not in (
+                "/api/portatil/buscar-rostos",
+                "/api/portatil/rostos-da-foto",
+            ):  # a busca de rosto tem a linha dela
                 log.registrar("recusado", f"{self.command} {caminho}")
             self._servir()
 
@@ -354,6 +548,7 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Abre o pacote do Caso portátil num servidor local (só 127.0.0.1).")
     ap.add_argument("pasta", nargs="?", default=None, help="pasta do pacote (padrão: a deste arquivo)")
     ap.add_argument("--porta", type=int, default=0, help="porta (padrão: uma livre, sorteada)")
+    ap.add_argument("--modelos", default=None, help="pasta com os modelos de rosto, para a busca por foto nova")
     ap.add_argument("--sem-navegador", action="store_true", help="só mostra o endereço, sem abrir o navegador")
     args = ap.parse_args(argv)
     pasta = Path(args.pasta).resolve() if args.pasta else pasta_padrao()
@@ -361,7 +556,9 @@ def main(argv: list[str]) -> int:
         print("Esta não é a pasta de um pacote (falta o index.html).", file=sys.stderr)
         return 2
     auditoria = Auditoria(pasta / "auditoria.log")
-    servidor, token = criar_servidor(pasta, args.porta, auditoria)
+    servidor, token = criar_servidor(
+        pasta, args.porta, auditoria, Path(args.modelos).resolve() if args.modelos else None
+    )
     endereco = f"http://127.0.0.1:{servidor.server_address[1]}/?t={token}"
     print(f"Pacote aberto em {endereco}\nCtrl+C encerra. Só esta máquina enxerga este endereço.", flush=True)
     auditoria.registrar("abriu", f"porta {servidor.server_address[1]}")
