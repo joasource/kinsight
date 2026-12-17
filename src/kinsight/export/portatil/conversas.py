@@ -68,6 +68,15 @@ def _escrever_conversa(esc: Escritor, c: dict) -> int:
     return len(blocos)
 
 
+def _faixa(
+    progresso: Callable[[int, int], None] | None, total: int, ini: int, fim: int
+) -> Callable[[int, int], None] | None:
+    """O progresso de uma parte do trabalho, encaixado em ``[ini, fim]`` do total da etapa."""
+    if progresso is None:
+        return None
+    return lambda feito, de: progresso(ini + (fim - ini) * feito // max(de, 1), total)
+
+
 @dataclasses.dataclass
 class Passada:
     """O que a passada pelas conversas deixa para os módulos e o manifesto."""
@@ -137,19 +146,30 @@ def escrever_conversas(
     omitidas = fatos_fora = itens_n = analisados = fatos_n = dossies = blocos_n = 0
     n_so_miniatura = n_fora_tipo = 0  # anexos que ficaram só com a miniatura / fora por o tipo estar desmarcado
     tabela_itens = modulo_explorador.Tabela() if any(m.chave == "explorador" for m in mods) else None
-    etapa("Gravando as conversas", len(alvos))
+    # O progresso conta itens, não conversas: uma só pode ter a maior parte do caso, e a barra ficava horas parada
+    # (e o Cancelar sem resposta) até ela terminar.
+    pesos = [max(1, len(sel[cid])) for cid in alvos]
+    total, fim = sum(pesos), 0
+    etapa("Gravando as conversas (itens)", total)
     with instantaneo(conn):  # as tabelas do caso inteiro são lidas uma vez, não a cada conversa
         if tabela_itens:
             tabela_itens.extras = {
                 r[0]: (r[1], r[2]) for r in conn.execute("SELECT id, origem, duplicata_de FROM audios")
             }
-        for n, cid in enumerate(alvos):
+        for cid, peso in zip(alvos, pesos, strict=True):
+            base, fim = fim, fim + peso
             if progresso:
-                progresso(n, len(alvos))
+                progresso(base, total)
             eh_email = cid in conv_email
+            copia = emails_anexos if eh_email else modo != mp.NENHUMA
+            meio = base + peso // 2 if copia else fim
             eh_acervo = cid in conv_acervo  # como o e-mail, fora da lista do leitor; a mídia segue o modo escolhido
             fora_da_lista = eh_email or eh_acervo
-            c, ff = rc.aplicar(conversa(conn, cid, manter=set(sel[cid])), sel[cid], r_email if eh_email else r)
+            c, ff = rc.aplicar(
+                conversa(conn, cid, manter=set(sel[cid]), progresso=_faixa(progresso, total, base, meio)),
+                sel[cid],
+                r_email if eh_email else r,
+            )
             fatos_fora += ff
             omitidas += c["omitidos"]
             nomes_conversa[cid] = c["nome"]
@@ -160,7 +180,7 @@ def escrever_conversas(
                     {str(cid): c},
                     r_email,
                     lambda *_: None,
-                    None,
+                    _faixa(progresso, total, meio, fim),
                     copias=copias,
                     fotos_usadas=fotos_usadas,
                     videos_fora=videos_fora,
@@ -176,7 +196,7 @@ def escrever_conversas(
                     {str(cid): c},
                     r,
                     lambda *_: None,
-                    None,
+                    _faixa(progresso, total, meio, fim),
                     copias=copias,
                     fotos_usadas=fotos_usadas,
                     videos_fora=videos_fora,

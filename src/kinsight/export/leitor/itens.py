@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from collections.abc import Callable
 
 from kinsight import colecoes as col
 from kinsight import membros as mb
@@ -32,15 +33,19 @@ def _json(texto: str | None, padrao):
 class _Presenca:
     """Se o arquivo de um item ainda está acessível, sem abrir item por item: cada zip (existe e tem o tamanho da
     importação) e cada pasta de arquivos soltos é conferido uma vez por conversa. Disco desligado ou zip trocado: o
-    leitor ao vivo mostra "arquivo não disponível" em vez de milhares de imagens quebradas."""
+    leitor ao vivo mostra "arquivo não disponível" em vez de milhares de imagens quebradas. ``por_arquivo`` (pacote e
+    portátil) confere cada arquivo solto, que custa só um ``stat``."""
 
-    def __init__(self, conn: sqlite3.Connection):
+    def __init__(self, conn: sqlite3.Connection, por_arquivo: bool = False):
         self.conn = conn
+        self.por_arquivo = por_arquivo
         self._zips: dict[int, bool] = {}
         self._pastas: dict[str, bool] = {}
 
     def __call__(self, r: sqlite3.Row) -> bool:
         if r["arquivo_local"]:
+            if self.por_arquivo:
+                return os.path.isfile(r["arquivo_local"])
             pasta = os.path.dirname(r["arquivo_local"]) or "."
             if pasta not in self._pastas:
                 self._pastas[pasta] = os.path.isdir(pasta)
@@ -66,12 +71,11 @@ class _Presenca:
         return self._zips[cid]
 
 
-def _arquivo(
-    conn: sqlite3.Connection, r: sqlite3.Row, tabela: str, presenca: _Presenca | None
-) -> tuple[bool, str | None]:
-    """(``tem_arquivo``, formato). Com ``presenca`` (leitor ao vivo) vale o ``fmt`` gravado, conferindo só o zip ou a
-    pasta; os pacotes (sem ``presenca``) abrem o arquivo de verdade."""
-    if presenca is not None and r["fmt"] is not None:
+def _arquivo(conn: sqlite3.Connection, r: sqlite3.Row, tabela: str, presenca: _Presenca) -> tuple[bool, str | None]:
+    """(``tem_arquivo``, formato). Vale o ``fmt`` gravado, conferindo só a presença; o arquivo só é aberto se o formato
+    nunca foi lido. Sondar também nos pacotes custava uma abertura de zip por anexo antes da primeira cópia: horas sem
+    gravar nada numa conversa com dezenas de milhares de anexos. O que não abrir é percebido na cópia."""
+    if r["fmt"] is not None:
         return (True, r["fmt"] or None) if presenca(r) else (False, None)
     return sondar(referencia_da_linha(conn, r, tabela))
 
@@ -160,6 +164,7 @@ def _itens(
     corte: int | None = None,
     zips: dict[int, dict] | None = None,
     manter: set[int] | None = None,
+    progresso: Callable[[int, int], None] | None = None,
 ) -> list[dict]:
     """Os itens no formato do leitor (análise, menções, voz, rostos confirmados, anexos com os textos extraídos).
     ``usadas`` recebe as fotos de perfil dos remetentes; ``zips``, os zips citados por itens do Google.
@@ -171,7 +176,7 @@ def _itens(
     arquivo), porque o recorte os descarta em seguida. Num recorte de poucos itens de uma conversa do
     Google Fotos (dezenas de milhares de anexos em zips), abrir todos levava horas."""
     google = _Google(conn, zips) if abrir and zips is not None else None
-    presenca = None if abrir else _Presenca(conn)
+    presenca = _Presenca(conn, por_arquivo=abrir)
     ids = [r["id"] for r in itens_rows]
     mencoes: dict[int, list] = {}
     for m in _por_ids(
@@ -273,7 +278,10 @@ def _itens(
                         "conf": auto["confianca"],
                     }
                 )
-    for x in sorted(anexo_rows, key=lambda x: (x["audio_id"], x["seq"])):
+    passos = len(anexo_rows) + len(itens_rows)
+    for k, x in enumerate(sorted(anexo_rows, key=lambda x: (x["audio_id"], x["seq"]))):
+        if progresso:
+            progresso(k, passos)
         fora = manter is not None and x["audio_id"] not in manter
         tem_arquivo, fmt = (False, None) if fora else _arquivo(conn, x, "anexos", presenca)
         ex = sorted(extr.get(x["id"], []), key=lambda e: e["tipo"] == "descricao")
@@ -308,7 +316,9 @@ def _itens(
 
     rem = compartilhar(conn, "remetentes", lambda: Remetentes(conn))
     itens = []
-    for r in itens_rows:
+    for k, r in enumerate(itens_rows, len(anexo_rows)):
+        if progresso:
+            progresso(k, passos)
         tipo = r["tipo"] or "audio"
         # solto ou no zip
         abre = tipo == "audio" and (manter is None or r["id"] in manter)
@@ -411,11 +421,13 @@ def conversa(
     abrir: bool = True,
     corte: int | None = None,
     manter: set[int] | None = None,
+    *,
+    progresso: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Todos os itens da conversa com a análise de cada um, e o dossiê, os fatos e a memória da IA. Uma chave de
     coleção (``todos-video``…) devolve a coleção (``colecao``). ``manter``: ver ``_itens``."""
     if col.eh_chave(conversa_id):
-        return colecao(conn, conversa_id, abrir, corte, manter)
+        return colecao(conn, conversa_id, abrir, corte, manter, progresso=progresso)
     c = conn.execute("SELECT * FROM conversas WHERE id = ?", (conversa_id,)).fetchone()
     if c is None:
         raise KeyError("Conversa não encontrada.")
@@ -430,7 +442,7 @@ def conversa(
     if f := fotos.get(c["jid"]) or fotos.get(c["numero"] or ""):
         usadas[c["jid"]] = f
     zips: dict[int, dict] = {}
-    itens = _itens(conn, itens_rows, fotos, usadas, abrir, corte, zips, manter)
+    itens = _itens(conn, itens_rows, fotos, usadas, abrir, corte, zips, manter, progresso)
 
     dossie = conn.execute("SELECT * FROM dossies WHERE conversa_id = ?", (conversa_id,)).fetchone()
     memoria = conn.execute(
@@ -509,7 +521,13 @@ def _membros(conn: sqlite3.Connection, conversa_id: int) -> list[dict]:
 
 
 def colecao(
-    conn: sqlite3.Connection, chave: str, abrir: bool = True, corte: int | None = None, manter: set[int] | None = None
+    conn: sqlite3.Connection,
+    chave: str,
+    abrir: bool = True,
+    corte: int | None = None,
+    manter: set[int] | None = None,
+    *,
+    progresso: Callable[[int, int], None] | None = None,
 ) -> dict:
     """Coleção (todos os vídeos, fotos ou documentos do aparelho): os itens de todas as conversas e dos arquivos do
     aparelho, cada um com a conversa de onde veio (``conv``), a origem e as cópias (mesmo SHA-256)."""
@@ -520,7 +538,7 @@ def colecao(
     usadas: dict[str, int] = {}
     zips: dict[int, dict] = {}
     fotos = compartilhar(conn, "fotos", lambda: fotos_perfil.mapa(conn))
-    itens = _itens(conn, rows, fotos, usadas, abrir, corte, zips, manter)
+    itens = _itens(conn, rows, fotos, usadas, abrir, corte, zips, manter, progresso)
     nomes = dict(conn.execute("SELECT chave, nome_fonte FROM nomes_fonte"))
     convs = {r["id"]: r for r in _por_ids(conn, "SELECT * FROM conversas", list({r["conversa_id"] for r in rows}))}
     marcas = [{"id": r["id"], "sha": r["colecao_sha"]} for r in rows]

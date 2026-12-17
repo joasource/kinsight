@@ -16,6 +16,10 @@ Uma versão nova é lançada com `python scripts/lancar.py X.Y.Z`: o script move
 
 Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banco de dados**.
 
+### Correções
+
+- **Caso portátil e leitor exportado:** conversa com dezenas de milhares de mídias em zips (Google Fotos, por exemplo) deixava a exportação horas sem gravar nada antes de começar a copiar. O formato de cada arquivo, já gravado no caso, passa a ser usado em vez de abrir anexo por anexo. A barra do Caso portátil anda por item, inclusive dentro de uma conversa grande, e o Cancelar responde sem esperar a conversa terminar.
+
 ## Não lançado
 
 ### Novidades

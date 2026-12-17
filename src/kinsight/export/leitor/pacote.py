@@ -396,6 +396,13 @@ def _nomear_pelo_conteudo(pasta: Path, cp: dict, mime: str | None) -> None:
         cp["arquivo"] = novo.relative_to(pasta).as_posix()
 
 
+def _sem_arquivo(x: dict) -> None:
+    """O anexo que o banco dava como presente e não abriu na cópia (membro sumido do zip…): sai como sem arquivo."""
+    x["tem_arquivo"] = False
+    x["fmt"] = None
+    x.pop("arquivo", None)
+
+
 def _copiar_midias(
     conn: sqlite3.Connection,
     pasta: Path,
@@ -443,7 +450,7 @@ def _copiar_midias(
         )
     }
     for n, (_, it) in enumerate(alvos):
-        if progresso and n % 50 == 0:
+        if progresso:  # a cada item: é aqui que o Cancelar é visto, e um item pode levar segundos
             progresso(n, len(alvos))
         for x in it.get("anexos", []):
             if not x["tem_arquivo"]:
@@ -459,6 +466,9 @@ def _copiar_midias(
                 original = False
             if original:
                 if (feita := copias.get(f"anexo:{x['id']}")) is not None:  # mesmo item numa coleção
+                    if not feita["arquivo"]:
+                        _sem_arquivo(x)
+                        continue
                     x["arquivo"] = feita["arquivo"]
                 else:
                     loc = locais[x["id"]]
@@ -471,6 +481,9 @@ def _copiar_midias(
                     if inertes and sufixo == ".bin":  # só o sem extensão: um ".exe.bin" continua como está
                         _nomear_pelo_conteudo(pasta, cp, x.get("mime"))
                     copias[f"anexo:{x['id']}"] = cp
+                    if not cp["arquivo"]:
+                        _sem_arquivo(x)
+                        continue
                     x["arquivo"] = cp["arquivo"]
                     if x["tipo"] == "video" and cp["arquivo"]:
                         _copia_navegador(conn, pasta, x, it["id"], copias)
@@ -497,6 +510,9 @@ def _copiar_midias(
                 cp = _copiar(referencia_da_linha(conn, a, "audios"), pasta, f"midia/{it['id']}{ext}", a["sha256"])
                 copias[f"item:{it['id']}"] = cp
                 it["arquivo"] = cp["arquivo"]
+            if "arquivo" in it and not it["arquivo"]:  # não abriu na cópia: o item sai como sem arquivo
+                for campo in ("tem_arquivo", "fmt", "arquivo"):
+                    it.pop(campo, None)
     fotos = {r["id"]: r for r in conn.execute("SELECT id, arquivo_local, sha256 FROM fotos_perfil")}
     for c in dados_conv.values():
         for fid in c["fotos"].values():
@@ -622,7 +638,8 @@ def gerar(
     for n, cid in enumerate(alvos_conv):
         if progresso:
             progresso(n, len(alvos_conv))
-        dados_conv[str(cid)], ff = rc.aplicar(conversa(conn, cid, manter=set(sel[cid])), sel[cid], r)
+        dentro = (lambda *_, n=n: progresso(n, len(alvos_conv))) if progresso else None  # Cancelar durante a conversa
+        dados_conv[str(cid)], ff = rc.aplicar(conversa(conn, cid, manter=set(sel[cid]), progresso=dentro), sel[cid], r)
         fatos_fora += ff
         if not col.eh_chave(cid):
             omitidas += dados_conv[str(cid)]["omitidos"]
