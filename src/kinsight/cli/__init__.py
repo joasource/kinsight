@@ -10,7 +10,7 @@ Um módulo por domínio; cada um registra seus comandos no `app` (comum.py) ou n
 # A ordem dos imports é a ordem dos comandos no `kinsight --help`.
 from kinsight.cli.comum import app
 from kinsight.cli import gerais, casos, fontes, fontes_apple, fontes_google, fontes_grupos, fontes_conteudo  # noqa: F401
-from kinsight.cli import llm, analise, entregas, vozes, midia, rostos, processamento  # noqa: F401
+from kinsight.cli import llm, analise, entregas, markdown, vozes, midia, rostos, processamento  # noqa: F401
 from kinsight.cli import tarefas, servidor, usuarios, admin, calibracao, rede, contas  # noqa: F401
 # isort: on
 
@@ -26,6 +26,7 @@ app.add_typer(calibracao.calibracao_app, name="calibracao")
 app.add_typer(rostos.rostos_app, name="rostos")
 app.add_typer(rede.rede_app, name="rede")
 app.add_typer(entregas.portatil_app, name="portatil")
+app.add_typer(markdown.markdown_app, name="markdown")
 app.add_typer(contas.contas_app, name="contas")
 
 __all__ = ["app"]
