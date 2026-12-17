@@ -626,7 +626,9 @@ def _caso_aparelho(cfg, inst, pasta: Path) -> None:
     from kinsight import tarefas
     from kinsight.casos import abrir_caso, criar_caso
 
-    caso = criar_caso(cfg, inst, "Caso Aparelho")
+    caso = criar_caso(
+        cfg, inst, "Retorno Aparelho"
+    )  # depois de "Caso E2E" na ordem por nome: o padrão segue sendo o dele
     ufdr = gerar_ufdr_atividade(pasta / "aparelho")
     conn = abrir_caso(caso)
     try:

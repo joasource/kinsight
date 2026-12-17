@@ -3,7 +3,7 @@ import { assentar, celular, expect, test } from "./apoio";
 // Atividade do aparelho sobre o caso à parte com um UFDR sintético só de registros de atividade (``_caso_aparelho``): desligamento
 // repetido por dois modelos (conta uma vez), usos de app em dois dias, uma janela de rede em roaming e um intervalo sem uso.
 test("Atividade do aparelho: resumo, avisos, filtro por grupo e por app, rede e lacunas", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "caso-aparelho"));
+  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "retorno-aparelho"));
   await page.goto("/atividade-aparelho");
   await assentar(page);
   const main = page.locator("main");
@@ -26,7 +26,7 @@ test("Atividade do aparelho: resumo, avisos, filtro por grupo e por app, rede e 
 });
 
 test("Atividade do aparelho: a página rola até o fim (Lacunas)", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "caso-aparelho"));
+  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "retorno-aparelho"));
   await page.setViewportSize({ width: 1366, height: 500 });
   await page.goto("/atividade-aparelho");
   await assentar(page);
