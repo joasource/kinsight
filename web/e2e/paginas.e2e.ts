@@ -27,6 +27,7 @@ const PAGINAS: { rota: string; marca: string | RegExp; noCelular?: string }[] = 
   { rota: "/identificadores", marca: "Identificadores citados" },
   { rota: "/espelhos", marca: "Conteúdo repetido" },
   { rota: "/portatil", marca: "Pacotes gerados" },
+  { rota: "/pacote-ia", marca: "Pacotes gerados" },
   { rota: "/fontes", marca: "Relatório UFDR (Cellebrite)" },
   { rota: "/fontes/importar", marca: "Importar dados" },
   { rota: "/fontes/retornos-google", marca: "Nenhum retorno de dados cadastrais" },

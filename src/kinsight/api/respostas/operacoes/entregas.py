@@ -116,6 +116,48 @@ class ResultadoLeitor(Resposta):
     nao_localizados: int
 
 
+# ─── Pacote de markdown para IA ──────────────────────────────────────────────
+
+
+class ConversaMaior(Resposta):
+    id: int
+    nome: str
+    categoria: str
+    itens: int
+    tokens: int
+
+
+class PreviaMarkdown(Resposta):
+    conversas: int
+    itens: int
+    tokens_estimados: int
+    arquivos: int
+    itens_por_tipo: dict[str, int]
+    itens_por_categoria: dict[str, int]
+    inicio: str | None
+    fim: str | None
+    maiores: list[ConversaMaior]  # as conversas que mais pesam, para decidir o que tirar
+    destino: str
+    autorizacao_registrada: bool
+    autorizacao: str | None
+    avisos: list[str]
+
+
+class ResultadoMarkdown(Resposta):
+    pasta: str
+    nome: str
+    manifesto_sha256: str
+    conversas: int
+    itens: int
+    arquivos: int
+    tokens_estimados: int
+    itens_por_tipo: dict[str, int]
+    itens_maiores_que_o_limite: int  # itens que sozinhos passam do limite de tokens (vão sozinhos no arquivo)
+    dossies: int
+    fatos_confirmados: int
+    fatos_sugeridos: int
+
+
 # ─── Caso portátil ───────────────────────────────────────────────────────────
 
 

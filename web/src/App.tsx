@@ -21,6 +21,7 @@ import { Carregando, ToastProvider } from "@/components/ui";
 // tempo da Análise) e o cytoscape (Rede) só chegam nas páginas que os usam. Enquanto a página carrega, o
 // conteúdo mostra "Carregando…" (ConteudoDaRota, nas duas molduras). Casos fica junto: NovoCaso, Anexar e ImportarPacote abrem sem caso.
 const CasoPortatil = lazy(() => import("@/pages/CasoPortatil"));
+const PacoteIa = lazy(() => import("@/pages/PacoteIa"));
 const Painel = lazy(() => import("@/pages/Painel"));
 const Explorador = lazy(() => import("@/pages/Explorador"));
 const Analise = lazy(() => import("@/pages/Analise"));
@@ -209,6 +210,7 @@ function Rotas() {
         <Route path="identificadores" element={<Identificadores />} />
         <Route path="espelhos" element={<Espelhos />} />
         <Route path="portatil" element={<CasoPortatil />} />
+        <Route path="pacote-ia" element={<PacoteIa />} />
         {/* A página saiu: favorito antigo ou app instalado cai na Central, onde ficaram as versões. */}
         <Route path="transcricoes" element={<Navigate to="/processamento" replace />} />
         <Route path="fontes" element={<Fontes />} />

@@ -275,6 +275,8 @@ def test_contrato_analise_e_entregas(api_rico, cfg, monkeypatch):
         ("sintese", {"temas": False}),
         ("relatorio", {}),
         ("leitor", {}),
+        ("exportar_markdown", {}),
+        ("exportar_markdown", {"destino": "ia_externa", "acervos": ["emails"]}),
         ("transcrever", {"escopo": "todos"}),
         ("adotar_transcricao", {"versao": "iped"}),
         ("agrupar_vozes", {}),

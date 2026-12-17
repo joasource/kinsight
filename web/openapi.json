@@ -11424,6 +11424,24 @@
         "title": "ContaFotos",
         "type": "object"
       },
+      "ContaMarkdown": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rotulo"
+        ],
+        "title": "ContaMarkdown",
+        "type": "object"
+      },
       "ContaMeta": {
         "properties": {
           "app": {
@@ -12437,6 +12455,62 @@
           "fotos_perfil"
         ],
         "title": "ConteudoPacoteLeitor",
+        "type": "object"
+      },
+      "ConteudoPacoteMarkdown": {
+        "properties": {
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "conversas": {
+            "title": "Conversas",
+            "type": "integer"
+          },
+          "dossies": {
+            "title": "Dossies",
+            "type": "integer"
+          },
+          "fatos_confirmados": {
+            "title": "Fatos Confirmados",
+            "type": "integer"
+          },
+          "fatos_sugeridos": {
+            "title": "Fatos Sugeridos",
+            "type": "integer"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "itens_maiores_que_o_limite": {
+            "title": "Itens Maiores Que O Limite",
+            "type": "integer"
+          },
+          "itens_por_tipo": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Itens Por Tipo",
+            "type": "object"
+          },
+          "tokens_estimados": {
+            "title": "Tokens Estimados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversas",
+          "itens",
+          "arquivos",
+          "tokens_estimados",
+          "itens_por_tipo",
+          "itens_maiores_que_o_limite",
+          "dossies",
+          "fatos_confirmados",
+          "fatos_sugeridos"
+        ],
+        "title": "ConteudoPacoteMarkdown",
         "type": "object"
       },
       "ConteudoPacotePortatil": {
@@ -14606,6 +14680,128 @@
           "fontes"
         ],
         "title": "ConversaLigada",
+        "type": "object"
+      },
+      "ConversaMaior": {
+        "properties": {
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "tokens": {
+            "title": "Tokens",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "categoria",
+          "itens",
+          "tokens"
+        ],
+        "title": "ConversaMaior",
+        "type": "object"
+      },
+      "ConversaMarkdown": {
+        "properties": {
+          "categoria": {
+            "title": "Categoria",
+            "type": "string"
+          },
+          "conta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta"
+          },
+          "conta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta Id"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "fontes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "tipo",
+          "categoria",
+          "conta_id",
+          "conta",
+          "fontes",
+          "itens",
+          "inicio",
+          "fim"
+        ],
+        "title": "ConversaMarkdown",
         "type": "object"
       },
       "ConversaParticipante": {
@@ -24867,6 +25063,24 @@
         "title": "FonteLeitor",
         "type": "object"
       },
+      "FonteMarkdown": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rotulo"
+        ],
+        "title": "FonteMarkdown",
+        "type": "object"
+      },
       "FonteResumo": {
         "properties": {
           "caminho": {
@@ -33019,6 +33233,22 @@
         "title": "LinhasApagadas",
         "type": "object"
       },
+      "ListaConversasMarkdown": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ConversaMarkdown"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens"
+        ],
+        "title": "ListaConversasMarkdown",
+        "type": "object"
+      },
       "ListaEventos": {
         "properties": {
           "itens": {
@@ -33164,6 +33394,22 @@
         "title": "ListaMarcadores",
         "type": "object"
       },
+      "ListaModelosMarkdown": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ModeloMarkdown"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens"
+        ],
+        "title": "ListaModelosMarkdown",
+        "type": "object"
+      },
       "ListaNotas": {
         "properties": {
           "itens": {
@@ -33201,6 +33447,22 @@
           "marcadores"
         ],
         "title": "ListaNotas",
+        "type": "object"
+      },
+      "ListaParticipantesMarkdown": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteMarkdown"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens"
+        ],
+        "title": "ListaParticipantesMarkdown",
         "type": "object"
       },
       "ListaPerguntas": {
@@ -34193,6 +34455,9 @@
           "exportar_contas_brutas": {
             "$ref": "#/components/schemas/PreviaContasBrutas"
           },
+          "exportar_markdown": {
+            "$ref": "#/components/schemas/PreviaMarkdown"
+          },
           "extrair_identificadores": {
             "$ref": "#/components/schemas/SituacaoIdentificadores"
           },
@@ -34278,6 +34543,7 @@
           "detectar_rostos",
           "empacotar_caso",
           "exportar_contas_brutas",
+          "exportar_markdown",
           "extrair_identificadores",
           "extrair_midia",
           "identificar_pessoas",
@@ -34344,6 +34610,9 @@
           },
           "exportar_contas_brutas": {
             "$ref": "#/components/schemas/ResultadoContasBrutas"
+          },
+          "exportar_markdown": {
+            "$ref": "#/components/schemas/ResultadoMarkdown"
           },
           "exportar_resultados": {
             "$ref": "#/components/schemas/ResultadoExportarResultados"
@@ -34470,6 +34739,7 @@
           "experimento_calibracao",
           "exportar",
           "exportar_contas_brutas",
+          "exportar_markdown",
           "exportar_resultados",
           "extrair_identificadores",
           "extrair_midia",
@@ -34997,6 +35267,29 @@
           "n"
         ],
         "title": "MarcadorLeitor",
+        "type": "object"
+      },
+      "MarcadorMarkdown": {
+        "properties": {
+          "cor": {
+            "title": "Cor",
+            "type": "string"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "cor",
+          "itens"
+        ],
+        "title": "MarcadorMarkdown",
         "type": "object"
       },
       "MarcadorPrevia": {
@@ -36830,6 +37123,25 @@
           "context_length"
         ],
         "title": "ModeloCarregado",
+        "type": "object"
+      },
+      "ModeloMarkdown": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "parametros": {
+            "additionalProperties": true,
+            "title": "Parametros",
+            "type": "object"
+          }
+        },
+        "required": [
+          "nome",
+          "parametros"
+        ],
+        "title": "ModeloMarkdown",
         "type": "object"
       },
       "ModeloRecorte": {
@@ -39622,6 +39934,24 @@
         "title": "Ok",
         "type": "object"
       },
+      "OpcaoMarkdown": {
+        "properties": {
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor",
+          "rotulo"
+        ],
+        "title": "OpcaoMarkdown",
+        "type": "object"
+      },
       "Opcoes": {
         "properties": {
           "backups": {
@@ -39678,6 +40008,85 @@
           "tipos"
         ],
         "title": "OpcoesLeitor",
+        "type": "object"
+      },
+      "OpcoesMarkdown": {
+        "properties": {
+          "acervos": {
+            "items": {
+              "$ref": "#/components/schemas/OpcaoMarkdown"
+            },
+            "title": "Acervos",
+            "type": "array"
+          },
+          "autorizacao_registrada": {
+            "title": "Autorizacao Registrada",
+            "type": "boolean"
+          },
+          "contas": {
+            "items": {
+              "$ref": "#/components/schemas/ContaMarkdown"
+            },
+            "title": "Contas",
+            "type": "array"
+          },
+          "conteudos": {
+            "items": {
+              "$ref": "#/components/schemas/OpcaoMarkdown"
+            },
+            "title": "Conteudos",
+            "type": "array"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/FonteMarkdown"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "fuso": {
+            "title": "Fuso",
+            "type": "string"
+          },
+          "marcadores": {
+            "items": {
+              "$ref": "#/components/schemas/MarcadorMarkdown"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "max_tokens_padrao": {
+            "title": "Max Tokens Padrao",
+            "type": "integer"
+          },
+          "recortes": {
+            "items": {
+              "$ref": "#/components/schemas/OpcaoMarkdown"
+            },
+            "title": "Recortes",
+            "type": "array"
+          },
+          "tipos_item": {
+            "items": {
+              "$ref": "#/components/schemas/OpcaoMarkdown"
+            },
+            "title": "Tipos Item",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tipos_item",
+          "acervos",
+          "conteudos",
+          "recortes",
+          "contas",
+          "fontes",
+          "marcadores",
+          "fuso",
+          "max_tokens_padrao",
+          "autorizacao_registrada"
+        ],
+        "title": "OpcoesMarkdown",
         "type": "object"
       },
       "Operacao": {
@@ -40501,6 +40910,76 @@
         "title": "PacoteLeitor",
         "type": "object"
       },
+      "PacoteMarkdown": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "conteudo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConteudoPacoteMarkdown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destino": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destino"
+          },
+          "gerado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gerado Em"
+          },
+          "gerado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gerado Por"
+          },
+          "manifesto_sha256": {
+            "title": "Manifesto Sha256",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "gerado_em",
+          "gerado_por",
+          "conteudo",
+          "manifesto_sha256",
+          "destino",
+          "bytes"
+        ],
+        "title": "PacoteMarkdown",
+        "type": "object"
+      },
       "PacotePortatil": {
         "properties": {
           "bytes": {
@@ -40597,6 +41076,22 @@
           "itens"
         ],
         "title": "PacotesLeitor",
+        "type": "object"
+      },
+      "PacotesMarkdown": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/PacoteMarkdown"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens"
+        ],
+        "title": "PacotesMarkdown",
         "type": "object"
       },
       "PacotesPortatil": {
@@ -42020,6 +42515,205 @@
         "title": "ParametrosRelatorio",
         "type": "object"
       },
+      "ParamsMarkdown": {
+        "properties": {
+          "acervos": {
+            "description": "Acervos que entram além das conversas: emails, arquivos, fotos, notas, calendario, atividade. Vale sem conversas marcadas.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Acervos",
+            "type": "array"
+          },
+          "apagados": {
+            "default": true,
+            "title": "Incluir apagados recuperados",
+            "type": "boolean"
+          },
+          "ate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "No fuso do caso, inclusive.",
+            "title": "Até (AAAA-MM-DD)"
+          },
+          "atividade_completa": {
+            "default": false,
+            "description": "Navegação, uso de app e vídeos ficam fora por padrão (muito volume, pouco dizem um a um).",
+            "title": "Atividade completa do Google",
+            "type": "boolean"
+          },
+          "contas": {
+            "description": "Vazio: todas.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Contas",
+            "type": "array"
+          },
+          "conteudo": {
+            "description": "texto, transcricao, ocr, pdf, fala, descricao (a descrição por IA sai sempre como sugestão).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Conteúdo de cada item",
+            "type": "array"
+          },
+          "conversas": {
+            "description": "Vazio: todas as conversas (diálogo) que passam nos filtros abaixo, mais os acervos escolhidos. Com conversas marcadas, entram só elas (inclusive e-mail e acervo), ainda sob os filtros de itens.",
+            "formato": "conversas",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Conversas",
+            "type": "array"
+          },
+          "de": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "No fuso do caso.",
+            "title": "De (AAAA-MM-DD)"
+          },
+          "destino": {
+            "default": "arquivo",
+            "description": "Para onde o pacote vai. IA externa só com a autorização registrada no caso (o kinsight não envia nada: o analista leva o pacote).",
+            "enum": [
+              "arquivo",
+              "ia_local",
+              "ia_externa"
+            ],
+            "title": "Destino declarado",
+            "type": "string"
+          },
+          "dividir_por": {
+            "default": "conversa",
+            "enum": [
+              "conversa",
+              "mes"
+            ],
+            "title": "Dividir por",
+            "type": "string"
+          },
+          "duplicatas": {
+            "default": false,
+            "description": "Cópia da mesma mensagem registrada por outra fonte; entra como item próprio, com a marca de cópia.",
+            "title": "Incluir cópias de outras fontes",
+            "type": "boolean"
+          },
+          "encaminhadas": {
+            "default": true,
+            "title": "Incluir encaminhadas",
+            "type": "boolean"
+          },
+          "fontes": {
+            "description": "Vazio: todas as ativas.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fontes (extrações)",
+            "type": "array"
+          },
+          "marcadores": {
+            "description": "Vazio, com recorte marcados: qualquer.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Marcadores",
+            "type": "array"
+          },
+          "max_tokens_arquivo": {
+            "anyOf": [
+              {
+                "minimum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 50000,
+            "description": "Estimativa; nenhum item é partido ao meio. Vazio: um arquivo por conversa (ou por mês).",
+            "title": "Tokens por arquivo"
+          },
+          "participantes": {
+            "description": "Só conversas em que algum destes enviou mensagem ou é membro; \"titular\" é o dono do aparelho.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Participantes",
+            "type": "array"
+          },
+          "pasta_destino": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pasta (no servidor) onde gravar só este pacote. Vazio: a pasta de saída do caso (ou exports/).",
+            "formato": "diretorio",
+            "title": "Pasta de destino"
+          },
+          "recorte": {
+            "default": "tudo",
+            "description": "tudo | marcados (itens com marcador) | relevancia (da triagem, mínima abaixo) | fatos_confirmados (itens citados por fato confirmado).",
+            "enum": [
+              "tudo",
+              "marcados",
+              "relevancia",
+              "fatos_confirmados"
+            ],
+            "title": "Recorte analítico",
+            "type": "string"
+          },
+          "relevancia_min": {
+            "default": 1,
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Relevância mínima",
+            "type": "integer"
+          },
+          "resumo_ia": {
+            "default": true,
+            "description": "01-resumo.md com cada dossiê e fato rotulado como confirmado ou sugestão da IA.",
+            "title": "Resumo da IA (dossiês e fatos)",
+            "type": "boolean"
+          },
+          "tipo_conversa": {
+            "default": "todas",
+            "enum": [
+              "todas",
+              "individual",
+              "grupo"
+            ],
+            "title": "Tipo de conversa",
+            "type": "string"
+          },
+          "tipos_item": {
+            "description": "Vazio: todos.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tipos de item",
+            "type": "array"
+          }
+        },
+        "title": "ParamsMarkdown",
+        "type": "object"
+      },
       "ParecidaCom": {
         "properties": {
           "entidade": {
@@ -42348,6 +43042,29 @@
           "nome_alternativas"
         ],
         "title": "Participante",
+        "type": "object"
+      },
+      "ParticipanteMarkdown": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "n"
+        ],
+        "title": "ParticipanteMarkdown",
         "type": "object"
       },
       "PassoCaminho": {
@@ -45634,6 +46351,112 @@
           "acao_sugerida"
         ],
         "title": "PreviaMarcadorImportado",
+        "type": "object"
+      },
+      "PreviaMarkdown": {
+        "properties": {
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "autorizacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autorizacao"
+          },
+          "autorizacao_registrada": {
+            "title": "Autorizacao Registrada",
+            "type": "boolean"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
+          "conversas": {
+            "title": "Conversas",
+            "type": "integer"
+          },
+          "destino": {
+            "title": "Destino",
+            "type": "string"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "itens_por_categoria": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Itens Por Categoria",
+            "type": "object"
+          },
+          "itens_por_tipo": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Itens Por Tipo",
+            "type": "object"
+          },
+          "maiores": {
+            "items": {
+              "$ref": "#/components/schemas/ConversaMaior"
+            },
+            "title": "Maiores",
+            "type": "array"
+          },
+          "tokens_estimados": {
+            "title": "Tokens Estimados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conversas",
+          "itens",
+          "tokens_estimados",
+          "arquivos",
+          "itens_por_tipo",
+          "itens_por_categoria",
+          "inicio",
+          "fim",
+          "maiores",
+          "destino",
+          "autorizacao_registrada",
+          "autorizacao",
+          "avisos"
+        ],
+        "title": "PreviaMarkdown",
         "type": "object"
       },
       "PreviaMembrosBanco": {
@@ -50987,6 +51810,77 @@
           "nao_localizados"
         ],
         "title": "ResultadoLeitor",
+        "type": "object"
+      },
+      "ResultadoMarkdown": {
+        "properties": {
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "conversas": {
+            "title": "Conversas",
+            "type": "integer"
+          },
+          "dossies": {
+            "title": "Dossies",
+            "type": "integer"
+          },
+          "fatos_confirmados": {
+            "title": "Fatos Confirmados",
+            "type": "integer"
+          },
+          "fatos_sugeridos": {
+            "title": "Fatos Sugeridos",
+            "type": "integer"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "itens_maiores_que_o_limite": {
+            "title": "Itens Maiores Que O Limite",
+            "type": "integer"
+          },
+          "itens_por_tipo": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Itens Por Tipo",
+            "type": "object"
+          },
+          "manifesto_sha256": {
+            "title": "Manifesto Sha256",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "pasta": {
+            "title": "Pasta",
+            "type": "string"
+          },
+          "tokens_estimados": {
+            "title": "Tokens Estimados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pasta",
+          "nome",
+          "manifesto_sha256",
+          "conversas",
+          "itens",
+          "arquivos",
+          "tokens_estimados",
+          "itens_por_tipo",
+          "itens_maiores_que_o_limite",
+          "dossies",
+          "fatos_confirmados",
+          "fatos_sugeridos"
+        ],
+        "title": "ResultadoMarkdown",
         "type": "object"
       },
       "ResultadoMembrosBanco": {
@@ -89304,6 +90198,451 @@
         ]
       }
     },
+    "/api/markdown/conversas": {
+      "get": {
+        "operationId": "conversas_api_markdown_conversas_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaConversasMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conversas",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
+    "/api/markdown/modelos": {
+      "get": {
+        "operationId": "listar_modelos_api_markdown_modelos_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaModelosMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Modelos",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
+    "/api/markdown/modelos/{nome}": {
+      "delete": {
+        "operationId": "apagar_modelo_api_markdown_modelos__nome__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "title": "Nome",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaModelosMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Modelo",
+        "tags": [
+          "markdown"
+        ]
+      },
+      "put": {
+        "operationId": "salvar_modelo_api_markdown_modelos__nome__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 1,
+              "title": "Nome",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParamsMarkdown"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModeloMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Salvar Modelo",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
+    "/api/markdown/opcoes": {
+      "get": {
+        "operationId": "opcoes_api_markdown_opcoes_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpcoesMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Opcoes",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
+    "/api/markdown/pacotes": {
+      "get": {
+        "operationId": "pacotes_api_markdown_pacotes_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacotesMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pacotes",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
+    "/api/markdown/pacotes/{nome}.zip": {
+      "get": {
+        "operationId": "baixar_api_markdown_pacotes__nome__zip_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nome",
+            "required": true,
+            "schema": {
+              "title": "Nome",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baixar",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
+    "/api/markdown/participantes": {
+      "get": {
+        "operationId": "participantes_api_markdown_participantes_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaParticipantesMarkdown"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Participantes",
+        "tags": [
+          "markdown"
+        ]
+      }
+    },
     "/api/meta": {
       "get": {
         "operationId": "meta_api_meta_get",
@@ -89914,6 +91253,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PreviaContasBrutas"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaMarkdown"
                     },
                     {
                       "$ref": "#/components/schemas/SituacaoIdentificadores"

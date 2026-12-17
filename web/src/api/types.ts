@@ -386,6 +386,10 @@ export type Remetente = Schemas["Remetente"];
 export type PacoteLeitor = Schemas["PacoteLeitor"];
 export type ConversaLeitor = Schemas["ConversaLeitor"];
 export type PacotePortatil = Schemas["PacotePortatil"];
+export type OpcoesMarkdown = Schemas["OpcoesMarkdown"];
+export type ConversaMarkdown = Schemas["ConversaMarkdown"];
+export type ModeloMarkdown = Schemas["ModeloMarkdown"];
+export type PacoteMarkdown = Schemas["PacoteMarkdown"];
 
 // ─── Calibração da IA ────────────────────────────────────────────────────────
 

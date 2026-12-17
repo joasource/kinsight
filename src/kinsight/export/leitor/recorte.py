@@ -288,11 +288,11 @@ class Recorte:
 # ─── Quais mensagens ─────────────────────────────────────────────────────────
 
 # Relevância que vale, como no leitor (relEfetiva): -1 sem análise; descartado = 0; ajustado = a do analista.
-_REL_SQL = """CASE WHEN l.audio_id IS NULL THEN -1 WHEN l.triagem = 'descartado' THEN 0
+REL_SQL = """CASE WHEN l.audio_id IS NULL THEN -1 WHEN l.triagem = 'descartado' THEN 0
     WHEN l.triagem = 'ajustado' AND r.relevancia IS NOT NULL THEN r.relevancia ELSE l.relevancia END"""
 _CAMPOS = (
     f"a.id, a.conversa_id, a.fonte_id, a.ts_local, coalesce(a.tipo, 'audio') AS tipo, a.de_titular, a.remetente, "
-    f"{_REL_SQL} AS rel"
+    f"{REL_SQL} AS rel"
 )
 _FROM = """FROM audios a LEFT JOIN llm_itens l ON l.audio_id = a.id LEFT JOIN revisoes r ON r.audio_id = a.id
     LEFT JOIN conversas c ON c.id = a.conversa_id"""

@@ -3961,6 +3961,126 @@ export interface paths {
         patch: operations["editar_api_marcadores__nome__patch"];
         trace?: never;
     };
+    "/api/markdown/conversas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conversas */
+        get: operations["conversas_api_markdown_conversas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markdown/modelos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar Modelos */
+        get: operations["listar_modelos_api_markdown_modelos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markdown/modelos/{nome}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Salvar Modelo */
+        put: operations["salvar_modelo_api_markdown_modelos__nome__put"];
+        post?: never;
+        /** Apagar Modelo */
+        delete: operations["apagar_modelo_api_markdown_modelos__nome__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markdown/opcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opcoes */
+        get: operations["opcoes_api_markdown_opcoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markdown/pacotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pacotes */
+        get: operations["pacotes_api_markdown_pacotes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markdown/pacotes/{nome}.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Baixar */
+        get: operations["baixar_api_markdown_pacotes__nome__zip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/markdown/participantes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Participantes */
+        get: operations["participantes_api_markdown_participantes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/meta": {
         parameters: {
             query?: never;
@@ -9397,6 +9517,13 @@ export interface components {
             /** Rotulo */
             rotulo: string;
         };
+        /** ContaMarkdown */
+        ContaMarkdown: {
+            /** Id */
+            id: number;
+            /** Rotulo */
+            rotulo: string;
+        };
         /** ContaMeta */
         ContaMeta: {
             /** App */
@@ -9701,6 +9828,29 @@ export interface components {
             itens: number;
             /** Mensagens Fora Do Recorte */
             mensagens_fora_do_recorte?: number | null;
+        };
+        /** ConteudoPacoteMarkdown */
+        ConteudoPacoteMarkdown: {
+            /** Arquivos */
+            arquivos: number;
+            /** Conversas */
+            conversas: number;
+            /** Dossies */
+            dossies: number;
+            /** Fatos Confirmados */
+            fatos_confirmados: number;
+            /** Fatos Sugeridos */
+            fatos_sugeridos: number;
+            /** Itens */
+            itens: number;
+            /** Itens Maiores Que O Limite */
+            itens_maiores_que_o_limite: number;
+            /** Itens Por Tipo */
+            itens_por_tipo: {
+                [key: string]: number;
+            };
+            /** Tokens Estimados */
+            tokens_estimados: number;
         };
         /** ConteudoPacotePortatil */
         ConteudoPacotePortatil: {
@@ -10219,6 +10369,42 @@ export interface components {
              * @enum {string}
              */
             tipo: "individual" | "grupo" | "lid" | "proprio" | "export" | "avulso" | "arquivos" | "status" | "outro";
+        };
+        /** ConversaMaior */
+        ConversaMaior: {
+            /** Categoria */
+            categoria: string;
+            /** Id */
+            id: number;
+            /** Itens */
+            itens: number;
+            /** Nome */
+            nome: string;
+            /** Tokens */
+            tokens: number;
+        };
+        /** ConversaMarkdown */
+        ConversaMarkdown: {
+            /** Categoria */
+            categoria: string;
+            /** Conta */
+            conta: string | null;
+            /** Conta Id */
+            conta_id: number | null;
+            /** Fim */
+            fim: string | null;
+            /** Fontes */
+            fontes: number[];
+            /** Id */
+            id: number;
+            /** Inicio */
+            inicio: string | null;
+            /** Itens */
+            itens: number;
+            /** Nome */
+            nome: string;
+            /** Tipo */
+            tipo: string;
         };
         /** ConversaParticipante */
         ConversaParticipante: {
@@ -13098,6 +13284,13 @@ export interface components {
             /** Tipo */
             tipo: string;
         };
+        /** FonteMarkdown */
+        FonteMarkdown: {
+            /** Id */
+            id: number;
+            /** Rotulo */
+            rotulo: string;
+        };
         /** FonteResumo */
         FonteResumo: {
             /** Caminho */
@@ -15385,6 +15578,11 @@ export interface components {
                 };
             };
         };
+        /** ListaConversasMarkdown */
+        ListaConversasMarkdown: {
+            /** Itens */
+            itens: components["schemas"]["ConversaMarkdown"][];
+        };
         /** ListaEventos */
         ListaEventos: {
             /** Itens */
@@ -15434,6 +15632,11 @@ export interface components {
             /** Paleta */
             paleta: string[];
         };
+        /** ListaModelosMarkdown */
+        ListaModelosMarkdown: {
+            /** Itens */
+            itens: components["schemas"]["ModeloMarkdown"][];
+        };
         /** ListaNotas */
         ListaNotas: {
             /** Itens */
@@ -15446,6 +15649,11 @@ export interface components {
             pagina: number;
             /** Total */
             total: number;
+        };
+        /** ListaParticipantesMarkdown */
+        ListaParticipantesMarkdown: {
+            /** Itens */
+            itens: components["schemas"]["ParticipanteMarkdown"][];
         };
         /** ListaPerguntas */
         ListaPerguntas: {
@@ -15725,6 +15933,7 @@ export interface components {
             detectar_rostos: components["schemas"]["PreviaRostos"];
             empacotar_caso: components["schemas"]["PreviaPacoteCaso"];
             exportar_contas_brutas: components["schemas"]["PreviaContasBrutas"];
+            exportar_markdown: components["schemas"]["PreviaMarkdown"];
             extrair_identificadores: components["schemas"]["SituacaoIdentificadores"];
             extrair_midia: components["schemas"]["PreviaMidia"];
             identificar_pessoas: components["schemas"]["PreviaIdentificacao"];
@@ -15765,6 +15974,7 @@ export interface components {
             experimento_calibracao: components["schemas"]["ResultadoExperimentoTarefa"];
             exportar: components["schemas"]["ResultadoExportacao"];
             exportar_contas_brutas: components["schemas"]["ResultadoContasBrutas"];
+            exportar_markdown: components["schemas"]["ResultadoMarkdown"];
             exportar_resultados: components["schemas"]["ResultadoExportarResultados"];
             extrair_identificadores: components["schemas"]["ResultadoIdentificadores"];
             extrair_midia: components["schemas"]["ResultadoMidia"];
@@ -15983,6 +16193,15 @@ export interface components {
             nome: string;
             /** Tecla */
             tecla?: string | null;
+        };
+        /** MarcadorMarkdown */
+        MarcadorMarkdown: {
+            /** Cor */
+            cor: string;
+            /** Itens */
+            itens: number;
+            /** Nome */
+            nome: string;
         };
         /** MarcadorPrevia */
         MarcadorPrevia: {
@@ -16505,6 +16724,15 @@ export interface components {
             na_gpu: number;
             /** Tamanho */
             tamanho: number;
+        };
+        /** ModeloMarkdown */
+        ModeloMarkdown: {
+            /** Nome */
+            nome: string;
+            /** Parametros */
+            parametros: {
+                [key: string]: unknown;
+            };
         };
         /** ModeloRecorte */
         ModeloRecorte: {
@@ -17329,6 +17557,13 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** OpcaoMarkdown */
+        OpcaoMarkdown: {
+            /** Rotulo */
+            rotulo: string;
+            /** Valor */
+            valor: string;
+        };
         /** Opcoes */
         Opcoes: {
             /**
@@ -17360,6 +17595,29 @@ export interface components {
             modelos: components["schemas"]["ModeloRecorte"][];
             /** Tipos */
             tipos: components["schemas"]["TipoRecorte"][];
+        };
+        /** OpcoesMarkdown */
+        OpcoesMarkdown: {
+            /** Acervos */
+            acervos: components["schemas"]["OpcaoMarkdown"][];
+            /** Autorizacao Registrada */
+            autorizacao_registrada: boolean;
+            /** Contas */
+            contas: components["schemas"]["ContaMarkdown"][];
+            /** Conteudos */
+            conteudos: components["schemas"]["OpcaoMarkdown"][];
+            /** Fontes */
+            fontes: components["schemas"]["FonteMarkdown"][];
+            /** Fuso */
+            fuso: string;
+            /** Marcadores */
+            marcadores: components["schemas"]["MarcadorMarkdown"][];
+            /** Max Tokens Padrao */
+            max_tokens_padrao: number;
+            /** Recortes */
+            recortes: components["schemas"]["OpcaoMarkdown"][];
+            /** Tipos Item */
+            tipos_item: components["schemas"]["OpcaoMarkdown"][];
         };
         /** Operacao */
         Operacao: {
@@ -17602,6 +17860,22 @@ export interface components {
             nome: string;
             parametros: components["schemas"]["ParametrosPacoteLeitor"] | null;
         };
+        /** PacoteMarkdown */
+        PacoteMarkdown: {
+            /** Bytes */
+            bytes: number;
+            conteudo: components["schemas"]["ConteudoPacoteMarkdown"] | null;
+            /** Destino */
+            destino: string | null;
+            /** Gerado Em */
+            gerado_em: string | null;
+            /** Gerado Por */
+            gerado_por: string | null;
+            /** Manifesto Sha256 */
+            manifesto_sha256: string;
+            /** Nome */
+            nome: string;
+        };
         /** PacotePortatil */
         PacotePortatil: {
             /** Bytes */
@@ -17627,6 +17901,11 @@ export interface components {
         PacotesLeitor: {
             /** Itens */
             itens: components["schemas"]["PacoteLeitor"][];
+        };
+        /** PacotesMarkdown */
+        PacotesMarkdown: {
+            /** Itens */
+            itens: components["schemas"]["PacoteMarkdown"][];
         };
         /** PacotesPortatil */
         PacotesPortatil: {
@@ -18007,6 +18286,129 @@ export interface components {
             /** So Revisado */
             so_revisado: boolean;
         };
+        /** ParamsMarkdown */
+        ParamsMarkdown: {
+            /**
+             * Acervos
+             * @description Acervos que entram além das conversas: emails, arquivos, fotos, notas, calendario, atividade. Vale sem conversas marcadas.
+             */
+            acervos?: string[];
+            /**
+             * Incluir apagados recuperados
+             * @default true
+             */
+            apagados: boolean;
+            /**
+             * Até (AAAA-MM-DD)
+             * @description No fuso do caso, inclusive.
+             */
+            ate?: string | null;
+            /**
+             * Atividade completa do Google
+             * @description Navegação, uso de app e vídeos ficam fora por padrão (muito volume, pouco dizem um a um).
+             * @default false
+             */
+            atividade_completa: boolean;
+            /**
+             * Contas
+             * @description Vazio: todas.
+             */
+            contas?: number[];
+            /**
+             * Conteúdo de cada item
+             * @description texto, transcricao, ocr, pdf, fala, descricao (a descrição por IA sai sempre como sugestão).
+             */
+            conteudo?: string[];
+            /**
+             * Conversas
+             * @description Vazio: todas as conversas (diálogo) que passam nos filtros abaixo, mais os acervos escolhidos. Com conversas marcadas, entram só elas (inclusive e-mail e acervo), ainda sob os filtros de itens.
+             */
+            conversas?: number[];
+            /**
+             * De (AAAA-MM-DD)
+             * @description No fuso do caso.
+             */
+            de?: string | null;
+            /**
+             * Destino declarado
+             * @description Para onde o pacote vai. IA externa só com a autorização registrada no caso (o kinsight não envia nada: o analista leva o pacote).
+             * @default arquivo
+             * @enum {string}
+             */
+            destino: "arquivo" | "ia_local" | "ia_externa";
+            /**
+             * Dividir por
+             * @default conversa
+             * @enum {string}
+             */
+            dividir_por: "conversa" | "mes";
+            /**
+             * Incluir cópias de outras fontes
+             * @description Cópia da mesma mensagem registrada por outra fonte; entra como item próprio, com a marca de cópia.
+             * @default false
+             */
+            duplicatas: boolean;
+            /**
+             * Incluir encaminhadas
+             * @default true
+             */
+            encaminhadas: boolean;
+            /**
+             * Fontes (extrações)
+             * @description Vazio: todas as ativas.
+             */
+            fontes?: number[];
+            /**
+             * Marcadores
+             * @description Vazio, com recorte marcados: qualquer.
+             */
+            marcadores?: string[];
+            /**
+             * Tokens por arquivo
+             * @description Estimativa; nenhum item é partido ao meio. Vazio: um arquivo por conversa (ou por mês).
+             * @default 50000
+             */
+            max_tokens_arquivo: number | null;
+            /**
+             * Participantes
+             * @description Só conversas em que algum destes enviou mensagem ou é membro; "titular" é o dono do aparelho.
+             */
+            participantes?: string[];
+            /**
+             * Pasta de destino
+             * @description Pasta (no servidor) onde gravar só este pacote. Vazio: a pasta de saída do caso (ou exports/).
+             */
+            pasta_destino?: string | null;
+            /**
+             * Recorte analítico
+             * @description tudo | marcados (itens com marcador) | relevancia (da triagem, mínima abaixo) | fatos_confirmados (itens citados por fato confirmado).
+             * @default tudo
+             * @enum {string}
+             */
+            recorte: "tudo" | "marcados" | "relevancia" | "fatos_confirmados";
+            /**
+             * Relevância mínima
+             * @default 1
+             */
+            relevancia_min: number;
+            /**
+             * Resumo da IA (dossiês e fatos)
+             * @description 01-resumo.md com cada dossiê e fato rotulado como confirmado ou sugestão da IA.
+             * @default true
+             */
+            resumo_ia: boolean;
+            /**
+             * Tipo de conversa
+             * @default todas
+             * @enum {string}
+             */
+            tipo_conversa: "todas" | "individual" | "grupo";
+            /**
+             * Tipos de item
+             * @description Vazio: todos.
+             */
+            tipos_item?: string[];
+        };
         /** ParecidaCom */
         ParecidaCom: {
             /** Entidade */
@@ -18094,6 +18496,15 @@ export interface components {
             telefone: string;
             /** Uf */
             uf: string | null;
+        };
+        /** ParticipanteMarkdown */
+        ParticipanteMarkdown: {
+            /** Id */
+            id: string;
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
         };
         /** PassoCaminho */
         PassoCaminho: {
@@ -19062,6 +19473,39 @@ export interface components {
             nome: string;
             /** Nome No Caso */
             nome_no_caso: string;
+        };
+        /** PreviaMarkdown */
+        PreviaMarkdown: {
+            /** Arquivos */
+            arquivos: number;
+            /** Autorizacao */
+            autorizacao: string | null;
+            /** Autorizacao Registrada */
+            autorizacao_registrada: boolean;
+            /** Avisos */
+            avisos: string[];
+            /** Conversas */
+            conversas: number;
+            /** Destino */
+            destino: string;
+            /** Fim */
+            fim: string | null;
+            /** Inicio */
+            inicio: string | null;
+            /** Itens */
+            itens: number;
+            /** Itens Por Categoria */
+            itens_por_categoria: {
+                [key: string]: number;
+            };
+            /** Itens Por Tipo */
+            itens_por_tipo: {
+                [key: string]: number;
+            };
+            /** Maiores */
+            maiores: components["schemas"]["ConversaMaior"][];
+            /** Tokens Estimados */
+            tokens_estimados: number;
         };
         /** PreviaMembrosBanco */
         PreviaMembrosBanco: {
@@ -20787,6 +21231,35 @@ export interface components {
             videos_com_copia_navegador: number;
             /** Videos Fora Por Tamanho */
             videos_fora_por_tamanho: number;
+        };
+        /** ResultadoMarkdown */
+        ResultadoMarkdown: {
+            /** Arquivos */
+            arquivos: number;
+            /** Conversas */
+            conversas: number;
+            /** Dossies */
+            dossies: number;
+            /** Fatos Confirmados */
+            fatos_confirmados: number;
+            /** Fatos Sugeridos */
+            fatos_sugeridos: number;
+            /** Itens */
+            itens: number;
+            /** Itens Maiores Que O Limite */
+            itens_maiores_que_o_limite: number;
+            /** Itens Por Tipo */
+            itens_por_tipo: {
+                [key: string]: number;
+            };
+            /** Manifesto Sha256 */
+            manifesto_sha256: string;
+            /** Nome */
+            nome: string;
+            /** Pasta */
+            pasta: string;
+            /** Tokens Estimados */
+            tokens_estimados: number;
         };
         /**
          * ResultadoMembrosBanco
@@ -33048,6 +33521,272 @@ export interface operations {
             };
         };
     };
+    conversas_api_markdown_conversas_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaConversasMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listar_modelos_api_markdown_modelos_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaModelosMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    salvar_modelo_api_markdown_modelos__nome__put: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path: {
+                nome: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParamsMarkdown"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeloMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_modelo_api_markdown_modelos__nome__delete: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path: {
+                nome: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaModelosMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    opcoes_api_markdown_opcoes_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpcoesMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pacotes_api_markdown_pacotes_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacotesMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    baixar_api_markdown_pacotes__nome__zip_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path: {
+                nome: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    participantes_api_markdown_participantes_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaParticipantesMarkdown"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     meta_api_meta_get: {
         parameters: {
             query?: {
@@ -33327,7 +34066,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */
