@@ -127,6 +127,17 @@ class LLM(BaseModel):
     embeddings: Embeddings = Field(default_factory=Embeddings)
 
 
+class MCP(BaseModel):
+    """Servidor MCP (rota ``/mcp``): deixa o Claude consultar os casos, só leitura. Desligado por padrão."""
+
+    habilitado: bool = False
+    # Mesma barreira do ``allow_remote`` dos perfis de LLM: o conteúdo devolvido ao Claude sai da máquina. Além disto,
+    # cada caso precisa ter a autorização para LLM externo registrada.
+    allow_remote: bool = False
+    max_caracteres: int = Field(default=60000, ge=2000, le=400000)  # teto de texto por resposta
+    aceitar_via_tunel: bool = True  # aceita requisições que chegam por túnel (Cloudflare), sempre só com token
+
+
 class Config(BaseModel):
     caso: Caso = Field(default_factory=Caso)
     caminhos: Caminhos = Field(default_factory=Caminhos)
@@ -136,6 +147,7 @@ class Config(BaseModel):
     transcricao: Transcricao = Field(default_factory=Transcricao)
     vozes: Vozes = Field(default_factory=Vozes)
     rostos: Rostos = Field(default_factory=Rostos)
+    mcp: MCP = Field(default_factory=MCP)
 
     # Diretório base usado para resolver caminhos relativos.
     base_dir: Path = Path(".")

@@ -27,6 +27,21 @@ CREATE TABLE IF NOT EXISTS sessoes (
     user_agent TEXT
 );
 
+-- Tokens de acesso pessoal (cliente MCP): só o hash é guardado; o token aparece uma vez, na criação.
+-- Nunca valem mais que o usuário dono: o nível de acesso é recalculado a cada chamada.
+CREATE TABLE IF NOT EXISTS tokens_acesso (
+    id           INTEGER PRIMARY KEY,
+    usuario_id   INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    nome         TEXT NOT NULL,
+    token_hash   TEXT NOT NULL UNIQUE,
+    casos        TEXT,                -- JSON com os slugs permitidos; NULL = todos os que o usuário enxerga
+    criado_em    TEXT NOT NULL,
+    criado_por   TEXT,
+    expira_em    TEXT,
+    ultimo_uso_em TEXT,
+    revogado_em  TEXT
+);
+
 -- Casos: cada um com seu banco em <pasta>/caso.db.
 CREATE TABLE IF NOT EXISTS casos (
     id         INTEGER PRIMARY KEY,

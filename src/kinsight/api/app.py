@@ -11,6 +11,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
+from starlette.routing import Route
 
 from kinsight import DESENVOLVEDOR, EMAIL_DESENVOLVEDOR, __version__
 from kinsight.api.respostas import contrato
@@ -134,6 +135,20 @@ def create_app(despachar: bool = True) -> FastAPI:
     configurar_log(cfg)
     abrir_instancia(cfg).close()  # cria o banco da instância e migra a instalação de caso único, se houver
 
+    mcp_app, mcp_srv = None, None
+    if cfg.mcp.habilitado:
+        from kinsight.mcp.servidor import montar
+
+        mcp_app, mcp_srv = montar(cfg)
+
+    @asynccontextmanager
+    async def mcp_ciclo():
+        if mcp_srv is None:
+            yield
+        else:
+            async with mcp_srv.session_manager.run():
+                yield
+
     @asynccontextmanager
     async def ciclo(app: FastAPI):
         desp = Despachante(cfg) if despachar else None
@@ -141,7 +156,9 @@ def create_app(despachar: bool = True) -> FastAPI:
             desp.iniciar()
         app.state.despachante = desp
         log.info("Servidor iniciado: kinsight %s, dados em %s", VERSAO_COMPLETA, cfg.dir_dados)
-        yield
+        # O ciclo de vida de um sub-app montado não roda sozinho: o gerenciador de sessões do MCP precisa dele.
+        async with mcp_ciclo():
+            yield
         if desp:
             desp.parar()
         log.info("Servidor encerrado.")
@@ -248,6 +265,16 @@ def create_app(despachar: bool = True) -> FastAPI:
             "desenvolvedor": DESENVOLVEDOR,
             "email": EMAIL_DESENVOLVEDOR,
         }
+
+    if mcp_app is not None:
+        # Antes da rota da interface (/{caminho:path}), que responderia o index.html. Só Bearer: não usa cookie.
+        app.mount("/mcp", mcp_app)
+
+        class _McpSemBarra:  # "/mcp" (sem a barra final) é o endereço que os clientes usam: o Mount só pega "/mcp/…"
+            async def __call__(self, scope, receive, send):
+                await mcp_app({**scope, "root_path": "/mcp", "path": "/mcp/", "raw_path": b"/mcp/"}, receive, send)
+
+        app.router.routes.insert(0, Route("/mcp", _McpSemBarra()))
 
     if (STATIC / "index.html").exists():
         app.mount("/assets", StaticFiles(directory=STATIC / "assets"), name="assets")

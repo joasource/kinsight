@@ -215,3 +215,66 @@ def usuario_acessos(login: str, config: ConfigOpt = None) -> None:
             a["concedido_em"] if a else "",
         )
     console.print(t)
+
+
+# ─── Tokens de acesso (cliente MCP) ──────────────────────────────────────────
+
+token_app = typer.Typer(
+    help="Tokens de acesso pessoal, para o Claude consultar os casos pelo MCP.", no_args_is_help=True
+)
+usuario_app.add_typer(token_app, name="token")
+
+
+@token_app.command("criar")
+def token_criar(
+    login: Annotated[str, typer.Argument(help="Usuário dono do token (ele nunca vale mais que o usuário).")],
+    nome: Annotated[str, typer.Option("--nome", help="Para que serve (ex.: claude-code).")],
+    casos: Annotated[
+        str | None, typer.Option("--casos", help="Slugs separados por vírgula; obrigatório para admin.")
+    ] = None,
+    dias: Annotated[int, typer.Option("--dias", help="Validade em dias (0 = sem validade).")] = 90,
+    config: ConfigOpt = None,
+) -> None:
+    """Cria um token. Ele aparece UMA vez: copie e guarde."""
+    from kinsight.auth import criar_token
+    from kinsight.db import audit
+
+    _, inst = _inst(config)
+    lista = [c.strip() for c in casos.split(",") if c.strip()] if casos else None
+    try:
+        tid, token = criar_token(inst, login, nome, lista, dias or None, _usuario_cli())
+    except ValueError as e:
+        raise _erro(str(e)) from e
+    audit(inst, _usuario_cli(), "token_criar", login, json.dumps({"id": tid, "nome": nome, "casos": lista}))
+    console.print(f"[green]Token #{tid} criado para {login}.[/green] Copie agora; não será mostrado de novo:\n")
+    console.print(token, soft_wrap=True, highlight=False)
+
+
+@token_app.command("listar")
+def token_listar(config: ConfigOpt = None) -> None:
+    """Lista os tokens (nunca o valor)."""
+    from kinsight.auth import listar_tokens
+
+    _, inst = _inst(config)
+    t = Table()
+    for c in ("id", "usuário", "nome", "casos", "expira", "último uso", "estado"):
+        t.add_column(c)
+    for r in listar_tokens(inst):
+        t.add_row(
+            str(r["id"]), r["login"], r["nome"], ", ".join(json.loads(r["casos"])) if r["casos"] else "todos",
+            r["expira_em"] or "nunca", r["ultimo_uso_em"] or "", "revogado" if r["revogado_em"] else "ativo",
+        )  # fmt: skip
+    console.print(t)
+
+
+@token_app.command("revogar")
+def token_revogar(token_id: int, config: ConfigOpt = None) -> None:
+    """Revoga um token na hora."""
+    from kinsight.auth import revogar_token
+    from kinsight.db import audit
+
+    _, inst = _inst(config)
+    if not revogar_token(inst, token_id):
+        raise _erro("Token não encontrado ou já revogado.")
+    audit(inst, _usuario_cli(), "token_revogar", str(token_id))
+    console.print(f"[green]Token #{token_id} revogado.[/green]")

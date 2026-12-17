@@ -204,3 +204,19 @@ def build_web() -> None:
     subprocess.run(["npm", "ci" if (raiz / "package-lock.json").exists() else "install"], cwd=raiz, check=True)
     subprocess.run(["npm", "run", "build"], cwd=raiz, check=True)
     console.print("[green]Interface compilada.[/green]")
+
+
+@app.command("mcp")
+def mcp_ponte(
+    url: Annotated[str, typer.Option("--url", help="Endereço do /mcp do servidor.")] = "http://127.0.0.1:8765/mcp/",
+    token_env: Annotated[
+        str, typer.Option("--token-env", help="Variável de ambiente com o token.")
+    ] = "KINSIGHT_MCP_TOKEN",
+) -> None:
+    """Ponte stdio para o Claude Desktop: repassa ao servidor (HTTP) com o token; não abre banco nenhum."""
+    from kinsight.mcp.ponte import ponte
+
+    token = os.environ.get(token_env)
+    if not token:
+        raise _erro(f"Defina a variável {token_env} com o token (kinsight usuario token criar).")
+    ponte(url, token)

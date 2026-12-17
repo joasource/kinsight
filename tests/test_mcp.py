@@ -1,0 +1,252 @@
+"""Servidor MCP (v1, só leitura): tokens, barreira de envio externo, escopo, ferramentas e protocolo."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from kinsight import config as config_mod
+from kinsight.auth import criar_token, criar_usuario, revogar_token, usuario_do_token
+from kinsight.casos import abrir_caso, ler_config, salvar_config
+from kinsight.mcp import ferramentas as f
+from kinsight.mcp.nucleo import Contexto
+from tests.usuarios import usuario
+
+AUT = "Autorização do MPES, procedimento sintético 1/2026."
+ACC = {"Accept": "application/json, text/event-stream"}
+
+
+def _config(cfg, **mcp) -> None:
+    m = "\n".join(f"  {k}: {str(v).lower()}" for k, v in mcp.items())
+    (cfg.base_dir / "config.yaml").write_text(f"caminhos:\n  dados: data\nmcp:\n{m}\n", encoding="utf-8")
+    config_mod.get_config.cache_clear()
+
+
+def _autorizar(caso, texto: str | None = AUT) -> None:
+    c = abrir_caso(caso)
+    cc = ler_config(c, caso.nome)
+    cc.autorizacao_llm_externo = texto
+    salvar_config(c, cc)
+    c.close()
+
+
+@pytest.fixture
+def mcp_ok(rico, cfg, inst, caso):
+    """Instalação com o MCP ligado, caso autorizado, um usuário com acesso e o token dele."""
+    _config(cfg, habilitado=True, allow_remote=True)
+    _autorizar(caso)
+    usuario(inst, "leitor", caso, "leitura")
+    _, token = criar_token(inst, "leitor", "teste")
+    return cfg, inst, caso, token
+
+
+def _ctx(cfg, inst, token) -> Contexto:
+    cfg = config_mod.get_config()
+    u, t = usuario_do_token(inst, token)
+    return Contexto(cfg, inst, u, t, "127.0.0.1")
+
+
+def _auditoria(caso, acao: str) -> list[dict]:
+    c = abrir_caso(caso)
+    try:
+        return [dict(r) for r in c.execute("SELECT * FROM auditoria WHERE acao = ? ORDER BY id", (acao,))]
+    finally:
+        c.close()
+
+
+# ─── tokens ──────────────────────────────────────────────────────────────────
+
+
+def test_token_guarda_so_o_hash_e_vale_enquanto_o_usuario_vale(inst, caso):
+    usuario(inst, "leitor", caso, "leitura")
+    tid, token = criar_token(inst, "leitor", "claude-code")
+    assert token.startswith("kst_")
+    assert token not in json.dumps([dict(r) for r in inst.execute("SELECT * FROM tokens_acesso")])
+    assert usuario_do_token(inst, token)[0]["login"] == "leitor"
+    assert usuario_do_token(inst, "kst_outro") is None
+    inst.execute("UPDATE usuarios SET ativo = 0 WHERE login = 'leitor'")
+    assert usuario_do_token(inst, token) is None  # desativar o usuário derruba o token
+    inst.execute("UPDATE usuarios SET ativo = 1 WHERE login = 'leitor'")
+    assert revogar_token(inst, tid) and usuario_do_token(inst, token) is None
+
+
+def test_token_expirado_e_admin_exige_casos(inst, caso):
+    criar_usuario(inst, "chefe", "senha-forte-123", "admin")
+    with pytest.raises(ValueError, match="limitar os casos"):
+        criar_token(inst, "chefe", "x")
+    _, tok = criar_token(inst, "chefe", "x", [caso.slug])
+    assert usuario_do_token(inst, tok)
+    inst.execute("UPDATE tokens_acesso SET expira_em = '2000-01-01T00:00:00Z'")
+    assert usuario_do_token(inst, tok) is None
+    with pytest.raises(ValueError, match="Caso não encontrado"):
+        criar_token(inst, "chefe", "x", ["não-existe"])
+
+
+# ─── barreira, escopo e auditoria ────────────────────────────────────────────
+
+
+def test_sem_autorizacao_no_caso_recusa_e_audita(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    _autorizar(caso, None)
+    ctx = _ctx(cfg, inst, token)
+    with pytest.raises(Exception, match="autorização"):
+        f.painel_caso(ctx, caso.slug)
+    assert len(_auditoria(caso, "mcp_recusado")) == 1
+    assert f.listar_casos(ctx)["casos"] == [] and f.listar_casos(ctx)["ocultos_sem_autorizacao"] == 1
+
+
+def test_sem_allow_remote_nada_e_devolvido(rico, cfg, inst, caso):
+    _config(cfg, habilitado=True, allow_remote=False)
+    _autorizar(caso)
+    usuario(inst, "leitor", caso, "leitura")
+    ctx = _ctx(cfg, inst, criar_token(inst, "leitor", "t")[1])
+    with pytest.raises(Exception, match="allow_remote"):
+        f.painel_caso(ctx, caso.slug)
+
+
+def test_usuario_sem_acesso_e_token_de_outro_caso_veem_nao_encontrado(mcp_ok, cfg, inst, caso):
+    _, _, _, _ = mcp_ok
+    usuario(inst, "intruso", caso, None)
+    ctx = _ctx(cfg, inst, criar_token(inst, "intruso", "t")[1])
+    with pytest.raises(Exception, match="não encontrado"):
+        f.painel_caso(ctx, caso.slug)
+    assert f.listar_casos(ctx)["casos"] == []
+    usuario(inst, "restrito", caso, "leitura")
+    ctx2 = _ctx(cfg, inst, criar_token(inst, "restrito", "t", [])[1])  # sem lista = todos os que enxerga
+    assert f.listar_casos(ctx2)["casos"][0]["slug"] == caso.slug
+
+
+def test_listar_casos_nao_devolve_briefing_e_so_os_autorizados(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    r = f.listar_casos(_ctx(cfg, inst, token))
+    assert [c["slug"] for c in r["casos"]] == [caso.slug]
+    assert set(r["casos"][0]) == {"slug", "nome", "acesso", "itens"}
+
+
+# ─── ferramentas ─────────────────────────────────────────────────────────────
+
+
+def test_painel_conversas_busca_e_leitura_com_referencia(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ctx = _ctx(cfg, inst, token)
+    painel = f.painel_caso(ctx, caso.slug)
+    assert painel["itens"] > 0 and painel["autorizacao_llm_externo"] == AUT
+    conv = f.listar_conversas(ctx, caso.slug)["conversas"]
+    assert conv and conv[0]["itens"] > 0
+    achados = f.buscar_itens(ctx, caso.slug, "encomenda")
+    assert achados["total"] >= 1
+    item = achados["itens"][0]
+    assert item["sha256"] and "origem" in item and item["id"] and item["link"].endswith(str(item["id"]))
+    lido = f.ler_conversa(ctx, caso.slug, achados["itens"][0]["conversa_id"])
+    assert lido["total_itens"] >= 1 and lido["markdown"] and "prova" in lido["aviso"]
+    um = f.ler_item(ctx, caso.slug, item["id"], contexto=1)
+    assert um["item"]["id"] == item["id"] and um["markdown"]
+    aud = _auditoria(caso, "mcp_buscar_itens")[0]
+    det = json.loads(aud["detalhes"])
+    assert item["id"] in det["itens"] and det["caracteres"] > 0 and det["token_nome"] == "teste"
+
+
+def test_leitura_pagina_sem_partir_item(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ctx = _ctx(cfg, inst, token)
+    cid = f.listar_conversas(ctx, caso.slug)["conversas"][0]["id"]
+    r = f.ler_conversa(ctx, caso.slug, cid, limite_itens=1)
+    if r["total_itens"] > 1:
+        assert r["proximo_offset"] == 1
+        r2 = f.ler_conversa(ctx, caso.slug, cid, offset=r["proximo_offset"], limite_itens=1)
+        assert r2["markdown"] != r["markdown"]
+
+
+def test_busca_ignora_fonte_fora_do_caso(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    c = abrir_caso(caso)
+    c.execute("UPDATE fontes SET fora_em = '2026-01-01T00:00:00Z'")
+    c.commit()
+    c.close()
+    ctx = _ctx(cfg, inst, token)
+    assert f.buscar_itens(ctx, caso.slug, "encomenda")["total"] == 0
+
+
+def test_busca_semantica_sem_indice_vira_erro_da_ferramenta(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    with pytest.raises(f.ErroFerramenta):
+        f.buscar_itens(_ctx(cfg, inst, token), caso.slug, "encomenda", modo="semantica")
+
+
+def test_pessoas(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    assert "pessoas" in f.listar_pessoas(_ctx(cfg, inst, token), caso.slug)
+
+
+# ─── protocolo (HTTP em /mcp) ────────────────────────────────────────────────
+
+
+def _rpc(c, token, method, params=None, i=1, url="/mcp/", **cab):
+    h = {**ACC, **cab}
+    if token:
+        h["Authorization"] = f"Bearer {token}"
+    return c.post(url, json={"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}}, headers=h)
+
+
+def test_protocolo_ferramentas_e_autenticacao(mcp_ok):
+    _cfg, inst, caso, token = mcp_ok
+    from kinsight.api.app import create_app
+
+    init = {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}
+    with TestClient(create_app()) as c:
+        assert _rpc(c, None, "initialize", init).status_code == 401
+        assert _rpc(c, "kst_errado", "initialize", init).status_code == 401
+        assert _rpc(c, token, "initialize", init).status_code == 200
+        assert _rpc(c, token, "tools/list", url="/mcp").status_code == 200  # sem a barra final, como o cliente usa
+        assert _rpc(c, None, "tools/list", url="/mcp").status_code == 401
+        nomes = {t["name"] for t in _rpc(c, token, "tools/list").json()["result"]["tools"]}
+        assert {"listar_casos", "buscar_itens", "ler_conversa", "ler_item", "painel_caso"} <= nomes
+        r = _rpc(c, token, "tools/call", {"name": "listar_casos", "arguments": {}}).json()["result"]
+        assert not r.get("isError") and caso.slug in r["content"][0]["text"]
+        r = _rpc(c, token, "tools/call", {"name": "painel_caso", "arguments": {"caso": "nao-existe"}}).json()["result"]
+        assert r["isError"]
+        # a sessão do navegador (cookie) não vale no /mcp
+        criar_usuario(inst, "admin", "senha-forte-123", "admin")
+        assert (
+            c.post(
+                "/api/auth/login", json={"login": "admin", "senha": "senha-forte-123"}, headers={"X-Kinsight": "1"}
+            ).status_code
+            == 200
+        )
+        assert _rpc(c, None, "tools/list").status_code == 401
+        # token revogado
+        tid = inst.execute("SELECT id FROM tokens_acesso").fetchone()[0]
+        revogar_token(inst, tid)
+        assert _rpc(c, token, "tools/list").status_code == 401
+
+
+def test_rota_desligada_nao_cai_na_interface(rico, cfg, inst, caso):
+    _config(cfg, habilitado=False)
+    from kinsight.api.app import create_app
+
+    with TestClient(create_app()) as c:
+        assert c.post("/mcp/", json={}).status_code in (404, 405)
+
+
+def test_tunel_recusado_quando_nao_aceita(mcp_ok):
+    cfg, _inst, _caso, token = mcp_ok
+    _config(cfg, habilitado=True, allow_remote=True, aceitar_via_tunel=False)
+    from kinsight.api.app import create_app
+
+    with TestClient(create_app()) as c:
+        assert _rpc(c, token, "tools/list", **{"CF-Connecting-IP": "203.0.113.9"}).status_code == 403
+        assert _rpc(c, token, "tools/list").status_code != 403
+
+
+def test_instancia_v3_sobe_para_v4_com_tokens(tmp_path):
+    import sqlite3
+
+    from kinsight.db import INSTANCIA_VERSION, init_instancia
+
+    assert INSTANCIA_VERSION == 4
+    c = sqlite3.connect(tmp_path / "i.db")
+    c.row_factory = sqlite3.Row
+    init_instancia(c)
+    assert c.execute("SELECT count(*) FROM tokens_acesso").fetchone()[0] == 0
