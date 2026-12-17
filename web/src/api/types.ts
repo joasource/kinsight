@@ -472,3 +472,6 @@ export type LocalFotos = Schemas["LocalFotos"];
 export type RegistroAtividade = Schemas["RegistroAtividade"];
 export type PaginaAtividade = Schemas["PaginaAtividade"];
 export type LocalAtividade = Schemas["LocalAtividade"];
+export type PainelAtividadeAparelho = Schemas["PainelAtividadeAparelho"];
+export type LinhaDoTempoAtividadeAparelho = Schemas["LinhaDoTempoAtividadeAparelho"];
+export type EventoAtividadeAparelho = Schemas["EventoAtividadeAparelho"];

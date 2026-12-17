@@ -255,3 +255,29 @@ def exportar(
         destino.mkdir(parents=True, exist_ok=True)
     r = _rodar(config, caso, "exportar", {"destino": str(destino.resolve()) if destino else None})
     console.print(f"[green]{r['arquivos']} arquivos em {r['destino']}[/green] (manifesto.json com SHA-256)")
+
+
+@fontes_app.command("atividade-aparelho")
+def fontes_atividade_aparelho(
+    fonte: Annotated[int | None, typer.Option(help="Fonte (padrão: a única fonte UFDR do caso).")] = None,
+    caso: CasoOpt = None,
+    config: ConfigOpt = None,
+    como_json: JsonOpt = False,
+) -> None:
+    """Lê do UFDR a atividade do aparelho (ligar/desligar, uso de apps, notificações, Bluetooth, rede) de uma fonte."""
+    if fonte is None:
+        _, _, _, conn = _caso(config, caso)
+        ids = [r[0] for r in conn.execute("SELECT id FROM fontes WHERE tipo = 'ufdr' ORDER BY id")]
+        if len(ids) != 1:
+            raise typer.BadParameter(f"Informe --fonte ({len(ids)} fontes UFDR no caso).")
+        fonte = ids[0]
+    r = _rodar(config, caso, "importar_atividade_aparelho", {"fonte_id": fonte})
+    if como_json:
+        return _json(r)
+    if not r["total"]:
+        console.print(f"Fonte #{fonte}: [yellow]o relatório não traz registros de atividade[/]")
+        return None
+    console.print(
+        f"Fonte #{fonte}: {r['total']} registros · " + ", ".join(f"{k}: {v}" for k, v in r["por_tipo"].items())
+    )
+    return None

@@ -619,6 +619,27 @@ def _caso_gmail(cfg, inst, pasta: Path, leitor: Path | None = None) -> None:
         _leitor_google(caso, leitor)
 
 
+def _caso_aparelho(cfg, inst, pasta: Path) -> None:
+    """Caso só com um aparelho de registros de atividade (ligar/desligar, uso de apps, notificação, Bluetooth, rede)."""
+    from tests.ufdr_sintetico import gerar_ufdr_atividade
+
+    from kinsight import tarefas
+    from kinsight.casos import abrir_caso, criar_caso
+
+    caso = criar_caso(cfg, inst, "Caso Aparelho")
+    ufdr = gerar_ufdr_atividade(pasta / "aparelho")
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(
+            inst, caso, conn, "importar_ufdr", {"ufdr": str(ufdr), "rotulo": "Aparelho 1"}, usuario="e2e", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    if fim["estado"] != "concluida":
+        raise SystemExit(f"importar_ufdr (aparelho) não concluiu: {fim}")
+
+
 def _caso_cadastral(cfg, inst, pasta: Path) -> None:
     """Terceiro caso, só com o retorno de dados cadastrais do Google (três ofícios, um deles só de IMEI; uma conta
     recuperada pelo telefone e pelo e-mail da outra, para os cruzamentos entre contas)."""
@@ -769,6 +790,7 @@ def montar(
     _caso_gmail(cfg, inst, pasta, leitor_google)
     _caso_cadastral(cfg, inst, pasta)
     _caso_apple(cfg, inst, pasta, leitor_google)
+    _caso_aparelho(cfg, inst, pasta)
     inst.close()
 
 
