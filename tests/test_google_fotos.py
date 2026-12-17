@@ -209,6 +209,7 @@ def test_nada_roda_sozinho_nas_fotos(cfg, conn, importado):
         return {x["id"] for x in selecionar(conn, **kw)} & todos
 
     assert not ids() and not exibicao.a_preparar(conn) and not {i.anexo_id for i in fila(conn)} & todos
+    assert exibicao.a_preparar(conn, nuvem=True)  # a pedido (antes de um Caso portátil), entram
     for kw in ({"google_fotos": True}, {"itens": escolhidos}, {"conversas": [conversa]}):
         assert ids(**kw) == todos - live, kw
         assert {i.anexo_id for i in fila(conn, **kw)} & todos == todos - live, kw

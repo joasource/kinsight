@@ -302,16 +302,20 @@ def preparar_ao_fundo(conn: sqlite3.Connection, anexo_id: int) -> dict:
 
 # ─── Central de processamento ────────────────────────────────────────────────
 
-# em lote não entram o Google Fotos nem o vídeo de Live Photo: a cópia deles é feita quando alguém abre
-_VIDEOS = f"""SELECT x.id, x.sha256 FROM anexos x JOIN audios a ON a.id = x.audio_id
-    WHERE x.tipo = 'video' AND {tem_arquivo_sql("x")} AND NOT {SQL_ANEXO_LIVE} AND NOT {SQL_GOOGLE_FOTOS}
+
+def _videos(nuvem: bool) -> str:
+    # Em lote, o Google Fotos e o vídeo de Live Photo só entram a pedido: são dezenas de milhares numa conta, e a cópia
+    # deles é feita quando alguém abre. A pedido, servem para o Caso portátil não converter no meio da exportação.
+    fora = "" if nuvem else f"AND NOT {SQL_ANEXO_LIVE} AND NOT {SQL_GOOGLE_FOTOS}"
+    return f"""SELECT x.id, x.sha256 FROM anexos x JOIN audios a ON a.id = x.audio_id
+    WHERE x.tipo = 'video' AND {tem_arquivo_sql("x")} {fora}
     ORDER BY x.id"""
 
 
-def _por_conteudo(conn: sqlite3.Connection) -> dict[str, int]:
+def _por_conteudo(conn: sqlite3.Connection, nuvem: bool = False) -> dict[str, int]:
     """Um anexo por conteúdo (chave → anexo)."""
     out: dict[str, int] = {}
-    for r in conn.execute(_VIDEOS):
+    for r in conn.execute(_videos(nuvem)):
         out.setdefault(_chave(r["sha256"], r["id"]), r["id"])
     return out
 
@@ -337,12 +341,12 @@ def situacao(conn: sqlite3.Connection) -> dict:
     return out
 
 
-def a_preparar(conn: sqlite3.Connection, *, refazer: bool = False) -> list[int]:
+def a_preparar(conn: sqlite3.Connection, *, refazer: bool = False, nuvem: bool = False) -> list[int]:
     """Anexos (um por conteúdo) ainda não examinados ou sem a cópia de que precisam (``refazer``: com as falhas)."""
     guardados = dict(conn.execute("SELECT chave, situacao FROM videos_exibicao").fetchall())
     pasta = pasta_do_caso(conn) / PASTA_EXIBICAO
     out = []
-    for chave, anexo_id in _por_conteudo(conn).items():
+    for chave, anexo_id in _por_conteudo(conn, nuvem).items():
         s = guardados.get(chave)
         if s in (COMPATIVEL, NAO_VIDEO) or (s == FALHOU and not refazer):
             continue

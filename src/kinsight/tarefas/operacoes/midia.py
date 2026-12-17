@@ -522,6 +522,11 @@ class ParamsVideos(BaseModel):
     refazer: bool = Field(
         default=False, title="Tentar de novo os que falharam", description="As cópias já feitas ficam."
     )
+    google_fotos: bool = Field(
+        default=False,
+        title="Incluir o Google Fotos e as Live Photos",
+        description="Podem ser milhares de vídeos. Útil antes de gerar um Caso portátil com eles.",
+    )
 
 
 @registrar
@@ -541,7 +546,7 @@ class PrepararVideos(Operacao):
         from kinsight.midia import exibicao
 
         conn = ctx.conn
-        ids = exibicao.a_preparar(conn, refazer=p.refazer)
+        ids = exibicao.a_preparar(conn, refazer=p.refazer, nuvem=p.google_fotos)
         ctx.etapa("Examinando e preparando os vídeos", len(ids))
         out = {"examinados": len(ids), "ja_tocavam": 0, "preparados": 0, "falhas": 0}
         t0 = time.monotonic()
