@@ -124,8 +124,15 @@ def criar(
         "VALUES (?,?,?,?,?,'fila',?,?,?)",
         (uid, caso.id, op.nome, op.rotulo(params), gravaveis, usuario, origem, now_iso()),
     ).lastrowid
+    # Auditoria antes de confirmar a tarefa: se o caso está ocupado por outra operação longa gravando (o banco espera
+    # 30 s e desiste), a tarefa não fica na fila sem registro e o pedido falha com mensagem clara em vez de 500.
+    try:
+        audit(conn_caso, usuario or origem, "tarefa_criar", f"{op.nome} #{tid}", gravaveis, ip)
+    except sqlite3.OperationalError as e:
+        inst.rollback()
+        _SEGREDOS.pop(uid, None)
+        raise ValueError("O caso está ocupado com outra operação gravando; tente de novo em instantes.") from e
     inst.commit()
-    audit(conn_caso, usuario or origem, "tarefa_criar", f"{op.nome} #{tid}", gravaveis, ip)
     return publica(inst.execute("SELECT * FROM tarefas WHERE id = ?", (tid,)).fetchone())
 
 
