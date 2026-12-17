@@ -124,6 +124,8 @@ export const urlPacoteCaso = (slug: string, nome: string) => `/api/admin/instanc
 export const urlAcessosXlsx = (filtros: Params) => `/api/google/acessos.xlsx${qs({ ...filtros, caso: casoAtual })}`;
 /** Pacote do Caso portátil, zipado na hora. */
 export const urlPacotePortatil = (nome: string) => `/api/portatil/pacotes/${encodeURIComponent(nome)}.zip${qs({ caso: casoAtual })}`;
+/** Pacote de markdown para IA, zipado na hora. */
+export const urlPacoteMarkdown = (nome: string) => `/api/markdown/pacotes/${encodeURIComponent(nome)}.zip${qs({ caso: casoAtual })}`;
 export const urlPacoteLeitor = (nome: string) => `/api/leitor/pacotes/${encodeURIComponent(nome)}.zip${qs({ caso: casoAtual })}`;
 export const urlExportConversa = (id: number) => `/api/export/conversa/${id}.txt${qs({ caso: casoAtual })}`;
 export const urlEventosTarefa = (id: number) => `/api/tarefas/${id}/eventos${qs({ caso: casoAtual })}`;
