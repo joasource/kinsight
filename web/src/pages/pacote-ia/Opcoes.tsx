@@ -46,12 +46,6 @@ export function Opcoes({ sel, mudar, opcoes }: { sel: Selecao; mudar: (p: Partia
         <Fichas rotulo="Tipos de item" opcoes={opcoes.tipos_item} valor={sel.tipos_item} onChange={(tipos_item) => mudar({ tipos_item })} />
       </div>
 
-      <div className="space-y-1.5">
-        <div className="text-xs font-medium text-muted">Acervos além das conversas</div>
-        <Fichas rotulo="Acervos" opcoes={opcoes.acervos} valor={sel.acervos} onChange={(acervos) => mudar({ acervos })} />
-        <div className="text-xs text-faint">Valem quando você não marca conversas uma a uma; para levar só alguns, marque-os na lista.</div>
-      </div>
-
       <fieldset className="space-y-1.5">
         <legend className="mb-1 text-xs font-medium text-muted">Conteúdo de cada item</legend>
         {opcoes.conteudos.map((c) => (

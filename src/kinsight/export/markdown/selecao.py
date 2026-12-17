@@ -313,6 +313,10 @@ def itens_da_conversa(conn: sqlite3.Connection, p: ParamsMarkdown, tz: str, conv
     ).fetchall()
 
 
+# "Relevante" na lista de conversas: relevância 2 ou 3 da triagem (já com o ajuste do analista), na escala do recorte.
+REL_RELEVANTE = 2
+
+
 def conversas_selecionaveis(conn: sqlite3.Connection) -> list[dict]:
     """Todas as conversas do caso (diálogo, e-mail e acervo) para o analista marcar: categoria, conta, fontes e
     contagem só das fontes ativas e das mensagens principais, numa consulta só."""
@@ -320,8 +324,10 @@ def conversas_selecionaveis(conn: sqlite3.Connection) -> list[dict]:
         f"""SELECT c.id, c.rotulo, c.nome, c.numero, c.jid, c.tipo, c.app, c.conta_id,
                    coalesce(ct.rotulo, ct.numero) AS conta, {_CATEGORIA} AS categoria,
                    count(*) AS itens, min(a.ts_utc) AS inicio, max(a.ts_utc) AS fim,
-                   group_concat(DISTINCT a.fonte_id) AS fontes
+                   group_concat(DISTINCT a.fonte_id) AS fontes,
+                   sum(CASE WHEN ({REL_SQL}) >= {REL_RELEVANTE} THEN 1 ELSE 0 END) AS relevantes
             FROM audios a JOIN conversas c ON c.id = a.conversa_id LEFT JOIN contas ct ON ct.id = c.conta_id
+                 LEFT JOIN llm_itens l ON l.audio_id = a.id LEFT JOIN revisoes r ON r.audio_id = a.id
             WHERE {ativa()} AND {principal()} GROUP BY c.id ORDER BY c.id"""
     ).fetchall()
     return [
@@ -334,6 +340,7 @@ def conversas_selecionaveis(conn: sqlite3.Connection) -> list[dict]:
             "conta": r["conta"],
             "fontes": sorted(int(x) for x in (r["fontes"] or "").split(",") if x),
             "itens": r["itens"],
+            "relevantes": r["relevantes"] or 0,
             "inicio": r["inicio"],
             "fim": r["fim"],
         }

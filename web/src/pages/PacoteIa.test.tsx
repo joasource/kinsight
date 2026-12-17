@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui";
 import { Envoltorio, resposta } from "@/test/util";
@@ -54,8 +54,32 @@ const PREVIA = {
   avisos: [],
 };
 const CONVERSAS = [
-  { id: 1, nome: "Contato X", tipo: "individual", categoria: "conversa", conta_id: 1, conta: "5527900000001", fontes: [1], itens: 8, inicio: null, fim: null },
-  { id: 2, nome: "Grupo da obra", tipo: "grupo", categoria: "conversa", conta_id: 1, conta: "5527900000001", fontes: [1], itens: 2, inicio: null, fim: null },
+  {
+    id: 1,
+    nome: "Contato X",
+    tipo: "individual",
+    categoria: "conversa",
+    conta_id: 1,
+    conta: "5527900000001",
+    fontes: [1],
+    itens: 8,
+    relevantes: 5,
+    inicio: "2024-01-02T10:00:00Z",
+    fim: "2024-03-01T10:00:00Z",
+  },
+  {
+    id: 2,
+    nome: "Grupo da obra",
+    tipo: "grupo",
+    categoria: "conversa",
+    conta_id: 1,
+    conta: "5527900000001",
+    fontes: [1],
+    itens: 2,
+    relevantes: 0,
+    inicio: null,
+    fim: null,
+  },
 ];
 
 /** O servidor falso: responde por rota e guarda os corpos enviados (prévia e modelo salvo). */
@@ -97,7 +121,7 @@ describe("Pacote para IA", () => {
   it("mostra a prévia com o padrão: todas as conversas, todo o conteúdo, destino só arquivo", async () => {
     const { previas } = montar();
     expect(await screen.findByText("650")).toBeTruthy(); // tokens estimados
-    expect(previas[0]).toMatchObject({ conversas: [], tipos_item: [], destino: "arquivo", recorte: "tudo", de: null, max_tokens_arquivo: 50000 });
+    expect(previas[0]).toMatchObject({ conversas: [1, 2], tipos_item: [], destino: "arquivo", recorte: "tudo", de: null, max_tokens_arquivo: 50000 });
     expect((previas[0].conteudo as string[]).length).toBe(6);
     expect(screen.getByRole("button", { name: /Gerar pacote/ }).hasAttribute("disabled")).toBe(false);
   });
@@ -107,19 +131,38 @@ describe("Pacote para IA", () => {
     await screen.findByText("650");
     fireEvent.click(screen.getByRole("button", { name: "Áudio" }));
     await waitFor(() => expect(previas.at(-1)).toMatchObject({ tipos_item: ["audio"] }));
-    fireEvent.click(screen.getByRole("button", { name: "E-mails" }));
-    await waitFor(() => expect(previas.at(-1)).toMatchObject({ acervos: ["emails"] }));
   });
 
-  it("escolher conversas uma a uma: sem nenhuma marcada não gera; marcada, vai o id", async () => {
+  it("a lista abre com as conversas marcadas; filtra, ordena e marca as listadas; sem nenhuma marcada não gera", async () => {
     const { previas } = montar();
     await screen.findByText("650");
-    fireEvent.click(screen.getByLabelText(/Só as que eu marcar/));
+    expect(await screen.findByText(/2 marcada\(s\) de 2/)).toBeTruthy();
+    const nomes = () =>
+      within(screen.getByTestId("lista-conversas"))
+        .getAllByRole("checkbox")
+        .map((c) => c.closest("label")!.textContent);
+    // ordem alfabética por padrão; clicar em Itens ordena do maior para o menor
+    expect(nomes()[0]).toContain("Contato X");
+    fireEvent.click(screen.getByRole("button", { name: "Ordenar por Relevantes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ordenar por Relevantes" }));
+    expect(nomes()[0]).toContain("Grupo da obra");
+    // filtro por coluna: só grupos
+    fireEvent.change(screen.getByLabelText("Filtrar Tipo"), { target: { value: "Grupo" } });
+    expect(nomes()).toHaveLength(1);
+    // desmarcar as listadas tira só o grupo
+    fireEvent.click(screen.getByRole("button", { name: "desmarcar as listadas" }));
+    await waitFor(() => expect(previas.at(-1)).toMatchObject({ conversas: [1] }));
+    // mínimo de relevantes
+    fireEvent.change(screen.getByLabelText("Filtrar Tipo"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Filtrar Relevantes (mínimo)"), { target: { value: "3" } });
+    expect(nomes()).toHaveLength(1);
+    expect(nomes()[0]).toContain("Contato X");
+    // limpar a marcação: não gera
+    fireEvent.click(screen.getByRole("button", { name: "limpar marcação" }));
     expect(await screen.findByText(/Marque ao menos uma conversa/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /Gerar pacote/ }).hasAttribute("disabled")).toBe(true);
-    const caixa = (await screen.findByText("Grupo da obra")).closest("label")!.querySelector("input")!;
-    fireEvent.click(caixa);
-    await waitFor(() => expect(previas.at(-1)).toMatchObject({ conversas: [2] }));
+    fireEvent.click(screen.getByRole("button", { name: "marcar as listadas" }));
+    await waitFor(() => expect(previas.at(-1)).toMatchObject({ conversas: [1] }));
     expect(screen.getByRole("button", { name: /Gerar pacote/ }).hasAttribute("disabled")).toBe(false);
   });
 

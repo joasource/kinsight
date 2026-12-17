@@ -50,6 +50,7 @@ class ConversaMarkdown(Resposta):
     conta: str | None
     fontes: list[int]
     itens: int
+    relevantes: int
     inicio: str | None
     fim: str | None
 

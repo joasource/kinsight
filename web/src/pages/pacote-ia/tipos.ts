@@ -54,15 +54,16 @@ export const PADRAO: Selecao = {
   destino: "arquivo",
 };
 
-/** O que vai ao servidor: datas vazias viram nulo; só as conversas marcadas valem quando o analista escolheu escolher. */
-export function paraParametros(s: Selecao, escolher: boolean): Record<string, unknown> {
-  return { ...s, conversas: escolher ? s.conversas : [], de: s.de || null, ate: s.ate || null };
+/** O que vai ao servidor: datas vazias viram nulo; as conversas marcadas na lista são a seleção. */
+export function paraParametros(s: Selecao): Record<string, unknown> {
+  return { ...s, de: s.de || null, ate: s.ate || null };
 }
 
 /** Abre um modelo salvo: campos que o modelo não tem (modelo antigo) ficam com o padrão. */
 export function doModelo(parametros: Record<string, unknown>): Selecao {
   const m = { ...PADRAO, ...parametros } as Selecao;
-  return { ...m, de: m.de ?? "", ate: m.ate ?? "", destino: PADRAO.destino };
+  // contas, fontes, tipo de conversa e participantes saíram da tela: viraram filtros da própria lista; modelo antigo que os usava volta sem eles
+  return { ...m, contas: [], fontes: [], tipo_conversa: "todas", participantes: [], de: m.de ?? "", ate: m.ate ?? "", destino: PADRAO.destino };
 }
 
 /** Liga ou desliga um valor numa lista, sem repetir. */
