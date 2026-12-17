@@ -45,6 +45,7 @@ def test_opcoes_conversas_e_participantes(client):
     assert o["autorizacao_registrada"] is False and o["fontes"] and any(m["nome"] == "pix" for m in o["marcadores"])
     conv = client.get("/api/markdown/conversas").json()["itens"]
     assert conv and all(c["categoria"] == "conversa" and c["itens"] > 0 for c in conv)
+    assert all(0 <= c["relevantes"] <= c["itens"] for c in conv)
     assert "itens" in client.get("/api/markdown/participantes").json()
 
 

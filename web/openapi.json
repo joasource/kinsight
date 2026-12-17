@@ -14784,6 +14784,10 @@
             "title": "Nome",
             "type": "string"
           },
+          "relevantes": {
+            "title": "Relevantes",
+            "type": "integer"
+          },
           "tipo": {
             "title": "Tipo",
             "type": "string"
@@ -14798,6 +14802,7 @@
           "conta",
           "fontes",
           "itens",
+          "relevantes",
           "inicio",
           "fim"
         ],

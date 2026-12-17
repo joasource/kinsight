@@ -10403,6 +10403,8 @@ export interface components {
             itens: number;
             /** Nome */
             nome: string;
+            /** Relevantes */
+            relevantes: number;
             /** Tipo */
             tipo: string;
         };

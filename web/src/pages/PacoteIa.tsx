@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Download, FileText } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, previaDe, urlPacoteMarkdown } from "@/api/client";
 import type { OpcoesMarkdown, PacoteMarkdown, Tarefa } from "@/api/types";
@@ -22,11 +22,10 @@ export default function PacoteIa() {
   const nav = useNavigate();
   const toast = useToast();
   const [sel, setSel] = useState<Selecao>(PADRAO);
-  const [escolher, setEscolher] = useState(false); // marcar conversas uma a uma
-  const mudar = (p: Partial<Selecao>) => setSel((s) => ({ ...s, ...p }));
+  const mudar = useCallback((p: Partial<Selecao>) => setSel((s) => ({ ...s, ...p })), []);
   const opcoes = useQuery({ queryKey: ["markdown-opcoes"], queryFn: () => api.get<OpcoesMarkdown>("/markdown/opcoes") });
-  const params = paraParametros(sel, escolher);
-  const semConversa = escolher && sel.conversas.length === 0;
+  const params = paraParametros(sel);
+  const semConversa = sel.conversas.length === 0;
   const previa = useQuery({
     queryKey: ["previa-markdown", params],
     queryFn: () => previaDe("exportar_markdown", params),
@@ -53,21 +52,23 @@ export default function PacoteIa() {
       </Cabecalho>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
         {podeEditar && (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="space-y-4">
-              <Modelos sel={sel} aplicar={(s) => setSel(s)} podeEditar={podeEditar} />
-              <Conversas sel={sel} mudar={mudar} escolher={escolher} setEscolher={setEscolher} opcoes={opcoes.data} />
-              <Opcoes sel={sel} mudar={mudar} opcoes={opcoes.data} />
+          <>
+            <Modelos sel={sel} aplicar={(s) => setSel(s)} podeEditar={podeEditar} />
+            <Conversas sel={sel} mudar={mudar} opcoes={opcoes.data} />
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="space-y-4">
+                <Opcoes sel={sel} mudar={mudar} opcoes={opcoes.data} />
+              </div>
+              <div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
+                <Previa pv={pv} carregando={previa.isFetching} destino={sel.destino} setDestino={(destino) => mudar({ destino })} />
+                {previa.error && <Erro erro={previa.error} />}
+                {blocoDestino}
+                {recusada && (
+                  <div className="text-xs text-warn">Registre a autorização para IA externa nas configurações do caso para poder gerar com este destino.</div>
+                )}
+              </div>
             </div>
-            <div className="space-y-4 lg:sticky lg:top-0 lg:self-start">
-              <Previa pv={pv} carregando={previa.isFetching} destino={sel.destino} setDestino={(destino) => mudar({ destino })} />
-              {previa.error && <Erro erro={previa.error} />}
-              {blocoDestino}
-              {recusada && (
-                <div className="text-xs text-warn">Registre a autorização para IA externa nas configurações do caso para poder gerar com este destino.</div>
-              )}
-            </div>
-          </div>
+          </>
         )}
         {!podeEditar && <div className="text-sm text-muted">Gerar o pacote exige acesso de escrita ao caso. Os pacotes já gerados aparecem abaixo.</div>}
 
