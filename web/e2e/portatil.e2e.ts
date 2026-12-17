@@ -660,8 +660,12 @@ test("Leitor: apagar o marcador do analista no Gerenciar o esconde do painel e d
   const pacote = await pacoteId(page);
   const guardado = guardadoDe(page, pacote);
   try {
-    await filtros(page);
-    await page.locator("#btnFiltroMarc").click();
+    // o painel da conversa termina de desenhar logo depois do clique na conversa e refaz a barra, fechando o menu que acabou de abrir:
+    // abrir o menu e clicar no filtro de marcador é um passo só, repetido até o menu ficar de pé
+    await expect(async () => {
+      await filtros(page);
+      await page.locator("#btnFiltroMarc").click({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
     await page.locator("#menuFiltroMarc [data-gerenciar]").click();
     const linha = page.locator('#gerMarc [data-gm="Marcador E2E"]');
     await expect(linha).toContainText("do analista");
