@@ -20,6 +20,7 @@ const PAGINAS: { rota: string; marca: string | RegExp; noCelular?: string }[] = 
   { rota: "/calendario", marca: "Este caso não tem eventos de calendário" },
   { rota: "/fotos", marca: "Este caso não tem fotos da nuvem" },
   { rota: "/atividade", marca: "Este caso não tem atividade do Google" },
+  { rota: "/atividade-aparelho", marca: "Este caso não tem atividade do aparelho" },
   { rota: "/participantes", marca: "Participantes" },
   { rota: "/rede", marca: "Comunidades (1)" },
   { rota: "/cruzamento", marca: "Cruzamento de fontes" },

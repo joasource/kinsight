@@ -3289,6 +3289,34 @@
         "title": "Aplicar",
         "type": "object"
       },
+      "AppAtividadeAparelho": {
+        "properties": {
+          "aberturas": {
+            "title": "Aberturas",
+            "type": "integer"
+          },
+          "app": {
+            "title": "App",
+            "type": "string"
+          },
+          "bytes_rx": {
+            "title": "Bytes Rx",
+            "type": "integer"
+          },
+          "bytes_tx": {
+            "title": "Bytes Tx",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "app",
+          "aberturas",
+          "bytes_rx",
+          "bytes_tx"
+        ],
+        "title": "AppAtividadeAparelho",
+        "type": "object"
+      },
       "AppBackupGoogle": {
         "description": "Backup de um aplicativo (cifrado): só a ficha.",
         "properties": {
@@ -20195,6 +20223,106 @@
         "title": "EventoAcervo",
         "type": "object"
       },
+      "EventoAtividadeAparelho": {
+        "properties": {
+          "acao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acao"
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
+          "dia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dia"
+          },
+          "fonte_id": {
+            "title": "Fonte Id",
+            "type": "integer"
+          },
+          "hora": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hora"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "ts_utc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ts Utc"
+          }
+        },
+        "required": [
+          "id",
+          "fonte_id",
+          "tipo",
+          "app",
+          "origem",
+          "acao",
+          "texto",
+          "ts_utc",
+          "dia",
+          "hora"
+        ],
+        "title": "EventoAtividadeAparelho",
+        "type": "object"
+      },
       "EventoLinha": {
         "description": "Um fato (datado pelo item-fonte) ou um item de relevância 3 sem fato extraído.",
         "properties": {
@@ -23861,6 +23989,41 @@
         "title": "FonteApple",
         "type": "object"
       },
+      "FonteAtividadeAparelho": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lido_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lido Em"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "n",
+          "lido_em"
+        ],
+        "title": "FonteAtividadeAparelho",
+        "type": "object"
+      },
       "FonteCaso": {
         "properties": {
           "atualizado_em": {
@@ -25915,6 +26078,24 @@
           "livre"
         ],
         "title": "GpuInicial",
+        "type": "object"
+      },
+      "GrupoAtividadeAparelho": {
+        "properties": {
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grupo",
+          "n"
+        ],
+        "title": "GrupoAtividadeAparelho",
         "type": "object"
       },
       "GrupoDetalhe": {
@@ -31896,6 +32077,39 @@
         "title": "Lacuna",
         "type": "object"
       },
+      "LacunaAtividadeAparelho": {
+        "properties": {
+          "apos_desligamento": {
+            "title": "Apos Desligamento",
+            "type": "boolean"
+          },
+          "fim": {
+            "title": "Fim",
+            "type": "string"
+          },
+          "horas": {
+            "title": "Horas",
+            "type": "number"
+          },
+          "inicio": {
+            "title": "Inicio",
+            "type": "string"
+          },
+          "janelas_rede": {
+            "title": "Janelas Rede",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "inicio",
+          "fim",
+          "horas",
+          "apos_desligamento",
+          "janelas_rede"
+        ],
+        "title": "LacunaAtividadeAparelho",
+        "type": "object"
+      },
       "LadoComparacao": {
         "description": "Uma conversa com um dos perfis. Falha na IA: ``erro`` e só os contadores de chamadas.",
         "properties": {
@@ -32609,6 +32823,45 @@
           "total"
         ],
         "title": "LinhaDoTempo",
+        "type": "object"
+      },
+      "LinhaDoTempoAtividadeAparelho": {
+        "properties": {
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/EventoAtividadeAparelho"
+            },
+            "title": "Eventos",
+            "type": "array"
+          },
+          "grupos": {
+            "items": {
+              "$ref": "#/components/schemas/GrupoAtividadeAparelho"
+            },
+            "title": "Grupos",
+            "type": "array"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "eventos",
+          "total",
+          "pagina",
+          "limite",
+          "grupos"
+        ],
+        "title": "LinhaDoTempoAtividadeAparelho",
         "type": "object"
       },
       "LinhaOperacao": {
@@ -34110,6 +34363,9 @@
           "importar_arquivos_aparelho": {
             "$ref": "#/components/schemas/ResultadoArquivosDaFonte"
           },
+          "importar_atividade_aparelho": {
+            "$ref": "#/components/schemas/ResultadoAtividadeAparelho"
+          },
           "importar_emails_ufdr": {
             "$ref": "#/components/schemas/ResultadoEmailsUfdr"
           },
@@ -34220,6 +34476,7 @@
           "identificar_pessoas",
           "importar_apple",
           "importar_arquivos_aparelho",
+          "importar_atividade_aparelho",
           "importar_emails_ufdr",
           "importar_fotos",
           "importar_google",
@@ -40649,6 +40906,69 @@
           "distribuicoes"
         ],
         "title": "PainelAndamento",
+        "type": "object"
+      },
+      "PainelAtividadeAparelho": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppAtividadeAparelho"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/FonteAtividadeAparelho"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "lacunas": {
+            "items": {
+              "$ref": "#/components/schemas/LacunaAtividadeAparelho"
+            },
+            "title": "Lacunas",
+            "type": "array"
+          },
+          "mapa": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Mapa",
+            "type": "array"
+          },
+          "rede": {
+            "items": {
+              "$ref": "#/components/schemas/RedeAtividadeAparelho"
+            },
+            "title": "Rede",
+            "type": "array"
+          },
+          "redes_wifi": {
+            "items": {
+              "$ref": "#/components/schemas/WifiAtividadeAparelho"
+            },
+            "title": "Redes Wifi",
+            "type": "array"
+          },
+          "resumo": {
+            "$ref": "#/components/schemas/ResumoAtividadeAparelho"
+          }
+        },
+        "required": [
+          "fontes",
+          "resumo",
+          "mapa",
+          "apps",
+          "rede",
+          "redes_wifi",
+          "lacunas"
+        ],
+        "title": "PainelAtividadeAparelho",
         "type": "object"
       },
       "PainelCaso": {
@@ -47211,6 +47531,70 @@
         "title": "Rede",
         "type": "object"
       },
+      "RedeAtividadeAparelho": {
+        "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
+          "bytes_rx": {
+            "title": "Bytes Rx",
+            "type": "integer"
+          },
+          "bytes_tx": {
+            "title": "Bytes Tx",
+            "type": "integer"
+          },
+          "janelas": {
+            "title": "Janelas",
+            "type": "integer"
+          },
+          "modo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modo"
+          },
+          "rede": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rede"
+          },
+          "roaming": {
+            "title": "Roaming",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app",
+          "rede",
+          "modo",
+          "roaming",
+          "janelas",
+          "bytes_rx",
+          "bytes_tx"
+        ],
+        "title": "RedeAtividadeAparelho",
+        "type": "object"
+      },
       "RedeIAFeito": {
         "properties": {
           "redigidos": {
@@ -49054,6 +49438,32 @@
         "title": "ResultadoArquivosDaFonte",
         "type": "object"
       },
+      "ResultadoAtividadeAparelho": {
+        "properties": {
+          "por_tipo": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Por Tipo",
+            "type": "object"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "ufdr_sha256": {
+            "title": "Ufdr Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "por_tipo",
+          "total",
+          "ufdr_sha256"
+        ],
+        "title": "ResultadoAtividadeAparelho",
+        "type": "object"
+      },
       "ResultadoAvaliacao": {
         "properties": {
           "aleatorios": {
@@ -50264,6 +50674,13 @@
                 "type": "null"
               }
             ]
+          },
+          "atividade_aparelho": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Atividade Aparelho",
+            "type": "object"
           },
           "contas": {
             "title": "Contas",
@@ -51972,6 +52389,85 @@
           "herdadas"
         ],
         "title": "ResultadoVozes",
+        "type": "object"
+      },
+      "ResumoAtividadeAparelho": {
+        "properties": {
+          "aberturas": {
+            "title": "Aberturas",
+            "type": "integer"
+          },
+          "conexoes": {
+            "title": "Conexoes",
+            "type": "integer"
+          },
+          "energia": {
+            "title": "Energia",
+            "type": "integer"
+          },
+          "eventos": {
+            "title": "Eventos",
+            "type": "integer"
+          },
+          "fim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "janelas_rede": {
+            "title": "Janelas Rede",
+            "type": "integer"
+          },
+          "notificacoes": {
+            "title": "Notificacoes",
+            "type": "integer"
+          },
+          "redes_wifi": {
+            "title": "Redes Wifi",
+            "type": "integer"
+          },
+          "ultimo_desligamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Desligamento"
+          }
+        },
+        "required": [
+          "aberturas",
+          "energia",
+          "notificacoes",
+          "conexoes",
+          "janelas_rede",
+          "redes_wifi",
+          "eventos",
+          "inicio",
+          "fim",
+          "ultimo_desligamento"
+        ],
+        "title": "ResumoAtividadeAparelho",
         "type": "object"
       },
       "ResumoGrupoAtividade": {
@@ -59884,6 +60380,38 @@
           "itens"
         ],
         "title": "VozesSituacao",
+        "type": "object"
+      },
+      "WifiAtividadeAparelho": {
+        "properties": {
+          "rede": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rede"
+          },
+          "seguranca": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seguranca"
+          }
+        },
+        "required": [
+          "rede",
+          "seguranca"
+        ],
+        "title": "WifiAtividadeAparelho",
         "type": "object"
       },
       "Zeradas": {
@@ -70067,6 +70595,298 @@
         "summary": "Listar",
         "tags": [
           "atividade"
+        ]
+      }
+    },
+    "/api/atividade-aparelho": {
+      "get": {
+        "description": "Resumo, mapa de calor, apps, rede e lacunas. ``de``/``ate``: dias (inclusivos) no fuso do caso.",
+        "operationId": "painel_api_atividade_aparelho_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fonte",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fonte"
+            }
+          },
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lacuna_h",
+            "required": false,
+            "schema": {
+              "default": 6,
+              "maximum": 240,
+              "minimum": 1,
+              "title": "Lacuna H",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelAtividadeAparelho"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Painel",
+        "tags": [
+          "atividade-aparelho"
+        ]
+      }
+    },
+    "/api/atividade-aparelho/eventos": {
+      "get": {
+        "description": "A linha do tempo: eventos do aparelho, do mais recente ao mais antigo.",
+        "operationId": "eventos_api_atividade_aparelho_eventos_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "fonte",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fonte"
+            }
+          },
+          {
+            "in": "query",
+            "name": "grupo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 30,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Grupo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App"
+            }
+          },
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Pagina",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinhaDoTempoAtividadeAparelho"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Eventos",
+        "tags": [
+          "atividade-aparelho"
         ]
       }
     },

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from kinsight.api.respostas.operacoes import importacao as resp
 from kinsight.casos import ConfigCaso
-from kinsight.db import audit, now_iso
+from kinsight.db import audit, now_iso, transaction
 from kinsight.ingest import sha256_arquivo
 from kinsight.tarefas.base import Contexto, Operacao, registrar
 from kinsight.tarefas.operacoes.comum import _caminho, _fonte
@@ -523,3 +523,56 @@ class ImportarArquivosAparelho(Operacao):
         _registrar_arquivos(ctx, p.fonte_id, r.__dict__)
         conn.commit()
         return r.__dict__ | {"ufdr_sha256": sha}
+
+
+# ─── Atividade do aparelho (v47) ──────────────────────────────────────────────
+
+
+class ParamsAtividadeAparelho(BaseModel):
+    fonte_id: int = Field(title="Fonte", ge=1)
+
+
+@registrar
+class ImportarAtividadeAparelho(Operacao):
+    nome = "importar_atividade_aparelho"
+    titulo = "Importar atividade do aparelho"
+    descricao = (
+        "Relê o relatório UFDR da fonte (sem alterá-lo) e grava os registros de uso do aparelho: ligar e desligar, "
+        "abrir app, notificações, Bluetooth e tráfego de rede. Aparecem na página Atividade do aparelho e não "
+        "entram nas contagens de mensagens nem na triagem da IA. Rodar de novo troca o que a fonte tinha."
+    )
+    Params = ParamsAtividadeAparelho
+    Resultado = resp.ResultadoAtividadeAparelho
+    exclusiva = False
+
+    def rotulo(self, p: ParamsAtividadeAparelho) -> str:
+        return f"Atividade do aparelho da fonte #{p.fonte_id}"
+
+    def validar(self, p: ParamsAtividadeAparelho, conn: sqlite3.Connection) -> None:
+        f = _fonte(conn, p.fonte_id)
+        if f["tipo"] != "ufdr":
+            raise ValueError("A atividade do aparelho vem do relatório UFDR.")
+        if not Path(f["caminho"]).is_file():
+            raise ValueError(f"Relatório UFDR não encontrado em {f['caminho']} (o disco está conectado?).")
+
+    def executar(self, ctx: Contexto, p: ParamsAtividadeAparelho) -> dict:
+        from kinsight.ingest.ufdr_ingestao.atividade import importar_de_ufdr
+
+        f = _fonte(ctx.conn, p.fonte_id)
+        ctx.etapa("Conferindo o SHA-256 do UFDR")
+        sha = sha256_arquivo(f["caminho"])
+        if f["sha256"] and sha.lower() != f["sha256"].lower():
+            raise ValueError(f"O arquivo em {f['caminho']} não é o UFDR importado nesta fonte (SHA-256 diferente).")
+        ctx.etapa("Lendo os registros de atividade do relatório")
+        with transaction(ctx.conn):
+            por_tipo = importar_de_ufdr(ctx.conn, f["caminho"], p.fonte_id, progresso=ctx.progresso)
+        total = sum(por_tipo.values())
+        ctx.log(
+            f"{total} registros de atividade gravados" if total else "O relatório não traz registros de atividade",
+            "info" if total else "aviso",
+        )
+        out = {"por_tipo": por_tipo, "total": total, "ufdr_sha256": sha}
+        audit(
+            ctx.conn, ctx.usuario, "atividade_aparelho_importar", str(p.fonte_id), json.dumps(out, ensure_ascii=False)
+        )
+        return out

@@ -86,6 +86,8 @@ def migrar_caso(conn: sqlite3.Connection, versao: int) -> None:
         _sha256_maiusculo(conn)
     # v43→v44: tabela emails (schema.sql), índice do leitor de e-mails; preenchida em init_db.
     # v44→v45: tabela emails_corpo (schema.sql), HTML do e-mail do UFDR; preenchida ao ler os e-mails do UFDR.
+    # v46→v47: tabela atividade_aparelho (schema.sql), logs de uso do aparelho no UFDR (ligar/desligar, app, rede);
+    # preenchida pela importação do UFDR e por importar_atividade_aparelho.
     # v45→v46: tabelas retornos_google, retorno_arquivos e consultas_google (schema.sql), retorno de dados cadastrais
     # do Google por ofício; preenchidas por importar_google.
     # v39→v40: tabela acessos_conta (schema.sql), acessos às contas Google; preenchida por ler_dados_google.
