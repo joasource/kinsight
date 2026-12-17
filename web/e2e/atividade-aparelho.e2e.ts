@@ -24,3 +24,16 @@ test("Atividade do aparelho: resumo, avisos, filtro por grupo e por app, rede e 
   await expect(main.getByText(/Nenhum intervalo desse tamanho|24,5 h|1 dias/).first()).toBeVisible();
   if (!celular(page)) await page.screenshot({ path: "test-results/atividade-aparelho.png", fullPage: true });
 });
+
+test("Atividade do aparelho: a página rola até o fim (Lacunas)", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kinsight.caso", "caso-aparelho"));
+  await page.setViewportSize({ width: 1366, height: 500 });
+  await page.goto("/atividade-aparelho");
+  await assentar(page);
+  const lacunas = page.locator("main").getByRole("heading", { name: "Lacunas" });
+  // a página rola por dentro (o main corta o excesso): sem isso a parte de baixo ficava inalcançável
+  const rolagem = page.getByTestId("atividade-aparelho");
+  await rolagem.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  expect(await rolagem.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect(lacunas).toBeInViewport();
+});
