@@ -20,6 +20,9 @@ from kinsight.ingest.ufdr import (
     ler_relatorio,
     modelos,
 )
+from kinsight.ingest.ufdr_ingestao.atividade import ATIVIDADE_MODELOS
+from kinsight.ingest.ufdr_ingestao.atividade import Coletor as AtividadeColetor
+from kinsight.ingest.ufdr_ingestao.atividade import registrar as registrar_atividade
 from kinsight.nomes import atualizar_nomes
 
 from .comum import TIPOS_MODELO, Progresso, ResultadoUfdr, _ident, _j
@@ -61,9 +64,12 @@ def ingerir_ufdr(
             contatos_genie: list[dict] = []
             contatos_nativos: set[str] = set()
             n = 0
-            for m in modelos(zf, TIPOS_MODELO):
+            atividade = AtividadeColetor()
+            for m in modelos(zf, TIPOS_MODELO | ATIVIDADE_MODELOS):
                 t = m["_tipo"]
-                if t == "Chat":
+                if t in ATIVIDADE_MODELOS:
+                    atividade.somar(m)
+                elif t == "Chat":
                     app = app_da_fonte(m.get("Source"))
                     dono = g.dono(m)
                     if dono is not None and _ident(dono):
@@ -112,6 +118,8 @@ def ingerir_ufdr(
             for c in contatos_genie:
                 if app_da_fonte(c.get("Source")) not in contatos_nativos:
                     g.contato(c)
+            res.atividade_aparelho = atividade.gravar(conn, fonte_id)
+            registrar_atividade(conn, fonte_id, res.atividade_aparelho)
             if res.emails:
                 montar_fios(conn)  # sem Message-ID no UFDR: só assunto e participantes (fio "s") ou e-mail sozinho
             res.titular_atribuido = unificar_titular(conn, fonte_id, g.aparelho_id)

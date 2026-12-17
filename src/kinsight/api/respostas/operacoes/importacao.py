@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from kinsight.api.respostas import Resposta
 from kinsight.api.respostas.casos import ConfigCaso
 from kinsight.api.respostas.fontes import FotosPerfilResumo
@@ -254,6 +256,7 @@ class ResultadoIngestaoUfdr(Resposta):
     fotos_hash_divergente: int
     arquivos_aparelho: ResultadoArquivosAparelho | None  # só com a opção
     membros_banco: ResultadoMembrosBanco | None = None  # desde a v28
+    atividade_aparelho: dict[str, int] = Field(default_factory=dict)  # tipo → linhas de atividade do aparelho (v47)
     emails: int = 0  # e-mails do relatório (v45)
     emails_sem_corpo: int = 0  # dos e-mails, os que vieram só com cabeçalho ou trecho
 
@@ -400,3 +403,9 @@ class ResultadoReapontar(Resposta):
     prefixos: list[TrocaDePrefixo]
     exatos: int
     backup: str
+
+
+class ResultadoAtividadeAparelho(Resposta):
+    por_tipo: dict[str, int]
+    total: int
+    ufdr_sha256: str

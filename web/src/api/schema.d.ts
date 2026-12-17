@@ -1657,6 +1657,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/atividade-aparelho": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Painel
+         * @description Resumo, mapa de calor, apps, rede e lacunas. ``de``/``ate``: dias (inclusivos) no fuso do caso.
+         */
+        get: operations["painel_api_atividade_aparelho_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/atividade-aparelho/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eventos
+         * @description A linha do tempo: eventos do aparelho, do mais recente ao mais antigo.
+         */
+        get: operations["eventos_api_atividade_aparelho_eventos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/atividade/localizar": {
         parameters: {
             query?: never;
@@ -7031,6 +7071,17 @@ export interface components {
              */
             remover: boolean;
         };
+        /** AppAtividadeAparelho */
+        AppAtividadeAparelho: {
+            /** Aberturas */
+            aberturas: number;
+            /** App */
+            app: string;
+            /** Bytes Rx */
+            bytes_rx: number;
+            /** Bytes Tx */
+            bytes_tx: number;
+        };
         /**
          * AppBackupGoogle
          * @description Backup de um aplicativo (cifrado): só a ficha.
@@ -11792,6 +11843,29 @@ export interface components {
             /** Ts Utc */
             ts_utc: string | null;
         };
+        /** EventoAtividadeAparelho */
+        EventoAtividadeAparelho: {
+            /** Acao */
+            acao: string | null;
+            /** App */
+            app: string | null;
+            /** Dia */
+            dia: string | null;
+            /** Fonte Id */
+            fonte_id: number;
+            /** Hora */
+            hora: string | null;
+            /** Id */
+            id: number;
+            /** Origem */
+            origem: string | null;
+            /** Texto */
+            texto: string;
+            /** Tipo */
+            tipo: string;
+            /** Ts Utc */
+            ts_utc: string | null;
+        };
         /**
          * EventoLinha
          * @description Um fato (datado pelo item-fonte) ou um item de relevância 3 sem fato extraído.
@@ -12810,6 +12884,17 @@ export interface components {
             /** Zips */
             zips: number;
         };
+        /** FonteAtividadeAparelho */
+        FonteAtividadeAparelho: {
+            /** Id */
+            id: number;
+            /** Lido Em */
+            lido_em: string | null;
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
+        };
         /** FonteCaso */
         FonteCaso: {
             /** Atualizado Em */
@@ -13415,6 +13500,13 @@ export interface components {
             total: number;
             /** Usado */
             usado: number;
+        };
+        /** GrupoAtividadeAparelho */
+        GrupoAtividadeAparelho: {
+            /** Grupo */
+            grupo: string;
+            /** N */
+            n: number;
         };
         /** GrupoDetalhe */
         GrupoDetalhe: {
@@ -14989,6 +15081,19 @@ export interface components {
             /** Dias */
             dias: number;
         };
+        /** LacunaAtividadeAparelho */
+        LacunaAtividadeAparelho: {
+            /** Apos Desligamento */
+            apos_desligamento: boolean;
+            /** Fim */
+            fim: string;
+            /** Horas */
+            horas: number;
+            /** Inicio */
+            inicio: string;
+            /** Janelas Rede */
+            janelas_rede: number;
+        };
         /**
          * LadoComparacao
          * @description Uma conversa com um dos perfis. Falha na IA: ``erro`` e só os contadores de chamadas.
@@ -15202,6 +15307,19 @@ export interface components {
         LinhaDoTempo: {
             /** Itens */
             itens: components["schemas"]["EventoLinha"][];
+            /** Total */
+            total: number;
+        };
+        /** LinhaDoTempoAtividadeAparelho */
+        LinhaDoTempoAtividadeAparelho: {
+            /** Eventos */
+            eventos: components["schemas"]["EventoAtividadeAparelho"][];
+            /** Grupos */
+            grupos: components["schemas"]["GrupoAtividadeAparelho"][];
+            /** Limite */
+            limite: number;
+            /** Pagina */
+            pagina: number;
             /** Total */
             total: number;
         };
@@ -15653,6 +15771,7 @@ export interface components {
             identificar_pessoas: components["schemas"]["ResultadoIdentificacao"];
             importar_apple: components["schemas"]["ResultadoApple"];
             importar_arquivos_aparelho: components["schemas"]["ResultadoArquivosDaFonte"];
+            importar_atividade_aparelho: components["schemas"]["ResultadoAtividadeAparelho"];
             importar_emails_ufdr: components["schemas"]["ResultadoEmailsUfdr"];
             importar_fotos: components["schemas"]["ResultadoFotos"];
             importar_google: components["schemas"]["ResultadoGoogle"];
@@ -17601,6 +17720,22 @@ export interface components {
             pendencias: components["schemas"]["SituacaoEtapas"];
             /** Status Transcricao */
             status_transcricao: components["schemas"]["StatusContado"][];
+        };
+        /** PainelAtividadeAparelho */
+        PainelAtividadeAparelho: {
+            /** Apps */
+            apps: components["schemas"]["AppAtividadeAparelho"][];
+            /** Fontes */
+            fontes: components["schemas"]["FonteAtividadeAparelho"][];
+            /** Lacunas */
+            lacunas: components["schemas"]["LacunaAtividadeAparelho"][];
+            /** Mapa */
+            mapa: number[][];
+            /** Rede */
+            rede: components["schemas"]["RedeAtividadeAparelho"][];
+            /** Redes Wifi */
+            redes_wifi: components["schemas"]["WifiAtividadeAparelho"][];
+            resumo: components["schemas"]["ResumoAtividadeAparelho"];
         };
         /** PainelCaso */
         PainelCaso: {
@@ -19571,6 +19706,23 @@ export interface components {
             nos: components["schemas"]["NoRede"][];
             periodo: components["schemas"]["PeriodoRede"];
         };
+        /** RedeAtividadeAparelho */
+        RedeAtividadeAparelho: {
+            /** App */
+            app: string | null;
+            /** Bytes Rx */
+            bytes_rx: number;
+            /** Bytes Tx */
+            bytes_tx: number;
+            /** Janelas */
+            janelas: number;
+            /** Modo */
+            modo: string | null;
+            /** Rede */
+            rede: string | null;
+            /** Roaming */
+            roaming: boolean;
+        };
         /** RedeIAFeito */
         RedeIAFeito: {
             /** Redigidos */
@@ -20128,6 +20280,17 @@ export interface components {
             /** Ufdr Sha256 */
             ufdr_sha256: string;
         };
+        /** ResultadoAtividadeAparelho */
+        ResultadoAtividadeAparelho: {
+            /** Por Tipo */
+            por_tipo: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /** Ufdr Sha256 */
+            ufdr_sha256: string;
+        };
         /** ResultadoAvaliacao */
         ResultadoAvaliacao: {
             aleatorios: components["schemas"]["ContagemAvaliacao"];
@@ -20511,6 +20674,10 @@ export interface components {
             /** Apagadas */
             apagadas: number;
             arquivos_aparelho: components["schemas"]["ResultadoArquivosAparelho"] | null;
+            /** Atividade Aparelho */
+            atividade_aparelho?: {
+                [key: string]: number;
+            };
             /** Contas */
             contas: number;
             /** Contatos */
@@ -21103,6 +21270,29 @@ export interface components {
             vetores?: components["schemas"]["VetoresVoz"] | null;
             /** Vozes */
             vozes: number;
+        };
+        /** ResumoAtividadeAparelho */
+        ResumoAtividadeAparelho: {
+            /** Aberturas */
+            aberturas: number;
+            /** Conexoes */
+            conexoes: number;
+            /** Energia */
+            energia: number;
+            /** Eventos */
+            eventos: number;
+            /** Fim */
+            fim: string | null;
+            /** Inicio */
+            inicio: string | null;
+            /** Janelas Rede */
+            janelas_rede: number;
+            /** Notificacoes */
+            notificacoes: number;
+            /** Redes Wifi */
+            redes_wifi: number;
+            /** Ultimo Desligamento */
+            ultimo_desligamento: string | null;
         };
         /** ResumoGrupoAtividade */
         ResumoGrupoAtividade: {
@@ -23346,6 +23536,13 @@ export interface components {
             };
             /** Vozes */
             vozes: number;
+        };
+        /** WifiAtividadeAparelho */
+        WifiAtividadeAparelho: {
+            /** Rede */
+            rede: string | null;
+            /** Seguranca */
+            seguranca: string | null;
         };
         /** Zeradas */
         Zeradas: {
@@ -27402,6 +27599,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginaAtividade"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    painel_api_atividade_aparelho_get: {
+        parameters: {
+            query?: {
+                fonte?: number | null;
+                de?: string | null;
+                ate?: string | null;
+                lacuna_h?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelAtividadeAparelho"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eventos_api_atividade_aparelho_eventos_get: {
+        parameters: {
+            query?: {
+                fonte?: number | null;
+                grupo?: string | null;
+                app?: string | null;
+                de?: string | null;
+                ate?: string | null;
+                q?: string | null;
+                pagina?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinhaDoTempoAtividadeAparelho"];
                 };
             };
             /** @description Validation Error */

@@ -20,6 +20,7 @@ from kinsight.api.routes import (
     anexos,
     arquivos,
     atividade,
+    atividade_aparelho,
     audios,
     auth,
     calendario,
@@ -227,6 +228,7 @@ def create_app(despachar: bool = True) -> FastAPI:
         calendario,
         fotos_acervo,
         atividade,
+        atividade_aparelho,
     ):
         app.include_router(r.router)
     app.openapi = lambda: _openapi(app)

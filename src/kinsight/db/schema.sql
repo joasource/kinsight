@@ -1475,3 +1475,27 @@ CREATE INDEX IF NOT EXISTS ix_consultas_google_arquivo ON consultas_google(arqui
 CREATE INDEX IF NOT EXISTS ix_consultas_google_fonte ON consultas_google(fonte_id);
 CREATE INDEX IF NOT EXISTS ix_consultas_google_valor ON consultas_google(valor);
 CREATE INDEX IF NOT EXISTS ix_consultas_google_android ON consultas_google(android_id);
+
+-- v47: registros de atividade do aparelho (UFDR): ligar/desligar, abrir app, notificação, Bluetooth e tráfego de
+-- rede. Não são mensagens (nada disso entra em "audios", nas contagens nem na triagem da IA); cada linha aponta o
+-- modelo do report.xml (modelo_id) e some junto com a fonte.
+CREATE TABLE IF NOT EXISTS atividade_aparelho (
+    id        INTEGER PRIMARY KEY,
+    fonte_id  INTEGER NOT NULL REFERENCES fontes(id) ON DELETE CASCADE,
+    tipo      TEXT NOT NULL,             -- energia | app | notificacao | conexao | evento | rede | wifi
+    ts_epoch  INTEGER,                   -- início (UTC); nulo = o relatório não traz hora
+    ts_utc    TEXT,
+    fim_epoch INTEGER,                   -- só na rede (janela de contagem)
+    app       TEXT,                      -- identificador do pacote (com.exemplo.app), quando há
+    origem    TEXT,                      -- "Source" do relatório (Digital Wellbeing, Network Stats, Bluetooth Devices…)
+    acao      TEXT,                      -- ligou | desligou | BringToFocus | Paired …
+    valor     TEXT,                      -- texto curto para a linha do tempo
+    rede      TEXT,                      -- SSID
+    bytes_rx  INTEGER,
+    bytes_tx  INTEGER,
+    modo      TEXT,                      -- Background | Foreground (rede)
+    detalhes  TEXT,                      -- JSON com o resto (roaming, tipo de conexão, notas…)
+    modelo_id TEXT                       -- id do modelo no report.xml
+);
+CREATE INDEX IF NOT EXISTS ix_atividade_aparelho_fonte ON atividade_aparelho(fonte_id, tipo, ts_epoch);
+CREATE INDEX IF NOT EXISTS ix_atividade_aparelho_app ON atividade_aparelho(fonte_id, app);

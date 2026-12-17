@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (as linhas largas ficam nos blocos "fmt: skip" dos dados sintéticos)
 """Gera um relatório UFDR SINTÉTICO (Cellebrite) para os testes — nenhum dado real de caso.
 
 Reproduz as particularidades vistas em relatórios reais: decodificador nativo e "Genie" do mesmo
@@ -728,4 +729,70 @@ def gerar_ufdr_emails(pasta: Path) -> Path:
         zf.writestr("report.xml", xml)
         for _fid, _cam, loc, conteudo, _sha in arquivos:
             zf.writestr(loc, conteudo)
+    return destino
+
+
+def _modelo(tipo: str, ident: str, **campos) -> str:
+    """Modelo do relatório com os campos dados: ``("ts", "2024-…")`` = TimeStamp, tupla/lista = multiField."""
+    xml = ""
+    for nome, v in campos.items():
+        if isinstance(v, tuple) and v and v[0] == "ts":
+            xml += _f(nome, v[1], "TimeStamp")
+        elif isinstance(v, (tuple, list)):
+            xml += _lista(nome, tuple(v))
+        else:
+            xml += _f(nome, v)
+    return f'<model type="{tipo}" id="{ident}" deleted_state="Intact">{xml}</model>'
+
+
+def gerar_ufdr_atividade(pasta: Path) -> Path:
+    """Aparelho só com registros de atividade (sem mensagens): o desligamento vem repetido como ``PoweringEvent`` e
+    ``DeviceEvent``; usos de app em dois dias com um intervalo de mais de seis horas; notificação, Bluetooth, redes
+    Wi-Fi e janelas de tráfego (uma em roaming). Datas em UTC (fuso do caso: -03:00)."""
+    pasta.mkdir(parents=True, exist_ok=True)
+
+    def ts(dia: str, hora: str) -> tuple[str, str]:
+        return ("ts", f"2024-05-{dia}T{hora}.000+00:00")
+
+    bem_estar = "Digital Wellbeing"
+    usos = [("chat", "06", "10:00:00"), ("chat", "06", "10:05:00"), ("mapa", "06", "10:30:00")]
+    usos += [("chat", "06", "23:00:00"), ("chat", "07", "23:30:00")]
+    rede = {"Source": "Network Stats", "NetworkConnectionType": "Wireless"}
+    modelos = {
+        "PoweringEvent": [
+            _modelo("PoweringEvent", "pw-1", Element="Device", TimeStamp=ts("06", "12:00:00"), Event="Off"),
+            _modelo("PoweringEvent", "pw-2", Element="Device", TimeStamp=ts("06", "14:00:00"), Event="On"),
+        ],
+        "DeviceEvent": [
+            _modelo("DeviceEvent", "de-1", Source=bem_estar, StartTime=ts("06", "12:00:00"), EventType="PowerEvent", Value="Power off"),
+            _modelo("DeviceEvent", "de-2", Source=bem_estar, StartTime=ts("06", "15:00:00"), EventType="ScreenEvent", Value="Unlock"),
+        ],
+        "AppsUsageLog": [
+            _modelo("AppsUsageLog", f"ap-{i}", Source=bem_estar, Identifier=f"com.exemplo.{app}", StartTime=ts(dia, hora), Action="BringToFocus")
+            for i, (app, dia, hora) in enumerate(usos)
+        ],
+        "Notification": [
+            _modelo("Notification", "no-1", Source=bem_estar, TimeStamp=ts("06", "10:01:00"), Notes=["Notification From: com.exemplo.chat"])
+        ],
+        "DeviceConnectivity": [
+            _modelo("DeviceConnectivity", "dc-1", Source="Bluetooth Devices", DeviceName="Fone Teste", StartTime=ts("06", "09:00:00"), ConnectivityMethod="Bluetooth", ConnectivityNature="Paired")
+        ],
+        "NetworkUsage": [
+            _modelo("NetworkUsage", "nu-1", **rede, SSId="RedeCasa", DateStarted=ts("06", "10:00:00"), DateEnded=ts("06", "12:00:00"), NumberOfBytesReceived="1000", NumberOfBytesSent="200", IsRoaming=False, UsageMode="Foreground", ApplicationId="com.exemplo.chat"),
+            _modelo("NetworkUsage", "nu-2", **rede, SSId="Movel", DateStarted=ts("06", "16:00:00"), DateEnded=ts("06", "18:00:00"), NumberOfBytesReceived="50", NumberOfBytesSent="5", IsRoaming=True, UsageMode="Background", ApplicationId="com.exemplo.mapa"),
+        ],
+        "WirelessNetwork": [_modelo("WirelessNetwork", "wn-1", Source="WiFi", SSId="RedeCasa", SecurityMode="WPA_PSK")],
+    }  # fmt: skip
+    corpo = "".join(f'<modelType type="{t}">{"".join(ms)}</modelType>' for t, ms in modelos.items())
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<project id="p4" name="APARELHO DE ATIVIDADE" reportVersion="7.48" extractionType="FileSystem" '
+        'xmlns="http://pa.cellebrite.com/report/2.0">'
+        '<metadata section="Device Info"><item name="IMEI"><![CDATA[350000000000004]]></item>'
+        '<item name="DeviceInfoDetectedModel"><![CDATA[Modelo Atividade]]></item></metadata>'
+        "<taggedFiles></taggedFiles><decodedData>" + corpo + "</decodedData></project>"
+    )
+    destino = pasta / "atividade.ufdr"
+    with zipfile.ZipFile(destino, "w") as zf:
+        zf.writestr("report.xml", xml)
     return destino

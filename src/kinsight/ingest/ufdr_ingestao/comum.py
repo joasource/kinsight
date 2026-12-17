@@ -38,6 +38,7 @@ class ResultadoUfdr:
     fotos_perfil: int = 0
     fotos_hash_divergente: int = 0
     arquivos_aparelho: dict | None = None  # só com a opção: ver ingest.arquivos_aparelho
+    atividade_aparelho: dict[str, int] = field(default_factory=dict)  # tipo → linhas em atividade_aparelho (v47)
     membros_banco: dict | None = None  # ex-membros, entrada e dono pelo banco do WhatsApp (ingest.membros_whatsapp)
 
 
