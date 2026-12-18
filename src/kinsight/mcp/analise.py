@@ -204,8 +204,23 @@ def listar_fatos(
         return s.saida(resp, [f["item"] for f in fatos])
 
 
-def ler_dossie(ctx: Contexto, caso: str, conversa_id: int, incluir_sugestoes: bool = False) -> dict:
-    params = {"conversa_id": conversa_id, "incluir_sugestoes": bool(incluir_sugestoes)}
+def ler_dossie(
+    ctx: Contexto,
+    caso: str,
+    conversa_id: int,
+    incluir_sugestoes: bool = False,
+    limite_fios: int = 50,
+    offset_fios: int = 0,
+) -> dict:
+    # a conversa grande chega a centenas de fios (a maior parte do tamanho da resposta): vão em páginas
+    limite_fios = max(1, min(int(limite_fios), 200))
+    offset_fios = max(0, int(offset_fios))
+    params = {
+        "conversa_id": conversa_id,
+        "incluir_sugestoes": bool(incluir_sugestoes),
+        "limite_fios": limite_fios,
+        "offset_fios": offset_fios,
+    }
     with SessaoCaso(ctx, caso, "ler_dossie", params) as s:
         c = s.conn
         if not c.execute(
@@ -254,9 +269,13 @@ def ler_dossie(ctx: Contexto, caso: str, conversa_id: int, incluir_sugestoes: bo
                 lista.append(x)
             secoes[sec] = lista
         fios = []
-        for f in d["fios"]:
-            if f["estado"] == "descartado" or (f["estado"] == "pendente" and not incluir_sugestoes):
-                continue
+        visiveis = [
+            f
+            for f in d["fios"]
+            if f["estado"] != "descartado" and not (f["estado"] == "pendente" and not incluir_sugestoes)
+        ]
+        total_fios = len(visiveis)
+        for f in visiveis[offset_fios : offset_fios + limite_fios]:
             inicio = f["audio_inicio"] if f["audio_inicio"] in _itens_ativos(c, [f["audio_inicio"]]) else None
             fios.append(
                 {
@@ -276,6 +295,8 @@ def ler_dossie(ctx: Contexto, caso: str, conversa_id: int, incluir_sugestoes: bo
             # o material da conversa mudou depois do dossiê: o texto pode não refletir o que há hoje
             "desatualizado": d["desatualizado"],
             "dossie": secoes,
+            "total_fios": total_fios,
+            "proximo_offset_fios": offset_fios + limite_fios if offset_fios + limite_fios < total_fios else None,
             "fios": fios,
             **({"itens_de_fonte_fora_do_caso_omitidos": removidos} if removidos else {}),
             "fatos": "use listar_fatos(conversa_id=…) para os fatos desta conversa",

@@ -14,7 +14,7 @@ O kinsight oferece, na rota `/mcp`, um servidor no padrão MCP: o Claude consult
 | `ler_item` | Um item (`#N`) com as mensagens vizinhas (com a linha `Falante (voz)`, como em `ler_conversa`) |
 | `resumo_analise` | O que o analista já fez: marcadores (com itens e comentário), relevância dada, fatos por tipo e estado, dossiês gerados e revisados, identificadores decididos, relações e papéis da rede. Só contagens e nomes de marcador |
 | `listar_fatos` | Fatos extraídos pela IA, com item (`#N`), trecho que confere, partes e valor. Só os confirmados; `incluir_sugestoes` traz os sugeridos, rotulados |
-| `ler_dossie` | Dossiê de uma conversa (síntese, pessoas, cronologia, pontos de atenção, fios) com os itens de cada afirmação. Só se o analista revisou; `incluir_sugestoes` o traz como sugestão |
+| `ler_dossie` | Dossiê de uma conversa (síntese, pessoas, cronologia, pontos de atenção, fios) com os itens de cada afirmação. Só se o analista revisou; `incluir_sugestoes` o traz como sugestão; os fios vêm em páginas (`limite_fios`, `offset_fios`) |
 | `rede_vinculos` | Com quem uma pessoa se liga na rede (camadas observadas, sentido, datas, provas por `#N`), mais o papel, as relações e o intermediário que o analista confirmou |
 | `rede_caminho` | Os caminhos mais curtos entre duas pessoas, com a prova de cada passo |
 | `listar_identificadores` | Identificadores que o caso cita (telefone, CPF/CNPJ, PIX, e-mail, placa, link, IMEI), com itens, conversas, fontes, decisão do analista e a que se ligam; `uso` entra em `buscar_itens(identificador=…)` |

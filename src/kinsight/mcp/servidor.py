@@ -249,12 +249,18 @@ def criar_servidor_mcp() -> FastMCP:
         )  # fmt: skip
 
     @mcp.tool()
-    async def ler_dossie(caso: str, conversa_id: int, incluir_sugestoes: bool = False) -> str:
+    async def ler_dossie(
+        caso: str, conversa_id: int, incluir_sugestoes: bool = False, limite_fios: int = 50, offset_fios: int = 0
+    ) -> str:
         """Dossiê de uma conversa (síntese, pessoas, cronologia, pontos de atenção e fios), com os itens (#N) de cada
         afirmação. Só sai se o analista REVISOU o dossiê; sem revisão, incluir_sugestoes=true o traz como sugestão da
         IA. Diz se está desatualizado (o material da conversa mudou depois de gerado). Nome de pessoa só quando o
-        analista confirmou quem é. Os fatos da conversa vêm em listar_fatos(conversa_id=…)."""
-        return await _rodar(fa.ler_dossie, caso=caso, conversa_id=conversa_id, incluir_sugestoes=incluir_sugestoes)
+        analista confirmou quem é. Os fatos da conversa vêm em listar_fatos(conversa_id=…). Os fios vêm em páginas
+        (limite_fios, até 200; offset_fios; total_fios e proximo_offset_fios dizem se há mais)."""
+        return await _rodar(
+            fa.ler_dossie, caso=caso, conversa_id=conversa_id, incluir_sugestoes=incluir_sugestoes,
+            limite_fios=limite_fios, offset_fios=offset_fios,
+        )  # fmt: skip
 
     @mcp.tool()
     async def ler_conversa(
