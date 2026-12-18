@@ -342,3 +342,115 @@ def test_instancia_v3_sobe_para_v4_com_tokens(tmp_path):
     c.row_factory = sqlite3.Row
     init_instancia(c)
     assert c.execute("SELECT count(*) FROM tokens_acesso").fetchone()[0] == 0
+
+
+# ─── falante pela voz ────────────────────────────────────────────────────────
+
+
+def _audios_com_voz(caso) -> dict[str, int]:
+    """Quatro áudios sintéticos na mesma conversa: voz confirmada (pessoa A), voz sem confirmação (que tem uma
+    pessoa gravada e uma sugestão, mas estado ``sem_identidade``), sem voz, e voz confirmada em áudio com remetente
+    declarado de outra pessoa. Devolve ``{papel: id}`` e a conversa em ``conversa``."""
+    from kinsight import entidades as ent
+    from kinsight import vozes as vz
+
+    c = abrir_caso(caso)
+    base = c.execute(
+        "SELECT fonte_id, conta_id, conversa_id FROM audios WHERE conversa_id IS NOT NULL LIMIT 1"
+    ).fetchone()
+    ids: dict[str, int] = {"conversa": base["conversa_id"]}
+    for k, papel in enumerate(("confirmada", "pista", "sem_voz", "confirmada_remetente")):
+        ids[papel] = c.execute(
+            "INSERT INTO audios (fonte_id, conta_id, conversa_id, tipo, ts_utc, ts_epoch, transcricao, remetente, "
+            "sha256, path, nome, duracao) VALUES (?, ?, ?, 'audio', ?, ?, ?, ?, ?, ?, ?, 12)",
+            (
+                base["fonte_id"], base["conta_id"], base["conversa_id"], f"2026-04-01T10:{k:02d}:00Z",
+                1775037600 + k * 60, f"gravacao sintetica falada {papel}", "5527988887777" if k == 3 else None,
+                f"{900 + k:064x}", f"voz/{k}", f"voz{k}",
+            ),
+        ).lastrowid  # fmt: skip
+    pessoa_a = ent.criar(c, "pessoa", "Pessoa Sintética A", usuario="ana")
+    pessoa_b = ent.criar(c, "pessoa", "Pessoa Sintética B", usuario="ana")
+    agora = "2026-04-01T00:00:00Z"
+    for rotulo, papel in (("Voz 1", "confirmada"), ("Voz 3", "pista")):
+        vid = c.execute(
+            "INSERT INTO vozes (rotulo, n_audios, criado_em, atualizado_em) VALUES (?, 1, ?, ?)", (rotulo, agora, agora)
+        ).lastrowid
+        c.execute("INSERT INTO voz_audios (audio_id, voz_id) VALUES (?, ?)", (ids[papel], vid))
+        ids["voz_" + papel] = vid
+    # a mesma voz confirmada fala também no áudio que tem remetente declarado
+    c.execute(
+        "INSERT INTO voz_audios (audio_id, voz_id) VALUES (?, ?)", (ids["confirmada_remetente"], ids["voz_confirmada"])
+    )
+    vz.identificar(c, ids["voz_confirmada"], pessoa_a, usuario="ana")
+    # voz sem confirmação: tem pessoa gravada e sugestão pendente, e nada disso pode virar nome
+    c.execute("UPDATE vozes SET entidade_id = ? WHERE id = ?", (pessoa_b, ids["voz_pista"]))
+    c.execute(
+        "INSERT INTO voz_sugestoes (voz_id, tipo, entidade_id, justificativa, criado_em) "
+        "VALUES (?, 'contato', ?, 'x', ?)",
+        (ids["voz_pista"], pessoa_b, agora),
+    )
+    c.commit()
+    c.close()
+    return ids
+
+
+def test_leitura_diz_quem_fala_so_com_voz_confirmada_e_pista_nas_demais(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ids = _audios_com_voz(caso)
+    ctx = _ctx(cfg, inst, token)
+    r = f.ler_conversa(ctx, caso.slug, ids["conversa"], de="2026-04-01", ate="2026-04-01")
+    linhas = r["markdown"].split("\n")
+
+    def falante_do(papel: str) -> str | None:
+        k = next(i for i, x in enumerate(linhas) if x.startswith(f"- **#{ids[papel]}**"))
+        seg = linhas[k + 1]
+        return seg.strip().removeprefix("Falante (voz): ") if seg.strip().startswith("Falante (voz):") else None
+
+    assert "Pessoa Sintética A (voz confirmada pelo analista" in falante_do("confirmada")
+    assert "Voz 3 (voz #" in falante_do("pista") and "sem pessoa confirmada" in falante_do("pista")
+    assert falante_do("sem_voz") is None
+    # a pessoa gravada e a sugestão da voz sem confirmação nunca viram nome
+    assert "Pessoa Sintética B" not in r["markdown"] and "AVISO" not in r["markdown"]
+    assert "perícia" in r["aviso_voz"]
+    # o remetente continua no cabeçalho e o falante vem em linha separada: podem ser diferentes
+    cab = next(x for x in linhas if x.startswith(f"- **#{ids['confirmada_remetente']}**"))
+    assert "Falante" not in cab and "Pessoa Sintética A (voz confirmada" in falante_do("confirmada_remetente")
+
+
+def test_ler_item_e_busca_trazem_o_falante_e_so_nos_itens_com_voz(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ids = _audios_com_voz(caso)
+    ctx = _ctx(cfg, inst, token)
+    um = f.ler_item(ctx, caso.slug, ids["confirmada"], contexto=0)
+    assert "Falante (voz): Pessoa Sintética A" in um["markdown"] and "aviso_voz" in um
+    for compacto in (False, True):
+        r = f.buscar_itens(ctx, caso.slug, "gravacao sintetica falada", compacto=compacto)
+        por_id = {i["id"]: i for i in r["itens"]}
+        assert por_id[ids["confirmada"]]["falante_voz"].startswith("Pessoa Sintética A (voz confirmada")
+        assert por_id[ids["pista"]]["falante_voz"].startswith("Voz 3 (voz #")
+        assert "falante_voz" not in por_id[ids["sem_voz"]] and "aviso_voz" in r
+        assert "Pessoa Sintética B" not in json.dumps(r)
+
+
+def test_sem_voz_na_conversa_nada_muda_e_o_pacote_para_ia_nao_ganha_a_linha(mcp_ok):
+    from kinsight.export.markdown.pacote import _blocos
+    from kinsight.export.markdown.selecao import ParamsMarkdown
+    from kinsight.pipeline.conteudo import Remetentes
+
+    cfg, inst, caso, token = mcp_ok
+    ctx = _ctx(cfg, inst, token)
+    cid = f.listar_conversas(ctx, caso.slug)["conversas"][0]["id"]
+    antes = f.ler_conversa(ctx, caso.slug, cid)
+    assert "Falante (voz)" not in antes["markdown"] and "aviso_voz" not in antes
+    ids = _audios_com_voz(caso)
+    c = abrir_caso(caso)
+    try:
+        blocos, _, _ = _blocos(
+            c, ParamsMarkdown(conversas=[ids["conversa"]]), "America/Sao_Paulo",
+            {"id": ids["conversa"], "categoria": "conversa"}, Remetentes(c),
+        )  # fmt: skip
+    finally:
+        c.close()
+    assert any(b.id == ids["confirmada"] for b in blocos)
+    assert not any("Falante (voz)" in b.texto for b in blocos)  # só o MCP acrescenta a linha

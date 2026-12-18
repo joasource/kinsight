@@ -17,11 +17,21 @@ from kinsight.export.markdown.pacote import _blocos
 from kinsight.export.markdown.selecao import ParamsMarkdown, conversas_selecionaveis, itens_da_conversa
 from kinsight.ingest.paths import format_phone
 from kinsight.mcp.barreira import liberado
-from kinsight.mcp.formato import AVISO, TRECHO_COMPACTO, basicos, normalizar, referencias, trecho
+from kinsight.mcp.formato import (
+    AVISO,
+    AVISO_VOZ,
+    TRECHO_COMPACTO,
+    basicos,
+    falante_voz,
+    normalizar,
+    referencias,
+    trecho,
+)
 from kinsight.mcp.nucleo import Contexto, SessaoCaso
 from kinsight.pipeline.conteudo import Remetentes
 from kinsight.query import BASE_FROM, Filtros, ativa, principal
 from kinsight.stats.painel.faixa import cabecalho
+from kinsight.vozes.falantes import falantes
 
 LIM_BUSCA = 50
 LIM_CONVERSAS = 200
@@ -205,6 +215,8 @@ def buscar_itens(
         ids = [i["id"] for i in r["itens"]]
         itens = _itens_compactos(s, r["itens"], ids, modo) if compacto else _itens_completos(s, r["itens"], ids)
         resp = {"aviso": AVISO, "modo": modo, "total": r["total"], "offset": offset, "itens": itens}
+        if any("falante_voz" in i for i in itens):
+            resp["aviso_voz"] = AVISO_VOZ
         if agrupar_por_conversa:
             resp["por_conversa"] = _por_conversa(s, f)
         return s.saida(resp, ids)
@@ -216,6 +228,7 @@ def _remetente(i: dict) -> str | None:
 
 def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
+    vozes = falantes(s.conn, ids)
     return [
         refs.get(i["id"], {"id": i["id"]})
         | {
@@ -224,14 +237,21 @@ def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
             "trecho": trecho(i.get("texto") or i.get("transcricao")),
             "similaridade": (i.get("busca") or {}).get("similaridade"),
         }
+        | _campo_voz(vozes.get(i["id"]))
         for i in achados
     ]
+
+
+def _campo_voz(f: dict | None) -> dict:
+    """``falante_voz`` só no item que tem voz: sem a chave nos demais, que poupa espaço no modo compacto."""
+    return {"falante_voz": falante_voz(f)} if f else {}
 
 
 def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str) -> list[dict]:
     """Só o que se precisa para contar e localizar: sem link, fonte, hashes, origem e anexos. Mensagem repetida na
     mesma página (a mesma lista reenviada a vários grupos) vira ``{"igual_a": <id da 1ª>}`` em vez do trecho."""
     base = basicos(s.conn, ids, s.cc.timezone)
+    vozes = falantes(s.conn, ids)
     vistos: dict[str, int] = {}
     itens = []
     for i in achados:
@@ -243,11 +263,15 @@ def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str) -> list[
         else:
             vistos[texto] = i["id"]
             t = trecho(texto, TRECHO_COMPACTO)
-        item = base.get(i["id"], {"id": i["id"]}) | {
-            "conversa": i.get("conversa_nome"),
-            "remetente": _remetente(i),
-            "trecho": t,
-        }
+        item = (
+            base.get(i["id"], {"id": i["id"]})
+            | {
+                "conversa": i.get("conversa_nome"),
+                "remetente": _remetente(i),
+                "trecho": t,
+            }
+            | _campo_voz(vozes.get(i["id"]))
+        )
         if modo != "exata":
             item["similaridade"] = (i.get("busca") or {}).get("similaridade")
         itens.append(item)
@@ -278,12 +302,21 @@ def _por_conversa(s, f: Filtros) -> list[dict]:
 
 
 def _markdown_itens(conn: sqlite3.Connection, cc, conversa_id: int, rows: list[sqlite3.Row], cabecalho_email: bool):
-    """Os itens em markdown, no mesmo formato do Pacote para IA."""
+    """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz a linha do falante (voz).
+
+    A linha "Falante (voz)" é acrescentada aqui e não no formato do pacote: o Pacote para IA e seu manifesto não
+    mudam. Vem logo depois do cabeçalho do item, separada do remetente (quem enviou pode não ser quem fala)."""
     p = ParamsMarkdown(conversas=[conversa_id])
     c = {"id": conversa_id, "categoria": "emails" if cabecalho_email else "conversa"}
     blocos, _, _ = _blocos(conn, p, cc.timezone, c, Remetentes(conn))
     por_id = {b.id: b for b in blocos}
-    return [por_id[r["id"]] for r in rows if r["id"] in por_id]
+    escolhidos = [por_id[r["id"]] for r in rows if r["id"] in por_id]
+    vozes = falantes(conn, [b.id for b in escolhidos])
+    for b in escolhidos:
+        if b.id in vozes:
+            cabeca, _, resto = b.texto.partition("\n")
+            b.texto = "\n".join([cabeca, f"  Falante (voz): {falante_voz(vozes[b.id])}", *([resto] if resto else [])])
+    return escolhidos, bool(vozes)
 
 
 def _tem_email(conn: sqlite3.Connection, conversa_id: int) -> bool:
@@ -314,7 +347,7 @@ def ler_conversa(
             "SELECT nome, rotulo, numero, jid, tipo, app FROM conversas WHERE id = ?", (conversa_id,)
         ).fetchone()
         email = _tem_email(s.conn, conversa_id)
-        blocos = _markdown_itens(s.conn, s.cc, conversa_id, rows, email)
+        blocos, tem_voz = _markdown_itens(s.conn, s.cc, conversa_id, rows, email)
         pagina, usados, truncado, proximo = [], 0, False, None
         for k, b in enumerate(blocos[offset : offset + limite_itens]):
             if pagina and usados + len(b.texto) > ctx.cfg.mcp.max_caracteres:
@@ -338,6 +371,8 @@ def ler_conversa(
             "truncado": truncado,
             "markdown": "\n".join(b.texto for b in pagina),
         }
+        if tem_voz and any("  Falante (voz): " in b.texto for b in pagina):
+            resp["aviso_voz"] = AVISO_VOZ
         return s.saida(resp, [b.id for b in pagina], truncado)
 
 
@@ -355,7 +390,7 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3) -> dict:
         if pos is None:
             raise ErroFerramenta(f"Item #{item_id} fora do recorte padrão (por exemplo, atividade do aparelho).")
         janela = rows[max(0, pos - contexto) : pos + contexto + 1]
-        blocos = _markdown_itens(s.conn, s.cc, cid, janela, _tem_email(s.conn, cid))
+        blocos, tem_voz = _markdown_itens(s.conn, s.cc, cid, janela, _tem_email(s.conn, cid))
         ids = [b.id for b in blocos]
         refs = referencias(s.conn, [item_id], s.cc.timezone)
         resp = {
@@ -365,6 +400,8 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3) -> dict:
             "markdown": "\n".join(b.texto for b in blocos)[: ctx.cfg.mcp.max_caracteres],
             "marcado": f"#{item_id}",
         }
+        if tem_voz:
+            resp["aviso_voz"] = AVISO_VOZ
         return s.saida(resp, ids)
 
 

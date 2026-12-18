@@ -592,3 +592,22 @@ def test_audio_retirado_por_engano_volta_a_voz(agrupado):
     assert conn.execute("SELECT voz_id, fixo FROM voz_audios WHERE audio_id = 1").fetchone()[:] == (va, 1)
     ag.agrupar(conn, CFG, "falso")
     assert _voz(conn, 1) == va
+
+
+def test_falantes_em_lote_separa_nome_confirmado_de_rotulo(agrupado):
+    from kinsight import entidades as ent
+
+    conn = agrupado
+    va, vb = _voz(conn, 1), _voz(conn, 4)
+    vz.identificar(conn, va, ent.criar(conn, "pessoa", "Titular A", usuario="ana"), usuario="ana")
+    f = vz.falantes(conn, list(FALA))
+    assert set(f) == set(FALA)  # todo áudio com voz aparece
+    assert f[1] == {
+        "voz_id": va,
+        "rotulo": conn.execute("SELECT rotulo FROM vozes WHERE id = ?", (va,)).fetchone()[0],
+        "pessoa": "Titular A",
+    }
+    assert f[4]["voz_id"] == vb and f[4]["pessoa"] is None  # sem confirmação: só o rótulo
+    assert vz.falantes(conn, [999]) == {}  # áudio sem voz não aparece
+    # a regra antiga continua igual: só o confirmado, em qualquer tamanho de lote
+    assert vz.falantes_confirmados(conn, list(FALA)) == {a: "Titular A" for a, x in f.items() if x["pessoa"]}

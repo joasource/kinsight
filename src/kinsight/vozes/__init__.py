@@ -18,6 +18,7 @@ from kinsight.entidades import _nome_conversa, norm_id, rotulo_do_numero
 from kinsight.ingest.paths import format_phone
 from kinsight.nomes import nome_de
 from kinsight.vozes import remetentes as rm
+from kinsight.vozes.falantes import falante, falantes, falantes_confirmados  # noqa: F401  (reexporta)
 
 AVISO = (
     "Agrupamento automático por semelhança de voz: pista para orientar a análise, não perícia de comparação de locutor."
@@ -247,34 +248,6 @@ def parecidas(conn: sqlite3.Connection, voz_id: int, minimo: float = PARECIDA_MI
     for d in out[:limite]:
         d["amostra"] = _amostra(conn, d["id"])
     return out[:limite]
-
-
-def falante(conn: sqlite3.Connection, audio_id: int) -> dict | None:
-    r = conn.execute(
-        """SELECT v.id, v.rotulo, v.estado, v.entidade_id, e.nome AS entidade, va.similaridade, va.fixo
-                        FROM voz_audios va JOIN vozes v ON v.id = va.voz_id
-                        LEFT JOIN entidades e ON e.id = v.entidade_id WHERE va.audio_id = ?""",
-        (audio_id,),
-    ).fetchone()
-    return dict(r) if r else None
-
-
-def falantes_confirmados(conn: sqlite3.Connection, audio_ids: list[int]) -> dict[int, str]:
-    """Pessoa (confirmada pelo analista) de cada áudio, pela voz. Só isto sai desta página."""
-    out: dict[int, str] = {}
-    for i in range(0, len(audio_ids), 900):
-        parte = audio_ids[i : i + 900]
-        out |= {
-            r[0]: r[1]
-            for r in conn.execute(
-                f"""
-            SELECT va.audio_id, e.nome FROM voz_audios va JOIN vozes v ON v.id = va.voz_id
-            JOIN entidades e ON e.id = v.entidade_id
-            WHERE v.estado = 'confirmada' AND va.audio_id IN ({",".join("?" * len(parte))})""",
-                parte,
-            )
-        }
-    return out
 
 
 ATIPICA_MIN_AUDIOS = 3
