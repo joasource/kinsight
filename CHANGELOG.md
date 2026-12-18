@@ -249,6 +249,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **MCP: a busca por fonte não traz mais fonte tirada do caso.** `buscar_itens` com `fonte_id` de uma fonte marcada como fora do caso devolvia os itens dela; agora recusa com a mensagem "A fonte N está fora do caso".
 - **Lançar etapas com o caso ocupado não dá mais erro interno nem deixa tarefa sem registro.** Se outra operação longa estava gravando no caso e o registro de auditoria não coube em 30 s, o pedido falhava com erro 500 mas a tarefa já estava na fila. Agora o registro vem antes de confirmar a tarefa e, se o caso estiver ocupado, aparece a mensagem "O caso está ocupado… tente de novo" e nada é criado.
 
 - **Preparar vídeos para o navegador** ganha a opção **Incluir o Google Fotos e as Live Photos** (desligada por padrão), para converter esses vídeos antes de gerar um Caso portátil, em vez de no meio da exportação.

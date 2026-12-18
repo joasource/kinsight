@@ -170,6 +170,19 @@ def test_busca_ignora_fonte_fora_do_caso(mcp_ok):
     assert f.buscar_itens(ctx, caso.slug, "encomenda")["total"] == 0
 
 
+def test_busca_por_fonte_fora_do_caso_e_recusada(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    c = abrir_caso(caso)
+    fid = c.execute("SELECT fonte_id FROM audios WHERE conversa_id IS NOT NULL LIMIT 1").fetchone()[0]
+    ctx = _ctx(cfg, inst, token)
+    assert f.buscar_itens(ctx, caso.slug, "encomenda", fonte_id=fid)["total"] >= 1
+    c.execute("UPDATE fontes SET fora_em = '2026-01-01T00:00:00Z' WHERE id = ?", (fid,))
+    c.commit()
+    c.close()
+    with pytest.raises(f.ErroFerramenta, match="fora do caso"):  # o filtro de fonte não pode reabrir a fonte tirada
+        f.buscar_itens(ctx, caso.slug, "encomenda", fonte_id=fid)
+
+
 def test_busca_semantica_sem_indice_vira_erro_da_ferramenta(mcp_ok):
     cfg, inst, caso, token = mcp_ok
     with pytest.raises(f.ErroFerramenta):

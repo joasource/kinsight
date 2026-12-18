@@ -189,6 +189,13 @@ def buscar_itens(
         "compacto": bool(compacto), "agrupar_por_conversa": bool(agrupar_por_conversa),
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
+        if (
+            fonte_id
+            and s.conn.execute("SELECT 1 FROM fontes WHERE id = ? AND fora_em IS NOT NULL", (fonte_id,)).fetchone()
+        ):
+            # Com um filtro de fonte, o Filtros não aplica ativa(): sem esta recusa, a fonte que o analista tirou do
+            # caso voltaria pela busca.
+            raise ErroFerramenta(f"A fonte {fonte_id} está fora do caso.")
         f = Filtros(
             q=consulta.strip(),
             conversas=[conversa_id] if conversa_id else [],
