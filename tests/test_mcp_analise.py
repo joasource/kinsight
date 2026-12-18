@@ -162,6 +162,11 @@ def test_dossie_so_revisado_por_padrao_e_sem_nome_de_pessoa_nao_confirmada(anali
     assert SUGERIDA not in json.dumps(com, ensure_ascii=False)
     # fios: o pendente só com sugestões, o acompanhado sempre que há dossiê, o descartado nunca
     assert {f["texto"] for f in com["fios"]} == {"Fio pendente sintético", "Fio acompanhado sintético"}
+    assert com["total_fios"] == 2 and com["proximo_offset_fios"] is None
+    pag = fa.ler_dossie(ctx, caso.slug, conversa, incluir_sugestoes=True, limite_fios=1)
+    assert len(pag["fios"]) == 1 and pag["total_fios"] == 2 and pag["proximo_offset_fios"] == 1
+    pag2 = fa.ler_dossie(ctx, caso.slug, conversa, incluir_sugestoes=True, limite_fios=1, offset_fios=1)
+    assert pag2["proximo_offset_fios"] is None and pag2["fios"] != pag["fios"]
     # revisado: sai sem pedir sugestões, com a origem de texto da IA confirmado
     c = abrir_caso(caso)
     c.execute("UPDATE dossies SET revisado_por = 'ana', revisado_em = '2026-01-02T00:00:00Z', nota = 'nota do dossiê'")
