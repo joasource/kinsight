@@ -9,7 +9,7 @@ O kinsight oferece, na rota `/mcp`, um servidor no padrão MCP: o Claude consult
 | `listar_casos` | Casos que o token alcança e que têm autorização para LLM externo |
 | `painel_caso` | Período, itens por tipo, fontes, aparelhos, alvos |
 | `listar_conversas` | Conversas (id, nome, tipo, itens, período) |
-| `buscar_itens` | Busca exata, por significado ou híbrida; filtros por conversa, fonte, tipo e data |
+| `buscar_itens` | Busca exata, por significado ou híbrida; filtros por conversa, fonte, tipo e data. `compacto` devolve só o essencial de cada item (varredura barata); `agrupar_por_conversa` (só exata, aceita `limite` 0) devolve as ocorrências por conversa da consulta inteira |
 | `ler_conversa` | Itens em ordem cronológica, em markdown, paginado (`proximo_offset`) |
 | `ler_item` | Um item (`#N`) com as mensagens vizinhas |
 | `listar_pessoas` | Pessoas e organizações confirmadas |

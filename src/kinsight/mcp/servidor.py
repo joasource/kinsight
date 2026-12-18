@@ -98,12 +98,29 @@ def criar_servidor_mcp() -> FastMCP:
         ate: str | None = None,
         limite: int = 20,
         offset: int = 0,
+        compacto: bool = False,
+        agrupar_por_conversa: bool = False,
     ) -> str:
         """Busca itens por palavras (modo "exata"), por significado ("semantica") ou ambas ("hibrida").
-        Datas AAAA-MM-DD no fuso do caso. Cada item traz referência (#id, SHA-256, origem) e um trecho."""
+        Datas AAAA-MM-DD no fuso do caso. Até 50 itens por chamada: para mais, repita com offset.
+
+        Por padrão cada item traz a referência completa (#id, SHA-256, origem, anexos, link) e um trecho de 400
+        caracteres: use para citar e conferir prova.
+
+        compacto=true: cada item traz só id, conversa_id, conversa, quando, remetente, tipo e um trecho de ~120
+        caracteres (em semantica/hibrida, também a similaridade). Use para varrer muitos resultados, contar ou
+        localizar; depois leia o que importa com ler_item/ler_conversa, que trazem a referência completa. Se o
+        trecho de um item é idêntico ao de um anterior da mesma página (mesma mensagem reenviada a vários grupos),
+        ele vem como {"igual_a": <id do primeiro>}: o texto é o do item citado.
+
+        agrupar_por_conversa=true (só modo exata): a resposta traz também por_conversa, com {conversa_id, conversa,
+        ocorrencias, primeira, ultima} da consulta INTEIRA (não só da página), mais ocorrências primeiro; a soma
+        das ocorrencias é o total. Aceita limite=0 para obter só a contagem, sem itens (a forma mais barata de
+        saber onde um termo aparece). Nos modos semantica e hibrida é recusado."""
         return await _rodar(
             f.buscar_itens, caso=caso, consulta=consulta, modo=modo, conversa_id=conversa_id, fonte_id=fonte_id,
-            tipos=tipos, de=de, ate=ate, limite=limite, offset=offset,
+            tipos=tipos, de=de, ate=ate, limite=limite, offset=offset, compacto=compacto,
+            agrupar_por_conversa=agrupar_por_conversa,
         )  # fmt: skip
 
     @mcp.tool()

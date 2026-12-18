@@ -17,10 +17,10 @@ from kinsight.export.markdown.pacote import _blocos
 from kinsight.export.markdown.selecao import ParamsMarkdown, conversas_selecionaveis, itens_da_conversa
 from kinsight.ingest.paths import format_phone
 from kinsight.mcp.barreira import liberado
-from kinsight.mcp.formato import AVISO, referencias, trecho
+from kinsight.mcp.formato import AVISO, TRECHO_COMPACTO, basicos, normalizar, referencias, trecho
 from kinsight.mcp.nucleo import Contexto, SessaoCaso
 from kinsight.pipeline.conteudo import Remetentes
-from kinsight.query import Filtros, ativa, principal
+from kinsight.query import BASE_FROM, Filtros, ativa, principal
 from kinsight.stats.painel.faixa import cabecalho
 
 LIM_BUSCA = 50
@@ -156,15 +156,27 @@ def buscar_itens(
     ate: str | None = None,
     limite: int = 20,
     offset: int = 0,
+    compacto: bool = False,
+    agrupar_por_conversa: bool = False,
 ) -> dict:
     if modo not in ("exata", "semantica", "hibrida"):
         raise ErroFerramenta("modo deve ser exata, semantica ou hibrida.")
     if not (consulta or "").strip():
         raise ErroFerramenta("Informe o que buscar.")
-    limite, offset = _teto(limite, LIM_BUSCA), max(0, int(offset))
+    if agrupar_por_conversa and modo != "exata":
+        # A busca por significado ordena por proximidade e corta num número de acertos calculado na hora: não há
+        # GROUP BY no banco que dê o total por conversa sem trazer todos os acertos.
+        raise ErroFerramenta(
+            "agrupar_por_conversa só funciona no modo exata: a busca por significado não tem total por conversa "
+            "calculável no banco. Use modo=exata ou busque sem agrupar."
+        )
+    # limite 0 só vale com agrupar_por_conversa (pegar a contagem sem itens); sem ele, ao menos 1.
+    limite = _teto(limite, LIM_BUSCA, 0 if agrupar_por_conversa else 1)
+    offset = max(0, int(offset))
     params = {
         "consulta": consulta, "modo": modo, "conversa_id": conversa_id, "fonte_id": fonte_id,
         "tipos": tipos, "de": de, "ate": ate, "limite": limite, "offset": offset,
+        "compacto": bool(compacto), "agrupar_por_conversa": bool(agrupar_por_conversa),
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
         f = Filtros(
@@ -178,29 +190,91 @@ def buscar_itens(
         from fastapi import HTTPException
 
         try:
-            r = listar_itens_api(s.conn, s.cc, ctx.cfg, ctx.usuario, f, "ts", "asc", offset, limite, modo)
+            if limite == 0:  # só a contagem (com agrupar_por_conversa): sem buscar nenhum item
+                where, p = f.sql(s.cc.timezone)
+                r = {
+                    "total": s.conn.execute(f"SELECT count(*) {BASE_FROM} WHERE {where}", p).fetchone()[0],
+                    "itens": [],
+                }
+            else:
+                r = listar_itens_api(s.conn, s.cc, ctx.cfg, ctx.usuario, f, "ts", "asc", offset, limite, modo)
         except HTTPException as e:  # índice vazio (409), Ollama fora (503), consulta inválida
             raise ErroFerramenta(str(e.detail)) from None
         except (semantica.IndiceVazio, semantica.ErroEmbeddings) as e:
             raise ErroFerramenta(str(e)) from None
         ids = [i["id"] for i in r["itens"]]
-        refs = referencias(s.conn, ids, s.cc.timezone)
-        itens = []
-        for i in r["itens"]:
-            ref = refs.get(i["id"], {"id": i["id"]})
-            itens.append(
-                ref
-                | {
-                    "conversa": i.get("conversa_nome"),
-                    "remetente": "titular da conta"
-                    if i.get("de_titular") == 1
-                    else i.get("remetente_nome") or i.get("remetente"),
-                    "trecho": trecho(i.get("texto") or i.get("transcricao")),
-                    "similaridade": (i.get("busca") or {}).get("similaridade"),
-                }
-            )
+        itens = _itens_compactos(s, r["itens"], ids, modo) if compacto else _itens_completos(s, r["itens"], ids)
         resp = {"aviso": AVISO, "modo": modo, "total": r["total"], "offset": offset, "itens": itens}
+        if agrupar_por_conversa:
+            resp["por_conversa"] = _por_conversa(s, f)
         return s.saida(resp, ids)
+
+
+def _remetente(i: dict) -> str | None:
+    return "titular da conta" if i.get("de_titular") == 1 else i.get("remetente_nome") or i.get("remetente")
+
+
+def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
+    refs = referencias(s.conn, ids, s.cc.timezone)
+    return [
+        refs.get(i["id"], {"id": i["id"]})
+        | {
+            "conversa": i.get("conversa_nome"),
+            "remetente": _remetente(i),
+            "trecho": trecho(i.get("texto") or i.get("transcricao")),
+            "similaridade": (i.get("busca") or {}).get("similaridade"),
+        }
+        for i in achados
+    ]
+
+
+def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str) -> list[dict]:
+    """Só o que se precisa para contar e localizar: sem link, fonte, hashes, origem e anexos. Mensagem repetida na
+    mesma página (a mesma lista reenviada a vários grupos) vira ``{"igual_a": <id da 1ª>}`` em vez do trecho."""
+    base = basicos(s.conn, ids, s.cc.timezone)
+    vistos: dict[str, int] = {}
+    itens = []
+    for i in achados:
+        texto = normalizar(i.get("texto") or i.get("transcricao"))
+        if not texto:
+            t = None
+        elif texto in vistos:
+            t = {"igual_a": vistos[texto]}
+        else:
+            vistos[texto] = i["id"]
+            t = trecho(texto, TRECHO_COMPACTO)
+        item = base.get(i["id"], {"id": i["id"]}) | {
+            "conversa": i.get("conversa_nome"),
+            "remetente": _remetente(i),
+            "trecho": t,
+        }
+        if modo != "exata":
+            item["similaridade"] = (i.get("busca") or {}).get("similaridade")
+        itens.append(item)
+    return itens
+
+
+def _por_conversa(s, f: Filtros) -> list[dict]:
+    """Ocorrências da consulta INTEIRA por conversa (não só da página), contadas no banco com o mesmo filtro do
+    total: a soma bate com ``total``. Ordem: mais ocorrências primeiro, empate pelo número da conversa."""
+    where, p = f.sql(s.cc.timezone)
+    rows = s.conn.execute(
+        f"SELECT a.conversa_id AS conversa_id, coalesce(c.nome, nfc.nome_fonte) AS conversa, count(*) AS n, "
+        f"min(a.ts_utc) AS primeira, max(a.ts_utc) AS ultima {BASE_FROM} WHERE {where} "
+        f"GROUP BY a.conversa_id ORDER BY n DESC, a.conversa_id",
+        p,
+    ).fetchall()
+    tz = s.cc.timezone
+    return [
+        {
+            "conversa_id": r["conversa_id"],
+            "conversa": r["conversa"],
+            "ocorrencias": r["n"],
+            "primeira": hora_local(r["primeira"], tz),
+            "ultima": hora_local(r["ultima"], tz),
+        }
+        for r in rows
+    ]
 
 
 def _markdown_itens(conn: sqlite3.Connection, cc, conversa_id: int, rows: list[sqlite3.Row], cabecalho_email: bool):
