@@ -467,3 +467,126 @@ def test_sem_voz_na_conversa_nada_muda_e_o_pacote_para_ia_nao_ganha_a_linha(mcp_
         c.close()
     assert any(b.id == ids["confirmada"] for b in blocos)
     assert not any("Falante (voz)" in b.texto for b in blocos)  # só o MCP acrescenta a linha
+
+
+# ─── identificadores citados ─────────────────────────────────────────────────
+
+
+def _citar(caso) -> dict[str, int]:
+    """Itens sintéticos que citam um CPF e um telefone (o CPF de A só aparece depois dos 400 primeiros caracteres),
+    mais um que não cita nada. Lê as regras de identificadores no fim. Devolve ``{rótulo: id}`` e as conversas."""
+    from kinsight import identificadores as idf
+
+    c = abrir_caso(caso)
+    base = c.execute("SELECT fonte_id, conta_id FROM audios WHERE conversa_id IS NOT NULL LIMIT 1").fetchone()
+    conv1, conv2 = [r[0] for r in c.execute("SELECT id FROM conversas ORDER BY id LIMIT 2")]
+    textos = {
+        "A": (conv1, "combinado " + "x" * 500 + " o cpf é 529.982.247-25 para o pagamento"),
+        "B": (conv2, "depositar na conta do cpf 52998224725 hoje"),
+        "C": (conv1, "liga no +55 27 99876-1234 depois"),
+        "D": (conv1, "mensagem sem nenhum identificador"),
+    }
+    ids: dict[str, int] = {"conv1": conv1, "conv2": conv2}
+    for k, (rotulo, (conv, texto)) in enumerate(textos.items()):
+        ids[rotulo] = c.execute(
+            "INSERT INTO audios (fonte_id, conta_id, conversa_id, tipo, ts_utc, ts_epoch, texto, remetente, sha256, "
+            "path, nome) VALUES (?, ?, ?, 'texto', ?, ?, ?, '5527999990000', ?, ?, ?)",
+            (
+                base["fonte_id"], base["conta_id"], conv, f"2026-05-01T10:{k:02d}:00Z",
+                1777629600 + k * 60, texto, f"{700 + k:064x}", f"id/{k}", f"id{k}",
+            ),
+        ).lastrowid  # fmt: skip
+    c.commit()
+    idf.atualizar(c)
+    c.commit()
+    c.close()
+    return ids
+
+
+def test_busca_por_identificador_acha_os_itens_com_trecho_centrado_e_aviso_de_leitura(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ids = _citar(caso)
+    ctx = _ctx(cfg, inst, token)
+    # o CPF digitado com ou sem pontuação cai no mesmo valor
+    for escrito in ("cpf:529.982.247-25", "CPF:52998224725"):
+        r = f.buscar_itens(ctx, caso.slug, identificador=escrito)
+        assert {i["id"] for i in r["itens"]} == {ids["A"], ids["B"]} and r["total"] == 2
+        assert r["identificador"] == "cpf:52998224725"
+        por_id = {i["id"]: i for i in r["itens"]}
+        # o CPF de A está depois dos 400 primeiros caracteres: o trecho vem centrado nele
+        assert "529.982.247-25" in por_id[ids["A"]]["trecho"] and por_id[ids["A"]]["trecho"].startswith("…")
+    # telefone com DDI, sem DDI e com pontuação são o mesmo
+    assert {i["id"] for i in f.buscar_itens(ctx, caso.slug, identificador="telefone:27998761234")["itens"]} == {
+        ids["C"]
+    }
+    # combina com o texto e com agrupar_por_conversa/limite 0 (onde ele aparece)
+    g = f.buscar_itens(ctx, caso.slug, identificador="cpf:52998224725", limite=0, agrupar_por_conversa=True)
+    assert g["itens"] == [] and {x["conversa_id"]: x["ocorrencias"] for x in g["por_conversa"]} == {
+        ids["conv1"]: 1,
+        ids["conv2"]: 1,
+    }
+    assert f.buscar_itens(ctx, caso.slug, "depositar", identificador="cpf:52998224725")["total"] == 1
+    # modo compacto mantém o trecho centrado
+    comp = f.buscar_itens(ctx, caso.slug, identificador="cpf:52998224725", compacto=True)["itens"]
+    assert any("529.982.247-25" in i["trecho"] for i in comp if isinstance(i["trecho"], str))
+    # leitura: com item ainda não lido, o aviso diz que ausência não prova nada
+    c = abrir_caso(caso)
+    c.execute("DELETE FROM identificadores_lidos WHERE audio_id = ?", (ids["D"],))
+    c.commit()
+    c.close()
+    lei = f.buscar_itens(ctx, caso.slug, identificador="cpf:52998224725")["leitura"]
+    assert lei["pendentes"] >= 1 and "não prova" in lei["aviso"]
+
+
+def test_busca_por_identificador_recusa_valor_ou_uso_invalido(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    _citar(caso)
+    ctx = _ctx(cfg, inst, token)
+    for ruim in ("cpf", "foto:abc", "cpf:123", ":x"):
+        with pytest.raises(f.ErroFerramenta):
+            f.buscar_itens(ctx, caso.slug, identificador=ruim)
+    with pytest.raises(f.ErroFerramenta, match="Informe"):
+        f.buscar_itens(ctx, caso.slug)
+    with pytest.raises(f.ErroFerramenta, match="modo exata"):
+        f.buscar_itens(ctx, caso.slug, identificador="cpf:52998224725", modo="semantica")
+    # item de fonte fora do caso não entra
+    c = abrir_caso(caso)
+    c.execute("UPDATE fontes SET fora_em = '2026-01-01T00:00:00Z'")
+    c.commit()
+    c.close()
+    assert f.buscar_itens(ctx, caso.slug, identificador="cpf:52998224725")["total"] == 0
+
+
+def test_listar_identificadores_rotula_a_decisao_e_filtra_por_conversa(mcp_ok):
+    from kinsight import identificadores as idf
+    from kinsight.mcp import identificadores as fi
+
+    cfg, inst, caso, token = mcp_ok
+    ids = _citar(caso)
+    c = abrir_caso(caso)
+    idf.decidir(c, "cpf", "52998224725", "confirmado", "nota sintética", "ana")
+    c.close()
+    ctx = _ctx(cfg, inst, token)
+    r = fi.listar_identificadores(ctx, caso.slug)
+    por_uso = {x["uso"]: x for x in r["identificadores"]}
+    cpf, tel = por_uso["cpf:52998224725"], por_uso["telefone:552798761234"]
+    assert cpf["decisao"] == "confirmado pelo analista" and cpf["nota_do_analista"] == "nota sintética"
+    assert cpf["itens"] == 2 and cpf["conversas"] == 2 and cpf["rotulo_tipo"]
+    assert tel["decisao"].startswith("achado por regra") and "nota_do_analista" not in tel
+    assert r["leitura"]["pendentes"] == 0 and "aviso" not in r["leitura"]
+    # por conversa: só o que aparece nela
+    so2 = fi.listar_identificadores(ctx, caso.slug, conversa_id=ids["conv2"])
+    assert [x["uso"] for x in so2["identificadores"]] == ["cpf:52998224725"] and so2["identificadores"][0]["itens"] == 1
+    # filtros e paginação
+    assert [x["tipo"] for x in fi.listar_identificadores(ctx, caso.slug, tipos=["telefone"])["identificadores"]] == [
+        "telefone"
+    ]
+    assert fi.listar_identificadores(ctx, caso.slug, decisao="confirmado")["total"] == 1
+    p1 = fi.listar_identificadores(ctx, caso.slug, limite=1)
+    p2 = fi.listar_identificadores(ctx, caso.slug, limite=1, offset=1)
+    assert p1["proximo_offset"] == 1 and p1["identificadores"][0]["uso"] != p2["identificadores"][0]["uso"]
+    with pytest.raises(f.ErroFerramenta):
+        fi.listar_identificadores(ctx, caso.slug, tipos=["foto"])
+    # a auditoria registra as chaves que saíram (a ferramenta não devolve itens)
+    aud = json.loads(_auditoria(caso, "mcp_listar_identificadores")[0]["detalhes"])
+    assert "cpf:52998224725" in aud["parametros"]["devolvidos"] and aud["n_itens"] == 0

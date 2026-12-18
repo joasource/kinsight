@@ -34,6 +34,17 @@ def trecho(texto: str | None, n: int = TRECHO) -> str | None:
     return None if not t else t if len(t) <= n else t[: n - 1] + "…"
 
 
+def trecho_em(texto: str | None, inicio: int, fim: int, n: int = TRECHO) -> str | None:
+    """Trecho de ~``n`` caracteres centrado em ``[inicio, fim)`` do texto bruto (posições como o banco as guarda):
+    o identificador citado depois dos primeiros 400 caracteres não pode ficar de fora do que o Claude lê."""
+    if not texto or inicio >= len(texto):
+        return None
+    folga = max(0, (n - (fim - inicio)) // 2)
+    de, ate = max(0, inicio - folga), min(len(texto), fim + folga)
+    t = " ".join(texto[de:ate].split())
+    return ("…" if de > 0 else "") + t + ("…" if ate < len(texto) else "")
+
+
 def normalizar(texto: str | None) -> str:
     """O texto com os espaços normalizados, para comparar se duas mensagens são a mesma."""
     return " ".join((texto or "").split())

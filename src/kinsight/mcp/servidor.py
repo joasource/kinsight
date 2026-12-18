@@ -21,6 +21,7 @@ from kinsight.auth import usuario_do_token
 from kinsight.config import Config, get_config
 from kinsight.db import connect
 from kinsight.mcp import ferramentas as f
+from kinsight.mcp import identificadores as fi
 from kinsight.mcp.barreira import Recusa
 from kinsight.mcp.nucleo import Contexto
 
@@ -90,7 +91,7 @@ def criar_servidor_mcp() -> FastMCP:
     @mcp.tool()
     async def buscar_itens(
         caso: str,
-        consulta: str,
+        consulta: str | None = None,
         modo: str = "exata",
         conversa_id: int | None = None,
         fonte_id: int | None = None,
@@ -101,6 +102,7 @@ def criar_servidor_mcp() -> FastMCP:
         offset: int = 0,
         compacto: bool = False,
         agrupar_por_conversa: bool = False,
+        identificador: str | None = None,
     ) -> str:
         """Busca itens por palavras (modo "exata"), por significado ("semantica") ou ambas ("hibrida").
         Datas AAAA-MM-DD no fuso do caso. Até 50 itens por chamada: para mais, repita com offset.
@@ -120,11 +122,40 @@ def criar_servidor_mcp() -> FastMCP:
         agrupar_por_conversa=true (só modo exata): a resposta traz também por_conversa, com {conversa_id, conversa,
         ocorrencias, primeira, ultima} da consulta INTEIRA (não só da página), mais ocorrências primeiro; a soma
         das ocorrencias é o total. Aceita limite=0 para obter só a contagem, sem itens (a forma mais barata de
-        saber onde um termo aparece). Nos modos semantica e hibrida é recusado."""
+        saber onde um termo aparece). Nos modos semantica e hibrida é recusado.
+
+        identificador="tipo:valor" (tipos: telefone, cpf, cnpj, chave_aleatoria, email, placa, rastreio, link, imei;
+        CPF com ou sem pontos, telefone com ou sem DDI): só os itens que CITAM esse identificador, achado por regra no
+        texto, na transcrição ou no texto das mídias. Vale sozinho (consulta opcional, modo exata) e combina com os
+        demais filtros; agrupar_por_conversa e limite=0 dizem em quais conversas ele aparece. O trecho vem centrado
+        na citação, e a resposta traz leitura (itens lidos e pendentes): com pendentes, não achar não prova que não
+        aparece. Para ver quais identificadores o caso tem, use listar_identificadores."""
         return await _rodar(
             f.buscar_itens, caso=caso, consulta=consulta, modo=modo, conversa_id=conversa_id, fonte_id=fonte_id,
             tipos=tipos, de=de, ate=ate, limite=limite, offset=offset, compacto=compacto,
-            agrupar_por_conversa=agrupar_por_conversa,
+            agrupar_por_conversa=agrupar_por_conversa, identificador=identificador,
+        )  # fmt: skip
+
+    @mcp.tool()
+    async def listar_identificadores(
+        caso: str,
+        conversa_id: int | None = None,
+        tipos: list[str] | None = None,
+        busca: str | None = None,
+        decisao: str | None = None,
+        limite: int = 50,
+        offset: int = 0,
+    ) -> str:
+        """Identificadores que o caso cita (telefone, CPF, CNPJ, chave PIX, e-mail, placa, rastreio, link, IMEI), do
+        mais espalhado (mais fontes, conversas e itens) ao menos. Cada um traz quantos itens o citam, conversas,
+        fontes, primeira e última data, a decisão do analista (confirmado, descartado, ou "achado por regra, não
+        conferido"), a que o valor se liga (conta, conversa, agenda, pessoa confirmada…) e uso="tipo:valor", pronto
+        para buscar_itens(identificador=…) e ver os itens. conversa_id restringe a uma conversa; tipos, busca (parte
+        do valor) e decisao (confirmado, descartado, pendente) filtram. Até 200 por chamada: use offset. Os valores
+        são achados por regra: confira no item."""
+        return await _rodar(
+            fi.listar_identificadores, caso=caso, conversa_id=conversa_id, tipos=tipos, busca=busca,
+            decisao=decisao, limite=limite, offset=offset,
         )  # fmt: skip
 
     @mcp.tool()

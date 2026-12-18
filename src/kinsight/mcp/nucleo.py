@@ -15,6 +15,15 @@ from kinsight.mcp.barreira import Recusa, conferir_envio_externo
 LIMITE_IDS_AUDITADOS = 500
 
 
+class ErroFerramenta(Exception):
+    """Falha que o Claude deve ver como mensagem (índice vazio, parâmetro inválido…)."""
+
+
+def teto(valor: int, maximo: int, minimo: int = 1) -> int:
+    """O número pedido, preso entre ``minimo`` e ``maximo`` (o Claude pode pedir qualquer valor)."""
+    return max(minimo, min(int(valor), maximo))
+
+
 @dataclass
 class Contexto:
     """Quem está chamando: a instalação, o banco da instância, o usuário dono do token e o próprio token."""

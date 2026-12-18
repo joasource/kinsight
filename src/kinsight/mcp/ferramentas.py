@@ -27,7 +27,9 @@ from kinsight.mcp.formato import (
     referencias,
     trecho,
 )
-from kinsight.mcp.nucleo import Contexto, SessaoCaso
+from kinsight.mcp.identificadores import centrar_trechos, leitura, normalizar_identificador
+from kinsight.mcp.nucleo import Contexto, ErroFerramenta, SessaoCaso
+from kinsight.mcp.nucleo import teto as _teto
 from kinsight.pipeline.conteudo import Remetentes
 from kinsight.query import BASE_FROM, Filtros, ativa, principal
 from kinsight.stats.painel.faixa import cabecalho
@@ -37,14 +39,6 @@ LIM_BUSCA = 50
 LIM_CONVERSAS = 200
 LIM_ITENS_CONVERSA = 500
 LIM_CONTEXTO = 10
-
-
-class ErroFerramenta(Exception):
-    """Falha que o Claude deve ver como mensagem (índice vazio, parâmetro inválido…)."""
-
-
-def _teto(valor: int, maximo: int, minimo: int = 1) -> int:
-    return max(minimo, min(int(valor), maximo))
 
 
 def listar_casos(ctx: Contexto) -> dict:
@@ -157,7 +151,7 @@ def listar_conversas(
 def buscar_itens(
     ctx: Contexto,
     caso: str,
-    consulta: str,
+    consulta: str | None = None,
     modo: str = "exata",
     conversa_id: int | None = None,
     fonte_id: int | None = None,
@@ -168,11 +162,15 @@ def buscar_itens(
     offset: int = 0,
     compacto: bool = False,
     agrupar_por_conversa: bool = False,
+    identificador: str | None = None,
 ) -> dict:
     if modo not in ("exata", "semantica", "hibrida"):
         raise ErroFerramenta("modo deve ser exata, semantica ou hibrida.")
-    if not (consulta or "").strip():
-        raise ErroFerramenta("Informe o que buscar.")
+    consulta = (consulta or "").strip()
+    if not consulta and not identificador:
+        raise ErroFerramenta("Informe o que buscar (consulta) ou um identificador (tipo:valor).")
+    if not consulta and modo != "exata":
+        raise ErroFerramenta("Sem consulta de texto só vale o modo exata (a busca por significado precisa do texto).")
     if agrupar_por_conversa and modo != "exata":
         # A busca por significado ordena por proximidade e corta num número de acertos calculado na hora: não há
         # GROUP BY no banco que dê o total por conversa sem trazer todos os acertos.
@@ -187,6 +185,7 @@ def buscar_itens(
         "consulta": consulta, "modo": modo, "conversa_id": conversa_id, "fonte_id": fonte_id,
         "tipos": tipos, "de": de, "ate": ate, "limite": limite, "offset": offset,
         "compacto": bool(compacto), "agrupar_por_conversa": bool(agrupar_por_conversa),
+        "identificador": identificador,
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
         if (
@@ -196,8 +195,10 @@ def buscar_itens(
             # Com um filtro de fonte, o Filtros não aplica ativa(): sem esta recusa, a fonte que o analista tirou do
             # caso voltaria pela busca.
             raise ErroFerramenta(f"A fonte {fonte_id} está fora do caso.")
+        tipo_id, valor_id = normalizar_identificador(s.conn, identificador) if identificador else (None, None)
         f = Filtros(
-            q=consulta.strip(),
+            q=consulta,
+            identificador=f"{tipo_id}:{valor_id}" if tipo_id else None,
             conversas=[conversa_id] if conversa_id else [],
             fontes=[fonte_id] if fonte_id else [],
             tipos_item=list(tipos or []),
@@ -222,6 +223,10 @@ def buscar_itens(
         ids = [i["id"] for i in r["itens"]]
         itens = _itens_compactos(s, r["itens"], ids, modo) if compacto else _itens_completos(s, r["itens"], ids)
         resp = {"aviso": AVISO, "modo": modo, "total": r["total"], "offset": offset, "itens": itens}
+        if tipo_id:
+            centrar_trechos(s.conn, itens, tipo_id, valor_id, compacto)
+            resp["identificador"] = f"{tipo_id}:{valor_id}"
+            resp["leitura"] = leitura(s.conn)
         if any("falante_voz" in i for i in itens):
             resp["aviso_voz"] = AVISO_VOZ
         if agrupar_por_conversa:
