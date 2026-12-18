@@ -11,6 +11,7 @@ from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, o
 from kinsight.config import Config
 from kinsight.db import audit
 from kinsight.mcp.barreira import Recusa, conferir_envio_externo
+from kinsight.rede.montagem import impressao_atual, reancorar
 
 LIMITE_IDS_AUDITADOS = 500
 
@@ -110,6 +111,7 @@ class SessaoCaso:
     def __exit__(self, tipo, valor, tb) -> bool:
         try:
             if tipo is None:
+                antes = impressao_atual(self.conn)
                 audit(
                     self.conn,
                     self.ctx.quem,
@@ -124,6 +126,8 @@ class SessaoCaso:
                     ),
                     self.ctx.ip,
                 )
+                # a auditoria muda o banco sem mudar a rede: sem isto toda chamada remontava a rede (dezenas de s)
+                reancorar(self.conn, antes)
         finally:
             if self.conn is not None:
                 self.conn.close()
