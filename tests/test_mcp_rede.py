@@ -223,3 +223,22 @@ def test_auditoria_registra_as_provas_e_a_barreira_vale(mcp_rede):
     _autorizar(caso, None)  # sem a autorização para LLM externo a rede não sai
     with pytest.raises(Recusa):
         fr.rede_vinculos(ctx, caso.slug, telefone=TITULAR)
+
+
+def test_rede_fica_no_cache_entre_chamadas_e_uma_gravacao_de_fora_a_invalida(mcp_rede, monkeypatch):
+    """A auditoria de cada chamada grava no caso: sem reancorar, toda chamada remontaria a rede."""
+    from kinsight.rede import montagem
+
+    cfg, inst, caso, token, conn = mcp_rede
+    ctx = _ctx(cfg, inst, token)
+    montagem._cache.clear()
+    montadas = []
+    construir = montagem._construir
+    monkeypatch.setattr(montagem, "_construir", lambda *a, **k: montadas.append(1) or construir(*a, **k))
+    fr.rede_vinculos(ctx, caso.slug, telefone=TITULAR)
+    fr.rede_vinculos(ctx, caso.slug, telefone=TITULAR)
+    assert len(montadas) == 1  # a segunda saiu do cache, mesmo com a auditoria da primeira no meio
+    conn.execute("UPDATE audios SET texto = texto || ' ' WHERE id = ?", (_um_item(conn),))
+    conn.commit()  # outra conexão confirmou uma gravação: a rede pode ter mudado
+    fr.rede_vinculos(ctx, caso.slug, telefone=TITULAR)
+    assert len(montadas) == 2

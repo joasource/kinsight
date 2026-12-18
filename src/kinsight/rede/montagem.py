@@ -106,6 +106,38 @@ def _montar(
         return r
 
 
+def impressao_atual(conn: sqlite3.Connection) -> tuple | None:
+    """A impressão do banco agora, para quem vai gravar e quer manter a rede do cache (ver ``reancorar``)."""
+    return None if conn.in_transaction else _impressao(conn)
+
+
+def reancorar(conn: sqlite3.Connection, antes: tuple | None) -> bool:
+    """Depois de UMA gravação da própria conexão (a auditoria do MCP), passa para a impressão nova as redes do cache
+    que valiam em ``antes``, porque a rede não lê o que foi gravado. Só quando a versão dos dados subiu exatamente
+    uma vez em um único arquivo: se outra conexão confirmou algo no meio, a subida é maior e o cache não é tocado
+    (a rede é montada de novo, como sempre). Devolve se reancorou."""
+    if antes is None or conn.in_transaction:
+        return False
+    depois = _impressao(conn)
+    if depois is None or len(depois) != len(antes):
+        return False
+    subidas = 0
+    for i in range(0, len(antes), 3):
+        if antes[i] != depois[i] or len(antes[i : i + 3]) != 3:
+            return False
+        subidas += depois[i + 2] - antes[i + 2]
+        if depois[i + 2] - antes[i + 2] not in (0, 1):
+            return False
+    if subidas != 1:
+        return False
+    with _trava:
+        for chave in [k for k in _cache if k[0] == antes]:
+            _cache[(depois, *chave[1:])] = _cache.pop(chave)
+        for chave in [k for k in _separaveis if k == antes]:
+            _separaveis[depois] = _separaveis.pop(chave)
+    return True
+
+
 _separaveis: OrderedDict[tuple, list[int]] = OrderedDict()
 
 
