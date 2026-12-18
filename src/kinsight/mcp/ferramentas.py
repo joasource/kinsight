@@ -163,12 +163,19 @@ def buscar_itens(
     compacto: bool = False,
     agrupar_por_conversa: bool = False,
     identificador: str | None = None,
+    marcadores: list[str] | None = None,
+    relevancia_min: int | None = None,
 ) -> dict:
     if modo not in ("exata", "semantica", "hibrida"):
         raise ErroFerramenta("modo deve ser exata, semantica ou hibrida.")
     consulta = (consulta or "").strip()
-    if not consulta and not identificador:
-        raise ErroFerramenta("Informe o que buscar (consulta) ou um identificador (tipo:valor).")
+    marcadores = [m.strip() for m in marcadores or [] if m and m.strip()]
+    if relevancia_min is not None and not 0 <= int(relevancia_min) <= 3:
+        raise ErroFerramenta("relevancia_min vai de 0 a 3 (a relevância que o analista deu ao item).")
+    if not consulta and not (identificador or marcadores or relevancia_min is not None):
+        raise ErroFerramenta(
+            "Informe o que buscar (consulta), um identificador (tipo:valor), marcadores ou relevancia_min."
+        )
     if not consulta and modo != "exata":
         raise ErroFerramenta("Sem consulta de texto só vale o modo exata (a busca por significado precisa do texto).")
     if agrupar_por_conversa and modo != "exata":
@@ -185,7 +192,7 @@ def buscar_itens(
         "consulta": consulta, "modo": modo, "conversa_id": conversa_id, "fonte_id": fonte_id,
         "tipos": tipos, "de": de, "ate": ate, "limite": limite, "offset": offset,
         "compacto": bool(compacto), "agrupar_por_conversa": bool(agrupar_por_conversa),
-        "identificador": identificador,
+        "identificador": identificador, "marcadores": marcadores, "relevancia_min": relevancia_min,
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
         if (
@@ -199,6 +206,8 @@ def buscar_itens(
         f = Filtros(
             q=consulta,
             identificador=f"{tipo_id}:{valor_id}" if tipo_id else None,
+            tag=marcadores,
+            relevancia_min=None if relevancia_min is None else int(relevancia_min),
             conversas=[conversa_id] if conversa_id else [],
             fontes=[fonte_id] if fonte_id else [],
             tipos_item=list(tipos or []),
@@ -241,6 +250,7 @@ def _remetente(i: dict) -> str | None:
 def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
     vozes = falantes(s.conn, ids)
+    marcas = _marcadores_dos_itens(s.conn, ids)
     return [
         refs.get(i["id"], {"id": i["id"]})
         | {
@@ -250,8 +260,21 @@ def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
             "similaridade": (i.get("busca") or {}).get("similaridade"),
         }
         | _campo_voz(vozes.get(i["id"]))
+        | ({"marcadores": marcas[i["id"]]} if i["id"] in marcas else {})
         for i in achados
     ]
+
+
+def _marcadores_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list[str]]:
+    """Marcadores que o analista pôs em cada item, em ordem alfabética (só quem tem). Em lote, sem N+1."""
+    out: dict[int, list[str]] = {}
+    for k in range(0, len(ids), 500):
+        lote = ids[k : k + 500]
+        for r in conn.execute(
+            f"SELECT audio_id, tag FROM audio_tags WHERE audio_id IN ({','.join('?' * len(lote))}) ORDER BY 1, 2", lote
+        ):
+            out.setdefault(r["audio_id"], []).append(r["tag"])
+    return out
 
 
 def _campo_voz(f: dict | None) -> dict:

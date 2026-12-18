@@ -103,6 +103,8 @@ def criar_servidor_mcp() -> FastMCP:
         compacto: bool = False,
         agrupar_por_conversa: bool = False,
         identificador: str | None = None,
+        marcadores: list[str] | None = None,
+        relevancia_min: int | None = None,
     ) -> str:
         """Busca itens por palavras (modo "exata"), por significado ("semantica") ou ambas ("hibrida").
         Datas AAAA-MM-DD no fuso do caso. Até 50 itens por chamada: para mais, repita com offset.
@@ -129,11 +131,16 @@ def criar_servidor_mcp() -> FastMCP:
         texto, na transcrição ou no texto das mídias. Vale sozinho (consulta opcional, modo exata) e combina com os
         demais filtros; agrupar_por_conversa e limite=0 dizem em quais conversas ele aparece. O trecho vem centrado
         na citação, e a resposta traz leitura (itens lidos e pendentes): com pendentes, não achar não prova que não
-        aparece. Para ver quais identificadores o caso tem, use listar_identificadores."""
+        aparece. Para ver quais identificadores o caso tem, use listar_identificadores.
+
+        marcadores=[...] (qualquer um dos nomes) e relevancia_min (0 a 3): só o que o ANALISTA marcou ou a que deu
+        essa relevância (não a da triagem pela IA). Valem sem consulta (modo exata) e o modo completo traz os
+        marcadores de cada item."""
         return await _rodar(
             f.buscar_itens, caso=caso, consulta=consulta, modo=modo, conversa_id=conversa_id, fonte_id=fonte_id,
             tipos=tipos, de=de, ate=ate, limite=limite, offset=offset, compacto=compacto,
             agrupar_por_conversa=agrupar_por_conversa, identificador=identificador,
+            marcadores=marcadores, relevancia_min=relevancia_min,
         )  # fmt: skip
 
     @mcp.tool()

@@ -590,3 +590,29 @@ def test_listar_identificadores_rotula_a_decisao_e_filtra_por_conversa(mcp_ok):
     # a auditoria registra as chaves que saíram (a ferramenta não devolve itens)
     aud = json.loads(_auditoria(caso, "mcp_listar_identificadores")[0]["detalhes"])
     assert "cpf:52998224725" in aud["parametros"]["devolvidos"] and aud["n_itens"] == 0
+
+
+# ─── marcadores e relevância do analista ─────────────────────────────────────
+
+
+def test_busca_por_marcador_e_relevancia_do_analista_sem_consulta(mcp_ok):
+    cfg, inst, caso, token = mcp_ok  # a fixture rico põe o marcador "pix" nos itens 1 e 2 e relevância 3 no 1
+    _encher(caso)  # itens sem marcador
+    ctx = _ctx(cfg, inst, token)
+    r = f.buscar_itens(ctx, caso.slug, marcadores=["pix"])
+    assert r["total"] >= 1 and {i["id"] for i in r["itens"]} <= {1, 2}
+    assert all(i["marcadores"] == ["pix"] for i in r["itens"])
+    rel = f.buscar_itens(ctx, caso.slug, relevancia_min=3)
+    assert {i["id"] for i in rel["itens"]} == {1}
+    # com consulta, os filtros somam (E)
+    assert f.buscar_itens(ctx, caso.slug, "encomenda", marcadores=["marcador-que-nao-existe"])["total"] == 0
+    # sem marcador, o item não traz a chave; no modo compacto o formato não muda
+    outro = f.buscar_itens(ctx, caso.slug, "encomenda", limite=50)["itens"]
+    assert any("marcadores" not in i for i in outro)
+    comp = f.buscar_itens(ctx, caso.slug, marcadores=["pix"], compacto=True)["itens"]
+    assert all(set(i) == {"id", "conversa_id", "conversa", "quando", "remetente", "tipo", "trecho"} for i in comp)
+    for ruim in (4, -1):
+        with pytest.raises(f.ErroFerramenta, match="0 a 3"):
+            f.buscar_itens(ctx, caso.slug, relevancia_min=ruim)
+    with pytest.raises(f.ErroFerramenta, match="modo exata"):
+        f.buscar_itens(ctx, caso.slug, marcadores=["pix"], modo="semantica")
