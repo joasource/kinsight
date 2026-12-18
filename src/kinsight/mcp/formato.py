@@ -15,6 +15,13 @@ AVISO_VOZ = (
     "locutor. Nome de pessoa só aparece quando o analista confirmou a voz; 'Voz N' é um grupo sem pessoa "
     "confirmada. Remetente (quem enviou) e falante (quem fala) podem ser diferentes."
 )
+# De onde vem cada coisa que o Claude lê: o mesmo texto em todas as ferramentas, para a saída não variar.
+ORIGEM = {
+    "observado": "observado no material",
+    "ia": "sugestão da IA (não revisada pelo analista)",
+    "confirmado": "confirmado pelo analista",
+    "ia_revisada": "texto gerado pela IA e confirmado pelo analista",
+}
 TRECHO = 400
 TRECHO_COMPACTO = 120
 
