@@ -11,11 +11,33 @@ AVISO = (
     "Confira sempre pelo número do item (#N) na interface do kinsight."
 )
 TRECHO = 400
+TRECHO_COMPACTO = 120
 
 
 def trecho(texto: str | None, n: int = TRECHO) -> str | None:
     t = " ".join((texto or "").split())
     return None if not t else t if len(t) <= n else t[: n - 1] + "…"
+
+
+def normalizar(texto: str | None) -> str:
+    """O texto com os espaços normalizados, para comparar se duas mensagens são a mesma."""
+    return " ".join((texto or "").split())
+
+
+def basicos(conn: sqlite3.Connection, ids: list[int], tz: str) -> dict[int, dict]:
+    """O mínimo de cada item (número, conversa, tipo e hora), sem hashes, origem nem anexos: é o modo compacto."""
+    out: dict[int, dict] = {}
+    for i in range(0, len(ids), 500):
+        lote = ids[i : i + 500]
+        marcas = ",".join("?" * len(lote))
+        for r in conn.execute(f"SELECT id, conversa_id, tipo, ts_utc FROM audios WHERE id IN ({marcas})", lote):
+            out[r["id"]] = {
+                "id": r["id"],
+                "conversa_id": r["conversa_id"],
+                "tipo": r["tipo"],
+                "quando": hora_local(r["ts_utc"], tz),
+            }
+    return out
 
 
 def referencias(conn: sqlite3.Connection, ids: list[int], tz: str) -> dict[int, dict]:

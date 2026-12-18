@@ -11,6 +11,7 @@ from kinsight import config as config_mod
 from kinsight.auth import criar_token, criar_usuario, revogar_token, usuario_do_token
 from kinsight.casos import abrir_caso, ler_config, salvar_config
 from kinsight.mcp import ferramentas as f
+from kinsight.mcp.formato import AVISO as AVISO_ESPERADO
 from kinsight.mcp.nucleo import Contexto
 from tests.usuarios import usuario
 
@@ -173,6 +174,97 @@ def test_busca_semantica_sem_indice_vira_erro_da_ferramenta(mcp_ok):
     cfg, inst, caso, token = mcp_ok
     with pytest.raises(f.ErroFerramenta):
         f.buscar_itens(_ctx(cfg, inst, token), caso.slug, "encomenda", modo="semantica")
+
+
+def _encher(caso, n: int = 60) -> list[int]:
+    """Acrescenta ``n`` mensagens de texto com "encomenda" em 3 conversas: de 3 em 3 o texto se repete (a mesma
+    lista reenviada), o resto é único. Devolve os ids."""
+    c = abrir_caso(caso)
+    base = c.execute(
+        "SELECT fonte_id, conta_id, conversa_id FROM audios WHERE conversa_id IS NOT NULL LIMIT 1"
+    ).fetchone()
+    convs = [r[0] for r in c.execute("SELECT id FROM conversas ORDER BY id LIMIT 3")]
+    ids = []
+    for k in range(n):
+        texto = "encomenda combinada para o galpão " + ("x" * 150 if k % 3 == 0 else f"{k}")
+        cur = c.execute(
+            "INSERT INTO audios (fonte_id, conta_id, conversa_id, tipo, ts_utc, ts_epoch, texto, remetente, sha256, "
+            "path, nome) "
+            "VALUES (?, ?, ?, 'texto', ?, ?, ?, '5527999990000', ?, ?, ?)",
+            (
+                base["fonte_id"], base["conta_id"], convs[k % len(convs)], f"2026-03-01T10:{k:02d}:00Z",
+                1772359800 + k * 60, texto, f"{k:064x}", f"msg/{k}", f"msg{k}",
+            ),
+        )  # fmt: skip
+        ids.append(cur.lastrowid)
+    c.commit()
+    c.close()
+    return ids
+
+
+def test_busca_compacta_so_traz_o_essencial_e_o_modo_completo_nao_muda(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    _encher(caso)
+    ctx = _ctx(cfg, inst, token)
+    cheio = f.buscar_itens(ctx, caso.slug, "encomenda", limite=50)
+    comp = f.buscar_itens(ctx, caso.slug, "encomenda", limite=50, compacto=True)
+    assert [i["id"] for i in cheio["itens"]] == [i["id"] for i in comp["itens"]] and len(comp["itens"]) == 50
+    assert comp["total"] == cheio["total"] and comp["aviso"] == cheio["aviso"] == AVISO_ESPERADO
+    assert {"link", "sha256", "origem", "anexos", "fonte_id", "similaridade"} <= set(cheio["itens"][0])
+    for i in comp["itens"]:
+        assert set(i) == {"id", "conversa_id", "conversa", "quando", "remetente", "tipo", "trecho"}
+    assert all(len(i["trecho"]) <= 120 for i in comp["itens"] if isinstance(i["trecho"], str))
+    assert len(json.dumps(comp)) < len(json.dumps(cheio)) / 2
+    # os ids vão para a auditoria nos dois modos
+    aud = json.loads(_auditoria(caso, "mcp_buscar_itens")[-1]["detalhes"])
+    assert set(aud["itens"]) == {i["id"] for i in comp["itens"]} and aud["parametros"]["compacto"] is True
+
+
+def test_busca_compacta_troca_trecho_repetido_por_igual_a(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    _encher(caso)
+    comp = f.buscar_itens(_ctx(cfg, inst, token), caso.slug, "encomenda", limite=50, compacto=True)["itens"]
+    por_id = {i["id"]: i for i in comp}
+    repetidos = [i for i in comp if isinstance(i["trecho"], dict)]
+    assert repetidos
+    for i in repetidos:
+        assert set(i["trecho"]) == {"igual_a"}
+        alvo = por_id[i["trecho"]["igual_a"]]
+        assert isinstance(alvo["trecho"], str) and alvo["id"] < i["id"]  # remete ao primeiro, que tem o texto
+    textos = [i["trecho"] for i in comp if isinstance(i["trecho"], str)]
+    assert len(textos) == len(set(textos))
+    # no modo completo o trecho nunca é trocado
+    assert all(
+        isinstance(i["trecho"], str) for i in f.buscar_itens(_ctx(cfg, inst, token), caso.slug, "encomenda")["itens"]
+    )
+
+
+def test_agrupar_por_conversa_com_limite_zero_bate_com_o_total(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    _encher(caso)
+    ctx = _ctx(cfg, inst, token)
+    so_conta = f.buscar_itens(ctx, caso.slug, "encomenda", limite=0, agrupar_por_conversa=True)
+    assert so_conta["itens"] == [] and so_conta["total"] >= 60
+    grupos = so_conta["por_conversa"]
+    assert sum(g["ocorrencias"] for g in grupos) == so_conta["total"]
+    assert [g["ocorrencias"] for g in grupos] == sorted((g["ocorrencias"] for g in grupos), reverse=True)
+    assert set(grupos[0]) == {"conversa_id", "conversa", "ocorrencias", "primeira", "ultima"}
+    # é da consulta inteira, não da página; e bate com o total de cada conversa quando se filtra por ela
+    pagina = f.buscar_itens(ctx, caso.slug, "encomenda", limite=5, agrupar_por_conversa=True)
+    assert pagina["por_conversa"] == grupos and len(pagina["itens"]) == 5
+    for g in grupos:
+        assert f.buscar_itens(ctx, caso.slug, "encomenda", conversa_id=g["conversa_id"])["total"] == g["ocorrencias"]
+    # sem agrupar não há por_conversa, e limite 0 continua valendo 1
+    sem = f.buscar_itens(ctx, caso.slug, "encomenda", limite=0)
+    assert "por_conversa" not in sem and len(sem["itens"]) == 1
+
+
+def test_agrupar_por_conversa_e_recusado_fora_do_modo_exata(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ctx = _ctx(cfg, inst, token)
+    for modo in ("semantica", "hibrida"):
+        with pytest.raises(f.ErroFerramenta, match="modo exata"):
+            f.buscar_itens(ctx, caso.slug, "encomenda", modo=modo, agrupar_por_conversa=True)
 
 
 def test_pessoas(mcp_ok):
