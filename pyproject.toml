@@ -27,6 +27,7 @@ dependencies = [
   "tzdata>=2024.1",
   "numpy>=1.26",
   "pillow-heif>=1.0",  # HEIC do iPhone/iCloud lido pelo OCR, visão e rostos (o ffmpeg 6 não abre; ver midia/legivel.py)
+  "mcp>=1.12,<2",  # servidor MCP (rota /mcp): o Claude consulta os casos; fixado por faixa, a API do SDK muda
   "matplotlib>=3.8",  # figura da rede de vínculos no relatório (PNG gerado no servidor)
 ]
 

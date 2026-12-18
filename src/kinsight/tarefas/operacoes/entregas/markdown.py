@@ -8,13 +8,10 @@ import sqlite3
 from kinsight.api.respostas.operacoes import entregas as resp
 from kinsight.casos import ConfigCaso, conferir_pasta_saida, pasta_saida
 from kinsight.export.markdown import ParamsMarkdown, gerar, previa
+from kinsight.llm.provedores import RECUSA_SEM_AUTORIZACAO
 from kinsight.tarefas.base import Contexto, Operacao, registrar
 
-# Mesma redação de ``llm.provedores.verificar_envio``: a barreira para o conteúdo do caso sair da instituição.
-RECUSA_SEM_AUTORIZACAO = (
-    "Este caso não tem autorização registrada para envio de conteúdo a provedor externo. "
-    'Registre-a na configuração do caso (campo "Autorização para LLM externo").'
-)
+# A barreira para o conteúdo do caso sair da instituição é a mesma de ``llm.provedores.verificar_envio``.
 
 
 def conferir_destino(p: ParamsMarkdown, config: ConfigCaso) -> None:

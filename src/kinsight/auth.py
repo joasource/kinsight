@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 import sqlite3
@@ -251,3 +252,95 @@ def definir_acesso(conn: sqlite3.Connection, uid: int, caso_id: int, nivel: str 
 def acao_acesso(antes: str | None, depois: str | None) -> str:
     """Nome da ação na auditoria."""
     return "acesso_remover" if depois is None else "acesso_conceder" if antes is None else "acesso_alterar"
+
+
+# ─── Tokens de acesso pessoal (cliente MCP) ──────────────────────────────────
+
+PREFIXO_TOKEN = "kst_"
+VALIDADE_TOKEN_DIAS = 90
+
+
+def criar_token(
+    conn: sqlite3.Connection,
+    login: str,
+    nome: str,
+    casos: list[str] | None = None,
+    dias: int | None = VALIDADE_TOKEN_DIAS,
+    ator: str | None = None,
+) -> tuple[int, str]:
+    """Cria um token para o usuário e devolve (id, token). O token só existe agora: no banco fica o hash.
+
+    ``casos``: slugs a que o token se limita (None = todos os que o usuário enxerga). Administrador exige a lista,
+    porque enxerga todos os casos e um token esquecido num cliente não deve valer tanto."""
+    u = conn.execute("SELECT id, papel FROM usuarios WHERE login=? AND ativo=1", (login.strip().lower(),)).fetchone()
+    if u is None:
+        raise ValueError("Usuário não encontrado.")
+    if not nome.strip():
+        raise ValueError("Dê um nome ao token (por exemplo, o cliente em que ele será usado).")
+    if u["papel"] == "admin" and not casos:
+        raise ValueError("Token de administrador precisa limitar os casos (--casos a,b): ele enxerga todos.")
+    for slug in casos or []:
+        if conn.execute("SELECT 1 FROM casos WHERE slug=?", (slug,)).fetchone() is None:
+            raise ValueError(f"Caso não encontrado: {slug}")
+    token = PREFIXO_TOKEN + secrets.token_urlsafe(32)
+    expira = (datetime.now(UTC) + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%SZ") if dias else None
+    cur = conn.execute(
+        "INSERT INTO tokens_acesso(usuario_id, nome, token_hash, casos, criado_em, criado_por, expira_em) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (
+            u["id"],
+            nome.strip(),
+            _hash_token(token),
+            json.dumps(sorted(set(casos))) if casos else None,
+            now_iso(),
+            ator,
+            expira,
+        ),
+    )
+    conn.commit()
+    return cur.lastrowid, token
+
+
+def usuario_do_token(conn: sqlite3.Connection, token: str | None) -> tuple[sqlite3.Row, sqlite3.Row] | None:
+    """(usuário, token) se o token existe, não foi revogado nem expirou e o usuário está ativo; senão None."""
+    if not token or not token.startswith(PREFIXO_TOKEN):
+        return None
+    t = conn.execute(
+        "SELECT * FROM tokens_acesso WHERE token_hash=? AND revogado_em IS NULL "
+        "AND (expira_em IS NULL OR expira_em > ?)",
+        (_hash_token(token), now_iso()),
+    ).fetchone()
+    if t is None:
+        return None
+    u = conn.execute("SELECT * FROM usuarios WHERE id=? AND ativo=1", (t["usuario_id"],)).fetchone()
+    if u is None:
+        return None
+    agora = now_iso()
+    # Marca o uso no máximo uma vez por minuto: o MCP faz várias chamadas em sequência.
+    if not t["ultimo_uso_em"] or t["ultimo_uso_em"][:16] != agora[:16]:
+        conn.execute("UPDATE tokens_acesso SET ultimo_uso_em=? WHERE id=?", (agora, t["id"]))
+        conn.commit()
+    return u, t
+
+
+def casos_do_token(token: sqlite3.Row) -> list[str] | None:
+    """Slugs a que o token se limita; None = sem limite além do acesso do usuário."""
+    return json.loads(token["casos"]) if token["casos"] else None
+
+
+def revogar_token(conn: sqlite3.Connection, token_id: int) -> bool:
+    n = conn.execute(
+        "UPDATE tokens_acesso SET revogado_em=? WHERE id=? AND revogado_em IS NULL", (now_iso(), token_id)
+    ).rowcount
+    conn.commit()
+    return bool(n)
+
+
+def listar_tokens(conn: sqlite3.Connection) -> list[dict]:
+    return [
+        dict(r)
+        for r in conn.execute(
+            "SELECT t.id, u.login, t.nome, t.casos, t.criado_em, t.expira_em, t.ultimo_uso_em, t.revogado_em "
+            "FROM tokens_acesso t JOIN usuarios u ON u.id = t.usuario_id ORDER BY t.id"
+        )
+    ]

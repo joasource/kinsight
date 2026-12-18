@@ -651,6 +651,12 @@ def perfis_detectados(cfg) -> list[tuple[str, PerfilLLM, list[str]]]:
     ]
 
 
+RECUSA_SEM_AUTORIZACAO = (
+    "Este caso não tem autorização registrada para envio de conteúdo a provedor externo. "
+    'Registre-a na configuração do caso (campo "Autorização para LLM externo").'
+)
+
+
 def verificar_envio(provedor: Provedor, autorizacao_caso: str | None) -> None:
     """Barreira para dados do caso saírem da instituição."""
     if not provedor.remoto:
@@ -661,10 +667,7 @@ def verificar_envio(provedor: Provedor, autorizacao_caso: str | None) -> None:
             "e não tem allow_remote: true no config.yaml."
         )
     if not (autorizacao_caso or "").strip():
-        raise ValueError(
-            "Este caso não tem autorização registrada para envio de conteúdo a provedor externo. "
-            'Registre-a na configuração do caso (campo "Autorização para LLM externo").'
-        )
+        raise ValueError(RECUSA_SEM_AUTORIZACAO)
 
 
 def liberar_ollama(cfg) -> int:

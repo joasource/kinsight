@@ -20,6 +20,14 @@ servidor:
   cookie_secure: false               # true quando servido atrás de HTTPS
   sessao_horas: 12
 
+# Servidor MCP: o Claude (Claude Code/Desktop) consulta os casos, só leitura, em /mcp. Desligado por padrão.
+# Devolver conteúdo ao Claude é enviar para fora: exige allow_remote E a autorização para LLM externo em cada caso.
+mcp:
+  habilitado: false
+  allow_remote: false
+  max_caracteres: 60000              # teto de texto por resposta
+  aceitar_via_tunel: true            # aceita acesso pelo túnel (Cloudflare); sempre só com token
+
 # Provedores de LLM (usados a partir da Etapa 2).
 transcricao:                         # faster-whisper, local na GPU
   modelo: large-v3

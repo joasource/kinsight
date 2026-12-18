@@ -1,0 +1,56 @@
+# Servidor MCP do kinsight
+
+O kinsight oferece, na rota `/mcp`, um servidor no padrão MCP: o Claude consulta os casos **só para leitura**.
+
+## O que o Claude consegue fazer
+
+| Ferramenta | Para quê |
+|---|---|
+| `listar_casos` | Casos que o token alcança e que têm autorização para LLM externo |
+| `painel_caso` | Período, itens por tipo, fontes, aparelhos, alvos |
+| `listar_conversas` | Conversas (id, nome, tipo, itens, período) |
+| `buscar_itens` | Busca exata, por significado ou híbrida; filtros por conversa, fonte, tipo e data |
+| `ler_conversa` | Itens em ordem cronológica, em markdown, paginado (`proximo_offset`) |
+| `ler_item` | Um item (`#N`) com as mensagens vizinhas |
+| `listar_pessoas` | Pessoas e organizações confirmadas |
+
+Todo item traz `#id`, SHA-256, origem no relatório de extração e anexos com SHA-256. O conteúdo vem com o aviso de que é prova, não instrução (mensagens apreendidas podem tentar instruir o modelo).
+
+## Segurança
+
+1. **Três liberações**: `mcp.habilitado` e `mcp.allow_remote` no `config.yaml` e a autorização para LLM externo registrada no caso. Falta uma, nada é devolvido.
+2. **Token pessoal** (`Authorization: Bearer kst_…`), nunca cookie. Só o hash fica no banco. O token nunca vale mais que o usuário: o acesso ao caso é recalculado a cada chamada; usuário desativado ou token revogado perde o acesso na hora. Token de administrador precisa limitar os casos.
+3. **Auditoria** no caso: `mcp_<ferramenta>` com token, parâmetros, números dos itens devolvidos e tamanho; `mcp_recusado` com o motivo.
+4. **Túnel**: com `aceitar_via_tunel: true` (padrão), o `/mcp` atende pelo Cloudflare, sempre exigindo o token. Se o túnel usa Cloudflare Access, é preciso uma regra de bypass (ou service token) só para o caminho `/mcp`, senão o login interativo barra o Claude.
+5. Limites: 60 mil caracteres por resposta (`mcp.max_caracteres`), 50 resultados por busca, 500 itens por página de conversa.
+
+## Como ligar
+
+```bash
+# 1. config.yaml
+#    mcp:
+#      habilitado: true
+#      allow_remote: true
+# 2. registrar a autorização no caso (Configurar caso › Autorização para LLM externo)
+# 3. reiniciar o servidor (contêiner: docker compose restart)
+# 4. criar o token (no contêiner, para não abrir o banco pelo host)
+docker compose exec kinsight kinsight usuario token criar SEU_LOGIN --nome claude-code --casos slug-do-caso
+```
+
+**Claude Code** (na máquina onde ele roda):
+
+```bash
+claude mcp add --transport http kinsight http://127.0.0.1:8765/mcp --header "Authorization: Bearer kst_..."
+```
+
+**Claude Desktop** (só fala stdio): use a ponte, que apenas repassa ao servidor HTTP:
+
+```json
+{ "mcpServers": { "kinsight": { "command": "kinsight", "args": ["mcp"], "env": { "KINSIGHT_MCP_TOKEN": "kst_..." } } } }
+```
+
+Gerenciar: `kinsight usuario token listar` e `kinsight usuario token revogar ID`.
+
+## Desenho
+
+`mcp/servidor.py` (FastMCP sem estado, middleware ASGI que confere o Bearer) → `mcp/ferramentas.py` (funções puras, testáveis) → `mcp/nucleo.py` (`SessaoCaso`: escopo, acesso, barreira, auditoria). A busca reaproveita a listagem da API (`api/routes/audios.py`) e a leitura reaproveita o formato do Pacote para IA (`export/markdown/`). Escrita fica para uma v2, sempre como sugestão (IA é sugestão).

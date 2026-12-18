@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 SCHEMA_VERSION = 47  # banco do caso
-INSTANCIA_VERSION = 3  # banco da instância (v3: preferencias)
+INSTANCIA_VERSION = 4  # banco da instância (v3: preferencias; v4: tokens_acesso do MCP)
 _SCHEMA = Path(__file__).with_name("schema.sql")
 _INSTANCIA = Path(__file__).with_name("instancia.sql")
 
