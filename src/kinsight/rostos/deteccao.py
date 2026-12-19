@@ -24,6 +24,7 @@ from kinsight.midia import pasta_do_caso
 from kinsight.midia.motores import FaltaPrograma, sondar
 from kinsight.query import SQL_ANEXO_LIVE, SQL_GOOGLE_FOTOS
 from kinsight.rostos.motor import Motor, Rosto, jpeg, ler_imagem, trilhas_video
+from kinsight.tarefas.base import Cancelada
 
 log = logger(__name__)
 
@@ -207,11 +208,19 @@ def _gravar_rosto(
 
 
 def _examinar(
-    conn: sqlite3.Connection, motor: Motor, item: Item, sha: str, pasta: Path, usuario: str | None, st: Estatisticas
+    conn: sqlite3.Connection,
+    motor: Motor,
+    item: Item,
+    sha: str,
+    pasta: Path,
+    usuario: str | None,
+    st: Estatisticas,
+    *,
+    ao_quadro: Callable[[int, int | None], None] | None = None,
 ) -> int:
     """Examina o arquivo e grava o exame com os rostos; devolve o id em ``rosto_arquivos``."""
     with item.origem.caminho_real(legivel=True) as arquivo:  # dentro de um zip: cópia temporária, apagada ao sair
-        return _examinar_arquivo(conn, motor, item, str(arquivo), sha, pasta, usuario, st)
+        return _examinar_arquivo(conn, motor, item, str(arquivo), sha, pasta, usuario, st, ao_quadro=ao_quadro)
 
 
 def _examinar_arquivo(
@@ -223,6 +232,8 @@ def _examinar_arquivo(
     pasta: Path,
     usuario: str | None,
     st: Estatisticas,
+    *,
+    ao_quadro: Callable[[int, int | None], None] | None = None,
 ) -> int:
     t0 = time.monotonic()
     cfg = motor.cfg
@@ -246,7 +257,14 @@ def _examinar_arquivo(
                 img = ler_imagem(caminho, cfg.lado_max)
                 achados = [(r, img, {}) for r in motor.rostos(img)]
             else:
-                trilhas, n_quadros = trilhas_video(motor, caminho)
+                est = (
+                    min(cfg.video_max_quadros, max(1, round(sonda.duracao * cfg.video_fps))) if sonda.duracao else None
+                )
+                trilhas, n_quadros = trilhas_video(
+                    motor,
+                    caminho,
+                    ao_quadro=(lambda q: ao_quadro(q, est)) if ao_quadro else None,
+                )
                 st.quadros += n_quadros
                 achados = [
                     (
@@ -262,7 +280,7 @@ def _examinar_arquivo(
                     )
                     for tr in trilhas
                 ]
-        except FaltaPrograma:
+        except (FaltaPrograma, Cancelada):
             raise
         except ValueError as e:  # imagem que o ffmpeg não decodifica direito
             status, erro = "ilegivel", str(e)[:300]
@@ -319,7 +337,7 @@ def detectar(
     *,
     refazer: bool = False,
     usuario: str | None = None,
-    progresso: Callable[[int, int], None] | None = None,
+    progresso: Callable[..., None] | None = None,
     cancelado: Callable[[], None] | None = None,
 ) -> Estatisticas:
     """Examina os ``itens``. Conteúdo já examinado por este motor só ganha a ligação; ``refazer`` examina de novo
@@ -334,7 +352,7 @@ def detectar(
         if cancelado:
             cancelado()
         if progresso:
-            progresso(n, len(itens))
+            progresso(n, len(itens), None)
         if not item.origem or not item.origem.disponivel():
             st.sem_arquivo += 1
             continue
@@ -350,7 +368,15 @@ def detectar(
             if anterior:
                 conn.execute("DELETE FROM rosto_arquivos WHERE id = ?", (anterior[0],))
                 conn.commit()
-            arquivo_id = _examinar(conn, motor, item, sha, pasta, usuario, st)
+
+            def _no_quadro(q: int, est: int | None, _n: int = n) -> None:
+                if cancelado:
+                    cancelado()
+                if progresso:
+                    det = f"vídeo: quadro {q}/{est}" if est else f"vídeo: quadro {q}"
+                    progresso(_n, len(itens), det)
+
+            arquivo_id = _examinar(conn, motor, item, sha, pasta, usuario, st, ao_quadro=_no_quadro)
             _ligar(conn, arquivo_id, item)
             ja[sha] = (
                 arquivo_id,
@@ -361,5 +387,5 @@ def detectar(
             conn.commit()
     conn.commit()
     if progresso:
-        progresso(len(itens), len(itens))
+        progresso(len(itens), len(itens), None)
     return st

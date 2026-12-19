@@ -55,7 +55,7 @@ ENV KINSIGHT_COMMIT=$KINSIGHT_COMMIT \
     HOME=/tmp/kinsight \
     MPLCONFIGDIR=/tmp/kinsight/matplotlib \
     PYTHONUNBUFFERED=1 \
-    NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
 
 ENTRYPOINT ["kinsight"]
 CMD ["servir"]

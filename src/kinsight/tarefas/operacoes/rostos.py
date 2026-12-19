@@ -179,7 +179,7 @@ class DetectarRostos(Operacao):
             refazer=p.refazer,
             usuario=ctx.usuario,
             cancelado=ctx.verificar_cancelamento,
-            progresso=lambda f, t: ctx.progresso(f, t, f"{f} de {t}"),
+            progresso=lambda f, t, det=None: ctx.progresso(f, t, f"{f} de {t} · {det}" if det else f"{f} de {t}"),
         )
         q = st.qualidade
         ctx.log(

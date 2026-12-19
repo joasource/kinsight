@@ -508,3 +508,225 @@ def test_avisos_de_rostos(tmp_path, monkeypatch):
     monkeypatch.setattr(ins, "ha_gpu_nvidia", lambda: False)  # sem GPU: CPU é o esperado
     assert ins.avisos(cfg) == []
     assert ins.avisos(Config(rostos=Rostos(dir_modelos=tmp_path, device="cpu"))) == []
+
+
+# ─── hwaccel CUDA, fallback e progresso/cancelamento por quadro ──────────────
+
+
+class _ProcFalso:
+    def __init__(self, args, quadros, rc=0):
+        self.args = args
+        self.stdout = _StreamFalso(quadros)
+        self.returncode = rc
+        self.morto = False
+        self.esperou = False
+
+    def kill(self):
+        self.morto = True
+
+    def wait(self, timeout=None):
+        self.esperou = True
+        return self.returncode
+
+
+class _StreamFalso:
+    def __init__(self, dados):
+        self._buf = dados
+        self._pos = 0
+        self.fechado = False
+
+    def read(self, n):
+        out = self._buf[self._pos : self._pos + n]
+        self._pos += len(out)
+        return out
+
+    def close(self):
+        self.fechado = True
+
+
+def _sonda_video_falsa(w=4, h=4, duracao=3.0):
+    from kinsight.midia.motores import Sonda
+
+    return Sonda(tipo="video", largura=w, altura=h, duracao=duracao)
+
+
+def test_ler_quadros_fallback_cuda_para_cpu_e_cache(monkeypatch):
+    from kinsight.rostos import motor as mt
+
+    monkeypatch.setattr(mt, "_hwaccel_cuda", None)
+    monkeypatch.setattr(mt, "_programa", lambda _n, fallback: fallback)
+    monkeypatch.setattr(mt, "sondar", lambda _p: _sonda_video_falsa(4, 4, 3.0))
+
+    raw_3 = b"".join(bytes([i]) * (4 * 4 * 3) for i in (1, 2, 3))
+    chamadas = []
+
+    def popen_falso(args, **_kw):
+        chamadas.append(args)
+        if "-hwaccel" in args:
+            return _ProcFalso(args, b"", rc=187)
+        return _ProcFalso(args, raw_3, rc=0)
+
+    monkeypatch.setattr(mt.subprocess, "Popen", popen_falso)
+    cfg = Rostos(device="cuda:0", video_fps=1.0, lado_max=1280)
+
+    qs = list(mt.ler_quadros("v.mp4", cfg))
+    assert [t for t, _ in qs] == [0.0, 1.0, 2.0]
+    assert [int(img[0, 0, 0]) for _, img in qs] == [1, 2, 3]
+    assert len(chamadas) == 2
+    assert "-hwaccel" in chamadas[0]
+    assert "-hwaccel" not in chamadas[1]
+    assert mt._hwaccel_cuda is False
+
+    # Segunda chamada vai direto na CPU sem tentar CUDA de novo
+    chamadas.clear()
+    qs2 = list(mt.ler_quadros("v.mp4", cfg))
+    assert len(qs2) == 3
+    assert len(chamadas) == 1
+    assert "-hwaccel" not in chamadas[0]
+
+
+def test_ler_quadros_fallback_no_meio_sem_duplicar(monkeypatch):
+    from kinsight.rostos import motor as mt
+
+    monkeypatch.setattr(mt, "_hwaccel_cuda", None)
+    monkeypatch.setattr(mt, "_programa", lambda _n, fallback: fallback)
+    monkeypatch.setattr(mt, "sondar", lambda _p: _sonda_video_falsa(4, 4, 3.0))
+
+    q1 = bytes([10]) * (4 * 4 * 3)
+    raw_3 = b"".join(bytes([v]) * (4 * 4 * 3) for v in (10, 20, 30))
+
+    def popen_falso(args, **_kw):
+        if "-hwaccel" in args:
+            return _ProcFalso(args, q1, rc=1)
+        return _ProcFalso(args, raw_3, rc=0)
+
+    monkeypatch.setattr(mt.subprocess, "Popen", popen_falso)
+    cfg = Rostos(device="cuda:0", video_fps=1.0, lado_max=1280)
+
+    qs = list(mt.ler_quadros("v.mp4", cfg))
+    assert [t for t, _ in qs] == [0.0, 1.0, 2.0]
+    assert [int(img[0, 0, 0]) for _, img in qs] == [10, 20, 30]
+
+
+def test_ler_quadros_arquivo_corrompido_nao_envenena_cache(monkeypatch):
+    from kinsight.rostos import motor as mt
+
+    monkeypatch.setattr(mt, "_hwaccel_cuda", None)
+    monkeypatch.setattr(mt, "_programa", lambda _n, fallback: fallback)
+    monkeypatch.setattr(mt, "sondar", lambda _p: _sonda_video_falsa(4, 4, 3.0))
+    monkeypatch.setattr(mt.subprocess, "Popen", lambda args, **_kw: _ProcFalso(args, b"", rc=1))
+
+    cfg = Rostos(device="cuda:0", video_fps=1.0, lado_max=1280)
+    with pytest.raises(ValueError, match="ilegível"):
+        list(mt.ler_quadros("corrompido.mp4", cfg))
+    assert mt._hwaccel_cuda is None
+
+
+def test_ler_quadros_cpu_nao_usa_hwaccel(monkeypatch):
+    from kinsight.rostos import motor as mt
+
+    monkeypatch.setattr(mt, "_hwaccel_cuda", None)
+    monkeypatch.setattr(mt, "_programa", lambda _n, fallback: fallback)
+    monkeypatch.setattr(mt, "sondar", lambda _p: _sonda_video_falsa(4, 4, 1.0))
+
+    chamadas = []
+
+    def popen_falso(args, **_kw):
+        chamadas.append(args)
+        return _ProcFalso(args, bytes([5]) * (4 * 4 * 3), rc=0)
+
+    monkeypatch.setattr(mt.subprocess, "Popen", popen_falso)
+    cfg = Rostos(device="cpu", video_fps=1.0, lado_max=1280)
+    qs = list(mt.ler_quadros("v.mp4", cfg))
+    assert len(qs) == 1
+    assert len(chamadas) == 1
+    assert "-hwaccel" not in chamadas[0]
+
+
+def test_trilhas_video_cancelamento_mata_ffmpeg_sem_fallback(monkeypatch):
+    from kinsight.rostos import motor as mt
+    from kinsight.tarefas.base import Cancelada
+
+    monkeypatch.setattr(mt, "_hwaccel_cuda", None)
+    monkeypatch.setattr(mt, "_programa", lambda _n, fallback: fallback)
+    monkeypatch.setattr(mt, "sondar", lambda _p: _sonda_video_falsa(4, 4, 3.0))
+
+    procs = []
+    raw_3 = b"".join(bytes([i]) * (4 * 4 * 3) for i in (1, 2, 3))
+
+    def popen_falso(args, **_kw):
+        p = _ProcFalso(args, raw_3, rc=0)
+        procs.append(p)
+        return p
+
+    monkeypatch.setattr(mt.subprocess, "Popen", popen_falso)
+
+    class _MotorFalso:
+        cfg = Rostos(device="cuda:0", video_fps=1.0, lado_max=1280)
+
+        def rostos(self, _img):
+            return []
+
+    def cancelar_no_primeiro(q):
+        if q == 1:
+            raise Cancelada()
+
+    with pytest.raises(Cancelada):
+        mt.trilhas_video(_MotorFalso(), "v.mp4", ao_quadro=cancelar_no_primeiro)
+
+    assert len(procs) == 1  # não caiu em fallback CPU
+    assert procs[0].morto is True
+    assert procs[0].esperou is True
+
+
+def test_detectar_propaga_cancelada_e_reporta_progresso_no_video(banco, tmp_path, monkeypatch):
+    import kinsight.rostos.deteccao as dt
+    from kinsight.anexos_io import Origem
+    from kinsight.rostos.deteccao import Item, detectar
+    from kinsight.tarefas.base import Cancelada
+
+    video = tmp_path / "v.mp4"
+    video.write_bytes(b"fake")
+    anexo_id = _anexo(banco, 4, 1, "video", video)
+    banco.commit()
+    monkeypatch.setattr(dt, "sondar", lambda _p: _sonda_video_falsa(4, 4, 3.0))
+
+    def trilhas_falsas(_motor, _caminho, *, ao_quadro=None, **_kw):
+        for q in (1, 2, 3):
+            if ao_quadro:
+                ao_quadro(q)
+        return [], 3
+
+    monkeypatch.setattr(dt, "trilhas_video", trilhas_falsas)
+
+    class _MotorFalso:
+        versao = "fake@1"
+        cfg = Rostos(device="cpu", video_fps=1.0, video_max_quadros=10, lado_max=1280)
+
+    eventos = []
+
+    def progresso(feito, total, det=None):
+        eventos.append((feito, total, det))
+
+    chamadas_canc = 0
+
+    def cancelado():
+        nonlocal chamadas_canc
+        chamadas_canc += 1
+        if chamadas_canc == 2:  # 1ª entre itens, 2ª no 1º quadro do vídeo
+            raise Cancelada()
+
+    item = Item("video", Origem(arquivo=str(video)), "a" * 64, anexo_id=anexo_id)
+    with pytest.raises(Cancelada):
+        detectar(banco, _MotorFalso(), [item], progresso=progresso, cancelado=cancelado)
+
+    assert banco.execute("SELECT COUNT(*) FROM rosto_arquivos").fetchone()[0] == 0
+    assert eventos == [(0, 1, None)]
+
+    # Sem cancelamento: progresso é reportado a cada quadro do vídeo
+    eventos.clear()
+    detectar(banco, _MotorFalso(), [item], progresso=progresso)
+    assert (0, 1, "vídeo: quadro 1/3") in eventos
+    assert (0, 1, "vídeo: quadro 2/3") in eventos
+    assert (0, 1, "vídeo: quadro 3/3") in eventos
+    assert eventos[-1] == (1, 1, None)
