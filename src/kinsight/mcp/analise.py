@@ -84,6 +84,35 @@ def resumo_analise(ctx: Contexto, caso: str) -> dict:
                 "ORDER BY d.conversa_id"
             )
         ]
+        filtro_ia = f"JOIN audios a ON a.id = l.audio_id WHERE {ativa()} AND {principal()}"
+        tot_ia = c.execute(
+            f"SELECT count(*) AS analisados, "
+            f"coalesce(sum(CASE WHEN l.herdado_de IS NOT NULL THEN 1 ELSE 0 END), 0) AS herdados, "
+            f"coalesce(sum(CASE WHEN l.trechos_ok = 0 THEN 1 ELSE 0 END), 0) AS trechos_divergentes, "
+            f"coalesce(sum(CASE WHEN l.relevancia >= 2 AND l.triagem IS NULL THEN 1 ELSE 0 END), 0) "
+            f"AS pendentes_relevantes "
+            f"FROM llm_itens l {filtro_ia}"
+        ).fetchone()
+        rel_ia = {str(n): 0 for n in range(4)}
+        for rel, n in c.execute(
+            f"SELECT l.relevancia, count(*) FROM llm_itens l {filtro_ia} GROUP BY l.relevancia ORDER BY l.relevancia"
+        ):
+            if rel is not None:
+                rel_ia[str(rel)] = n
+        estados_ia = {"pendente": 0, "confirmado": 0, "ajustado": 0, "descartado": 0}
+        for est, n in c.execute(
+            f"SELECT coalesce(l.triagem, 'pendente'), count(*) FROM llm_itens l {filtro_ia} GROUP BY 1"
+        ):
+            estados_ia[est] = n
+        categorias_ia = [
+            {"chave": r["categoria"], "itens": r["n"], "relevancia_alta": r["alta"]}
+            for r in c.execute(
+                f"SELECT lc.categoria, count(*) AS n, "
+                f"coalesce(sum(CASE WHEN l.relevancia >= 2 THEN 1 ELSE 0 END), 0) AS alta "
+                f"FROM llm_item_categorias lc JOIN llm_itens l ON l.audio_id = lc.audio_id "
+                f"{filtro_ia} GROUP BY lc.categoria ORDER BY n DESC, lc.categoria"
+            )
+        ]
         resp = {
             "aviso": AVISO,
             "aviso_sintese": AVISO_SINTESE,
@@ -92,6 +121,15 @@ def resumo_analise(ctx: Contexto, caso: str) -> dict:
                 f"SELECT r.relevancia, count(*) FROM revisoes r JOIN audios a ON a.id = r.audio_id "
                 f"WHERE {ativa()} AND {principal()} GROUP BY r.relevancia ORDER BY r.relevancia"
             ),
+            "triagem_ia": {
+                "analisados": tot_ia["analisados"],
+                "herdados": tot_ia["herdados"],
+                "trechos_divergentes": tot_ia["trechos_divergentes"],
+                "pendentes_relevantes": tot_ia["pendentes_relevantes"],
+                "por_relevancia": rel_ia,
+                "por_estado_triagem": estados_ia,
+                "por_categoria": categorias_ia,
+            },
             "fatos": {
                 "confirmados_por_tipo": contagem(
                     f"SELECT f.tipo, count(*) FROM fatos f WHERE f.estado = 'confirmado' AND {sint._FATO_ATIVO} "

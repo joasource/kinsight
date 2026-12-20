@@ -6,10 +6,12 @@ Toda ferramenta com caso passa por ``SessaoCaso`` (token, escopo, acesso, barrei
 
 from __future__ import annotations
 
+import json
 import sqlite3
 
 from kinsight import entidades, semantica
 from kinsight.api.routes.audios import listar as listar_itens_api
+from kinsight.api.routes.audios import resultado_llm
 from kinsight.casos import ler_config
 from kinsight.casos import listar_casos as casos_da_instancia
 from kinsight.export.markdown.formato import hora_local
@@ -19,10 +21,13 @@ from kinsight.ingest.paths import format_phone
 from kinsight.mcp.barreira import liberado
 from kinsight.mcp.formato import (
     AVISO,
+    AVISO_TRIAGEM_IA,
     AVISO_VOZ,
     TRECHO_COMPACTO,
     basicos,
+    estado_triagem_ia,
     falante_voz,
+    linha_triagem_ia,
     normalizar,
     referencias,
     trecho,
@@ -165,16 +170,48 @@ def buscar_itens(
     identificador: str | None = None,
     marcadores: list[str] | None = None,
     relevancia_min: int | None = None,
+    incluir_sugestoes: bool = False,
+    llm_relevancia: list[int] | None = None,
+    llm_rel_min: int | None = None,
+    categorias_ia: list[str] | None = None,
+    triagem_ia: list[str] | None = None,
+    analisado: bool | None = None,
 ) -> dict:
+    estados_validos = ("pendente", "confirmado", "ajustado", "descartado")
     if modo not in ("exata", "semantica", "hibrida"):
         raise ErroFerramenta("modo deve ser exata, semantica ou hibrida.")
     consulta = (consulta or "").strip()
     marcadores = [m.strip() for m in marcadores or [] if m and m.strip()]
+    categorias_ia = [c.strip() for c in categorias_ia or [] if c and c.strip()]
+    triagem_ia = [t.strip() for t in triagem_ia or [] if t and t.strip()]
     if relevancia_min is not None and not 0 <= int(relevancia_min) <= 3:
         raise ErroFerramenta("relevancia_min vai de 0 a 3 (a relevância que o analista deu ao item).")
-    if not consulta and not (identificador or marcadores or relevancia_min is not None):
+    if llm_rel_min is not None and not 0 <= int(llm_rel_min) <= 3:
+        raise ErroFerramenta("llm_rel_min vai de 0 a 3 (a relevância da triagem pela IA).")
+    niveis_ia: list[int] = []
+    if llm_relevancia is not None:
+        for v in llm_relevancia:
+            iv = int(v)
+            if not 0 <= iv <= 3:
+                raise ErroFerramenta("llm_relevancia aceita apenas valores inteiros de 0 a 3.")
+            if iv not in niveis_ia:
+                niveis_ia.append(iv)
+        niveis_ia.sort()
+    for t in triagem_ia:
+        if t not in estados_validos:
+            raise ErroFerramenta(f"triagem_ia inválida ({t}): use pendente, confirmado, ajustado ou descartado.")
+    precisa_sugestoes = bool(
+        niveis_ia or llm_rel_min is not None or categorias_ia or analisado is True or "pendente" in triagem_ia
+    )
+    if precisa_sugestoes and not incluir_sugestoes:
         raise ErroFerramenta(
-            "Informe o que buscar (consulta), um identificador (tipo:valor), marcadores ou relevancia_min."
+            "Os filtros de triagem da IA incluem classificações não revisadas: peça incluir_sugestoes=true."
+        )
+    tem_filtro_ia = bool(niveis_ia or llm_rel_min is not None or categorias_ia or triagem_ia or analisado is not None)
+    if not consulta and not (identificador or marcadores or relevancia_min is not None or tem_filtro_ia):
+        raise ErroFerramenta(
+            "Informe o que buscar (consulta), um identificador (tipo:valor), marcadores, relevancia_min ou um filtro "
+            "de triagem da IA (llm_relevancia, llm_rel_min, categorias_ia, triagem_ia, analisado)."
         )
     if not consulta and modo != "exata":
         raise ErroFerramenta("Sem consulta de texto só vale o modo exata (a busca por significado precisa do texto).")
@@ -193,6 +230,9 @@ def buscar_itens(
         "tipos": tipos, "de": de, "ate": ate, "limite": limite, "offset": offset,
         "compacto": bool(compacto), "agrupar_por_conversa": bool(agrupar_por_conversa),
         "identificador": identificador, "marcadores": marcadores, "relevancia_min": relevancia_min,
+        "incluir_sugestoes": bool(incluir_sugestoes), "llm_relevancia": niveis_ia or None,
+        "llm_rel_min": llm_rel_min, "categorias_ia": categorias_ia or None,
+        "triagem_ia": triagem_ia or None, "analisado": analisado,
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
         if (
@@ -208,6 +248,11 @@ def buscar_itens(
             identificador=f"{tipo_id}:{valor_id}" if tipo_id else None,
             tag=marcadores,
             relevancia_min=None if relevancia_min is None else int(relevancia_min),
+            llm_rel_min=None if llm_rel_min is None else int(llm_rel_min),
+            llm_relevancia=niveis_ia,
+            categoria=categorias_ia,
+            triagem=triagem_ia,
+            analisado=analisado,
             conversas=[conversa_id] if conversa_id else [],
             fontes=[fonte_id] if fonte_id else [],
             tipos_item=list(tipos or []),
@@ -230,7 +275,11 @@ def buscar_itens(
         except (semantica.IndiceVazio, semantica.ErroEmbeddings) as e:
             raise ErroFerramenta(str(e)) from None
         ids = [i["id"] for i in r["itens"]]
-        itens = _itens_compactos(s, r["itens"], ids, modo) if compacto else _itens_completos(s, r["itens"], ids)
+        itens = (
+            _itens_compactos(s, r["itens"], ids, modo, bool(incluir_sugestoes))
+            if compacto
+            else _itens_completos(s, r["itens"], ids, bool(incluir_sugestoes))
+        )
         resp = {"aviso": AVISO, "modo": modo, "total": r["total"], "offset": offset, "itens": itens}
         if tipo_id:
             centrar_trechos(s.conn, itens, tipo_id, valor_id, compacto)
@@ -238,6 +287,8 @@ def buscar_itens(
             resp["leitura"] = leitura(s.conn)
         if any("falante_voz" in i for i in itens):
             resp["aviso_voz"] = AVISO_VOZ
+        if any("triagem_ia" in i for i in itens):
+            resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         if agrupar_por_conversa:
             resp["por_conversa"] = _por_conversa(s, f)
         return s.saida(resp, ids)
@@ -247,10 +298,74 @@ def _remetente(i: dict) -> str | None:
     return "titular da conta" if i.get("de_titular") == 1 else i.get("remetente_nome") or i.get("remetente")
 
 
-def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
+def _herdados_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, int]:
+    """``audio_id -> herdado_de`` para itens cuja triagem foi herdada de outro item idêntico. Em lote."""
+    out: dict[int, int] = {}
+    for k in range(0, len(ids), 500):
+        lote = ids[k : k + 500]
+        for r in conn.execute(
+            f"SELECT audio_id, herdado_de FROM llm_itens "
+            f"WHERE herdado_de IS NOT NULL AND audio_id IN ({','.join('?' * len(lote))})",
+            lote,
+        ):
+            out[r["audio_id"]] = r["herdado_de"]
+    return out
+
+
+def _triagem_ia_item(i: dict, herdado_de: int | None = None, compacto: bool = False) -> dict:
+    """Bloco ``triagem_ia`` de um item já analisado (vazio se ``llm_relevancia`` é None)."""
+    if i.get("llm_relevancia") is None:
+        return {}
+    estado, origem = estado_triagem_ia(i.get("llm_triagem"))
+    cats = i.get("llm_categorias") or []
+    if compacto:
+        bloco = {"relevancia": i["llm_relevancia"], "estado": estado, "categorias": cats}
+        if i.get("relevancia") is not None:
+            bloco["relevancia_analista"] = i["relevancia"]
+        return {"triagem_ia": bloco}
+    bloco = {
+        "relevancia": i["llm_relevancia"],
+        "estado": estado,
+        "origem": origem,
+        "categorias": cats,
+        "trechos_ok": bool(i["llm_trechos_ok"]) if i.get("llm_trechos_ok") is not None else None,
+    }
+    resumo = (i.get("llm_resumo") or "").strip()
+    if resumo:
+        bloco["resumo"] = resumo
+    if i.get("relevancia") is not None:
+        bloco["relevancia_analista"] = i["relevancia"]
+    if herdado_de is not None:
+        bloco["herdado_de"] = herdado_de
+    return {"triagem_ia": bloco}
+
+
+def _triagem_ia_lote(conn: sqlite3.Connection, ids: list[int]) -> dict[int, dict]:
+    """Triagem da IA em lote (para as linhas de ``_markdown_itens`` em ``ler_conversa``/``ler_item``)."""
+    out: dict[int, dict] = {}
+    for k in range(0, len(ids), 500):
+        lote = ids[k : k + 500]
+        for r in conn.execute(
+            f"SELECT l.audio_id, l.relevancia, l.categorias, l.resumo, l.triagem, r.relevancia AS relevancia_analista "
+            f"FROM llm_itens l LEFT JOIN revisoes r ON r.audio_id = l.audio_id "
+            f"WHERE l.audio_id IN ({','.join('?' * len(lote))})",
+            lote,
+        ):
+            out[r["audio_id"]] = {
+                "relevancia": r["relevancia"],
+                "categorias": json.loads(r["categorias"] or "[]"),
+                "resumo": r["resumo"],
+                "triagem": r["triagem"],
+                "relevancia_analista": r["relevancia_analista"],
+            }
+    return out
+
+
+def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: bool = False) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
     vozes = falantes(s.conn, ids)
     marcas = _marcadores_dos_itens(s.conn, ids)
+    herdados = _herdados_dos_itens(s.conn, ids) if incluir_sugestoes else {}
     return [
         refs.get(i["id"], {"id": i["id"]})
         | {
@@ -261,6 +376,7 @@ def _itens_completos(s, achados: list[dict], ids: list[int]) -> list[dict]:
         }
         | _campo_voz(vozes.get(i["id"]))
         | ({"marcadores": marcas[i["id"]]} if i["id"] in marcas else {})
+        | (_triagem_ia_item(i, herdados.get(i["id"])) if incluir_sugestoes else {})
         for i in achados
     ]
 
@@ -282,7 +398,7 @@ def _campo_voz(f: dict | None) -> dict:
     return {"falante_voz": falante_voz(f)} if f else {}
 
 
-def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str) -> list[dict]:
+def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str, incluir_sugestoes: bool = False) -> list[dict]:
     """Só o que se precisa para contar e localizar: sem link, fonte, hashes, origem e anexos. Mensagem repetida na
     mesma página (a mesma lista reenviada a vários grupos) vira ``{"igual_a": <id da 1ª>}`` em vez do trecho."""
     base = basicos(s.conn, ids, s.cc.timezone)
@@ -306,6 +422,7 @@ def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str) -> list[
                 "trecho": t,
             }
             | _campo_voz(vozes.get(i["id"]))
+            | (_triagem_ia_item(i, compacto=True) if incluir_sugestoes else {})
         )
         if modo != "exata":
             item["similaridade"] = (i.get("busca") or {}).get("similaridade")
@@ -336,22 +453,36 @@ def _por_conversa(s, f: Filtros) -> list[dict]:
     ]
 
 
-def _markdown_itens(conn: sqlite3.Connection, cc, conversa_id: int, rows: list[sqlite3.Row], cabecalho_email: bool):
-    """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz a linha do falante (voz).
+def _markdown_itens(
+    conn: sqlite3.Connection,
+    cc,
+    conversa_id: int,
+    rows: list[sqlite3.Row],
+    cabecalho_email: bool,
+    incluir_triagem_ia: bool = False,
+):
+    """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz voz ou triagem da IA.
 
-    A linha "Falante (voz)" é acrescentada aqui e não no formato do pacote: o Pacote para IA e seu manifesto não
-    mudam. Vem logo depois do cabeçalho do item, separada do remetente (quem enviou pode não ser quem fala)."""
+    As linhas "Falante (voz)" e "Triagem IA" são acrescentadas aqui e não no formato do pacote: o Pacote para IA e
+    seu manifesto não mudam. Vêm logo depois do cabeçalho do item."""
     p = ParamsMarkdown(conversas=[conversa_id])
     c = {"id": conversa_id, "categoria": "emails" if cabecalho_email else "conversa"}
     blocos, _, _ = _blocos(conn, p, cc.timezone, c, Remetentes(conn))
     por_id = {b.id: b for b in blocos}
     escolhidos = [por_id[r["id"]] for r in rows if r["id"] in por_id]
-    vozes = falantes(conn, [b.id for b in escolhidos])
+    ids = [b.id for b in escolhidos]
+    vozes = falantes(conn, ids)
+    triagens = _triagem_ia_lote(conn, ids) if incluir_triagem_ia else {}
     for b in escolhidos:
+        extras = []
         if b.id in vozes:
+            extras.append(f"  Falante (voz): {falante_voz(vozes[b.id])}")
+        if b.id in triagens:
+            extras.append(linha_triagem_ia(triagens[b.id]))
+        if extras:
             cabeca, _, resto = b.texto.partition("\n")
-            b.texto = "\n".join([cabeca, f"  Falante (voz): {falante_voz(vozes[b.id])}", *([resto] if resto else [])])
-    return escolhidos, bool(vozes)
+            b.texto = "\n".join([cabeca, *extras, *([resto] if resto else [])])
+    return escolhidos, bool(vozes), bool(triagens)
 
 
 def _tem_email(conn: sqlite3.Connection, conversa_id: int) -> bool:
@@ -370,9 +501,17 @@ def ler_conversa(
     ate: str | None = None,
     offset: int = 0,
     limite_itens: int = 200,
+    incluir_sugestoes: bool = False,
 ) -> dict:
     limite_itens, offset = _teto(limite_itens, LIM_ITENS_CONVERSA), max(0, int(offset))
-    params = {"conversa_id": conversa_id, "de": de, "ate": ate, "offset": offset, "limite_itens": limite_itens}
+    params = {
+        "conversa_id": conversa_id,
+        "de": de,
+        "ate": ate,
+        "offset": offset,
+        "limite_itens": limite_itens,
+        "incluir_sugestoes": bool(incluir_sugestoes),
+    }
     with SessaoCaso(ctx, caso, "ler_conversa", params) as s:
         p = ParamsMarkdown(conversas=[conversa_id], de=de, ate=ate)
         rows = itens_da_conversa(s.conn, p, s.cc.timezone, conversa_id)
@@ -382,7 +521,9 @@ def ler_conversa(
             "SELECT nome, rotulo, numero, jid, tipo, app FROM conversas WHERE id = ?", (conversa_id,)
         ).fetchone()
         email = _tem_email(s.conn, conversa_id)
-        blocos, tem_voz = _markdown_itens(s.conn, s.cc, conversa_id, rows, email)
+        blocos, tem_voz, tem_triagem = _markdown_itens(
+            s.conn, s.cc, conversa_id, rows, email, incluir_triagem_ia=bool(incluir_sugestoes)
+        )
         pagina, usados, truncado, proximo = [], 0, False, None
         for k, b in enumerate(blocos[offset : offset + limite_itens]):
             if pagina and usados + len(b.texto) > ctx.cfg.mcp.max_caracteres:
@@ -408,12 +549,54 @@ def ler_conversa(
         }
         if tem_voz and any("  Falante (voz): " in b.texto for b in pagina):
             resp["aviso_voz"] = AVISO_VOZ
+        if tem_triagem and any("  Triagem IA (" in b.texto for b in pagina):
+            resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         return s.saida(resp, [b.id for b in pagina], truncado)
 
 
-def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3) -> dict:
+def _triagem_ia_detalhe(conn: sqlite3.Connection, item_id: int) -> dict | None:
+    """Detalhe completo da triagem da IA de um item (só com ``incluir_sugestoes=true``)."""
+    d = resultado_llm(conn, item_id)
+    if d is None:
+        return None
+    estado, origem = estado_triagem_ia(d.get("triagem"))
+    rev = conn.execute("SELECT relevancia FROM revisoes WHERE audio_id = ?", (item_id,)).fetchone()
+    trechos = [t["texto"] for t in d.get("trechos") or [] if isinstance(t, dict) and t.get("confere")]
+    mencoes = []
+    for m in d.get("mencoes") or []:
+        item = {"tipo": m["tipo"], "valor": m["valor"], "confere": bool(m["confere"])}
+        if m.get("entidade_id") is not None:
+            item["entidade_id"] = m["entidade_id"]
+            item["entidade_nome"] = m["entidade_nome"]
+            item["entidade_alvo"] = bool(m["entidade_alvo"])
+        mencoes.append(item)
+    out = {
+        "relevancia": d["relevancia"],
+        "estado": estado,
+        "origem": origem,
+        "categorias": d["categorias"],
+        "resumo": (d.get("resumo") or "").strip() or None,
+        "trechos": trechos,
+        "trechos_ok": bool(d["trechos_ok"]) if d.get("trechos_ok") is not None else None,
+        "mencoes": mencoes,
+        "herdado_de": d.get("herdado_de"),
+        "modelo": d.get("modelo"),
+        "prompt_versao": d.get("prompt_versao"),
+        "atualizado_em": d.get("atualizado_em"),
+    }
+    if rev is not None and rev["relevancia"] is not None:
+        out["relevancia_analista"] = rev["relevancia"]
+    if d.get("triagem_por"):
+        out["triagem_por"] = d["triagem_por"]
+    if d.get("triagem_em"):
+        out["triagem_em"] = d["triagem_em"]
+    return out
+
+
+def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_sugestoes: bool = False) -> dict:
     contexto = _teto(contexto, LIM_CONTEXTO, 0)
-    with SessaoCaso(ctx, caso, "ler_item", {"item_id": item_id, "contexto": contexto}) as s:
+    params = {"item_id": item_id, "contexto": contexto, "incluir_sugestoes": bool(incluir_sugestoes)}
+    with SessaoCaso(ctx, caso, "ler_item", params) as s:
         r = s.conn.execute(
             f"SELECT a.conversa_id FROM audios a WHERE a.id = ? AND {ativa()} AND {principal()}", (item_id,)
         ).fetchone()
@@ -425,7 +608,9 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3) -> dict:
         if pos is None:
             raise ErroFerramenta(f"Item #{item_id} fora do recorte padrão (por exemplo, atividade do aparelho).")
         janela = rows[max(0, pos - contexto) : pos + contexto + 1]
-        blocos, tem_voz = _markdown_itens(s.conn, s.cc, cid, janela, _tem_email(s.conn, cid))
+        blocos, tem_voz, tem_triagem = _markdown_itens(
+            s.conn, s.cc, cid, janela, _tem_email(s.conn, cid), incluir_triagem_ia=bool(incluir_sugestoes)
+        )
         ids = [b.id for b in blocos]
         refs = referencias(s.conn, [item_id], s.cc.timezone)
         resp = {
@@ -435,6 +620,10 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3) -> dict:
             "markdown": "\n".join(b.texto for b in blocos)[: ctx.cfg.mcp.max_caracteres],
             "marcado": f"#{item_id}",
         }
+        if incluir_sugestoes:
+            resp["triagem_ia"] = _triagem_ia_detalhe(s.conn, item_id)
+            if resp["triagem_ia"] is not None or tem_triagem:
+                resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         if tem_voz:
             resp["aviso_voz"] = AVISO_VOZ
         return s.saida(resp, ids)

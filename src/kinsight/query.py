@@ -186,6 +186,7 @@ class Filtros:
     dia_semana: list[int] = field(default_factory=list)  # 0=domingo … 6=sábado (qualquer um deles)
     sha256: str | None = None
     llm_rel_min: int | None = None  # relevância atribuída pela análise por LLM
+    llm_relevancia: list[int] = field(default_factory=list)  # níveis exatos (0 a 3) atribuídos pela análise por LLM
     categoria: list[str] = field(default_factory=list)  # categorias atribuídas pela análise por LLM (qualquer uma)
     triagem: list[str] = field(default_factory=list)  # pendente | confirmado | ajustado | descartado (qualquer um)
     analisado: bool | None = None  # tem resultado da análise por LLM
@@ -335,6 +336,9 @@ class Filtros:
             self.e_categoria,
             self.nao_categoria,
         )
+        if self.llm_relevancia:
+            w.append(f"l.relevancia IN ({','.join('?' * len(self.llm_relevancia))})")
+            p.extend(self.llm_relevancia)
         if self.triagem:
             cond = []
             if "pendente" in self.triagem:

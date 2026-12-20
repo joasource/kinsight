@@ -616,3 +616,206 @@ def test_busca_por_marcador_e_relevancia_do_analista_sem_consulta(mcp_ok):
             f.buscar_itens(ctx, caso.slug, relevancia_min=ruim)
     with pytest.raises(f.ErroFerramenta, match="modo exata"):
         f.buscar_itens(ctx, caso.slug, marcadores=["pix"], modo="semantica")
+
+
+# ─── triagem da IA (relevância 0..3, categorias, resumo, estado) ─────────────
+
+
+def _semear_triagem_ia(caso) -> dict[str, int]:
+    """Cria itens com níveis 0, 1, 2 e 3 + um item sem triagem, cobrindo pendente, confirmado, ajustado e descartado."""
+    c = abrir_caso(caso)
+    fonte, conta, conv = c.execute("SELECT fonte_id, conta_id, conversa_id FROM audios WHERE id = 1").fetchone()
+    an = c.execute(
+        "INSERT INTO analises(estado, provedor, modelo, perfil, remoto, prompt_versao, iniciado_em) "
+        "VALUES ('concluida', 'ollama', 'modelo-sintetico', 'padrao', 0, 'v1', '2026-01-01T10:00:00Z')"
+    ).lastrowid
+    itens = {}
+    for chave, texto, rel, cats, resumo, triagem, rev_rel, ok in [
+        ("n0", "bom dia tudo bem ia-triage-n0", 0, [], "", None, None, 1),
+        ("n1", "contexto geral ia-triage-n1", 1, ["financeiro"], "conversa de contexto", "confirmado", None, 1),
+        ("n2", "combinou envio ia-triage-n2", 2, ["logistica"], "combinou envio de caixa", "ajustado", 3, 0),
+        ("n3", "falso positivo ia-triage-n3", 3, ["armas"], "alerta descartado", "descartado", 0, 1),
+        ("sem", "item sem triagem ia-triage-sem", None, [], "", None, None, None),
+    ]:
+        aid = c.execute(
+            "INSERT INTO audios(fonte_id, conta_id, conversa_id, nome, tipo, texto, ts_utc, sha256) "
+            "VALUES (?, ?, ?, ?, 'mensagem', ?, '2026-01-02T12:00:00Z', ?)",
+            (fonte, conta, conv, f"ia-{chave}.txt", texto, f"{800 + len(itens):064x}"),
+        ).lastrowid
+        itens[chave] = aid
+        if rel is not None:
+            trechos = json.dumps(
+                [
+                    {"texto": texto[:10], "confere": 1},
+                    {"texto": "paráfrase que não confere", "confere": 0},
+                ]
+            )
+            c.execute(
+                "INSERT INTO llm_itens(audio_id, analise_id, relevancia, categorias, resumo, trechos, trechos_ok, "
+                "texto_hash, triagem, triagem_por, triagem_em, atualizado_em) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 'h', ?, ?, ?, '2026-01-02T13:00:00Z')",
+                (
+                    aid,
+                    an,
+                    rel,
+                    json.dumps(cats),
+                    resumo,
+                    trechos,
+                    ok,
+                    triagem,
+                    "ana" if triagem else None,
+                    "2026-01-02T13:00:00Z" if triagem else None,
+                ),
+            )
+            for cat in cats:
+                c.execute("INSERT INTO llm_item_categorias(audio_id, categoria) VALUES (?, ?)", (aid, cat))
+        if rev_rel is not None:
+            c.execute(
+                "INSERT INTO revisoes(audio_id, relevancia, verificado, usuario, atualizado_em) "
+                "VALUES (?, ?, 1, 'ana', '2026-01-02T14:00:00Z')",
+                (aid, rev_rel),
+            )
+    c.execute(
+        "INSERT INTO entidades(nome, tipo, estado, origem, criado_em, atualizado_em) "
+        "VALUES ('Pessoa Confirmada', 'pessoa', 'ativa', 'analista', '2026-01-01', '2026-01-01')"
+    )
+    ent_conf = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+    c.execute(
+        "INSERT INTO entidades(nome, tipo, estado, origem, criado_em, atualizado_em) "
+        "VALUES ('Pessoa Sugerida', 'pessoa', 'ativa', 'llm', '2026-01-01', '2026-01-01')"
+    )
+    ent_sug = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+    c.execute(
+        "INSERT INTO mencoes(audio_id, tipo, valor, valor_norm, confere) VALUES (?, 'pessoa', 'Fulano', 'fulano', 1)",
+        (itens["n2"],),
+    )
+    c.execute(
+        "INSERT INTO resolucoes(conversa_id, mencao_tipo, mencao_norm, entidade_id, estado, origem, criado_em) "
+        "VALUES (0, 'pessoa', 'fulano', ?, 'confirmado', 'analista', '2026-01-01')",
+        (ent_conf,),
+    )
+    c.execute(
+        "INSERT INTO mencoes(audio_id, tipo, valor, valor_norm, confere) "
+        "VALUES (?, 'pessoa', 'Beltrano', 'beltrano', 1)",
+        (itens["n2"],),
+    )
+    c.execute(
+        "INSERT INTO resolucoes(conversa_id, mencao_tipo, mencao_norm, entidade_id, estado, origem, criado_em) "
+        "VALUES (0, 'pessoa', 'beltrano', ?, 'sugerido', 'llm', '2026-01-01')",
+        (ent_sug,),
+    )
+    itens["conv"] = conv
+    c.commit()
+    c.close()
+    return itens
+
+
+def test_buscar_itens_triagem_ia_padrao_e_com_incluir_sugestoes(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ids = _semear_triagem_ia(caso)
+    ctx = _ctx(cfg, inst, token)
+
+    # padrão: não vaza triagem_ia nem resumo da IA
+    pad = f.buscar_itens(ctx, caso.slug, "ia-triage")
+    assert pad["total"] == 5 and "aviso_triagem_ia" not in pad
+    assert all("triagem_ia" not in i for i in pad["itens"])
+    assert "combinou envio de caixa" not in json.dumps(pad, ensure_ascii=False)
+
+    # com incluir_sugestoes=true: traz níveis 0..3, estados e relevância humana separada
+    r = f.buscar_itens(ctx, caso.slug, "ia-triage", incluir_sugestoes=True)
+    assert "aviso_triagem_ia" in r
+    por_id = {i["id"]: i for i in r["itens"]}
+    assert por_id[ids["n0"]]["triagem_ia"]["relevancia"] == 0
+    assert por_id[ids["n0"]]["triagem_ia"]["estado"] == "pendente"
+    assert "resumo" not in por_id[ids["n0"]]["triagem_ia"]
+    assert por_id[ids["n1"]]["triagem_ia"]["relevancia"] == 1
+    assert por_id[ids["n1"]]["triagem_ia"]["estado"] == "confirmado"
+    assert por_id[ids["n2"]]["triagem_ia"]["relevancia"] == 2
+    assert por_id[ids["n2"]]["triagem_ia"]["relevancia_analista"] == 3
+    assert por_id[ids["n2"]]["triagem_ia"]["trechos_ok"] is False
+    assert por_id[ids["n2"]]["triagem_ia"]["resumo"] == "combinou envio de caixa"
+    assert por_id[ids["n3"]]["triagem_ia"]["relevancia"] == 3
+    assert por_id[ids["n3"]]["triagem_ia"]["estado"] == "descartado"
+    assert por_id[ids["n3"]]["triagem_ia"]["relevancia_analista"] == 0
+    assert "triagem_ia" not in por_id[ids["sem"]]
+
+    # modo compacto com incluir_sugestoes=true: sem resumo
+    comp = f.buscar_itens(ctx, caso.slug, "ia-triage", compacto=True, incluir_sugestoes=True)
+    c_n2 = next(i for i in comp["itens"] if i["id"] == ids["n2"])
+    assert c_n2["triagem_ia"] == {
+        "relevancia": 2,
+        "estado": "ajustado",
+        "categorias": ["logistica"],
+        "relevancia_analista": 3,
+    }
+
+
+def test_buscar_itens_filtros_triagem_ia_e_validacoes(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ids = _semear_triagem_ia(caso)
+    ctx = _ctx(cfg, inst, token)
+
+    # filtros exatos sem consulta (0, 1, [2, 3])
+    assert {i["id"] for i in f.buscar_itens(ctx, caso.slug, llm_relevancia=[0], incluir_sugestoes=True)["itens"]} == {
+        ids["n0"]
+    }
+    assert {i["id"] for i in f.buscar_itens(ctx, caso.slug, llm_relevancia=[1], incluir_sugestoes=True)["itens"]} == {
+        ids["n1"]
+    }
+    assert {
+        i["id"] for i in f.buscar_itens(ctx, caso.slug, llm_relevancia=[2, 3], incluir_sugestoes=True)["itens"]
+    } == {ids["n2"], ids["n3"]}
+    assert {
+        i["id"] for i in f.buscar_itens(ctx, caso.slug, categorias_ia=["logistica"], incluir_sugestoes=True)["itens"]
+    } == {ids["n2"]}
+    assert {i["id"] for i in f.buscar_itens(ctx, caso.slug, triagem_ia=["descartado"])["itens"]} == {ids["n3"]}
+    assert {
+        i["id"] for i in f.buscar_itens(ctx, caso.slug, triagem_ia=["pendente"], incluir_sugestoes=True)["itens"]
+    } == {ids["n0"]}
+
+    # agrupar_por_conversa e limite=0 funcionam
+    g = f.buscar_itens(
+        ctx, caso.slug, llm_relevancia=[2, 3], incluir_sugestoes=True, agrupar_por_conversa=True, limite=0
+    )
+    assert g["total"] == 2 and g["por_conversa"][0]["ocorrencias"] == 2
+
+    # recusas
+    with pytest.raises(f.ErroFerramenta, match="incluir_sugestoes=true"):
+        f.buscar_itens(ctx, caso.slug, llm_relevancia=[0])
+    with pytest.raises(f.ErroFerramenta, match="incluir_sugestoes=true"):
+        f.buscar_itens(ctx, caso.slug, triagem_ia=["pendente"])
+    with pytest.raises(f.ErroFerramenta, match="0 a 3"):
+        f.buscar_itens(ctx, caso.slug, llm_relevancia=[4], incluir_sugestoes=True)
+    with pytest.raises(f.ErroFerramenta, match="triagem_ia inválida"):
+        f.buscar_itens(ctx, caso.slug, triagem_ia=["invalido"], incluir_sugestoes=True)
+    with pytest.raises(f.ErroFerramenta, match="modo exata"):
+        f.buscar_itens(ctx, caso.slug, llm_relevancia=[2], incluir_sugestoes=True, modo="semantica")
+
+
+def test_ler_item_e_ler_conversa_triagem_ia(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ids = _semear_triagem_ia(caso)
+    ctx = _ctx(cfg, inst, token)
+
+    # padrão: sem triagem_ia nem linha no markdown
+    pad_item = f.ler_item(ctx, caso.slug, ids["n2"], contexto=1)
+    assert "triagem_ia" not in pad_item and "Triagem IA (" not in pad_item["markdown"]
+    pad_conv = f.ler_conversa(ctx, caso.slug, ids["conv"])
+    assert "Triagem IA (" not in pad_conv["markdown"]
+
+    # com incluir_sugestoes=true
+    det = f.ler_item(ctx, caso.slug, ids["n2"], contexto=1, incluir_sugestoes=True)
+    assert "aviso_triagem_ia" in det and "Triagem IA (ajustado):" in det["markdown"]
+    ti = det["triagem_ia"]
+    assert ti["relevancia"] == 2 and ti["relevancia_analista"] == 3 and ti["modelo"] == "modelo-sintetico"
+    assert ti["trechos"] == ["combinou e"]  # apenas o trecho que confere literalmente
+    mencoes = {m["valor"]: m for m in ti["mencoes"]}
+    assert mencoes["Fulano"]["entidade_nome"] == "Pessoa Confirmada"
+    assert "entidade_nome" not in mencoes["Beltrano"]  # sugerida nunca vaza
+
+    sem = f.ler_item(ctx, caso.slug, ids["sem"], contexto=0, incluir_sugestoes=True)
+    assert sem["triagem_ia"] is None
+
+    conv = f.ler_conversa(ctx, caso.slug, ids["conv"], incluir_sugestoes=True)
+    assert "aviso_triagem_ia" in conv and "Triagem IA (ajustado): relevância 2" in conv["markdown"]
+    assert "Triagem IA (descartado): relevância 3 | analista: 0" in conv["markdown"]

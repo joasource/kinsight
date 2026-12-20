@@ -15,6 +15,11 @@ AVISO_VOZ = (
     "locutor. Nome de pessoa só aparece quando o analista confirmou a voz; 'Voz N' é um grupo sem pessoa "
     "confirmada. Remetente (quem enviou) e falante (quem fala) podem ser diferentes."
 )
+AVISO_TRIAGEM_IA = (
+    "triagem_ia é a classificação automática gerada pela IA (escala de 0 a 3: 0 sem relação, 1 contexto, "
+    "2 relevante, 3 muito relevante), distinta da relevância atribuída pelo analista (revisoes). "
+    "Itens com estado 'pendente' ainda não foram revisados; confira sempre no item (#N)."
+)
 # De onde vem cada coisa que o Claude lê: o mesmo texto em todas as ferramentas, para a saída não variar.
 ORIGEM = {
     "observado": "observado no material",
@@ -34,6 +39,32 @@ def falante_voz(f: dict) -> str:
     if f.get("pessoa"):
         return f"{f['pessoa']} (voz confirmada pelo analista; pista por semelhança de voz, não perícia de locutor)"
     return f"{f['rotulo']} (voz #{f['voz_id']} sem pessoa confirmada; pista por semelhança de voz)"
+
+
+def estado_triagem_ia(triagem: str | None) -> tuple[str, str]:
+    """(estado, origem) da classificação da IA de um item."""
+    if triagem == "confirmado":
+        return "confirmado", ORIGEM["ia_revisada"]
+    if triagem == "ajustado":
+        return "ajustado", "classificação da IA ajustada pelo analista"
+    if triagem == "descartado":
+        return "descartado", "classificação da IA descartada pelo analista"
+    return "pendente", ORIGEM["ia"]
+
+
+def linha_triagem_ia(info: dict) -> str:
+    """Linha curta da triagem da IA para inserir no markdown de ler_conversa/ler_item."""
+    estado, _ = estado_triagem_ia(info.get("triagem"))
+    partes = [f"relevância {info['relevancia']}"]
+    if info.get("relevancia_analista") is not None:
+        partes.append(f"analista: {info['relevancia_analista']}")
+    cats = info.get("categorias") or []
+    if cats:
+        partes.append(f"cats: {', '.join(cats)}")
+    resumo = " ".join((info.get("resumo") or "").split())
+    if resumo:
+        partes.append(f"resumo: {resumo}")
+    return f"  Triagem IA ({estado}): {' | '.join(partes)}"
 
 
 def trecho(texto: str | None, n: int = TRECHO) -> str | None:

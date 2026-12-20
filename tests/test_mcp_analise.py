@@ -211,6 +211,11 @@ def test_resumo_analise_traz_so_contagens_e_nomes_de_marcador(analisado):
     c.execute("UPDATE marcadores SET comentario = 'comentário do marcador' WHERE nome = 'pix'")
     c.execute("INSERT INTO rede_relacoes(a, b, conteudo, entrada_hash, estado, gerado_em) VALUES "
               "('a', 'b', '{}', 'h', 'sugestao', '2026-01-01T00:00:00Z')")  # fmt: skip
+    c.execute(
+        "INSERT INTO llm_itens(audio_id, relevancia, categorias, resumo, trechos_ok, texto_hash, atualizado_em) "
+        "VALUES (1, 2, '[\"logistica\"]', 'RESUMO SECRETO IA', 0, 'h1', '2026-01-01T00:00:00Z')"
+    )
+    c.execute("INSERT INTO llm_item_categorias(audio_id, categoria) VALUES (1, 'logistica')")
     c.commit()
     c.close()
     r = fa.resumo_analise(_ctx(cfg, inst, token), caso.slug)
@@ -220,8 +225,15 @@ def test_resumo_analise_traz_so_contagens_e_nomes_de_marcador(analisado):
     assert r["fatos"]["confirmados_por_tipo"] == {"transacao": 1}
     assert r["dossies"]["gerados"] == 1 and r["dossies"]["revisados"] == 1
     assert r["relevancia_dada_pelo_analista"]  # a fixture dá relevância 3 ao item 1
+    assert r["triagem_ia"]["analisados"] == 1
+    assert r["triagem_ia"]["trechos_divergentes"] == 1
+    assert r["triagem_ia"]["pendentes_relevantes"] == 1
+    assert r["triagem_ia"]["por_relevancia"] == {"0": 0, "1": 0, "2": 1, "3": 0}
+    assert r["triagem_ia"]["por_estado_triagem"]["pendente"] == 1
+    assert r["triagem_ia"]["por_categoria"] == [{"chave": "logistica", "itens": 1, "relevancia_alta": 1}]
     assert r["rede"]["relacoes_por_estado"] == {"sugestao": 1}
     # nada do texto da IA: só contagens, nomes de marcador e o comentário que o analista escreveu
     texto = json.dumps(r, ensure_ascii=False)
     assert "Fato confirmado" not in texto and "Síntese sintética" not in texto and SUGERIDA not in texto
+    assert "RESUMO SECRETO IA" not in texto
     assert _auditoria(caso, "mcp_resumo_analise")
