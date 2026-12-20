@@ -494,3 +494,32 @@ def test_api_item_do_anexo(api, rico, arquivos):
     assert api.get(f"/api/anexos/{img}/item").json() == {"item": 2}
     r = api.get("/api/anexos/999999/item")
     assert r.status_code == 404 and "999999" in r.json()["detail"]
+
+
+def test_timeout_ao_testar_decodificacao_registra_erro_sem_derrubar_tarefa(banco, arquivos, monkeypatch):
+    """Se o ffmpeg estourar o tempo ao testar o primeiro quadro durante ``_falha``, a tarefa não cai e o anexo
+    fica ``erro`` (não ``ilegivel``, porque um travamento de disco não prova que o arquivo esteja corrompido)."""
+    import subprocess
+
+    from kinsight.midia import registro
+
+    c = banco
+    vid = _anexo(c, 1, 1, "video", arquivos["video"])
+    c.commit()
+    linha = midia.selecionar(c, ["video"], anexos=[vid])[0]
+
+    def timeout(caminho: str) -> bool:
+        raise subprocess.TimeoutExpired(["ffmpeg", "-i", caminho], 60)
+
+    monkeypatch.setattr(motores, "decodifica", timeout)
+    reg = registro._falha(
+        "Anexo %s: falha na análise do vídeo",
+        "descricao",
+        "v1",
+        linha,
+        motores.Sonda("video", 320, 240, 1.0),
+        "abc",
+        RuntimeError("falha simulada"),
+    )
+    assert reg.status == "erro"
+    assert "falha simulada" in reg.dados["erro"]

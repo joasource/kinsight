@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import subprocess
 from dataclasses import dataclass, field
 
 from kinsight.anexos_io import COLUNAS_ORIGEM, JUNCAO_ORIGEM, origem_da_linha, pasta_cache
@@ -335,18 +336,23 @@ def _sha(r: sqlite3.Row) -> str | None:
     return o.sha256() if o and o.disponivel() else None
 
 
-def _decodifica(origem) -> bool:
+def _decodifica(origem) -> bool | None:
+    """True: decodifica; False: corrompido ou truncado; None: ffmpeg estourou o tempo (não dá para afirmar)."""
     with origem.caminho_real(legivel=True) as caminho:
-        return motores.decodifica(str(caminho))
+        try:
+            return motores.decodifica(str(caminho))
+        except subprocess.TimeoutExpired:
+            return None
 
 
 def _falha(
     log_msg: str, tipo_ext: str, versao: str, a: sqlite3.Row, sonda: motores.Sonda | None, sha: str | None, e: Exception
 ) -> Registro:
     """Registro da falha num anexo. Imagem ou vídeo que o ffmpeg não decodifica fica ``ilegivel`` (arquivo
-    corrompido ou truncado: não é tentado de novo); o resto fica ``erro`` (refeito na próxima rodada)."""
+    corrompido ou truncado: não é tentado de novo); o resto (inclusive timeout ao testar a decodificação) fica
+    ``erro`` (refeito na próxima rodada)."""
     dados = {"erro": f"anexo {a['id']}: {type(e).__name__}: {e}"[:500]}
-    if sonda is not None and sonda.tipo in ("imagem", "video") and not _decodifica(a["origem"]):
+    if sonda is not None and sonda.tipo in ("imagem", "video") and _decodifica(a["origem"]) is False:
         log.info(log_msg + ": arquivo ilegível (corrompido ou truncado)", a["id"])
         return Registro(tipo_ext, versao, "ilegivel", dados=dados | sonda.publico(), arquivo_sha256=sha)
     falha_item(log, e, log_msg, a["id"])

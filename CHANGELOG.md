@@ -256,6 +256,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Extração de mídia: timeout do `ffmpeg` ao conferir um arquivo não derruba mais a tarefa.** Quando um vídeo ou imagem falhava e o `ffmpeg` estourava os 60 s ao testar o primeiro quadro, o erro interrompia a rodada inteira. Agora o item fica registrado como erro (para ser tentado de novo, sem marcar como ilegível caso tenha sido lentidão do disco) e a tarefa segue nos demais arquivos.
 - **MCP: a busca por fonte não traz mais fonte tirada do caso.** `buscar_itens` com `fonte_id` de uma fonte marcada como fora do caso devolvia os itens dela; agora recusa com a mensagem "A fonte N está fora do caso".
 - **Lançar etapas com o caso ocupado não dá mais erro interno nem deixa tarefa sem registro.** Se outra operação longa estava gravando no caso e o registro de auditoria não coube em 30 s, o pedido falhava com erro 500 mas a tarefa já estava na fila. Agora o registro vem antes de confirmar a tarefa e, se o caso estiver ocupado, aparece a mensagem "O caso está ocupado… tente de novo" e nada é criado.
 
