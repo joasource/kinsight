@@ -819,3 +819,62 @@ def test_ler_item_e_ler_conversa_triagem_ia(mcp_ok):
     conv = f.ler_conversa(ctx, caso.slug, ids["conv"], incluir_sugestoes=True)
     assert "aviso_triagem_ia" in conv and "Triagem IA (ajustado): relevância 2" in conv["markdown"]
     assert "Triagem IA (descartado): relevância 3 | analista: 0" in conv["markdown"]
+
+
+# ─── mídia (descrição por IA no trecho, na_imagem, com_midia) ───────────────
+
+
+def test_buscar_itens_midia_trecho_e_filtros(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    c = abrir_caso(caso)
+    fonte, conta, conv = c.execute("SELECT fonte_id, conta_id, conversa_id FROM audios WHERE id = 1").fetchone()
+    foto_id = c.execute(
+        "INSERT INTO audios(fonte_id, conta_id, conversa_id, nome, tipo, texto, midia, ts_utc, sha256) "
+        "VALUES (?, ?, ?, 'foto-sintetica.jpg', 'imagem', NULL, 'Descrição: veículo branco estacionado no pátio', "
+        "'2026-01-03T10:00:00Z', ?)",
+        (fonte, conta, conv, f"{950:064x}"),
+    ).lastrowid
+    anexo_id = c.execute(
+        "INSERT INTO anexos(audio_id, seq, tipo, nome) VALUES (?, 0, 'imagem', 'foto-sintetica.jpg')", (foto_id,)
+    ).lastrowid
+    c.execute(
+        "INSERT INTO midia_itens(audio_id, anexo_id, categoria, detalhe) VALUES (?, ?, 'veiculo', 'carro branco')",
+        (foto_id, anexo_id),
+    )
+    legenda_id = c.execute(
+        "INSERT INTO audios(fonte_id, conta_id, conversa_id, nome, tipo, texto, midia, ts_utc, sha256) "
+        "VALUES (?, ?, ?, 'video-sintetico.mp4', 'video', 'legenda original', "
+        "'Descrição: pessoa em corredor', '2026-01-03T11:00:00Z', ?)",
+        (fonte, conta, conv, f"{951:064x}"),
+    ).lastrowid
+    c.commit()
+    c.close()
+
+    ctx = _ctx(cfg, inst, token)
+    # busca textual na descrição da mídia traz o trecho da descrição quando não há legenda/transcrição
+    r = f.buscar_itens(ctx, caso.slug, "estacionado", tipos=["imagem", "video"])
+    assert [i["id"] for i in r["itens"]] == [foto_id]
+    assert "veículo branco estacionado no pátio" in r["itens"][0]["trecho"]
+
+    # modo compacto também mostra o trecho da mídia sem quebrar o conjunto de chaves
+    comp = f.buscar_itens(ctx, caso.slug, "estacionado", compacto=True)
+    assert [i["id"] for i in comp["itens"]] == [foto_id]
+    assert "veículo branco estacionado" in comp["itens"][0]["trecho"]
+    assert set(comp["itens"][0]) == {"id", "conversa_id", "conversa", "quando", "remetente", "tipo", "trecho"}
+
+    # quando há legenda, ela continua tendo prioridade no trecho
+    leg = f.buscar_itens(ctx, caso.slug, "corredor", tipos=["video"])
+    assert [i["id"] for i in leg["itens"]] == [legenda_id]
+    assert leg["itens"][0]["trecho"] == "legenda original"
+
+    # na_imagem e com_midia valem sem consulta no modo exata
+    ni = f.buscar_itens(ctx, caso.slug, na_imagem=["veiculo"])
+    assert [i["id"] for i in ni["itens"]] == [foto_id]
+    cm = f.buscar_itens(ctx, caso.slug, com_midia=True)
+    assert {i["id"] for i in cm["itens"]} == {foto_id, legenda_id}
+
+    # validações
+    with pytest.raises(f.ErroFerramenta, match="na_imagem inválida"):
+        f.buscar_itens(ctx, caso.slug, na_imagem=["inexistente"])
+    with pytest.raises(f.ErroFerramenta, match="modo exata"):
+        f.buscar_itens(ctx, caso.slug, na_imagem=["veiculo"], modo="semantica")

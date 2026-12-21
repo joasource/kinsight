@@ -117,6 +117,8 @@ def criar_servidor_mcp() -> FastMCP:
         categorias_ia: list[str] | None = None,
         triagem_ia: list[str] | None = None,
         analisado: bool | None = None,
+        na_imagem: list[str] | None = None,
+        com_midia: bool | None = None,
     ) -> str:
         """Busca itens por palavras (modo "exata"), por significado ("semantica") ou ambas ("hibrida").
         Datas AAAA-MM-DD no fuso do caso. Até 50 itens por chamada: para mais, repita com offset.
@@ -154,7 +156,13 @@ def criar_servidor_mcp() -> FastMCP:
         Filtros da triagem da IA (exigem incluir_sugestoes=true quando abrangem sugestões não revisadas, e valem sem
         consulta no modo exata): llm_relevancia (lista de níveis exatos entre 0, 1, 2 e 3), llm_rel_min (0 a 3),
         categorias_ia (qualquer uma), triagem_ia (pendente, confirmado, ajustado ou descartado) e analisado (bool).
-        Atenção: llm_relevancia e llm_rel_min filtram pela nota ORIGINAL da IA, distinta de relevancia_min."""
+        Atenção: llm_relevancia e llm_rel_min filtram pela nota ORIGINAL da IA, distinta de relevancia_min.
+
+        Mídia (fotos, vídeos, documentos): quando o item não tem texto nem transcrição, trecho traz o texto extraído
+        da mídia (OCR, fala do vídeo ou descrição por IA). na_imagem=[...] filtra pelas categorias que a IA de visão
+        detectou (documento_pessoal, comprovante_financeiro, dinheiro, arma, droga, veiculo, placa, nudez, pessoa,
+        local, conversa, outro; qualquer uma) e com_midia=true/false filtra se há texto extraído. Valem sem consulta
+        no modo exata."""
         return await _rodar(
             f.buscar_itens, caso=caso, consulta=consulta, modo=modo, conversa_id=conversa_id, fonte_id=fonte_id,
             tipos=tipos, de=de, ate=ate, limite=limite, offset=offset, compacto=compacto,
@@ -162,6 +170,7 @@ def criar_servidor_mcp() -> FastMCP:
             marcadores=marcadores, relevancia_min=relevancia_min,
             incluir_sugestoes=incluir_sugestoes, llm_relevancia=llm_relevancia,
             llm_rel_min=llm_rel_min, categorias_ia=categorias_ia, triagem_ia=triagem_ia, analisado=analisado,
+            na_imagem=na_imagem, com_midia=com_midia,
         )  # fmt: skip
 
     @mcp.tool()

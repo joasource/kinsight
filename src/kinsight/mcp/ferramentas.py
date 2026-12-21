@@ -35,6 +35,7 @@ from kinsight.mcp.formato import (
 from kinsight.mcp.identificadores import centrar_trechos, leitura, normalizar_identificador
 from kinsight.mcp.nucleo import Contexto, ErroFerramenta, SessaoCaso
 from kinsight.mcp.nucleo import teto as _teto
+from kinsight.midia import CATEGORIAS as CATEGORIAS_MIDIA
 from kinsight.pipeline.conteudo import Remetentes
 from kinsight.query import BASE_FROM, Filtros, ativa, principal
 from kinsight.stats.painel.faixa import cabecalho
@@ -176,6 +177,8 @@ def buscar_itens(
     categorias_ia: list[str] | None = None,
     triagem_ia: list[str] | None = None,
     analisado: bool | None = None,
+    na_imagem: list[str] | None = None,
+    com_midia: bool | None = None,
 ) -> dict:
     estados_validos = ("pendente", "confirmado", "ajustado", "descartado")
     if modo not in ("exata", "semantica", "hibrida"):
@@ -184,6 +187,10 @@ def buscar_itens(
     marcadores = [m.strip() for m in marcadores or [] if m and m.strip()]
     categorias_ia = [c.strip() for c in categorias_ia or [] if c and c.strip()]
     triagem_ia = [t.strip() for t in triagem_ia or [] if t and t.strip()]
+    na_imagem = [c.strip() for c in na_imagem or [] if c and c.strip()]
+    for cat in na_imagem:
+        if cat not in CATEGORIAS_MIDIA:
+            raise ErroFerramenta(f"na_imagem inválida ({cat}): use {', '.join(CATEGORIAS_MIDIA)}.")
     if relevancia_min is not None and not 0 <= int(relevancia_min) <= 3:
         raise ErroFerramenta("relevancia_min vai de 0 a 3 (a relevância que o analista deu ao item).")
     if llm_rel_min is not None and not 0 <= int(llm_rel_min) <= 3:
@@ -208,10 +215,14 @@ def buscar_itens(
             "Os filtros de triagem da IA incluem classificações não revisadas: peça incluir_sugestoes=true."
         )
     tem_filtro_ia = bool(niveis_ia or llm_rel_min is not None or categorias_ia or triagem_ia or analisado is not None)
-    if not consulta and not (identificador or marcadores or relevancia_min is not None or tem_filtro_ia):
+    tem_filtro_midia = bool(na_imagem or com_midia is not None)
+    if not consulta and not (
+        identificador or marcadores or relevancia_min is not None or tem_filtro_ia or tem_filtro_midia
+    ):
         raise ErroFerramenta(
-            "Informe o que buscar (consulta), um identificador (tipo:valor), marcadores, relevancia_min ou um filtro "
-            "de triagem da IA (llm_relevancia, llm_rel_min, categorias_ia, triagem_ia, analisado)."
+            "Informe o que buscar (consulta), um identificador (tipo:valor), marcadores, relevancia_min, um filtro "
+            "de mídia (na_imagem, com_midia) ou de triagem da IA (llm_relevancia, llm_rel_min, categorias_ia, "
+            "triagem_ia, analisado)."
         )
     if not consulta and modo != "exata":
         raise ErroFerramenta("Sem consulta de texto só vale o modo exata (a busca por significado precisa do texto).")
@@ -233,6 +244,7 @@ def buscar_itens(
         "incluir_sugestoes": bool(incluir_sugestoes), "llm_relevancia": niveis_ia or None,
         "llm_rel_min": llm_rel_min, "categorias_ia": categorias_ia or None,
         "triagem_ia": triagem_ia or None, "analisado": analisado,
+        "na_imagem": na_imagem or None, "com_midia": com_midia,
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
         if (
@@ -253,6 +265,8 @@ def buscar_itens(
             categoria=categorias_ia,
             triagem=triagem_ia,
             analisado=analisado,
+            na_imagem=na_imagem,
+            com_midia=com_midia,
             conversas=[conversa_id] if conversa_id else [],
             fontes=[fonte_id] if fonte_id else [],
             tipos_item=list(tipos or []),
@@ -361,17 +375,31 @@ def _triagem_ia_lote(conn: sqlite3.Connection, ids: list[int]) -> dict[int, dict
     return out
 
 
+def _midia_dos_itens(conn: sqlite3.Connection, achados: list[dict]) -> dict[int, str]:
+    """Texto extraído de mídia (OCR, fala do vídeo, descrição por IA) só para itens sem texto/transcrição."""
+    sem_texto = [i["id"] for i in achados if not (i.get("texto") or i.get("transcricao"))]
+    out: dict[int, str] = {}
+    for k in range(0, len(sem_texto), 500):
+        lote = sem_texto[k : k + 500]
+        for r in conn.execute(
+            f"SELECT id, midia FROM audios WHERE midia IS NOT NULL AND id IN ({','.join('?' * len(lote))})", lote
+        ):
+            out[r["id"]] = r["midia"]
+    return out
+
+
 def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: bool = False) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
     vozes = falantes(s.conn, ids)
     marcas = _marcadores_dos_itens(s.conn, ids)
     herdados = _herdados_dos_itens(s.conn, ids) if incluir_sugestoes else {}
+    midias = _midia_dos_itens(s.conn, achados)
     return [
         refs.get(i["id"], {"id": i["id"]})
         | {
             "conversa": i.get("conversa_nome"),
             "remetente": _remetente(i),
-            "trecho": trecho(i.get("texto") or i.get("transcricao")),
+            "trecho": trecho(i.get("texto") or i.get("transcricao") or midias.get(i["id"])),
             "similaridade": (i.get("busca") or {}).get("similaridade"),
         }
         | _campo_voz(vozes.get(i["id"]))
@@ -403,10 +431,11 @@ def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str, incluir_
     mesma página (a mesma lista reenviada a vários grupos) vira ``{"igual_a": <id da 1ª>}`` em vez do trecho."""
     base = basicos(s.conn, ids, s.cc.timezone)
     vozes = falantes(s.conn, ids)
+    midias = _midia_dos_itens(s.conn, achados)
     vistos: dict[str, int] = {}
     itens = []
     for i in achados:
-        texto = normalizar(i.get("texto") or i.get("transcricao"))
+        texto = normalizar(i.get("texto") or i.get("transcricao") or midias.get(i["id"]))
         if not texto:
             t = None
         elif texto in vistos:
