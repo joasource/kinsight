@@ -66,6 +66,14 @@ class Opcoes(BaseModel):
 
 class GerarPacote(Opcoes):
     motivo: str | None = Field(default=None, max_length=500, description="Vazio = motivo da sessão.")
+    destino: str | None = Field(
+        default=None,
+        max_length=1000,
+        description=(
+            "Pasta (no servidor) onde gravar o .zip e o .sha256. "
+            "Vazio: exports/pacotes-caso/ (ou pasta de saída do caso)."
+        ),
+    )
 
 
 @router.post("/casos/{slug}/pacote/previa", **contrato(PreviaPacoteCaso))

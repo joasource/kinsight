@@ -13517,6 +13517,11 @@ export interface components {
              */
             backups: boolean;
             /**
+             * Destino
+             * @description Pasta (no servidor) onde gravar o .zip e o .sha256. Vazio: exports/pacotes-caso/ (ou pasta de saída do caso).
+             */
+            destino?: string | null;
+            /**
              * Exports
              * @default true
              */

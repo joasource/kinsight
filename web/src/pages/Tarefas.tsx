@@ -24,6 +24,7 @@ const ROTULO_PARAM: Record<string, string> = {
   rotulo: "Rótulo",
   fonte_id: "Fonte",
   destino: "Destino",
+  pasta_destino: "Pasta de destino",
   perfil: "Perfil de LLM",
   conversas: "Conversas",
   contas: "Contas",

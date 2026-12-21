@@ -6,10 +6,10 @@ import json
 import sqlite3
 from collections import Counter
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from kinsight.api.respostas.operacoes import entregas as resp
-from kinsight.casos import ConfigCaso, ler_config, pasta_saida
+from kinsight.casos import ConfigCaso, conferir_pasta_saida, ler_config, normalizar_pasta_saida, pasta_saida
 from kinsight.db import audit
 from kinsight.tarefas.base import Contexto, Operacao, registrar
 from kinsight.tarefas.operacoes.analise import base as analise_base
@@ -65,6 +65,18 @@ class ParamsRelatorio(BaseModel):
         title="Só os marcadores (sem a síntese da IA)",
         description="Deixa de fora dossiês, fatos, linha do tempo, fios e temas: só os itens marcados.",
     )
+    pasta_destino: str | None = Field(
+        default=None,
+        title="Pasta de destino",
+        description="Pasta (no servidor) onde gravar só este relatório. Vazio: a pasta de saída do caso (ou exports/). "
+        "Relatório gravado fora dela não entra na lista de relatórios gerados.",
+        json_schema_extra={"formato": "diretorio"},
+    )
+
+    @field_validator("pasta_destino")
+    @classmethod
+    def _pasta_destino(cls, v: str | None) -> str | None:
+        return normalizar_pasta_saida(v)
 
     @model_validator(mode="after")
     def _so_com_marcador(self) -> ParamsRelatorio:
@@ -100,6 +112,7 @@ class GerarRelatorio(Operacao):
     def validar(self, p: ParamsRelatorio, conn: sqlite3.Connection) -> None:
         from kinsight import marcadores as mk
 
+        conferir_pasta_saida(p.pasta_destino)
         existentes = {m["nome"] for m in mk.listar(conn)}
         if faltam := [n for n in p.marcadores if n not in existentes]:
             raise ValueError(f"Marcador não encontrado: {', '.join(faltam)}")
@@ -150,7 +163,7 @@ class GerarRelatorio(Operacao):
             ctx.conn,
             ctx.config,
             ctx.config.nome,
-            pasta_saida(ctx.caso, ctx.config),
+            pasta_saida(ctx.caso, ctx.config, p.pasta_destino),
             usuario=ctx.usuario,
             conversas=p.conversas,
             so_revisado=p.so_revisado,

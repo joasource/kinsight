@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, urlRelatorio, previaDe } from "@/api/client";
 import type { RelatorioGerado, ResumoVisaoRede, Tarefa } from "@/api/types";
+import { usePastaDestino } from "@/components/PastaDestino";
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { Conclusao } from "./Conclusao";
 import { useAuth } from "@/lib/auth";
@@ -29,6 +30,14 @@ export function Relatorios({ onClose }: { onClose: () => void }) {
   const [soMarcadoresMarcado, setSoMarcadores] = useState(false);
   const soMarcadores = soMarcadoresMarcado && marcadores.length > 0;
   const [conclusaoPendente, setConclusaoPendente] = useState(false);
+  const {
+    pasta: pastaDestino,
+    invalido: destinoInvalido,
+    bloco: blocoDestino,
+  } = usePastaDestino({
+    notaOutra:
+      "A pasta é criada se não existir e o servidor precisa poder gravar nela (com o contêiner, ela precisa estar montada nele). O relatório vai numa pasta própria dentro dela. Fora da pasta do caso, ele não aparece em “Relatórios gerados”: o caminho completo fica no resultado da tarefa.",
+  });
   const params = {
     so_revisado: soRevisado && !soMarcadores,
     copiar_audios: copiar,
@@ -45,7 +54,7 @@ export function Relatorios({ onClose }: { onClose: () => void }) {
   });
   const lista = useQuery({ queryKey: ["relatorios"], queryFn: () => api.get<{ itens: RelatorioGerado[] }>("/sintese/relatorios") });
   const criar = useMutation({
-    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "relatorio", parametros: params }),
+    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "relatorio", parametros: { ...params, pasta_destino: pastaDestino } }),
     onSuccess: (t) => nav(`/tarefas/${t.id}`),
     onError: (e) => toast(msgErro(e), "erro"),
   });
@@ -210,9 +219,10 @@ export function Relatorios({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <Conclusao marcadores={marcadores} soMarcadores={soMarcadores} onPendente={setConclusaoPendente} />
+          <div className="mt-4">{blocoDestino}</div>
           <div className="mt-4 flex items-center justify-end gap-3">
             {conclusaoPendente && <span className="text-xs text-warn">Salve ou descarte a conclusão antes de gerar.</span>}
-            <button className="btn btn-primary" disabled={criar.isPending || !pv || conclusaoPendente} onClick={() => criar.mutate()}>
+            <button className="btn btn-primary" disabled={criar.isPending || !pv || conclusaoPendente || destinoInvalido} onClick={() => criar.mutate()}>
               <FileDown className="size-4" /> Gerar relatório
             </button>
           </div>
@@ -250,7 +260,7 @@ export function Relatorios({ onClose }: { onClose: () => void }) {
             </div>
           ))}
           {lista.data.itens.some((r) => r.audios_copiados) && (
-            <div className="text-xs text-faint">Os arquivos copiados ficam na pasta do relatório no servidor (exports/ do caso).</div>
+            <div className="text-xs text-faint">Os arquivos copiados ficam na pasta do relatório no servidor (pasta de saída ou exports/ do caso).</div>
           )}
         </div>
       )}

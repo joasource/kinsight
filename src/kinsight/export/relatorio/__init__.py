@@ -259,7 +259,12 @@ def gerar(
 
         _etapa("Desenhando a rede de vínculos", len(rede_visoes))
         d.rede = para_relatorio(conn, config.timezone, rede_visoes, so_revisado=so_revisado)
-    pasta = base / f"{PREFIXO}{datetime.now():%Y%m%d-%H%M%S}"
+    agora = f"{datetime.now():%Y%m%d-%H%M%S}"
+    pasta = base / f"{PREFIXO}{agora}"
+    n = 1
+    while pasta.exists():
+        n += 1
+        pasta = base / f"{PREFIXO}{agora}-{n}"
     pasta.mkdir(parents=True, exist_ok=False)
     for r in d.rede:  # a figura e a lista completa das ligações de cada visão, ao lado do DOCX
         (pasta / "rede").mkdir(exist_ok=True)

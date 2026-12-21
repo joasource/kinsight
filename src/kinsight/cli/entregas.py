@@ -47,6 +47,10 @@ def relatorio(
     so_marcadores: Annotated[
         bool, typer.Option("--so-marcadores", help="Só os itens marcados, sem a síntese da IA (exige --marcador).")
     ] = False,
+    pasta_destino: Annotated[
+        str | None,
+        typer.Option(help="Pasta (no servidor) onde gravar só este relatório. Vazio: pasta de saída do caso."),
+    ] = None,
     caso: CasoOpt = None,
     config: ConfigOpt = None,
 ) -> None:
@@ -64,6 +68,7 @@ def relatorio(
             "rede_visoes": rede_visao or [],
             "marcadores": marcador or [],
             "so_marcadores": so_marcadores,
+            **({"pasta_destino": pasta_destino} if pasta_destino else {}),
         },
     )
     console.print(

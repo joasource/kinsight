@@ -289,3 +289,39 @@ def test_relatorio_principal_curto_com_os_campos_do_caso(sintetizado, tmp_path):
         assert trecho in texto, trecho
     for fora in ("Cadeia de custódia", "SHA-256 da fonte", "Linha do tempo", "Afirmação sem apoio"):
         assert fora not in texto, fora
+
+
+def test_relatorio_pasta_destino(cfg, inst, caso, sintetizado, tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from kinsight import tarefas
+    from kinsight.export.relatorio import listar
+
+    conn, _ = sintetizado
+    # Caminho relativo recusado.
+    with pytest.raises(ValueError, match="absoluto"):
+        tarefas.criar(inst, caso, conn, "relatorio", {"pasta_destino": "relativa/rel"}, usuario="ana", origem="web")
+
+    # Pasta sem permissão recusada antes de enfileirar.
+    bloqueada = tmp_path / "bloqueada"
+    bloqueada.mkdir()
+    monkeypatch.setattr("kinsight.casos.os.access", lambda path, mode: Path(path) != bloqueada)
+    with pytest.raises(ValueError, match="permissão"):
+        tarefas.criar(inst, caso, conn, "relatorio", {"pasta_destino": str(bloqueada)}, usuario="ana", origem="web")
+    monkeypatch.undo()
+
+    # Pasta inexistente: criada automaticamente, arquivos gravados nela e fora da lista padrão.
+    destino = tmp_path / "nova" / "relatorios"
+    t = tarefas.criar(inst, caso, conn, "relatorio", {"pasta_destino": str(destino)}, usuario="ana", origem="web")
+    r = tarefas.executar(cfg, t["id"])
+    assert r["estado"] == "concluida", r["erro"]
+    pasta = Path(r["resultado"]["pasta"])
+    assert pasta.parent == destino and (pasta / "relatorio.docx").is_file() and (pasta / "SHA256SUMS").is_file()
+    assert listar(caso.dir_exports) == []
+
+    # Duas gerações no mesmo segundo na mesma pasta: desempate -2 sem colisão.
+    p1 = rel.gerar(conn, sintetizado[1], "Caso Teste", destino, usuario="ana", copiar=False)
+    p2 = rel.gerar(conn, sintetizado[1], "Caso Teste", destino, usuario="ana", copiar=False)
+    assert p1["nome"] != p2["nome"]
+    assert (destino / p1["nome"] / "relatorio.docx").is_file()
+    assert (destino / p2["nome"] / "relatorio.docx").is_file()

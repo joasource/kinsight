@@ -9,6 +9,7 @@ import { api, urlPacoteCaso } from "@/api/client";
 import type { Caso, PacoteCaso, PacoteImportado, PreviaMoverCaso, PreviaPacoteCaso, Tarefa } from "@/api/types";
 import { CampoCaminho } from "@/components/Caminho";
 import { useModoAdmin } from "@/components/ModoAdmin";
+import { usePastaDestino } from "@/components/PastaDestino";
 import { ativa, Barra, EstadoChip, Log, textoProgresso } from "@/components/Tarefas";
 import { Carregando, Modal } from "@/components/ui";
 import { useCaso } from "@/lib/caso";
@@ -82,6 +83,15 @@ function BaixarPacote({ slug, p }: { slug: string; p: PacoteCaso }) {
 export function ExportarPacote({ c, onClose }: { c: Caso; onClose: () => void }) {
   const { executar, estado } = useModoAdmin();
   const [op, setOp] = useState({ externos: true, exports: true, backups: false, indices: true });
+  const {
+    pasta: pastaDestino,
+    invalido: destinoInvalido,
+    bloco: blocoDestino,
+  } = usePastaDestino({
+    descricaoPadrao: "A pasta de saída do caso (Configurar caso) ou exports/ do caso, dentro de pacotes-caso/.",
+    notaOutra:
+      "A pasta é criada se não existir e o servidor precisa poder gravar nela (com o contêiner, ela precisa estar montada nele). O .kinsight.zip e o .sha256 vão direto nessa pasta. Fora da pasta do caso, o pacote não aparece em “Pacotes gerados”: o caminho completo fica no resultado abaixo.",
+  });
   const [motivo, setMotivo] = useState(estado?.motivo ?? "");
   const [tid, setTid] = useState<number | null>(null);
   const [erro, setErro] = useState("");
@@ -102,7 +112,7 @@ export function ExportarPacote({ c, onClose }: { c: Caso; onClose: () => void })
     setOcupado(true);
     setErro("");
     try {
-      const r = await executar(() => api.post<Tarefa>(`${base(c.slug)}/pacote`, { ...op, motivo }));
+      const r = await executar(() => api.post<Tarefa>(`${base(c.slug)}/pacote`, { ...op, motivo, destino: pastaDestino }));
       if (r) setTid(r.id);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro");
@@ -169,9 +179,10 @@ export function ExportarPacote({ c, onClose }: { c: Caso; onClose: () => void })
                 <span className="text-danger">{(previa.error as Error)?.message}</span>
               )}
             </div>
+            {blocoDestino}
             <Motivo valor={motivo} onChange={setMotivo} />
             {erro && <div className="text-sm text-danger">{erro}</div>}
-            <button className="btn btn-primary w-full justify-center" disabled={ocupado || !motivo.trim()} onClick={gerar}>
+            <button className="btn btn-primary w-full justify-center" disabled={ocupado || !motivo.trim() || destinoInvalido} onClick={gerar}>
               <PackagePlus className="size-4" /> {ocupado ? "Aguarde…" : "Gerar pacote"}
             </button>
           </>
@@ -181,6 +192,9 @@ export function ExportarPacote({ c, onClose }: { c: Caso; onClose: () => void })
             {t.estado === "concluida" && (
               <div className="text-sm">
                 <div className="font-medium text-ok">Pacote gerado e conferido.</div>
+                {t.operacao === "empacotar_caso" && t.resultado?.arquivo && (
+                  <div className="mt-1 break-all font-mono text-xs text-muted">Arquivo: {t.resultado.arquivo}</div>
+                )}
                 <div className="mt-1 break-all font-mono text-xs text-muted">SHA-256: {t.operacao === "empacotar_caso" ? t.resultado?.sha256 : ""}</div>
               </div>
             )}

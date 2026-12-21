@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from kinsight.api.respostas.operacoes import entregas as resp
 from kinsight.api.respostas.pacote_caso import PreviaPacoteCaso
-from kinsight.casos import ConfigCaso, ler_config, pasta_saida
+from kinsight.casos import ConfigCaso, conferir_pasta_saida, ler_config, normalizar_pasta_saida, pasta_saida
 from kinsight.db import audit, connect
 from kinsight.ingest import sha256_arquivo
 from kinsight.tarefas.base import Contexto, Operacao, registrar
@@ -42,7 +42,7 @@ class ParamsPacoteCaso(BaseModel):
     @field_validator("destino")
     @classmethod
     def _dest(cls, v: str | None) -> str | None:
-        return _caminho(v, diretorio=True)
+        return normalizar_pasta_saida(v)
 
 
 @registrar
@@ -59,6 +59,9 @@ class EmpacotarCaso(Operacao):
     papel = "admin"
     interna = True
     tem_previa = True
+
+    def validar(self, p: ParamsPacoteCaso, conn: sqlite3.Connection) -> None:
+        conferir_pasta_saida(p.destino)
 
     def prever(self, p: ParamsPacoteCaso, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         from kinsight.db import caminho_do_banco

@@ -25762,6 +25762,19 @@
             "title": "Backups",
             "type": "boolean"
           },
+          "destino": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pasta (no servidor) onde gravar o .zip e o .sha256. Vazio: exports/pacotes-caso/ (ou pasta de saída do caso).",
+            "title": "Destino"
+          },
           "exports": {
             "default": true,
             "title": "Exports",

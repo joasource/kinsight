@@ -331,33 +331,54 @@ def hashes_google(conn: sqlite3.Connection) -> str | None:
     )
 
 
-def _listar(conn: sqlite3.Connection, pasta: Path, *, externos: bool, exports: bool, backups: bool, indices: bool):
+def _listar(
+    conn: sqlite3.Connection,
+    pasta: Path,
+    *,
+    externos: bool,
+    exports: bool,
+    backups: bool,
+    indices: bool,
+    ignorar_dir: Path | None = None,
+):
     """(nome no zip, arquivo) da pasta do caso, dos externos e os caminhos registrados que faltam."""
     itens: list[tuple[str, Path]] = []
     dir_pacotes = pasta / "exports" / PASTA
     copias_video = pasta / PASTA_EXIBICAO  # cópias H.264 para o navegador: refeitas no destino quando abrirem
+
+    def _no_destino(p: Path) -> bool:
+        return ignorar_dir is not None and _dentro(p, ignorar_dir)
+
     itens += [
         (f"caso/{p.relative_to(pasta).as_posix()}", p)
-        for p in _arquivos_da_pasta(pasta / "midia", lambda p: _dentro(p, copias_video))
+        for p in _arquivos_da_pasta(pasta / "midia", lambda p: _dentro(p, copias_video) or _no_destino(p))
     ]
     if indices:
-        itens += [(f"caso/{INDICES}/{p.relative_to(pasta / INDICES).as_posix()}", p) for p in _indices(pasta)]
+        itens += [
+            (f"caso/{INDICES}/{p.relative_to(pasta / INDICES).as_posix()}", p)
+            for p in _indices(pasta)
+            if not _no_destino(p)
+        ]
     if exports:
         itens += [
             (f"caso/{p.relative_to(pasta).as_posix()}", p)
-            for p in _arquivos_da_pasta(pasta / "exports", lambda p: _dentro(p, dir_pacotes))
+            for p in _arquivos_da_pasta(pasta / "exports", lambda p: _dentro(p, dir_pacotes) or _no_destino(p))
         ]
         # Pasta de saída escolhida nas configurações (fora de exports/): entra como se estivesse em exports/.
         if (saida := _pasta_saida(conn)) and saida.is_dir() and not _dentro(saida, pasta / "exports"):
             ja = {n for n, _ in itens}
             itens += [
                 (nome, p)
-                for p in _arquivos_da_pasta(saida, lambda p: _dentro(p, saida / PASTA))
+                for p in _arquivos_da_pasta(saida, lambda p: _dentro(p, saida / PASTA) or _no_destino(p))
                 if (nome := f"caso/exports/{p.relative_to(saida).as_posix()}") not in ja
             ]
     if backups:
-        itens += [(f"caso/{p.relative_to(pasta).as_posix()}", p) for p in _arquivos_da_pasta(pasta / "backups")]
-        itens += [(f"caso/{p.name}", p) for p in sorted(pasta.glob("caso.v*.bak")) if p.is_file()]
+        itens += [
+            (f"caso/{p.relative_to(pasta).as_posix()}", p) for p in _arquivos_da_pasta(pasta / "backups", _no_destino)
+        ]
+        itens += [
+            (f"caso/{p.name}", p) for p in sorted(pasta.glob("caso.v*.bak")) if p.is_file() and not _no_destino(p)
+        ]
 
     # Arquivos registrados no banco: os de fora da pasta do caso vão para externos/.
     tabs = _tabelas(conn)
@@ -428,7 +449,13 @@ def empacotar(
             finally:
                 adm.close()
         itens, ext, ausentes = _listar(
-            conn, pasta, externos=externos, exports=exports, backups=backups, indices=indices
+            conn,
+            pasta,
+            externos=externos,
+            exports=exports,
+            backups=backups,
+            indices=indices,
+            ignorar_dir=destino.resolve(),
         )
         # Gerada agora: vai junto dos bancos, sem "origem" (o caminho temporário não existe no destino).
         if tsv := hashes_google(conn):

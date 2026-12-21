@@ -333,3 +333,46 @@ def test_cli_empacotar_e_importar(cfg, inst, caso, banco, tmp_path):
     ruim.write_bytes(b"x")
     r = run.invoke(app, ["caso", "importar", str(ruim), "-m", "recebido"])
     assert r.exit_code != 0 and len(listar_casos(inst)) == n
+
+
+def test_api_destino_customizado(api, caso, tmp_path):
+    base = f"/api/admin/instancia/casos/{caso.slug}"
+    api.post("/api/admin/modo", json={"senha": "senha-forte-123", "motivo": "backup externo"})
+
+    # Caminho relativo deve ser recusado com 400.
+    r = api.post(f"{base}/pacote", json={"destino": "relativa/backup"})
+    assert r.status_code == 400
+
+    # Pasta inexistente: criada automaticamente; .zip e .sha256 vão direto nela e não entram em GET /pacotes.
+    destino = tmp_path / "novo" / "backup"
+    assert not destino.exists()
+    t = api.post(f"{base}/pacote", json={"destino": str(destino)}).json()
+    t = _esperar(api, caso.slug, t["id"])
+    assert t["estado"] == "concluida", t["erro"]
+    zipf = Path(t["resultado"]["arquivo"])
+    assert zipf.parent == destino and zipf.name.endswith(pc.SUFIXO)
+    assert (destino / (zipf.name + ".sha256")).is_file()
+    assert api.get(f"{base}/pacotes").json()["itens"] == []
+
+    # Pasta dentro de exports/: não pode incluir .pacote-* nem pacotes anteriores ali gravados.
+    sub = caso.dir_exports / "backups-manuais"
+    t1 = _esperar(api, caso.slug, api.post(f"{base}/pacote", json={"destino": str(sub)}).json()["id"])
+    assert t1["estado"] == "concluida", t1["erro"]
+    zip1 = Path(t1["resultado"]["arquivo"])
+    t2 = _esperar(api, caso.slug, api.post(f"{base}/pacote", json={"destino": str(sub)}).json()["id"])
+    assert t2["estado"] == "concluida", t2["erro"]
+    zip2 = Path(t2["resultado"]["arquivo"])
+    with zipfile.ZipFile(zip2) as zf:
+        nomes = zf.namelist()
+    assert not any("backups-manuais" in n or ".pacote-" in n for n in nomes)
+    assert zip1.is_file() and zip2.is_file()
+
+
+def test_api_destino_sem_permissao(api, caso, tmp_path, monkeypatch):
+    base = f"/api/admin/instancia/casos/{caso.slug}"
+    api.post("/api/admin/modo", json={"senha": "senha-forte-123", "motivo": "backup sem permissao"})
+    destino = tmp_path / "bloqueada"
+    destino.mkdir()
+    monkeypatch.setattr("kinsight.casos.os.access", lambda path, mode: Path(path) != destino)
+    r = api.post(f"{base}/pacote", json={"destino": str(destino)})
+    assert r.status_code == 400
