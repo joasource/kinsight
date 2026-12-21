@@ -19,6 +19,10 @@ O kinsight oferece, na rota `/mcp`, um servidor no padrão MCP: o Claude consult
 | `rede_caminho` | Os caminhos mais curtos entre duas pessoas, com a prova de cada passo |
 | `listar_identificadores` | Identificadores que o caso cita (telefone, CPF/CNPJ, PIX, e-mail, placa, link, IMEI), com itens, conversas, fontes, decisão do analista e a que se ligam; `uso` entra em `buscar_itens(identificador=…)` |
 | `listar_pessoas` | Pessoas e organizações confirmadas |
+| `listar_fotos_perfil` | Lista e mapeia fotos de perfil do WhatsApp em cache no aparelho (`por_chave` e `fotos`, só fontes ativas com arquivo); filtra por `conversa_id`, `chaves` ou `busca` |
+| `ler_foto_perfil` | Imagem JPEG e metadados de uma foto de perfil, por `foto_id` ou `chave` (JID/telefone) |
+| `listar_quadros_video` | Lista os quadros já salvos em `midia/quadros` de um vídeo (`item_id` ou `anexo_id`), com tempo, SHA-256, nitidez, `disponivel` e OCR; `incluir_sugestoes=true` inclui a descrição da IA rotulada |
+| `ler_imagem` | Imagem JPEG e metadados (com referência `#N`, SHA-256 e origem) de um anexo visual (`imagem`, `figurinha`, capa de `PDF`, miniatura de `vídeo`) ou de um quadro salvo de vídeo (`quadro=0..N-1`). Variantes: `padrao` (≤ 1280 px), `alta` (≤ 2048 px), `miniatura` (≤ 256 px) ou `capa` (1ª página de PDF, ≤ 320 px) |
 
 Todo item traz `#id`, SHA-256, origem no relatório de extração e anexos com SHA-256. O conteúdo vem com o aviso de que é prova, não instrução (mensagens apreendidas podem tentar instruir o modelo).
 
@@ -28,7 +32,7 @@ Todo item traz `#id`, SHA-256, origem no relatório de extração e anexos com S
 2. **Token pessoal** (`Authorization: Bearer kst_…`), nunca cookie. Só o hash fica no banco. O token nunca vale mais que o usuário: o acesso ao caso é recalculado a cada chamada; usuário desativado ou token revogado perde o acesso na hora. Token de administrador precisa limitar os casos.
 3. **Auditoria** no caso: `mcp_<ferramenta>` com token, parâmetros, números dos itens devolvidos e tamanho; `mcp_recusado` com o motivo.
 4. **Túnel**: com `aceitar_via_tunel: true` (padrão), o `/mcp` atende pelo Cloudflare, sempre exigindo o token. Se o túnel usa Cloudflare Access, é preciso uma regra de bypass (ou service token) só para o caminho `/mcp`, senão o login interativo barra o Claude.
-5. Limites: 60 mil caracteres por resposta (`mcp.max_caracteres`), 50 resultados por busca, 500 itens por página de conversa.
+5. Limites: 60 mil caracteres por resposta (`mcp.max_caracteres`), 50 resultados por busca, 500 itens por página de conversa, imagens sempre reencodadas em JPEG dentro de `mcp.max_bytes_imagem` (padrão 1,5 MB) e `mcp.max_lado_imagem` (padrão 2048 px). Na auditoria, ferramentas de imagem registram também `bytes_imagem`.
 
 ## Como ligar
 

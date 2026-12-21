@@ -135,6 +135,8 @@ class MCP(BaseModel):
     # cada caso precisa ter a autorização para LLM externo registrada.
     allow_remote: bool = False
     max_caracteres: int = Field(default=60000, ge=2000, le=400000)  # teto de texto por resposta
+    max_bytes_imagem: int = Field(default=1_500_000, ge=100_000, le=5_000_000)  # teto binário (JPEG) por imagem
+    max_lado_imagem: int = Field(default=2048, ge=256, le=4096)  # maior lado permitido (px)
     aceitar_via_tunel: bool = True  # aceita requisições que chegam por túnel (Cloudflare), sempre só com token
 
 

@@ -67,6 +67,7 @@ class SessaoCaso:
         self._ids: list[int] = []
         self._caracteres = 0
         self._truncado = False
+        self._bytes_imagem: int | None = None
 
     def __enter__(self) -> SessaoCaso:
         try:
@@ -101,29 +102,39 @@ class SessaoCaso:
             raise
         return self
 
-    def saida(self, resposta: dict, ids: list[int] | None = None, truncado: bool = False) -> dict:
+    def saida(
+        self,
+        resposta: dict,
+        ids: list[int] | None = None,
+        truncado: bool = False,
+        bytes_imagem: int | None = None,
+    ) -> dict:
         """Registra o que vai sair (ids dos itens e tamanho) e devolve a resposta."""
         self._ids = list(ids or [])
         self._caracteres = len(json.dumps(resposta, ensure_ascii=False))
         self._truncado = truncado
+        self._bytes_imagem = bytes_imagem
         return resposta
 
     def __exit__(self, tipo, valor, tb) -> bool:
         try:
             if tipo is None:
                 antes = impressao_atual(self.conn)
+                detalhes = {
+                    "parametros": self.params,
+                    "itens": self._ids[:LIMITE_IDS_AUDITADOS],
+                    "n_itens": len(self._ids),
+                    "caracteres": self._caracteres,
+                    "truncado": self._truncado,
+                }
+                if self._bytes_imagem is not None:
+                    detalhes["bytes_imagem"] = self._bytes_imagem
                 audit(
                     self.conn,
                     self.ctx.quem,
                     f"mcp_{self.ferramenta}",
                     self.slug,
-                    self.ctx.detalhes(
-                        parametros=self.params,
-                        itens=self._ids[:LIMITE_IDS_AUDITADOS],
-                        n_itens=len(self._ids),
-                        caracteres=self._caracteres,
-                        truncado=self._truncado,
-                    ),
+                    self.ctx.detalhes(**detalhes),
                     self.ctx.ip,
                 )
                 # a auditoria muda o banco sem mudar a rede: sem isto toda chamada remontava a rede (dezenas de s)
