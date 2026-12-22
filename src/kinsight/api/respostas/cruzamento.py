@@ -40,6 +40,7 @@ class LadoDialogo(Resposta):
     ate: str | None
     apagadas: int
     so_neste: int  # mensagens sem a mesma do outro lado
+    so_no_periodo: int  # dessas, as que caem no período coberto por outro lado, em outro aparelho
     fontes: list[int]
 
 
@@ -112,7 +113,7 @@ class Cruzamento(Resposta):
     grupos: list[Dialogo] | None = None
     mesmo_aparelho: list[Dialogo] | None = None  # só quando houver: contas diferentes num aparelho só
     numeros_total: int | None = None
-    numeros: list[NumeroCruzado] | None = None  # os 300 mais relevantes
+    numeros: list[NumeroCruzado] | None = None  # os 3000 mais relevantes
     arquivos_total: int | None = None
     arquivos: list[ArquivoCruzado] | None = None  # os 200 mais repetidos
     duplicatas: dict[str, int] | None = None  # itens marcados como duplicata, por critério

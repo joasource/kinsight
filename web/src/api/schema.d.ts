@@ -15395,6 +15395,8 @@ export interface components {
             nome: string | null;
             /** So Neste */
             so_neste: number;
+            /** So No Periodo */
+            so_no_periodo: number;
             /**
              * Tipo
              * @enum {string}

@@ -35,12 +35,15 @@ export function Kpi({
   detalhe,
   icone,
   tom = "accent",
+  onClick,
 }: {
   rotulo: string;
   valor: ReactNode;
   detalhe?: ReactNode;
   icone?: ReactNode;
   tom?: "accent" | "ok" | "warn" | "danger" | "accent-2";
+  /** Com ``onClick`` o cartão vira botão (ex.: leva ao bloco da própria página). */
+  onClick?: () => void;
 }) {
   const cores = {
     accent: "text-accent bg-accent-soft",
@@ -49,15 +52,20 @@ export function Kpi({
     danger: "text-danger bg-danger/10",
     "accent-2": "text-accent-2 bg-accent-2/10",
   };
+  const Caixa = onClick ? "button" : "div";
   return (
-    <div className="card p-4 fade-in">
+    <Caixa
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={clsx("card p-4 fade-in", onClick && "block w-full cursor-pointer text-left hover:border-accent/50")}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="label">{rotulo}</div>
         {icone && <div className={clsx("rounded-lg p-1.5 [&>svg]:size-4", cores[tom])}>{icone}</div>}
       </div>
       <div className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{valor}</div>
       {detalhe && <div className="mt-1 text-xs text-muted">{detalhe}</div>}
-    </div>
+    </Caixa>
   );
 }
 

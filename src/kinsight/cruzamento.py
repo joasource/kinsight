@@ -28,7 +28,7 @@ from kinsight.ingest.paths import format_phone
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
 from kinsight.query import ativa, principal
 
-LIMITE_NUMEROS = 300
+LIMITE_NUMEROS = 3000
 LIMITE_ARQUIVOS = 200
 
 # Caso portátil: com ``pacote=True`` o cruzamento vale só para os itens da tabela temporária ``temp.portatil_itens``
@@ -74,6 +74,16 @@ def _fontes(conn: sqlite3.Connection, pacote: bool = False) -> list[dict]:
     return out
 
 
+def _aparelhos(conn: sqlite3.Connection) -> dict[int, str]:
+    """Fonte ativa do caso → aparelho (IMEI; sem ele a própria fonte): duas extrações do mesmo celular são um só."""
+    return {
+        r["id"]: r["imei"] or f"fonte {r['id']}"
+        for r in conn.execute(
+            "SELECT f.id, ap.imei FROM fontes f LEFT JOIN aparelhos ap ON ap.fonte_id = f.id WHERE f.fora_em IS NULL"
+        )
+    }
+
+
 def _fontes_das_conversas(conn: sqlite3.Connection, conversas: list[int], pacote: bool = False) -> list[int]:
     """Fontes ativas com qualquer item (avisos de sistema inclusive) nas conversas."""
     marcas = ",".join("?" * len(conversas))
@@ -87,12 +97,16 @@ def _fontes_das_conversas(conn: sqlite3.Connection, conversas: list[int], pacote
     ]
 
 
-def _lados(conn: sqlite3.Connection, dialogo_id: int, pacote: bool = False) -> dict:
+def _lados(conn: sqlite3.Connection, dialogo_id: int, aparelho: dict[int, str], pacote: bool = False) -> dict:
     """Cada conversa do diálogo, com o que só ela tem (mensagem sem a mesma do outro lado).
 
     No pacote, "a mesma do outro lado" é decidida pelo caso (a cópia existe mesmo que o recorte a tenha tirado): do
     contrário a mensagem cuja cópia ficou de fora apareceria como "só neste lado", que a tela explica como apagada no
-    outro aparelho. As contagens, o período e as apagadas são só do que o pacote leva."""
+    outro aparelho. As contagens, o período e as apagadas são só do que o pacote leva.
+
+    ``so_no_periodo`` é a parte de ``so_neste`` cujo horário cai entre a primeira e a última mensagem de outro lado,
+    em outro aparelho: só ela pode indicar apagamento (fora disso a outra extração pode simplesmente não cobrir a
+    data). Sem horário não conta. No pacote, o período do outro lado é o do caso, pela mesma razão acima."""
     conversas = [
         dict(r)
         for r in conn.execute(
@@ -106,6 +120,9 @@ def _lados(conn: sqlite3.Connection, dialogo_id: int, pacote: bool = False) -> d
     onde: dict[int, set[int]] = defaultdict(set)  # mensagem (principal) → conversas que a têm, no caso todo
     no_pacote: dict[int, set[int]] = defaultdict(set)  # mensagem → conversas em que o pacote a leva
     por_conv: dict[int, dict] = {}
+    horarios: dict[int, list[int]] = defaultdict(list)  # mensagem → horários dos registros dela
+    aparelhos: dict[int, set[str]] = defaultdict(set)  # mensagem → aparelhos que a têm
+    periodo: dict[tuple[int, str], tuple[int, int]] = {}  # (conversa, aparelho) → primeiro e último horário
     for c in conversas:
         r = conn.execute(
             "SELECT count(*) AS n, min(ts_local) AS de, max(ts_local) AS ate, "
@@ -115,21 +132,35 @@ def _lados(conn: sqlite3.Connection, dialogo_id: int, pacote: bool = False) -> d
         ).fetchone()
         por_conv[c["id"]] = dict(r)
         marca = f", (a.id IN ({_NO_PACOTE}))" if pacote else ", 1"
-        for k, dentro in conn.execute(
-            f"SELECT coalesce(duplicata_de, id){marca} FROM audios a WHERE conversa_id = ? "
+        for k, dentro, fonte, ts in conn.execute(
+            f"SELECT coalesce(duplicata_de, id){marca}, fonte_id, ts_epoch FROM audios a WHERE conversa_id = ? "
             f"AND tipo != 'sistema' AND {ativa()}",
             (c["id"],),
         ):
             onde[k].add(c["id"])
+            onde_esta = aparelho.get(fonte, f"fonte {fonte}")
+            aparelhos[k].add(onde_esta)
+            if ts is not None:
+                horarios[k].append(ts)
+                de, ate = periodo.get((c["id"], onde_esta), (ts, ts))
+                periodo[c["id"], onde_esta] = (min(de, ts), max(ate, ts))
             if dentro:
                 no_pacote[k].add(c["id"])
     so: dict[int, int] = defaultdict(int)
+    so_periodo: dict[int, int] = defaultdict(int)
     comuns = 0
     for k, convs in onde.items():
         if not no_pacote[k]:
             continue
         if len(convs) == 1:
-            so[next(iter(convs))] += 1
+            conversa = next(iter(convs))
+            so[conversa] += 1
+            so_periodo[conversa] += any(
+                de <= ts <= ate
+                for (outra, ap), (de, ate) in periodo.items()
+                if outra != conversa and ap not in aparelhos[k]
+                for ts in horarios[k]
+            )
         else:
             comuns += 1
     for c in conversas:
@@ -140,6 +171,7 @@ def _lados(conn: sqlite3.Connection, dialogo_id: int, pacote: bool = False) -> d
             ate=r["ate"],
             apagadas=r["apagadas"] or 0,
             so_neste=so[c["id"]],
+            so_no_periodo=so_periodo[c["id"]],
             fontes=sorted(int(x) for x in str(r["fontes"]).split(",")) if r["fontes"] else [],
             conta_telefone=format_phone(telefone_da_conta(c["conta"])) or c["conta"],
         )
@@ -314,13 +346,13 @@ def cruzamento(conn: sqlite3.Connection, pacote: bool = False, agenda: bool = Tr
         return out
     titulares = {chave_telefone(telefone_da_conta(t["numero"])) for f in fontes for t in f["titulares"]}
     titulares.discard(None)
-    aparelho = {f["id"]: f["imei"] or f"fonte {f['id']}" for f in fontes}
+    aparelho = _aparelhos(conn)
     entre, grupos, mesmo_aparelho = [], [], []
     for did, tipo, jid in conn.execute(
         "SELECT dialogo_id, max(tipo), max(jid) FROM conversas WHERE dialogo_id IS NOT NULL "
         "GROUP BY dialogo_id ORDER BY dialogo_id"
     ):
-        d = _lados(conn, did, pacote) | {"dialogo_id": did}
+        d = _lados(conn, did, aparelho, pacote) | {"dialogo_id": did}
         if pacote:  # só o lado que o pacote leva; com menos de dois não há o que cruzar
             d["lados"] = [lado for lado in d["lados"] if lado["itens"]]
             if len(d["lados"]) < 2:

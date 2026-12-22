@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Cruzamento as TCruzamento, Dialogo, FonteCruzada, MomentoForaDoPadrao } from "@/api/types";
+import type { Cruzamento as TCruzamento, Dialogo, FonteCruzada, MomentoForaDoPadrao, NumeroCruzado } from "@/api/types";
 import { Envoltorio, resposta } from "@/test/util";
 import Cruzamento from "./Cruzamento";
 
@@ -28,7 +28,8 @@ const lado = (id: number, f: number) => ({
   de: "2024-03-01 10:00:00",
   ate: "2024-03-09 10:00:00",
   apagadas: 0,
-  so_neste: 2,
+  so_neste: 5,
+  so_no_periodo: 2,
   fontes: [f],
 });
 
@@ -62,6 +63,30 @@ export const BASE: TCruzamento = {
   arquivos: [],
   duplicatas: { msg_uid: 2 },
 };
+
+const numero = (i: number, nome: string, fontes: number[], comConversa = fontes): NumeroCruzado => ({
+  numero: `55270000${String(i).padStart(4, "0")}`,
+  telefone: `+55 (27) 0000-${String(i).padStart(4, "0")}`,
+  rotulo: null,
+  por_fonte: Object.fromEntries(
+    fontes.map((f) => [
+      f,
+      { nomes: [nome], conversas: comConversa.includes(f) ? [i * 10 + f] : [], grupos: 0, itens: comConversa.includes(f) ? 4 : 0, contato: true },
+    ]),
+  ),
+  conversas: comConversa.map((f) => i * 10 + f),
+  fontes_com_conversa: comConversa.length,
+  itens: 4,
+});
+
+const ocorrencia = (id: number, fonte_id: number, conversa_id: number) => ({
+  id,
+  fonte_id,
+  conversa_id,
+  ts_local: "2024-03-10 09:00:00",
+  tipo: "imagem" as const,
+  conversa: `Conversa ${conversa_id}`,
+});
 
 function montar(c: TCruzamento, momentos = 0) {
   vi.stubGlobal(
@@ -112,5 +137,67 @@ describe("Cruzamento", () => {
     expect(bloco.open).toBe(false);
     expect(within(bloco).getByText("(1 conversa, fora da contagem)")).toBeInTheDocument();
     expect(within(bloco).queryByText("Só neste lado")).toBeNull();
+  });
+
+  it("mostra uma linha por grupo com o que falta no período comum", async () => {
+    montar({ ...BASE, grupos: [dialogo(5, [1, 2], "Grupo da obra")] });
+    const linha = (await screen.findByText("Grupo da obra")).closest("details")!;
+    expect(linha.open).toBe(false);
+    expect(within(linha).getByText("4 faltam no período comum")).toBeInTheDocument();
+    expect(within(linha).getByText("Fora do período comum")).toBeInTheDocument();
+  });
+
+  it("busca os números por nome ou telefone e filtra por aparelhos, 50 por vez", async () => {
+    const lista = [
+      numero(1, "Oficina Ação", [1, 2]),
+      numero(2, "Beto", [1, 2], [1]),
+      numero(3, "Lúcia", [1, 2, 3], []),
+      ...Array.from({ length: 50 }, (_, i) => numero(100 + i, `Contato ${i}`, [1, 2])),
+    ];
+    const tres = [fonte(1), fonte(2), fonte(3)];
+    montar({ ...BASE, fontes: tres, numeros: lista, numeros_total: 4000 });
+    const bloco = (await screen.findByLabelText("Buscar nome ou telefone")).closest("section")!;
+    const linhas = () => bloco.querySelectorAll("tbody tr").length;
+    expect(linhas()).toBe(50);
+    expect(within(bloco).getByText(/A página recebeu os 53 mais relevantes de 4\.000/)).toBeInTheDocument();
+    fireEvent.click(within(bloco).getByText("Ver mais (3 faltam)"));
+    expect(linhas()).toBe(53);
+    const busca = within(bloco).getByLabelText("Buscar nome ou telefone");
+    fireEvent.change(busca, { target: { value: "acao" } });
+    expect(linhas()).toBe(1);
+    fireEvent.change(busca, { target: { value: "0000-0002" } });
+    expect(linhas()).toBe(1);
+    fireEvent.change(busca, { target: { value: "" } });
+    fireEvent.click(within(bloco).getByText("Conversa em 2+ fontes"));
+    expect(linhas()).toBe(50);
+    expect(within(bloco).queryByText("Beto")).toBeNull();
+    fireEvent.click(within(bloco).getByText("Conversa em 2+ fontes"));
+    fireEvent.click(within(bloco).getByText("Em 3+ fontes"));
+    expect(linhas()).toBe(1);
+  });
+
+  it("duas extrações do mesmo aparelho não contam como três fontes", async () => {
+    const fontes = [fonte(1), { ...fonte(2), imei: "111" }, fonte(3)];
+    montar({ ...BASE, fontes, numeros: [numero(1, "Beto", [1, 2, 3])], numeros_total: 1 });
+    fireEvent.click(await screen.findByText("Em 3+ fontes"));
+    expect(screen.getByText("Nenhum número com esses filtros.")).toBeInTheDocument();
+  });
+
+  it("junta as ocorrências do arquivo por conversa, com ×N", async () => {
+    const itens = [ocorrencia(1, 1, 7), ocorrencia(2, 1, 7), ocorrencia(3, 1, 7), ocorrencia(4, 2, 8)];
+    montar({ ...BASE, arquivos: [{ sha256: "A".repeat(64), tipo: "imagem", fontes: 2, itens }], arquivos_total: 1 });
+    const bloco = (await screen.findByText("Arquivos iguais em fontes diferentes")).closest("section")!;
+    expect(within(bloco).getAllByRole("link")).toHaveLength(2);
+    fireEvent.click(within(bloco).getByRole("button", { name: /×3/ }));
+    expect(within(bloco).getAllByRole("link")).toHaveLength(5);
+  });
+
+  it("os totais levam ao bloco sem mexer no endereço", async () => {
+    const rolar = vi.fn();
+    Element.prototype.scrollIntoView = rolar;
+    montar(BASE);
+    fireEvent.click((await screen.findByText("terceiros vistos em mais de uma fonte")).closest("button")!);
+    expect(rolar).toHaveBeenCalledOnce();
+    expect((rolar.mock.contexts[0] as Element).id).toBe("s-numeros");
   });
 });

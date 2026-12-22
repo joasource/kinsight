@@ -32751,6 +32751,10 @@
             "title": "So Neste",
             "type": "integer"
           },
+          "so_no_periodo": {
+            "title": "So No Periodo",
+            "type": "integer"
+          },
           "tipo": {
             "enum": [
               "individual",
@@ -32780,6 +32784,7 @@
           "ate",
           "apagadas",
           "so_neste",
+          "so_no_periodo",
           "fontes"
         ],
         "title": "LadoDialogo",

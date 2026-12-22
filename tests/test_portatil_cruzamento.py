@@ -168,6 +168,7 @@ def test_so_neste_lado_nao_nasce_do_recorte(dois_aparelhos):  # noqa: F811
     b = {lado["conta"]: lado for lado in d_inteiro["lados"]}
     assert a[TITULAR]["so_neste"] == b[TITULAR]["so_neste"] and a[CONTATO]["so_neste"] == b[CONTATO]["so_neste"]
     assert d["comuns"] == d_inteiro["comuns"]  # a mensagem continua nos dois lados
+    assert [a[x]["so_no_periodo"] for x in (TITULAR, CONTATO)] == [b[x]["so_no_periodo"] for x in (TITULAR, CONTATO)]
     assert a[CONTATO]["itens"] == b[CONTATO]["itens"] - 1  # mas o pacote só leva uma cópia dela
 
 

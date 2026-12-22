@@ -507,6 +507,37 @@ def test_ocorrencias_do_arquivo_seguem_a_contagem(conn):
     assert [i["conversa_id"] for i in a["itens"]] == valido
 
 
+def test_so_neste_lado_separa_o_periodo_comum(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    # o outro aparelho cobre de 100 a 200; o aviso de sistema em 500 não estica o período
+    for ts in (100, 200):
+        _cena_conversa(conn, N3, GRUPO_1, 2, ts_epoch=ts)
+    _cena_conversa(conn, N3, GRUPO_1, 2, ts_epoch=500, tipo="sistema")
+    for ts in (50, 150, 200, 300, None):
+        _cena_conversa(conn, N1, GRUPO_1, 1, ts_epoch=ts)
+    _ligar(conn)
+    (g,) = cruzamento(conn)["grupos"]
+    lados = {lado["conta"]: lado for lado in g["lados"]}
+    assert (lados[N1]["so_neste"], lados[N1]["so_no_periodo"]) == (5, 2)  # 150 e 200
+    # 100 e 200 cabem no período do primeiro aparelho (50 a 300)
+    assert (lados[N3]["so_neste"], lados[N3]["so_no_periodo"]) == (2, 2)
+
+
+def test_periodo_comum_ignora_outra_conta_do_mesmo_aparelho(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    for ts in (100, 200):
+        _cena_conversa(conn, N1, GRUPO_1, 1, ts_epoch=ts)
+        _cena_conversa(conn, N2, GRUPO_1, 1, ts_epoch=ts + 1)
+    _cena_conversa(conn, N3, GRUPO_1, 2, ts_epoch=900)
+    _ligar(conn)
+    (g,) = cruzamento(conn)["grupos"]
+    assert [lado["so_no_periodo"] for lado in g["lados"]] == [0, 0, 0]
+
+
 def _periodo_do_mes(mes: str) -> dict:
     import calendar
 

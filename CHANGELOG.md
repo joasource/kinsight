@@ -20,6 +20,8 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Novidades
 
+- **Cruzamento: página compacta.** Os totais do alto levam ao bloco com um clique (e "Arquivos iguais" ganha o seu). Cada grupo em comum é uma linha (nome, fontes, mensagens em comum e quantas faltam no período comum) que abre no clique. Os **números em comum** ganham busca por nome ou telefone, os filtros "Conversa em 2+ fontes" e "Em 3+ fontes" (contam aparelhos, não extrações repetidas), 50 por vez e um cartão por número no celular; a lista passa a levar os 3000 mais relevantes (eram 300). Os **arquivos iguais** ganham uma etiqueta por conversa, com "×N" quando repete, 20 por vez.
+- **Cruzamento: "só neste lado" separado pelo período comum.** A tela mostra em destaque o que falta no outro aparelho **dentro do período que os dois cobrem** e, à parte, o que está fora dele ou sem horário. Só o primeiro pode indicar apagamento, e ainda assim não prova.
 - **Cruzamento: "Contas diferentes no mesmo aparelho".** As conversas e os grupos vistos por duas contas de um mesmo celular ganham um bloco próprio, recolhido e fora da contagem.
 
 - **Análise › Rotina: filtrar mais de um período.** No mapa de calor dia da semana × hora, segure **Ctrl** (ou Shift) ao clicar ou arrastar para **somar outro retângulo** ao filtro (por exemplo, sábado e domingo das 22h às 5h **e** segunda das 8h às 10h): o resultado traz os itens de qualquer um dos retângulos, sem contar item em dobro. Ctrl num retângulo já somado o tira; clicar sem Ctrl volta a filtrar só o novo recorte. O botão de limpar e os filtros ativos mostram os retângulos ("Dom, Sáb · 22h a 5h + Seg · 8h a 10h"). O filtro novo `rotina` (`dias:de-até;…`) vale também na API, na URL, no filtro combinado e no Caso portátil.
