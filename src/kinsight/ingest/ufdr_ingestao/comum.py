@@ -64,6 +64,22 @@ def tipo_anexo(mime: str | None, nome: str | None, url: str | None = None, com_a
     return "documento"
 
 
+def resposta_do_modelo(extras: list[dict]) -> dict | None:
+    """Modelo que identifica a mensagem respondida em ``MessageExtraData`` (formato antigo e 2025+).
+
+    No Cellebrite 2025+, ``QuotedMessageData`` também é usado para mensagens apagadas (``Recalled``) e
+    encaminhadas (``Forwarded``) com ``OriginalMessageID`` — por isso só vale quando ``Label == "Reply"``.
+    """
+    cands = [
+        e
+        for e in extras
+        if e.get("_tipo") == "ReplyMessageData" or (e.get("_tipo") == "QuotedMessageData" and e.get("Label") == "Reply")
+    ]
+    if not cands:
+        return None
+    return next((e for e in cands if e.get("OriginalMessageID")), cands[0])
+
+
 def _iso(d: datetime | None) -> str | None:
     return d.strftime("%Y-%m-%dT%H:%M:%SZ") if d else None
 

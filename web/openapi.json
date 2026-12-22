@@ -34614,6 +34614,9 @@
           "completar_membros": {
             "$ref": "#/components/schemas/PreviaMembrosBanco"
           },
+          "completar_respostas": {
+            "$ref": "#/components/schemas/PreviaRespostasUfdr"
+          },
           "detectar_rostos": {
             "$ref": "#/components/schemas/PreviaRostos"
           },
@@ -34708,6 +34711,7 @@
           "agrupar_vozes",
           "analise_llm",
           "completar_membros",
+          "completar_respostas",
           "detectar_rostos",
           "empacotar_caso",
           "exportar_contas_brutas",
@@ -34763,6 +34767,9 @@
           },
           "completar_membros": {
             "$ref": "#/components/schemas/ResultadoMembrosDaFonte"
+          },
+          "completar_respostas": {
+            "$ref": "#/components/schemas/ResultadoRespostasUfdr"
           },
           "detectar_rostos": {
             "$ref": "#/components/schemas/ResultadoRostos"
@@ -34902,6 +34909,7 @@
           "calibrar_janela",
           "comparar_janela",
           "completar_membros",
+          "completar_respostas",
           "detectar_rostos",
           "empacotar_caso",
           "experimento_calibracao",
@@ -47352,6 +47360,58 @@
         "title": "PreviaRelatorio",
         "type": "object"
       },
+      "PreviaRespostasUfdr": {
+        "properties": {
+          "atuais_resolvidas": {
+            "title": "Atuais Resolvidas",
+            "type": "integer"
+          },
+          "atuais_sem_alvo": {
+            "title": "Atuais Sem Alvo",
+            "type": "integer"
+          },
+          "banco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banco"
+          },
+          "do_banco": {
+            "title": "Do Banco",
+            "type": "integer"
+          },
+          "lido_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lido Em"
+          },
+          "no_relatorio": {
+            "title": "No Relatorio",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "no_relatorio",
+          "do_banco",
+          "banco",
+          "atuais_resolvidas",
+          "atuais_sem_alvo",
+          "lido_em"
+        ],
+        "title": "PreviaRespostasUfdr",
+        "type": "object"
+      },
       "PreviaRostos": {
         "properties": {
           "arquivos": {
@@ -52914,6 +52974,68 @@
           "config"
         ],
         "title": "ResultadoReprocessamento",
+        "type": "object"
+      },
+      "ResultadoRespostasUfdr": {
+        "properties": {
+          "atualizadas": {
+            "title": "Atualizadas",
+            "type": "integer"
+          },
+          "banco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banco"
+          },
+          "do_banco": {
+            "title": "Do Banco",
+            "type": "integer"
+          },
+          "lido_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lido Em"
+          },
+          "no_relatorio": {
+            "title": "No Relatorio",
+            "type": "integer"
+          },
+          "resolvidas": {
+            "title": "Resolvidas",
+            "type": "integer"
+          },
+          "sem_alvo": {
+            "title": "Sem Alvo",
+            "type": "integer"
+          },
+          "ufdr_sha256": {
+            "title": "Ufdr Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "no_relatorio",
+          "do_banco",
+          "atualizadas",
+          "resolvidas",
+          "sem_alvo",
+          "banco",
+          "lido_em",
+          "ufdr_sha256"
+        ],
+        "title": "ResultadoRespostasUfdr",
         "type": "object"
       },
       "ResultadoRostos": {
@@ -91443,6 +91565,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PreviaMembrosBanco"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaRespostasUfdr"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaRostos"

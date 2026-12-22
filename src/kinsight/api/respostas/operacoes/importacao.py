@@ -307,6 +307,26 @@ class ResultadoMembrosDaFonte(ResultadoMembrosBanco):
     ufdr_sha256: str
 
 
+class PreviaRespostasUfdr(Resposta):
+    no_relatorio: int
+    do_banco: int
+    banco: str | None
+    atuais_resolvidas: int
+    atuais_sem_alvo: int
+    lido_em: str | None
+
+
+class ResultadoRespostasUfdr(Resposta):
+    no_relatorio: int
+    do_banco: int
+    atualizadas: int
+    resolvidas: int
+    sem_alvo: int
+    banco: str | None
+    lido_em: str | None
+    ufdr_sha256: str
+
+
 class ResultadoArquivosDaFonte(ResultadoArquivosAparelho):
     ufdr_sha256: str
 

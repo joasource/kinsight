@@ -249,6 +249,7 @@ def test_contrato_previas_de_importacao(api_rico, tmp_path):
         ("importar_transcricoes", {"base": str(base)}),
         ("importar_fotos", {"fonte_id": fid}),
         ("completar_membros", {"fonte_id": fid}),
+        ("completar_respostas", {"fonte_id": fid}),
         ("importar_arquivos_aparelho", {"fonte_id": fid}),
     ]
     for op, parametros in pedidos:

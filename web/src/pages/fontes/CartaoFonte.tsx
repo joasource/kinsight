@@ -10,6 +10,7 @@ import {
   Globe,
   PackageOpen,
   Pencil,
+  Reply,
   ScanText,
   Smartphone,
   Trash2,
@@ -23,7 +24,7 @@ import { Barra } from "@/components/Tarefas";
 import { useAuth } from "@/lib/auth";
 import { dataHora, num } from "@/lib/format";
 import { ContasBrutas } from "./contasBrutas";
-import { ArquivosAparelho, FotosPerfil, MembrosGrupos, NoCaso, Remover } from "./janelas";
+import { ArquivosAparelho, FotosPerfil, MembrosGrupos, NoCaso, Remover, RespostasMensagens } from "./janelas";
 import { Integridade, Rotulo } from "./comum";
 import { ExtrairMidia } from "./midia";
 import { DetalheApple } from "./apple";
@@ -32,7 +33,7 @@ import { DetalheUfdr } from "./ufdr";
 
 export function CartaoFonte({ f, ativas }: { f: Fonte; ativas: number }) {
   const { admin, podeEditar } = useAuth();
-  const [modal, setModal] = useState<"midia" | "fotos" | "membros" | "arquivos" | "remover" | "editar" | "nocaso" | "contas" | null>(null);
+  const [modal, setModal] = useState<"midia" | "fotos" | "membros" | "respostas" | "arquivos" | "remover" | "editar" | "nocaso" | "contas" | null>(null);
   const modo = useModoAdmin();
   const loc = f.localizados ?? 0;
   const ufdr = f.tipo === "ufdr";
@@ -40,6 +41,7 @@ export function CartaoFonte({ f, ativas }: { f: Fonte; ativas: number }) {
   const google = f.tipo === "google_telematico";
   const fora = !!f.fora_em;
   const membrosLidos = (f.parametros.membros_banco as { lido_em?: string } | undefined)?.lido_em;
+  const respostasLidas = (f.parametros.respostas_ufdr as { lido_em?: string } | undefined)?.lido_em;
   return (
     <div className={clsx("card p-5 fade-in", fora && "border-warn/40")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -131,6 +133,19 @@ export function CartaoFonte({ f, ativas }: { f: Fonte; ativas: number }) {
               </button>
             )}
             {ufdr && (
+              <button
+                className="btn"
+                onClick={() => setModal("respostas")}
+                title={
+                  respostasLidas
+                    ? `Vínculos de resposta relidos do UFDR em ${dataHora(respostasLidas)}`
+                    : "Reler os vínculos de resposta (QuotedMessageData / msgstore) sem alterar anexos nem extrações"
+                }
+              >
+                <Reply className="size-4" /> Respostas
+              </button>
+            )}
+            {ufdr && (
               <button className="btn" onClick={() => setModal("arquivos")} title="Importar os arquivos das pastas do usuário que não são anexo de mensagem">
                 <FolderOpen className="size-4" /> Arquivos do aparelho
               </button>
@@ -205,6 +220,7 @@ export function CartaoFonte({ f, ativas }: { f: Fonte; ativas: number }) {
       {modal === "midia" && <ExtrairMidia onClose={() => setModal(null)} />}
       {modal === "fotos" && <FotosPerfil fonte={f} onClose={() => setModal(null)} />}
       {modal === "membros" && <MembrosGrupos fonte={f} onClose={() => setModal(null)} />}
+      {modal === "respostas" && <RespostasMensagens fonte={f} onClose={() => setModal(null)} />}
       {modal === "arquivos" && <ArquivosAparelho fonte={f} onClose={() => setModal(null)} />}
       {modal === "remover" && <Remover fonte={f} onClose={() => setModal(null)} />}
       {modal === "contas" && <ContasBrutas fonte={f} onClose={() => setModal(null)} />}

@@ -55,7 +55,9 @@ CAMPOS_LISTA = f"""
     coalesce(c.nome, nfc.nome_fonte) AS conversa_nome, CASE WHEN c.nome IS NOT NULL THEN 'conversa'
     ELSE nfc.origem_nome END AS conversa_nome_origem, a.tipo AS item_tipo, a.remetente, a.de_titular,
     coalesce(nfr.nome_fonte, a.remetente_nome) AS remetente_nome, a.texto, a.encaminhada, a.resposta_id,
-    coalesce(a.resposta_id IS NULL AND a.detalhes LIKE '%"resposta_sem_alvo"%', 0) AS resposta_sem_alvo,
+    coalesce(
+        a.resposta_id IS NULL AND (a.resposta_uid IS NOT NULL OR a.detalhes LIKE '%"resposta_sem_alvo"%'), 0
+    ) AS resposta_sem_alvo,
     a.status_msg, a.estado_origem, a.deleted, (a.midia IS NOT NULL) AS tem_midia,
     CASE WHEN a.tipo = 'ligacao' THEN a.detalhes END AS ligacao,
     r.relevancia, coalesce(r.verificado, 0) AS verificado,

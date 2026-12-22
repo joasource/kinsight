@@ -15972,6 +15972,7 @@ export interface components {
             agrupar_vozes: components["schemas"]["PreviaVozes"];
             analise_llm: components["schemas"]["EstimativaAnalise"];
             completar_membros: components["schemas"]["PreviaMembrosBanco"];
+            completar_respostas: components["schemas"]["PreviaRespostasUfdr"];
             detectar_rostos: components["schemas"]["PreviaRostos"];
             empacotar_caso: components["schemas"]["PreviaPacoteCaso"];
             exportar_contas_brutas: components["schemas"]["PreviaContasBrutas"];
@@ -16011,6 +16012,7 @@ export interface components {
             calibrar_janela: components["schemas"]["Calibracao"];
             comparar_janela: components["schemas"]["Comparacao"];
             completar_membros: components["schemas"]["ResultadoMembrosDaFonte"];
+            completar_respostas: components["schemas"]["ResultadoRespostasUfdr"];
             detectar_rostos: components["schemas"]["ResultadoRostos"];
             empacotar_caso: components["schemas"]["ResultadoPacoteCaso"];
             experimento_calibracao: components["schemas"]["ResultadoExperimentoTarefa"];
@@ -19807,6 +19809,21 @@ export interface components {
             /** Temas */
             temas: number;
         };
+        /** PreviaRespostasUfdr */
+        PreviaRespostasUfdr: {
+            /** Atuais Resolvidas */
+            atuais_resolvidas: number;
+            /** Atuais Sem Alvo */
+            atuais_sem_alvo: number;
+            /** Banco */
+            banco: string | null;
+            /** Do Banco */
+            do_banco: number;
+            /** Lido Em */
+            lido_em: string | null;
+            /** No Relatorio */
+            no_relatorio: number;
+        };
         /** PreviaRostos */
         PreviaRostos: {
             /** Arquivos */
@@ -21634,6 +21651,25 @@ export interface components {
             itens: number;
             /** Status Alterados */
             status_alterados: number;
+        };
+        /** ResultadoRespostasUfdr */
+        ResultadoRespostasUfdr: {
+            /** Atualizadas */
+            atualizadas: number;
+            /** Banco */
+            banco: string | null;
+            /** Do Banco */
+            do_banco: number;
+            /** Lido Em */
+            lido_em: string | null;
+            /** No Relatorio */
+            no_relatorio: number;
+            /** Resolvidas */
+            resolvidas: number;
+            /** Sem Alvo */
+            sem_alvo: number;
+            /** Ufdr Sha256 */
+            ufdr_sha256: string;
         };
         /**
          * ResultadoRostos
@@ -34130,7 +34166,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */

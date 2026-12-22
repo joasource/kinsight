@@ -10,7 +10,7 @@ from kinsight.ingest.ufdr import (
     telefone_do_id,
 )
 
-from ..comum import SISTEMA, _b, _ident, _iso, _j, _texto_ligacao, tipo_anexo
+from ..comum import SISTEMA, _b, _ident, _iso, _j, _texto_ligacao, resposta_do_modelo, tipo_anexo
 from .itens import _Itens
 
 
@@ -29,8 +29,9 @@ class _Mensagens(_Itens):
         ligados = [(an, *self.localizar(an, uid, app)) for an in anexos_xml]
         extras = m.get("MessageExtraData") or []
         rotulos = [e.get("Label") for e in extras if e.get("_tipo") == "MessageLabel" and e.get("Label")]
-        resposta = next((e for e in extras if e.get("_tipo") == "ReplyMessageData"), None)
-        # Formato novo (Cellebrite 2025+): QuotedMessageData sem o id da citada; no iPhone ela vem do ChatStorage.
+        resposta = resposta_do_modelo(extras)
+        # Formato antigo: ReplyMessageData. Formato 2025+: QuotedMessageData(Label="Reply") traz OriginalMessageID
+        # na maioria dos casos; quando não traz, o fallback usa o banco do WhatsApp (msgstore/ChatStorage).
         resposta_uid = (resposta or {}).get("OriginalMessageID") or (
             self.citacoes_wa.get(uid or "") if app == "whatsapp" else None
         )

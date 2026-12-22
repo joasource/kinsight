@@ -1,6 +1,6 @@
 import { ConfirmarAcao, useAcaoAdmin } from "@/components/AdminAcoes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CircleUserRound, Eye, EyeOff, FolderOpen, Users } from "lucide-react";
+import { Check, CircleUserRound, Eye, EyeOff, FolderOpen, Reply, Users } from "lucide-react";
 import clsx from "clsx";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -170,6 +170,57 @@ export function MembrosGrupos({ fonte, onClose }: { fonte: Fonte; onClose: () =>
           onClick={() => iniciar.mutate({ operacao: "completar_membros", parametros })}
         >
           <Users className="size-4" /> Completar membros
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Completa os vínculos de resposta das mensagens de uma fonte UFDR já importada, sem mexer em anexos. */
+export function RespostasMensagens({ fonte, onClose }: { fonte: Fonte; onClose: () => void }) {
+  const iniciar = useIniciar();
+  const parametros = { fonte_id: fonte.id };
+  const previa = useQuery({
+    queryKey: ["previa-respostas", fonte.id],
+    queryFn: () => previaDe("completar_respostas", parametros),
+    retry: false,
+  });
+  const r = previa.data;
+  return (
+    <Modal titulo={`Respostas das mensagens — fonte #${fonte.id}`} onClose={onClose}>
+      <div className="text-sm text-muted">
+        Relê apenas os vínculos de resposta (<code>QuotedMessageData</code> / <code>ReplyMessageData</code>) no <code>report.xml</code> do UFDR e, se faltar
+        identificação no WhatsApp, no banco do aplicativo. Atualiza somente os campos de resposta das mensagens — <b>anexos e extrações</b> (OCR, visão, PDF,
+        rostos) não são alterados.
+      </div>
+      <div className="mt-4 rounded-xl border border-border p-3 text-sm">
+        {previa.isLoading ? (
+          "Lendo o relatório…"
+        ) : r ? (
+          <>
+            <div>
+              <b>{num(r.no_relatorio)}</b> respostas identificadas no relatório
+              {r.do_banco > 0 ? ` · ${num(r.do_banco)} no banco do WhatsApp${r.banco ? ` (${r.banco})` : ""}` : ""}.
+            </div>
+            <div className="mt-1 text-xs text-muted">
+              Hoje na fonte: {num(r.atuais_resolvidas)} resolvidas · {num(r.atuais_sem_alvo)} sem mensagem citada identificada.
+            </div>
+            {r.lido_em && <div className="mt-1 text-xs text-muted">Última releitura em {dataHora(r.lido_em)}.</div>}
+          </>
+        ) : (
+          previa.error && <Erro erro={previa.error} />
+        )}
+      </div>
+      <div className="mt-5 flex justify-end gap-2">
+        <button className="btn" onClick={onClose}>
+          Cancelar
+        </button>
+        <button
+          className="btn btn-primary"
+          disabled={!r || (!r.no_relatorio && !r.do_banco) || iniciar.isPending}
+          onClick={() => iniciar.mutate({ operacao: "completar_respostas", parametros })}
+        >
+          <Reply className="size-4" /> Completar respostas
         </button>
       </div>
     </Modal>

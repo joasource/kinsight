@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import plistlib
 import re
+import shutil
 import sqlite3
 import tempfile
 import zipfile
@@ -412,11 +413,17 @@ _BANCOS_WA = (
     ),
 )
 
-# iPhone: a mensagem citada numa resposta fica no protobuf ZWAMEDIAITEM.ZMETADATA (campo 5 = ZSTANZAID da citada).
-# O relatório da Cellebrite 2025+ só traz um GUID aleatório (QuotedMessageData/ReferenceId), sem ligação com os ids.
+# iPhone: quando o relatório não traz OriginalMessageID, a mensagem citada fica no protobuf
+# ZWAMEDIAITEM.ZMETADATA (campo 5 = ZSTANZAID da citada).
 _SQL_CITACOES = (
     "SELECT m.ZSTANZAID, i.ZMETADATA FROM ZWAMESSAGE m JOIN ZWAMEDIAITEM i ON i.ZMESSAGE = m.Z_PK "
     "WHERE i.ZMETADATA IS NOT NULL AND m.ZSTANZAID IS NOT NULL"
+)
+
+# Android: fallback pela tabela message_quoted do msgstore.db (m.key_id da resposta -> mq.key_id da citada).
+_SQL_CITACOES_ANDROID = (
+    "SELECT m.key_id, mq.key_id FROM message m JOIN message_quoted mq ON mq.message_row_id = m._id "
+    "WHERE m.key_id IS NOT NULL AND mq.key_id IS NOT NULL"
 )
 
 
@@ -488,15 +495,29 @@ def _citacoes(c: sqlite3.Connection) -> dict[str, str]:
     return out
 
 
-def banco_whatsapp(zf: zipfile.ZipFile, rel: Relatorio) -> BancoWhatsApp:
-    """Mídias (key_id → caminhos) e, no iPhone, citações das respostas, pelo banco do WhatsApp no UFDR.
+def _citacoes_android(c: sqlite3.Connection) -> dict[str, str]:
+    out: dict[str, str] = {}
+    try:
+        linhas = c.execute(_SQL_CITACOES_ANDROID).fetchall()
+    except sqlite3.DatabaseError:
+        return out  # esquema antigo sem message_quoted
+    for key, alvo in linhas:
+        if isinstance(key, str) and isinstance(alvo, str) and alvo and alvo != key:
+            out[key] = alvo
+    return out
 
-    Android: ``msgstore.db`` (``Media/WhatsApp Audio/AUD-….opus``); iPhone: ``ChatStorage.sqlite``
-    (``Media/<jid>/a/b/<uuid>.opus``, relativo à pasta ``Message`` do contêiner do WhatsApp). Com o WhatsApp e o
-    WhatsApp Business no aparelho, junta os dois bancos (os key_id não se repetem entre eles; num empate vale o
-    primeiro, na ordem do relatório). Sem banco legível, devolve vazio (fica só o que o XML liga).
+
+def banco_whatsapp(zf: zipfile.ZipFile, rel: Relatorio) -> BancoWhatsApp:
+    """Mídias (key_id → caminhos) e citações das respostas pelo banco do WhatsApp no UFDR.
+
+    Android: ``msgstore.db`` (``Media/WhatsApp Audio/AUD-….opus`` e ``message_quoted``); iPhone:
+    ``ChatStorage.sqlite`` (``Media/<jid>/a/b/<uuid>.opus``, relativo à pasta ``Message`` do contêiner do
+    WhatsApp, e ``ZMETADATA``). Copia o ``-wal`` ao lado quando existe. Com o WhatsApp e o WhatsApp Business
+    no aparelho, junta os dois bancos (o banco ativo do aplicativo antes de cópias ``.crypt`` de backup; num
+    empate vale o primeiro, na ordem do relatório). Sem banco legível, devolve vazio (fica só o que o XML liga).
     """
     membros = set(zf.namelist())
+    por_logico = {rel.caminho_logico(a.caminho).lower(): a for a in rel.arquivos.values() if a.local in membros}
     for sufixos, nome, sql in _BANCOS_WA:
         cand = [
             a
@@ -509,6 +530,7 @@ def banco_whatsapp(zf: zipfile.ZipFile, rel: Relatorio) -> BancoWhatsApp:
                 for a in rel.arquivos.values()
                 if a.local in membros and a.local.endswith("/msgstore.db") and a not in cand
             ]
+            cand.sort(key=lambda a: 1 if ".crypt" in rel.caminho_logico(a.caminho).lower() else 0)
         else:
             # Pasta AppGroup sem o arquivo de metadados no UFDR: o banco do aparelho (não o backup do iCloud).
             cand += [
@@ -521,18 +543,22 @@ def banco_whatsapp(zf: zipfile.ZipFile, rel: Relatorio) -> BancoWhatsApp:
             ]
         out = BancoWhatsApp()
         for a in cand:
-            with tempfile.NamedTemporaryFile(suffix=".db") as tmp:
-                with zf.open(a.local) as src:
-                    while bloco := src.read(1 << 20):
-                        tmp.write(bloco)
-                tmp.flush()
+            logico = rel.caminho_logico(a.caminho).lower()
+            wal = por_logico.get(logico + "-wal")
+            with tempfile.TemporaryDirectory() as d:
+                alvo = Path(d) / "banco.db"
+                for origem, destino in ((a, alvo), (wal, Path(f"{alvo}-wal"))):
+                    if origem is not None:
+                        with zf.open(origem.local) as src, open(destino, "wb") as dst:
+                            shutil.copyfileobj(src, dst, 1 << 20)
                 try:
-                    c = sqlite3.connect(f"file:{tmp.name}?mode=ro", uri=True)
+                    # cópia temporária: aberta para escrita, para o -wal valer
+                    c = sqlite3.connect(alvo) if wal is not None else sqlite3.connect(f"file:{alvo}?mode=ro", uri=True)
                     try:
                         midias: dict[str, list[str]] = {}
                         for key, caminho in c.execute(sql):
                             midias.setdefault(key, []).append(caminho)
-                        citacoes = _citacoes(c) if nome == "chatstorage" else {}
+                        citacoes = _citacoes(c) if nome == "chatstorage" else _citacoes_android(c)
                     finally:
                         c.close()
                 except sqlite3.DatabaseError:
@@ -540,8 +566,8 @@ def banco_whatsapp(zf: zipfile.ZipFile, rel: Relatorio) -> BancoWhatsApp:
                 out.nome = nome
                 for key, caminhos in midias.items():
                     out.midias.setdefault(key, caminhos)
-                for key, alvo in citacoes.items():
-                    out.citacoes.setdefault(key, alvo)
+                for key, alvo_id in citacoes.items():
+                    out.citacoes.setdefault(key, alvo_id)
         if out.nome:
             return out
     return BancoWhatsApp()

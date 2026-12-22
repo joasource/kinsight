@@ -581,3 +581,164 @@ def test_membros_na_central(importado):
     assert m["fonte_id"] == fid and m["lido_em"] and m["ex_membros"] == 2
     conn.execute("UPDATE fontes SET parametros = '{}'")  # importado antes da v28
     assert membros_lidos(conn)[0]["lido_em"] is None
+
+
+def test_resposta_do_modelo_e_citacoes_android():
+    import sqlite3
+
+    from kinsight.ingest.ufdr import _citacoes_android
+    from kinsight.ingest.ufdr_ingestao.comum import resposta_do_modelo
+
+    # formato antigo
+    assert resposta_do_modelo([{"_tipo": "ReplyMessageData", "OriginalMessageID": "A"}])["OriginalMessageID"] == "A"
+    # formato 2025+: Reply traz OriginalMessageID
+    assert (
+        resposta_do_modelo([{"_tipo": "QuotedMessageData", "Label": "Reply", "OriginalMessageID": "B"}])[
+            "OriginalMessageID"
+        ]
+        == "B"
+    )
+    # Recalled / Forwarded com OriginalMessageID NÃO são respostas
+    assert resposta_do_modelo([{"_tipo": "QuotedMessageData", "Label": "Recalled", "OriginalMessageID": "C"}]) is None
+    assert resposta_do_modelo([{"_tipo": "QuotedMessageData", "Label": "Forwarded", "OriginalMessageID": "D"}]) is None
+    # Reply sem OriginalMessageID: devolve o modelo para acionar fallback do banco
+    sem_id = resposta_do_modelo([{"_tipo": "QuotedMessageData", "Label": "Reply", "ReferenceId": "guid"}])
+    assert sem_id is not None and not sem_id.get("OriginalMessageID")
+
+    # Android msgstore.db: message_quoted
+    c = sqlite3.connect(":memory:")
+    assert _citacoes_android(c) == {}  # tabela ausente em esquemas antigos
+    c.execute("CREATE TABLE message (_id INTEGER PRIMARY KEY, key_id TEXT)")
+    c.execute("CREATE TABLE message_quoted (message_row_id INTEGER, key_id TEXT)")
+    c.executemany("INSERT INTO message VALUES (?, ?)", [(1, "M1"), (2, "M2"), (3, "M3")])
+    c.executemany("INSERT INTO message_quoted VALUES (?, ?)", [(2, "M1"), (3, "M3")])  # M3 auto-ref ignorada
+    assert _citacoes_android(c) == {"M2": "M1"}
+    c.close()
+
+
+def test_operacao_completar_respostas(cfg, inst, caso, tmp_path):
+    import json
+    import zipfile
+
+    from tests.ufdr_sintetico import _f, _id, chat, msg, parte
+
+    def extra_qtd(label: str, original_id: str, ref: str = "guid") -> str:
+        return (
+            f'<model type="QuotedMessageData" id="{_id("qmd")}" deleted_state="Intact">'
+            f"{_f('Label', label)}{_f('OriginalMessageID', original_id)}{_f('ReferenceId', ref)}</model>"
+        )
+
+    def extra_lbl(label: str) -> str:
+        return f'<model type="MessageLabel" id="{_id("lbl")}" deleted_state="Intact">{_f("Label", label)}</model>'
+
+    p_amigo = parte("5511999990001", "Amigo", False)
+    p_eu = parte("5511999990002", "Eu", True)
+    c_xml = chat(
+        "WhatsApp",
+        "5511999990001@s.whatsapp.net",
+        (p_amigo, p_eu),
+        (
+            msg("WhatsApp", p_amigo, "Original", "2026-01-01T10:00:00+00:00", uid="MSG1"),
+            msg(
+                "WhatsApp",
+                p_eu,
+                "Resposta",
+                "2026-01-01T10:01:00+00:00",
+                uid="MSG2",
+                extras=(extra_lbl("Reply"), extra_qtd("Reply", "MSG1")),
+            ),
+            msg(
+                "WhatsApp",
+                p_eu,
+                "Apagada",
+                "2026-01-01T10:02:00+00:00",
+                uid="MSG3",
+                extras=(extra_qtd("Recalled", "MSG1"),),
+            ),
+            msg(
+                "WhatsApp",
+                p_eu,
+                "Encaminhada",
+                "2026-01-01T10:03:00+00:00",
+                uid="MSG4",
+                extras=(extra_qtd("Forwarded", "MSG1"),),
+            ),
+            msg(
+                "WhatsApp",
+                p_eu,
+                "Orfa",
+                "2026-01-01T10:04:00+00:00",
+                uid="MSG5",
+                extras=(extra_lbl("Reply"), extra_qtd("Reply", "NOPE")),
+            ),
+        ),
+    )
+    ns = "http://pa.cellebrite.com/report/2.0"
+    xml = (
+        f'<?xml version="1.0" encoding="utf-8"?>'
+        f'<project xmlns="{ns}" name="TesteRespostas" reportVersion="10.0">'
+        f'<caseInformation><field fieldType="CaseNumber" name="Case">1</field></caseInformation>'
+        f'<metadata section="Device Info"><item name="IMEI">123</item></metadata>'
+        f'<decodedData><modelType type="Chat">{c_xml}</modelType></decodedData>'
+        f"</project>"
+    )
+    ufdr = tmp_path / "resp.ufdr"
+    with zipfile.ZipFile(ufdr, "w") as zf:
+        zf.writestr("report.xml", xml)
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(inst, caso, conn, "importar_ufdr", {"ufdr": str(ufdr)}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    assert tarefas.executar(cfg, t["id"])["estado"] == "concluida"
+
+    conn = abrir_caso(caso)
+    try:
+        fid = conn.execute("SELECT id FROM fontes").fetchone()[0]
+        por_uid = {
+            r["msg_uid"]: (r["id"], r["resposta_uid"], r["resposta_id"], r["detalhes"])
+            for r in conn.execute("SELECT id, msg_uid, resposta_uid, resposta_id, detalhes FROM audios")
+        }
+        assert por_uid["MSG2"][1] == "MSG1" and por_uid["MSG2"][2] == por_uid["MSG1"][0]
+        assert por_uid["MSG3"][1] is None and por_uid["MSG3"][2] is None  # Recalled não é resposta
+        assert por_uid["MSG4"][1] is None and por_uid["MSG4"][2] is None  # Forwarded não é resposta
+        assert por_uid["MSG5"][1] == "NOPE" and por_uid["MSG5"][2] is None  # citada ausente
+
+        # Simula fonte importada antes da correção + um anexo com extração (OCR) que NÃO pode sumir
+        conn.execute(
+            "UPDATE audios SET resposta_uid = NULL, resposta_id = NULL, detalhes = ? WHERE msg_uid = 'MSG2'",
+            (json.dumps({"resposta_sem_alvo": 1}),),
+        )
+        anexo_id = conn.execute(
+            "INSERT INTO anexos (audio_id, seq, nome, tipo) VALUES (?, 0, 'doc.jpg', 'imagem')",
+            (por_uid["MSG2"][0],),
+        ).lastrowid
+        conn.execute(
+            "INSERT INTO extracoes (anexo_id, tipo, versao, status, texto, criado_em) "
+            "VALUES (?, 'ocr', 'tesseract:5.3.4', 'ok', 'texto preservado', '2026-01-01T10:00:00Z')",
+            (anexo_id,),
+        )
+        conn.commit()
+
+        t2 = tarefas.criar(inst, caso, conn, "completar_respostas", {"fonte_id": fid}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+
+    fim = tarefas.executar(cfg, t2["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["resolvidas"] == 1 and fim["resultado"]["sem_alvo"] == 1
+
+    conn = abrir_caso(caso)
+    try:
+        m2 = conn.execute("SELECT resposta_uid, resposta_id, detalhes FROM audios WHERE msg_uid = 'MSG2'").fetchone()
+        assert m2["resposta_uid"] == "MSG1" and m2["resposta_id"] == por_uid["MSG1"][0]
+        assert "resposta_sem_alvo" not in (m2["detalhes"] or "")
+        # anexo e extração preservados intactos
+        assert (
+            conn.execute("SELECT texto FROM extracoes WHERE anexo_id = ?", (anexo_id,)).fetchone()[0]
+            == "texto preservado"
+        )
+        assert conn.execute("SELECT count(*) FROM auditoria WHERE acao = 'respostas_completar'").fetchone()[0] == 1
+    finally:
+        conn.close()

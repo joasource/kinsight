@@ -137,7 +137,8 @@ def ingerir_ufdr(
                 ).__dict__
             conn.execute(
                 "UPDATE audios SET resposta_id = (SELECT r.id FROM audios r WHERE r.fonte_id = "
-                "audios.fonte_id AND r.msg_uid = audios.resposta_uid LIMIT 1) "
+                "audios.fonte_id AND coalesce(r.app, '') = coalesce(audios.app, '') "
+                "AND r.msg_uid = audios.resposta_uid LIMIT 1) "
                 "WHERE fonte_id = ? AND resposta_uid IS NOT NULL",
                 (fonte_id,),
             )

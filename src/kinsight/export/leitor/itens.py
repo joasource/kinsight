@@ -345,7 +345,9 @@ def _itens(
             "apagado": 1 if (r["deleted"] or r["estado_origem"] == "Deleted") else None,
             "encaminhada": r["encaminhada"],
             "resposta": r["resposta_id"],
-            "resposta_sem_alvo": 1 if det.get("resposta_sem_alvo") and not r["resposta_id"] else None,
+            "resposta_sem_alvo": (
+                1 if (det.get("resposta_sem_alvo") or r["resposta_uid"]) and not r["resposta_id"] else None
+            ),
             "msg_uid": r["msg_uid"],
             "origem_id": r["origem_id"],
             "origem": det.get("origem"),

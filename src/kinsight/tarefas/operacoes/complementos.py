@@ -317,6 +317,78 @@ class CompletarMembros(Operacao):
         return out
 
 
+# ─── Respostas (QuotedMessageData / msgstore) de uma fonte UFDR já importada ─
+
+
+class ParamsRespostas(BaseModel):
+    fonte_id: int = Field(title="Fonte", ge=1)
+
+
+@registrar
+class CompletarRespostas(Operacao):
+    nome = "completar_respostas"
+    titulo = "Completar respostas das mensagens"
+    descricao = (
+        "Relê apenas os vínculos de resposta (QuotedMessageData / ReplyMessageData) no report.xml do UFDR e, se "
+        "necessário, no banco do WhatsApp (msgstore.db / ChatStorage.sqlite). Atualiza somente os campos de "
+        "resposta das mensagens, sem alterar anexos nem extrações (OCR, visão, PDF, rostos)."
+    )
+    Params = ParamsRespostas
+    Previa = resp.PreviaRespostasUfdr
+    Resultado = resp.ResultadoRespostasUfdr
+    tem_previa = True
+    exclusiva = False
+
+    def rotulo(self, p: ParamsRespostas) -> str:
+        return f"Respostas da fonte #{p.fonte_id}"
+
+    def validar(self, p: ParamsRespostas, conn: sqlite3.Connection) -> None:
+        f = _fonte(conn, p.fonte_id)
+        if f["tipo"] != "ufdr":
+            raise ValueError("Os vínculos de resposta só são relidos em fontes UFDR.")
+        if not Path(f["caminho"]).is_file():
+            raise ValueError(f"Relatório UFDR não encontrado em {f['caminho']} (o disco está conectado?).")
+
+    def prever(self, p: ParamsRespostas, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
+        import zipfile
+
+        from kinsight.ingest import respostas_ufdr as ru
+        from kinsight.ingest.ufdr import ler_relatorio
+
+        f = _fonte(conn, p.fonte_id)
+        with zipfile.ZipFile(f["caminho"]) as zf:
+            return ru.prever(conn, p.fonte_id, zf, ler_relatorio(zf))
+
+    def executar(self, ctx: Contexto, p: ParamsRespostas) -> dict:
+        import zipfile
+
+        from kinsight.ingest import respostas_ufdr as ru
+        from kinsight.ingest.ufdr import ler_relatorio
+
+        conn, f = ctx.conn, _fonte(ctx.conn, p.fonte_id)
+        ctx.etapa("Conferindo o SHA-256 do UFDR")
+        sha = sha256_arquivo(f["caminho"])
+        if f["sha256"] and sha.lower() != f["sha256"].lower():
+            raise ValueError(f"O arquivo em {f['caminho']} não é o UFDR importado nesta fonte (SHA-256 diferente).")
+        ctx.verificar_cancelamento()
+        ctx.etapa("Lendo os vínculos de resposta no UFDR")
+        with zipfile.ZipFile(f["caminho"]) as zf:
+            rel = ler_relatorio(zf)
+            ctx.verificar_cancelamento()
+            with transaction(conn):
+                r = ru.completar(conn, zf, rel, p.fonte_id)
+        ctx.log(
+            f"{r.resolvidas} respostas resolvidas"
+            + (f" · {r.sem_alvo} sem a mensagem citada no relatório" if r.sem_alvo else "")
+            + f" · {r.atualizadas} mensagens atualizadas"
+            + (f" · banco: {r.banco}" if r.banco else "")
+        )
+        out = r.__dict__ | {"ufdr_sha256": sha}
+        audit(conn, ctx.usuario, "respostas_completar", str(p.fonte_id), json.dumps(out, ensure_ascii=False))
+        conn.commit()
+        return out
+
+
 # ─── E-mails do aparelho (UFDR) ───────────────────────────────────────────────
 
 
