@@ -22,9 +22,12 @@ export function porConversa(itens: ItemArquivo[]): ItemArquivo[][] {
 
 function Ocorrencia({ i, sha, texto }: { i: ItemArquivo; sha: string; texto: string }) {
   // no pacote, sem conversa não há para onde ir (a busca por arquivo pede o servidor)
-  if (emPacote() && !i.conversa_id) return <span className="chip">{texto}</span>;
+  if (emPacote() && !i.conversa_id) return <span className="chip min-w-0 max-w-full whitespace-normal">{texto}</span>;
   return (
-    <Link className="chip hover:brightness-125" to={i.conversa_id ? `/conversas/${i.conversa_id}?audio=${i.id}` : `/explorar?sha256=${sha}`}>
+    <Link
+      className="chip min-w-0 max-w-full whitespace-normal hover:brightness-125"
+      to={i.conversa_id ? `/conversas/${i.conversa_id}?audio=${i.id}` : `/explorar?sha256=${sha}`}
+    >
       {texto}
     </Link>
   );
@@ -50,7 +53,7 @@ function Arquivo({ a, fontes }: { a: ArquivoCruzado; fontes: Fontes }) {
             {g.length > 1 && (
               <button
                 type="button"
-                className="chip font-semibold text-accent"
+                className="chip shrink-0 font-semibold text-accent"
                 aria-expanded={aberto === g[0].id}
                 aria-label={`×${g.length}: ver as ${g.length} ocorrências`}
                 onClick={() => setAberto(aberto === g[0].id ? null : g[0].id)}

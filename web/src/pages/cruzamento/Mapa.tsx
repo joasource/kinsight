@@ -150,7 +150,7 @@ export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes
             })}
           </svg>
         )}
-        <div className="grid max-h-80 gap-1 overflow-y-auto">
+        <div className="grid max-h-80 grid-cols-1 gap-1 overflow-y-auto">
           {pares.map((p) => (
             <button
               type="button"
@@ -159,7 +159,7 @@ export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes
               onClick={() => alternar(p)}
               className={`flex justify-between gap-2 rounded-md border px-2 py-1 text-left text-xs ${mesmoPar(par, p) ? "border-accent bg-accent-soft" : "border-transparent hover:bg-surface-2"}`}
             >
-              <span className="min-w-0 truncate" title={`${nome(p.a)} ↔ ${nome(p.b)}`}>
+              <span className="min-w-0 break-words">
                 {nome(p.a)} ↔ {nome(p.b)}
               </span>
               <b className="tabular-nums">{num(p[campo])}</b>
