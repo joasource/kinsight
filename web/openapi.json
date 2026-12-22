@@ -15350,6 +15350,20 @@
             ],
             "title": "Grupos"
           },
+          "mesmo_aparelho": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Dialogo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mesmo Aparelho"
+          },
           "numeros": {
             "anyOf": [
               {
@@ -17008,6 +17022,13 @@
             "title": "Dialogo Id",
             "type": "integer"
           },
+          "fontes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
           "jid": {
             "anyOf": [
               {
@@ -17041,7 +17062,8 @@
         "required": [
           "dialogo_id",
           "comuns",
-          "lados"
+          "lados",
+          "fontes"
         ],
         "title": "Dialogo",
         "type": "object"

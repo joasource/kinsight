@@ -20,6 +20,8 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Novidades
 
+- **Cruzamento: "Contas diferentes no mesmo aparelho".** As conversas e os grupos vistos por duas contas de um mesmo celular ganham um bloco próprio, recolhido e fora da contagem.
+
 - **Análise › Rotina: filtrar mais de um período.** No mapa de calor dia da semana × hora, segure **Ctrl** (ou Shift) ao clicar ou arrastar para **somar outro retângulo** ao filtro (por exemplo, sábado e domingo das 22h às 5h **e** segunda das 8h às 10h): o resultado traz os itens de qualquer um dos retângulos, sem contar item em dobro. Ctrl num retângulo já somado o tira; clicar sem Ctrl volta a filtrar só o novo recorte. O botão de limpar e os filtros ativos mostram os retângulos ("Dom, Sáb · 22h a 5h + Seg · 8h a 10h"). O filtro novo `rotina` (`dias:de-até;…`) vale também na API, na URL, no filtro combinado e no Caso portátil.
 
 - **Leitor: filtro por tipo de conversa e blocos discretos para coleções e status.** Na lista de conversas do Leitor, o chip "Grupos" deu lugar ao menu **Tipo** (Todos, Individuais, Grupos e Status/stories), com a quantidade de cada um e só com os tipos que existem nas fontes escolhidas; o tipo se combina com os demais filtros (por exemplo, Relevância alta + Grupos). As **coleções do aparelho** e os **status (stories)** passam a ficar em blocos recolhíveis e discretos no alto da lista, como em Conversas: o Leitor lembra se cada bloco ficou aberto, as coleções começam abertas com uma só fonte e recolhidas com várias, os status começam recolhidos, e os blocos abrem sozinhos com busca digitada ou quando a conversa aberta é uma deles. Quem tinha o chip Grupos escolhido continua vendo só os grupos.
@@ -269,6 +271,9 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Cruzamento: grupos e conversas "em comum" exigem dois aparelhos.** Um celular com duas contas (dois WhatsApps) no mesmo grupo entrava em "Grupos em comum", com tudo marcado como "só neste lado", como se houvesse outro aparelho; o mesmo valia para "Entre os aparelhos", no relatório em Word, na linha de comando e no Caso portátil. **Relatórios já gerados de casos com várias fontes merecem conferência nesse trecho.** Os totais podem cair.
+- **Cruzamento: "Arquivos iguais" lista só as ocorrências que contam** (sem figurinhas, arquivos vazios e arquivos soltos do aparelho).
+- **Cruzamento: "Momentos fora do padrão" foi para o fim da página**, mostra 5 linhas e o botão "Ver mais" traz mais 10 por vez.
 - **Extração de mídia: timeout do `ffmpeg` ao conferir um arquivo não derruba mais a tarefa.** Quando um vídeo ou imagem falhava e o `ffmpeg` estourava os 60 s ao testar o primeiro quadro, o erro interrompia a rodada inteira. Agora o item fica registrado como erro (para ser tentado de novo, sem marcar como ilegível caso tenha sido lentidão do disco) e a tarefa segue nos demais arquivos.
 - **MCP: a busca por fonte não traz mais fonte tirada do caso.** `buscar_itens` com `fonte_id` de uma fonte marcada como fora do caso devolvia os itens dela; agora recusa com a mensagem "A fonte N está fora do caso".
 - **Lançar etapas com o caso ocupado não dá mais erro interno nem deixa tarefa sem registro.** Se outra operação longa estava gravando no caso e o registro de auditoria não coube em 30 s, o pedido falhava com erro 500 mas a tarefa já estava na fila. Agora o registro vem antes de confirmar a tarefa e, se o caso estiver ocupado, aparece a mensagem "O caso está ocupado… tente de novo" e nada é criado.

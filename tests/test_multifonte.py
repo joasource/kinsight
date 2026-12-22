@@ -382,6 +382,131 @@ def test_nova_extracao_nao_inventa_numeros_em_comum(caso_um, tmp_path):
     assert c["numeros_total"] == 0 and c["arquivos_total"] == 0
 
 
+# ─── Contas diferentes no mesmo aparelho (cenas montadas direto no banco) ────
+
+N1, N2, N3 = "5527900000101", "5527900000102", "5527900000103"
+GRUPO_1, GRUPO_2 = "120363000000000101@g.us", "120363000000000102@g.us"
+
+
+def _cena_fontes(conn, imeis: dict[int, str]):
+    for fonte, imei in imeis.items():
+        conn.execute(
+            "INSERT INTO fontes(id, tipo, rotulo, caminho, importado_em) VALUES (?, 'ufdr', ?, ?, ?)",
+            (fonte, f"Celular {fonte}", f"/x/{fonte}.ufdr", now_iso()),
+        )
+        conn.execute("INSERT INTO aparelhos(fonte_id, imei) VALUES (?, ?)", (fonte, imei))
+    for numero in (N1, N2, N3):
+        conn.execute("INSERT INTO contas(numero) VALUES (?)", (numero,))
+
+
+def _cena_conversa(conn, numero_conta: str, jid: str, fonte: int, *, nome=None, tipo="texto", **item) -> int:
+    """Conversa da conta (criada na primeira vez) com mais um item daquela fonte."""
+    conta = conn.execute("SELECT id FROM contas WHERE numero = ?", (numero_conta,)).fetchone()[0]
+    achada = conn.execute("SELECT id FROM conversas WHERE conta_id = ? AND jid = ?", (conta, jid)).fetchone()
+    grupo = jid.endswith("@g.us")
+    cid = (
+        achada[0]
+        if achada
+        else conn.execute(
+            "INSERT INTO conversas(conta_id, jid, tipo, nome, numero) VALUES (?, ?, ?, ?, ?)",
+            (conta, jid, "grupo" if grupo else "individual", nome, None if grupo else jid.split("@")[0]),
+        ).lastrowid
+    )
+    n = conn.execute("SELECT coalesce(max(id), 0) + 1 FROM audios").fetchone()[0]
+    campos = {"id": n, "fonte_id": fonte, "iped_id": n, "nome": f"item{n}", "conta_id": conta, "conversa_id": cid}
+    campos |= {"tipo": tipo, "texto": f"texto {n}", "origem": "midia"} | item
+    conn.execute(
+        f"INSERT INTO audios({', '.join(campos)}) VALUES ({', '.join('?' * len(campos))})", list(campos.values())
+    )
+    return cid
+
+
+def _ligar(conn):
+    from kinsight.ingest.duplicatas import ligar_dialogos
+
+    ligar_dialogos(conn)
+    conn.commit()
+
+
+def test_duas_contas_no_mesmo_aparelho_nao_cruzam(conn, tmp_path):
+    from docx import Document
+
+    from kinsight.casos import ConfigCaso
+    from kinsight.cruzamento import cruzamento
+    from kinsight.export.relatorio.coleta import coletar
+    from kinsight.export.relatorio.documento import Relatorio
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    for n in (N1, N2):
+        _cena_conversa(conn, n, GRUPO_1, 1, nome="Grupo de um celular só")
+        _cena_conversa(conn, n, GRUPO_2, 1, nome="Grupo dos dois celulares")
+    _cena_conversa(conn, N3, GRUPO_2, 2, nome="Grupo dos dois celulares")
+    _cena_conversa(conn, N1, f"{N2}@s.whatsapp.net", 1)
+    _cena_conversa(conn, N2, f"{N1}@s.whatsapp.net", 1)
+    _ligar(conn)
+    ligadas = conn.execute("SELECT count(*) FROM conversas WHERE dialogo_id IS NOT NULL").fetchone()[0]
+    c = cruzamento(conn)
+    assert c == cruzamento(conn)
+    assert c["entre_aparelhos"] == []
+    assert [(g["nome"], g["fontes"]) for g in c["grupos"]] == [("Grupo dos dois celulares", [1, 2])]
+    grupo, individual = sorted(c["mesmo_aparelho"], key=lambda d: "nome" not in d)
+    assert grupo["nome"] == "Grupo de um celular só" and grupo["jid"] == GRUPO_1 and grupo["fontes"] == [1]
+    assert "nome" not in individual and len(individual["lados"]) == 2
+    assert conn.execute("SELECT count(*) FROM conversas WHERE dialogo_id IS NOT NULL").fetchone()[0] == ligadas == 7
+
+    destino = Relatorio(coletar(conn, ConfigCaso(nome="Teste"), "teste")).tecnico(
+        tmp_path / "r.docx", gerado_por="teste", parametros={}
+    )
+    # só a tabela do cruzamento: o relatório lista as conversas em outras
+    (tabela_cruz,) = [tb for tb in Document(destino).tables if any(c.text == "Só neste lado" for c in tb.rows[0].cells)]
+    celulas = "\n".join(c.text for linha in tabela_cruz.rows for c in linha.cells)
+    assert "Grupo dos dois celulares" in celulas and "Grupo de um celular só" not in celulas
+
+
+def test_duas_extracoes_do_mesmo_imei_sao_um_aparelho(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "111"})
+    _cena_conversa(conn, N1, GRUPO_1, 1)
+    _cena_conversa(conn, N2, GRUPO_1, 2)
+    _ligar(conn)
+    c = cruzamento(conn)
+    assert c["grupos"] == [] and [d["fontes"] for d in c["mesmo_aparelho"]] == [[1, 2]]
+
+
+def test_lado_so_com_aviso_de_sistema(conn):
+    """O aviso de sistema prova que o aparelho tem o grupo; no pacote, o lado sem item é tirado antes da conta."""
+    from kinsight.cruzamento import cruzamento
+    from kinsight.export.portatil.itens_pacote import tabela
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    _cena_conversa(conn, N1, GRUPO_1, 1)
+    _cena_conversa(conn, N2, GRUPO_1, 1)
+    _cena_conversa(conn, N3, GRUPO_1, 2, tipo="sistema")
+    _ligar(conn)
+    c = cruzamento(conn)
+    assert [g["fontes"] for g in c["grupos"]] == [[1, 2]] and "mesmo_aparelho" not in c
+    with tabela(conn, [r[0] for r in conn.execute("SELECT id FROM audios")]):
+        p = cruzamento(conn, pacote=True)
+    assert p["grupos"] == [] and [d["fontes"] for d in p["mesmo_aparelho"]] == [[1]]
+
+
+def test_ocorrencias_do_arquivo_seguem_a_contagem(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    sha = "a" * 64
+    valido = [_cena_conversa(conn, N1, GRUPO_1, 1, tipo="imagem", sha256=sha)]
+    valido.append(_cena_conversa(conn, N2, GRUPO_2, 2, tipo="imagem", sha256=sha))
+    # nada disto conta como ocorrência
+    _cena_conversa(conn, N1, GRUPO_1, 1, tipo="figurinha", sha256=sha)
+    _cena_conversa(conn, N1, GRUPO_1, 1, tipo="imagem", sha256=sha, app="aparelho")
+    _cena_conversa(conn, N1, GRUPO_1, 1, tipo="imagem", sha256=sha, tamanho=0)
+    conn.commit()
+    (a,) = cruzamento(conn)["arquivos"]
+    assert [i["conversa_id"] for i in a["itens"]] == valido
+
+
 def _periodo_do_mes(mes: str) -> dict:
     import calendar
 

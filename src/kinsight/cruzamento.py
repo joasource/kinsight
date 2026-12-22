@@ -6,6 +6,8 @@ Responde, para um caso com mais de uma fonte (aparelhos, backups):
   lado tem, quantas são as mesmas e quantas **só um lado tem** (pode ser mensagem apagada no outro aparelho ou
   período fora da outra extração; o período de cada lado acompanha);
 - **grupos em comum**: o mesmo grupo extraído de mais de um aparelho, com a mesma conta de cada lado;
+- **contas diferentes no mesmo aparelho**: a conversa ou o grupo visto por duas contas que estão só num aparelho
+  (dois WhatsApps no mesmo celular) não é cruzamento entre aparelhos e vai numa lista à parte;
 - **números em comum**: terceiros que aparecem em mais de uma fonte, com o nome que cada aparelho dá a eles
   (agenda, perfil, participante), as conversas e os grupos de cada lado;
 - **arquivos em comum**: o mesmo arquivo (SHA-256) em fontes diferentes fora da mesma mensagem (não são
@@ -70,6 +72,19 @@ def _fontes(conn: sqlite3.Connection, pacote: bool = False) -> list[dict]:
         ]
         out.append(d)
     return out
+
+
+def _fontes_das_conversas(conn: sqlite3.Connection, conversas: list[int], pacote: bool = False) -> list[int]:
+    """Fontes ativas com qualquer item (avisos de sistema inclusive) nas conversas."""
+    marcas = ",".join("?" * len(conversas))
+    return [
+        r[0]
+        for r in conn.execute(
+            f"SELECT DISTINCT a.fonte_id FROM audios a WHERE a.conversa_id IN ({marcas}) AND a.fonte_id IS NOT NULL "
+            f"AND {ativa()}{_so_pacote(pacote)} ORDER BY a.fonte_id",
+            conversas,
+        )
+    ]
 
 
 def _lados(conn: sqlite3.Connection, dialogo_id: int, pacote: bool = False) -> dict:
@@ -229,15 +244,21 @@ def _numeros(
     return len(lista), lista[:LIMITE_NUMEROS]
 
 
+def _ocorrencia_de_arquivo(pacote: bool) -> str:
+    """O que conta como ocorrência de um arquivo (a contagem e a lista mostrada usam a mesma regra)."""
+    return (
+        f"{_principal(pacote)} AND {ativa()} AND a.tipo NOT IN ('figurinha', 'sistema') "
+        f"AND coalesce(a.tamanho, 1) > 0 AND coalesce(a.app, '') != 'aparelho'{_so_pacote(pacote)}"
+    )
+
+
 def _arquivos(conn: sqlite3.Connection, pacote: bool = False) -> tuple[int, list[dict]]:
     """O mesmo arquivo em fontes diferentes, fora da mesma mensagem (as duplicatas não entram)."""
     rows = conn.execute(f"""
         SELECT upper(x.sha256) AS sha, count(DISTINCT x.fonte_id) AS fontes, count(*) AS n, max(x.tipo) AS tipo
         FROM (SELECT a.sha256, a.fonte_id, a.tipo, coalesce(ap.imei, 'fonte ' || a.fonte_id) AS aparelho
               FROM audios a LEFT JOIN aparelhos ap ON ap.fonte_id = a.fonte_id
-              WHERE a.sha256 IS NOT NULL AND {_principal(pacote)} AND {ativa()}
-                AND a.tipo NOT IN ('figurinha', 'sistema')
-                AND coalesce(a.tamanho, 1) > 0 AND coalesce(a.app, '') != 'aparelho'{_so_pacote(pacote)}) x
+              WHERE a.sha256 IS NOT NULL AND {_ocorrencia_de_arquivo(pacote)}) x
         GROUP BY upper(x.sha256) HAVING count(DISTINCT x.aparelho) > 1 ORDER BY n DESC, sha""").fetchall()
     out = []
     for r in rows[:LIMITE_ARQUIVOS]:
@@ -247,7 +268,7 @@ def _arquivos(conn: sqlite3.Connection, pacote: bool = False) -> tuple[int, list
                 "SELECT a.id, a.fonte_id, a.conversa_id, a.ts_local, a.tipo, "
                 "coalesce(c.rotulo, c.nome, c.numero, c.jid) AS conversa "
                 "FROM audios a LEFT JOIN conversas c ON c.id = a.conversa_id WHERE upper(a.sha256) = ? AND "
-                f"{_principal(pacote)} AND {ativa()}{_so_pacote(pacote)} ORDER BY a.ts_epoch, a.id",
+                f"{_ocorrencia_de_arquivo(pacote)} ORDER BY a.ts_epoch, a.id",
                 (r["sha"],),
             )
         ]
@@ -293,7 +314,8 @@ def cruzamento(conn: sqlite3.Connection, pacote: bool = False, agenda: bool = Tr
         return out
     titulares = {chave_telefone(telefone_da_conta(t["numero"])) for f in fontes for t in f["titulares"]}
     titulares.discard(None)
-    entre, grupos = [], []
+    aparelho = {f["id"]: f["imei"] or f"fonte {f['id']}" for f in fontes}
+    entre, grupos, mesmo_aparelho = [], [], []
     for did, tipo, jid in conn.execute(
         "SELECT dialogo_id, max(tipo), max(jid) FROM conversas WHERE dialogo_id IS NOT NULL "
         "GROUP BY dialogo_id ORDER BY dialogo_id"
@@ -303,15 +325,22 @@ def cruzamento(conn: sqlite3.Connection, pacote: bool = False, agenda: bool = Tr
             d["lados"] = [lado for lado in d["lados"] if lado["itens"]]
             if len(d["lados"]) < 2:
                 continue
+        # ``dialogo_id`` liga conversas de contas diferentes; "entre aparelhos" exige que sejam aparelhos diferentes
+        d["fontes"] = _fontes_das_conversas(conn, [lado["id"] for lado in d["lados"]], pacote)
+        if not d["fontes"]:
+            continue
         if tipo == "grupo":
             nome = next((lado["nome"] for lado in d["lados"] if lado["nome"]), None)
-            grupos.append(d | {"jid": jid, "nome": nome})
+            d |= {"jid": jid, "nome": nome}
+        if len({aparelho[f] for f in d["fontes"]}) < 2:
+            mesmo_aparelho.append(d)
         else:
-            entre.append(d)
+            (grupos if tipo == "grupo" else entre).append(d)
     grupos.sort(key=lambda g: (-sum(lado["itens"] for lado in g["lados"]), g["dialogo_id"]))
     out["entre_aparelhos"] = entre
     out["grupos"] = grupos
-    aparelho = {f["id"]: f["imei"] or f"fonte {f['id']}" for f in fontes}
+    if mesmo_aparelho:
+        out["mesmo_aparelho"] = mesmo_aparelho
     out["numeros_total"], out["numeros"] = _numeros(conn, titulares, aparelho, pacote, agenda)
     out["arquivos_total"], out["arquivos"] = _arquivos(conn, pacote)
     out["duplicatas"] = {

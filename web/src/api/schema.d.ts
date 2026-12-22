@@ -10552,6 +10552,8 @@ export interface components {
             fontes: components["schemas"]["FonteCruzada"][];
             /** Grupos */
             grupos?: components["schemas"]["Dialogo"][] | null;
+            /** Mesmo Aparelho */
+            mesmo_aparelho?: components["schemas"]["Dialogo"][] | null;
             /** Numeros */
             numeros?: components["schemas"]["NumeroCruzado"][] | null;
             /** Numeros Total */
@@ -10972,6 +10974,8 @@ export interface components {
             comuns: number;
             /** Dialogo Id */
             dialogo_id: number;
+            /** Fontes */
+            fontes: number[];
             /** Jid */
             jid?: string | null;
             /** Lados */

@@ -97,7 +97,34 @@ function nomeF(f: FonteCruzada | undefined, id: number) {
   return f ? f.rotulo || f.modelo || f.aparelho || `fonte #${id}` : `fonte #${id}`;
 }
 
-function TabelaLados({ d, fontes }: { d: Dialogo; fontes: Map<number, FonteCruzada> }) {
+const nomeDialogo = (d: Dialogo) => d.nome ?? d.lados.map((l) => l.conta_nome ?? l.conta_telefone).join(" ↔ ");
+
+/** Conversa ou grupo que duas contas do mesmo aparelho veem: não é cruzamento, fica recolhido e fora da contagem. */
+function MesmoAparelho({ lista, fontes }: { lista: Dialogo[]; fontes: Map<number, FonteCruzada> }) {
+  return (
+    <details className="card p-4">
+      <summary className="cursor-pointer text-base font-semibold">
+        Contas diferentes no mesmo aparelho{" "}
+        <span className="text-sm font-normal text-muted">
+          ({num(lista.length)} {lista.length === 1 ? "conversa" : "conversas"}, fora da contagem)
+        </span>
+      </summary>
+      <div className="mt-3 space-y-3">
+        <div className="text-xs text-muted">
+          Conversas e grupos vistos por duas contas do mesmo aparelho (dois WhatsApps no mesmo celular, por exemplo). Não é cruzamento entre aparelhos.
+        </div>
+        {lista.map((d) => (
+          <div key={d.dialogo_id} className="space-y-1.5">
+            <div className="text-sm font-medium">{nomeDialogo(d)}</div>
+            <TabelaLados d={d} fontes={fontes} semSoNeste />
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function TabelaLados({ d, fontes, semSoNeste }: { d: Dialogo; fontes: Map<number, FonteCruzada>; semSoNeste?: boolean }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-sm">
@@ -105,12 +132,14 @@ function TabelaLados({ d, fontes }: { d: Dialogo; fontes: Map<number, FonteCruza
           <tr>
             <th className="px-3 py-1.5">Visto no aparelho de</th>
             <th className="px-3 py-1.5 text-right">Itens</th>
-            <th
-              className="px-3 py-1.5 text-right"
-              title="Mensagens que o outro lado não tem: podem ter sido apagadas no outro aparelho ou ficar fora do período da outra extração"
-            >
-              Só neste lado
-            </th>
+            {!semSoNeste && (
+              <th
+                className="px-3 py-1.5 text-right"
+                title="Mensagens que o outro lado não tem: podem ter sido apagadas no outro aparelho ou ficar fora do período da outra extração"
+              >
+                Só neste lado
+              </th>
+            )}
             <th className="px-3 py-1.5">Período</th>
             <th className="px-3 py-1.5" />
           </tr>
@@ -123,10 +152,12 @@ function TabelaLados({ d, fontes }: { d: Dialogo; fontes: Map<number, FonteCruza
                 <div className="text-xs text-muted">{l.fontes.map((f) => nomeF(fontes.get(f), f)).join(", ")}</div>
               </td>
               <td className="px-3 py-1.5 text-right tabular-nums">{num(l.itens)}</td>
-              <td className={`px-3 py-1.5 text-right tabular-nums ${l.so_neste ? "font-semibold text-warn" : "text-muted"}`}>
-                {num(l.so_neste)}
-                {l.apagadas > 0 && <div className="text-xs font-normal text-muted">{num(l.apagadas)} apagadas recuperadas</div>}
-              </td>
+              {!semSoNeste && (
+                <td className={`px-3 py-1.5 text-right tabular-nums ${l.so_neste ? "font-semibold text-warn" : "text-muted"}`}>
+                  {num(l.so_neste)}
+                  {l.apagadas > 0 && <div className="text-xs font-normal text-muted">{num(l.apagadas)} apagadas recuperadas</div>}
+                </td>
+              )}
               <td className="whitespace-nowrap px-3 py-1.5 text-xs text-muted">
                 {data(l.de)} – {data(l.ate)}
               </td>
@@ -167,7 +198,7 @@ function Dialogos({
         lista.map((d) => (
           <div key={d.dialogo_id} className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium">{d.nome ?? d.lados.map((l) => l.conta_nome ?? l.conta_telefone).join(" ↔ ")}</span>
+              <span className="font-medium">{nomeDialogo(d)}</span>
               <span className="chip">{num(d.comuns)} mensagens nos dois lados</span>
               {!emPacote() && (
                 <Link className="chip border-accent/50 text-accent hover:brightness-125" to={`/conversas/${d.lados[0].id}?juntos=1`}>
@@ -243,7 +274,6 @@ export default function Cruzamento() {
                   icone={<Copy />}
                 />
               </div>
-              {pacoteTemMomentosForaDoPadrao() && <Momentos />}
               {!!c.emails_em_contas?.length && (
                 <section className="card space-y-2 p-4">
                   <div className="text-base font-semibold">Mesmo e-mail em contas diferentes</div>
@@ -391,6 +421,7 @@ export default function Cruzamento() {
                   <div className="text-sm text-muted">Nenhum.</div>
                 )}
               </section>
+              {!!c.mesmo_aparelho?.length && <MesmoAparelho lista={c.mesmo_aparelho} fontes={fontes} />}
               {!!Object.keys(c.duplicatas ?? {}).length && (
                 <div className="text-xs text-muted">
                   Mensagens repetidas entre as fontes (ficam no caso, cada uma com a sua origem, e contam uma vez):{" "}
@@ -400,6 +431,7 @@ export default function Cruzamento() {
                   .
                 </div>
               )}
+              {pacoteTemMomentosForaDoPadrao() && <Momentos />}
             </>
           )}
         </div>

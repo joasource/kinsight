@@ -47,6 +47,7 @@ class Dialogo(Resposta):
     dialogo_id: int
     comuns: int  # mensagens presentes em mais de um lado
     lados: list[LadoDialogo]
+    fontes: list[int]  # fontes com item nas conversas (avisos de sistema inclusive)
     # Só nos grupos:
     jid: str | None = None
     nome: str | None = None
@@ -109,6 +110,7 @@ class Cruzamento(Resposta):
     # Só com duas fontes ou mais:
     entre_aparelhos: list[Dialogo] | None = None
     grupos: list[Dialogo] | None = None
+    mesmo_aparelho: list[Dialogo] | None = None  # só quando houver: contas diferentes num aparelho só
     numeros_total: int | None = None
     numeros: list[NumeroCruzado] | None = None  # os 300 mais relevantes
     arquivos_total: int | None = None
