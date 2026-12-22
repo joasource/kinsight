@@ -214,7 +214,6 @@ function filtrosLista() {
   if (l.some((c) => c.altas)) ops.push(["alta", "Relevância alta"]);
   if (l.some((c) => c.a_triar) && podeEditar()) ops.push(["triar", "A triar"]);
   if (l.some((c) => c.dossie || nFatos(c))) ops.push(["sintese", "Dossiê/fatos"]);
-  if (l.some((c) => c.tipo === "grupo")) ops.push(["grupos", "Grupos"]);
   if (marcadoresDaLista().length) ops.push(["marcador", "Com marcador…"]);
   return ops;
 }
@@ -226,8 +225,39 @@ function marcadoresDaLista() {
   for (const c of LISTA) for (const [m, q] of Object.entries(c.marcas || {})) if (q > 0 && !adotadoLocal(m)) n.set(m, (n.get(m) || 0) + 1);
   return [...n].sort((a, b) => a[0].localeCompare(b[0], "pt-BR")).map(([nome, conversas]) => ({ nome, conversas }));
 }
+// Menu Tipo: individuais, grupos e status (stories) entre as conversas das fontes escolhidas; some o tipo que não existe.
+// "Todos" conta todas as conversas (LID, própria conta, arquivos… também), para bater com a lista sem tipo escolhido.
+const TIPOS_LISTA = [
+  ["individual", "Individuais"],
+  ["grupo", "Grupos"],
+  ["status", "Status (stories)"],
+];
+function contagemTipos() {
+  const n = {};
+  for (const c of LISTA) if (!ehColecao(c) && passaFonte(c)) n[c.tipo] = (n[c.tipo] || 0) + 1;
+  return n;
+}
+function htmlTipo(n) {
+  const ops = TIPOS_LISTA.filter(([k]) => n[k] > 0);
+  if (!ops.length) return "";
+  const atual = ops.find(([k]) => k === S.tipoLista);
+  const menu = S.tipoAberto
+    ? `<div class="tsel-menu" role="listbox">${[["", "Todos", Object.values(n).reduce((t, q) => t + q, 0)], ...ops.map(([k, r]) => [k, r, n[k]])]
+        .map(
+          ([k, r, q]) =>
+            `<button type="button" class="tsel-op${S.tipoLista === k ? " on" : ""}" role="option" aria-selected="${S.tipoLista === k}" data-tipo="${k}"><span class="nm">${r}</span><span class="q">${q}</span></button>`,
+        )
+        .join("")}</div>`
+    : "";
+  return `<div class="tsel"><button type="button" class="tsel-btn${atual ? " on" : ""}" data-tipo-btn aria-expanded="${!!S.tipoAberto}" aria-haspopup="listbox" title="Filtrar a lista por tipo de conversa (soma-se aos filtros ao lado)">Tipo: ${atual ? atual[1] : "todos"} ▾</button>${menu}</div>`;
+}
 function renderFiltroLista() {
   const ops = filtrosLista();
+  const nTipos = contagemTipos();
+  if (S.tipoLista && !(nTipos[S.tipoLista] > 0)) {
+    S.tipoLista = ""; // mudaram as fontes e esse tipo não existe mais
+    guardar("tipo", "");
+  }
   if (!ops.some(([k]) => k === S.filtroLista)) S.filtroLista = ops[0][0];
   let h = ops.map(([k, r]) => `<button class="chip${S.filtroLista === k ? " on" : ""}" data-k="${k}">${r}</button>`).join("");
   if (S.filtroLista === "marcador") {
@@ -240,12 +270,19 @@ function renderFiltroLista() {
       })
       .join("");
   }
-  $("#filtroLista").innerHTML = h;
+  $("#filtroLista").innerHTML = h + htmlTipo(nTipos);
+  const m = S.tipoAberto && $("#filtroLista .tsel-menu");
+  if (m) {
+    const r = $("#filtroLista [data-tipo-btn]").getBoundingClientRect();
+    m.style.top = r.bottom + 2 + "px";
+    m.style.right = Math.max(8, innerWidth - r.right) + "px";
+  }
 }
 function passaFiltro(c) {
   if (!passaFonte(c)) return false;
   c = vista(c);
-  if (ehColecao(c)) return S.filtroLista === "todas" || S.filtroLista === "analisadas";
+  if (ehColecao(c)) return !S.tipoLista && (S.filtroLista === "todas" || S.filtroLista === "analisadas");
+  if (S.tipoLista && c.tipo !== S.tipoLista) return false; // o tipo soma-se ao chip
   switch (S.filtroLista) {
     case "analisadas":
       return c.analisados > 0;
@@ -255,8 +292,6 @@ function passaFiltro(c) {
       return c.a_triar > 0;
     case "sintese":
       return c.dossie || nFatos(c) > 0;
-    case "grupos":
-      return c.tipo === "grupo";
     case "marcador": {
       // Sem marcador escolhido: qualquer um; com escolha: algum deles (OU), como no filtro das mensagens.
       const m = Object.fromEntries(Object.entries(c.marcas || {}).filter(([n]) => !adotadoLocal(n)));
@@ -349,24 +384,51 @@ function renderLista() {
             : `Achado em ${plural(com.length, "conversa", "conversas")}`
         }, em todos os níveis</p>`
       : "";
+  const linha = (c, disc) => {
+    c = vista(c);
+    const a = achados[c.id],
+      u = c.ultimo;
+    const col = ehColecao(c);
+    const quem = a ? "🔎 " : !u ? "" : u.de_titular === 1 ? "Você: " : c.tipo === "grupo" && u.de ? u.de.split(" (")[0] + ": " : "";
+    const texto = a ? a.previa : u ? u.previa : "";
+    // Coleção: segunda linha diz o que é; no bloco discreto só os badges de relevância dos status (podem importar) ficam.
+    const prev =
+      disc && col
+        ? `<span class="prev">Coleção do aparelho</span>${seloFonte(c.fonte)}`
+        : `${col ? seloFonte(c.fonte) : ""}<span class="prev">${esc(quem + texto)}</span>`;
+    const badges =
+      col && disc
+        ? ""
+        : `${c.altas ? `<span class="badge alta" title="${c.altas} itens de relevância alta">${c.altas}</span>` : ""}${c.medias ? `<span class="badge media" title="${c.medias} itens de relevância média">${c.medias}</span>` : ""}`;
+    return `<button class="conv${disc ? " disc" : ""}${S.conv === c.id ? " sel" : ""}${col ? " colecao" : ""}" data-id="${c.id}">
+      ${col ? `<div class="avatar av-col">${esc(c.icone || "▦")}</div>` : avatar(c.nome, c.foto, c.tipo === "grupo")}
+      <div class="corpo">
+        <div class="l1"><span class="nome">${esc(c.nome)}</span><span class="data">${col && disc ? "" : diaCurto(u?.ts)}</span></div>
+        <div class="l2">${prev}${a && a.n > 1 ? `<span class="badge" title="${a.n} mensagens com a busca">${a.n}</span>` : ""}${badges}</div>
+      </div></button>`;
+  };
+  // Coleções do aparelho e status (stories) ficam em blocos recolhíveis e discretos, como em Conversas, para não afogar as conversas.
+  const cols = convs.filter(ehColecao);
+  const stat = convs.filter((c) => !ehColecao(c) && c.tipo === "status");
+  const resto = convs.filter((c) => !ehColecao(c) && c.tipo !== "status");
+  const bloco = (nome, rotulo, linhas) => {
+    if (!linhas.length) return { html: "", aberto: false };
+    const pref = ler("bloco:" + nome);
+    const auto = nome === "colecoes" ? FONTES().length <= 1 : false; // status começa sempre recolhido
+    const aberto = (pref ? pref === "abertas" : auto) || !!q || (nome === "status" && S.tipoLista === "status") || linhas.some((c) => c.id === S.conv);
+    return {
+      aberto,
+      html: `<button type="button" class="col-cab" data-bloco="${nome}" aria-expanded="${aberto}"><svg class="seta" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 6 6 6-6 6"/></svg><span class="rot">${rotulo}</span><span class="qt">${linhas.length}</span></button>${aberto ? linhas.map((c) => linha(c, true)).join("") : ""}`,
+    };
+  };
+  const bc = bloco("colecoes", "Coleções do aparelho", cols);
+  const bs = bloco("status", "Status (stories)", stat);
   $("#lista").innerHTML =
     aviso +
     resumo +
-    (convs
-      .map((c) => {
-        c = vista(c);
-        const a = achados[c.id],
-          u = c.ultimo;
-        const quem = a ? "🔎 " : !u ? "" : u.de_titular === 1 ? "Você: " : c.tipo === "grupo" && u.de ? u.de.split(" (")[0] + ": " : "";
-        const texto = a ? a.previa : u ? u.previa : "";
-        return `<button class="conv${S.conv === c.id ? " sel" : ""}${ehColecao(c) ? " colecao" : ""}" data-id="${c.id}">
-      ${ehColecao(c) ? `<div class="avatar av-col">${esc(c.icone || "▦")}</div>` : avatar(c.nome, c.foto, c.tipo === "grupo")}
-      <div class="corpo">
-        <div class="l1"><span class="nome">${esc(c.nome)}</span><span class="data">${diaCurto(u?.ts)}</span></div>
-        <div class="l2">${ehColecao(c) ? seloFonte(c.fonte) : ""}<span class="prev">${esc(quem + texto)}</span>${a && a.n > 1 ? `<span class="badge" title="${a.n} mensagens com a busca">${a.n}</span>` : ""}
-          ${c.altas ? `<span class="badge alta" title="${c.altas} itens de relevância alta">${c.altas}</span>` : ""}
-          ${c.medias ? `<span class="badge media" title="${c.medias} itens de relevância média">${c.medias}</span>` : ""}</div>
-      </div></button>`;
-      })
-      .join("") || `<p class="pequeno" style="padding:20px;text-align:center">Nenhuma conversa encontrada.</p>`);
+    bc.html +
+    bs.html +
+    ((bc.aberto || bs.aberto) && resto.length ? `<div class="col-sep"></div>` : "") +
+    (resto.map((c) => linha(c, false)).join("") ||
+      (cols.length || stat.length ? "" : `<p class="pequeno" style="padding:20px;text-align:center">Nenhuma conversa encontrada.</p>`));
 }

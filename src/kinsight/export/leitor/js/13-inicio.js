@@ -53,10 +53,28 @@
   }
   $("#iosSub").textContent = [INFO.caso, ap.join(", ")].filter(Boolean).join(" · ");
   const lado = $(".lado"); // celular: o título grande "Conversas" vira o pequeno da barra ao rolar
-  lado.addEventListener("scroll", () => lado.classList.toggle("rolou", lado.scrollTop > 40), { passive: true });
+  lado.addEventListener(
+    "scroll",
+    () => {
+      lado.classList.toggle("rolou", lado.scrollTop > 40);
+      if (S.tipoAberto) {
+        S.tipoAberto = false; // o menu Tipo é fixo na tela: não fica para trás quando a lista rola
+        renderFiltroLista();
+      }
+    },
+    { passive: true },
+  );
   S.fontes = lerFontesSel();
   renderFiltroFontes();
   S.filtroLista = ler("filtro");
+  S.tipoLista = ler("tipo") || "";
+  // O chip "Grupos" virou o menu Tipo: quem tinha escolhido o chip continua vendo só os grupos.
+  if (S.filtroLista === "grupos") {
+    S.tipoLista = "grupo";
+    S.filtroLista = "todas";
+    guardar("tipo", "grupo");
+    guardar("filtro", "todas");
+  }
   renderFiltroLista();
   renderLista();
   const m = location.pathname.match(/\/leitor\/(\d+|todos-[\w-]+)/);

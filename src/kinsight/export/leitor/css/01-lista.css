@@ -363,3 +363,120 @@
   width: 26px;
   height: 26px;
 }
+
+/* Menu Tipo (individuais, grupos, status): botão discreto depois dos chips; o menu reaproveita o desenho do seletor de fontes */
+.tsel {
+  flex: none;
+  margin-left: auto;
+}
+.tsel-btn {
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tsel-btn:hover,
+.tsel-btn[aria-expanded="true"] {
+  background: var(--hover);
+}
+.tsel-btn.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+.tsel-menu {
+  /* fixo e posicionado pelo botão (renderFiltroLista): no celular a fileira de chips rola de lado e cortaria um menu absoluto */
+  position: fixed;
+  z-index: 30;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.tsel-op {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+}
+.tsel-op:hover {
+  background: var(--hover);
+}
+.tsel-op.on .nm {
+  color: var(--accent);
+  font-weight: 600;
+}
+.tsel-op .nm {
+  flex: 1;
+}
+.tsel-op .q {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+/* Blocos recolhíveis da lista (coleções do aparelho, status): cabeçalho fino, linhas menores e uma faixa antes das conversas */
+.col-cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 14px 6px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+.col-cab:hover {
+  background: var(--hover);
+}
+.col-cab .seta {
+  flex: none;
+  transition: transform 0.15s;
+}
+.col-cab[aria-expanded="true"] .seta {
+  transform: rotate(90deg);
+}
+.col-cab .rot {
+  flex: 1;
+}
+.col-cab .qt {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+}
+.col-sep {
+  height: 1px;
+  margin: 4px 12px;
+  background: var(--line);
+}
+.conv.disc {
+  gap: 10px;
+}
+.conv.disc .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.conv.disc .corpo {
+  min-height: 0;
+  padding: 6px 12px 6px 0;
+  border-bottom: 0;
+}
+.conv.disc .nome {
+  font-size: 13px;
+  font-weight: 400;
+}
+.conv.disc .data {
+  font-size: 11px;
+}
+.conv.disc .prev,
+.conv.disc .l2 .selo-fonte {
+  font-size: 11.5px;
+  line-height: 1.3;
+  -webkit-line-clamp: 1;
+}

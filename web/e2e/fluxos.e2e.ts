@@ -446,6 +446,30 @@ test("Leitor: leva as marcas em arquivo, traz de volta e desfaz", async ({ page 
   }
 });
 
+test("Leitor: o menu Tipo soma-se aos chips e as coleções do aparelho ficam num bloco recolhível", async ({ page }) => {
+  await page.goto("/leitor?caso=caso-e2e");
+  await assentar(page);
+  const btn = page.locator("#filtroLista [data-tipo-btn]");
+  await expect(btn).toContainText("Tipo: todos");
+  // O caso sintético não tem conversa de status: o menu oferece só os tipos que existem.
+  await btn.click();
+  await expect(page.locator('#filtroLista [data-tipo="individual"]')).toBeVisible();
+  await expect(page.locator('#filtroLista [data-tipo="status"]')).toHaveCount(0);
+  await page.locator('#filtroLista [data-tipo="individual"]').click();
+  await expect(btn).toContainText("Tipo: Individuais");
+  await expect(page.locator(".lado .conv.colecao")).toHaveCount(0); // com um tipo escolhido, as coleções não passam
+  await expect(page.locator(".lado .conv").first()).toBeVisible();
+  // Volta a todos: o cabeçalho das coleções (se houver) alterna aberto/recolhido.
+  await btn.click();
+  await page.locator('#filtroLista [data-tipo=""]').click();
+  const cab = page.locator('#lista [data-bloco="colecoes"]');
+  if (await cab.count()) {
+    const antes = await cab.getAttribute("aria-expanded");
+    await cab.click();
+    await expect(cab).toHaveAttribute("aria-expanded", antes === "true" ? "false" : "true");
+  }
+});
+
 test("Leitor: o chip Com marcador… filtra a lista de conversas e a contagem acompanha o pôr e o tirar", async ({ page }) => {
   test.skip(celular(page), "a seleção por clique na mensagem é do computador; o filtro da lista é o mesmo nos dois");
   const nome = "teste e2e lista";

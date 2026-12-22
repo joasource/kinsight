@@ -165,6 +165,31 @@ document.addEventListener("click", (e) => {
     });
     return;
   }
+  // Menu Tipo e blocos da lista (coleções, status): antes do seletor de fontes e dos chips.
+  const tp = t.closest("[data-tipo]");
+  if (tp) {
+    S.tipoLista = tp.dataset.tipo;
+    S.tipoAberto = false;
+    guardar("tipo", S.tipoLista);
+    renderFiltroLista();
+    renderLista();
+    return;
+  }
+  if (t.closest("[data-tipo-btn]")) {
+    S.tipoAberto = !S.tipoAberto;
+    renderFiltroLista();
+    return;
+  }
+  if (S.tipoAberto) {
+    S.tipoAberto = false;
+    renderFiltroLista();
+  }
+  const bl = t.closest("[data-bloco]");
+  if (bl) {
+    guardar("bloco:" + bl.dataset.bloco, bl.getAttribute("aria-expanded") === "true" ? "recolhidas" : "abertas");
+    renderLista();
+    return;
+  }
   if (t.closest("[data-fsel]")) {
     S.fontesAberto = !S.fontesAberto;
     S.buscaFontes = "";

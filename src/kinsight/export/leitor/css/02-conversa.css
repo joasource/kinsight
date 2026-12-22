@@ -306,9 +306,6 @@
 .avatar.p.av-col {
   font-size: 20px;
 }
-.conv.colecao .nome {
-  font-weight: 600;
-}
 .col-orig {
   display: flex;
   flex-wrap: wrap;

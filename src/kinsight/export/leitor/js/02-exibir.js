@@ -63,6 +63,8 @@ const S = {
   busca: "",
   noCortado: null, // acertos da busca nos textos cortados (ao vivo): { q, ids }
   filtroLista: null,
+  tipoLista: "", // tipo de conversa escolhido no menu Tipo ("" = todos | individual | grupo | status); soma-se ao chip
+  tipoAberto: false,
   marcLista: [], // marcadores escolhidos no chip "Com marcador…" da lista de conversas (vazio = qualquer); só nesta sessão
   fontes: [], // fontes escolhidas na lista (vazio: todas)
   revelar: new Set(),
