@@ -73,7 +73,7 @@ function renderMenuVer() {
     `<p class="pequeno">Vale para a tela e para o “Copiar para o Word”.</p>`;
 }
 function aplicarVer() {
-  guardar("ver", JSON.stringify(S.ver));
+  if (!CEGA) guardar("ver", JSON.stringify(S.ver));
   renderMenuVer();
   manterRolagem(renderMensagens);
   atualizarNav();

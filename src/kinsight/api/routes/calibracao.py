@@ -71,19 +71,19 @@ def apagar_amostra(amostra_id: int, conn: Conn, auditar: Audit, _u=SoAdmin) -> d
 
 
 @router.get("/amostras/{amostra_id}/item", **contrato(ParaRotular | None))
-def item(amostra_id: int, conn: Conn, _u: User, ordem: int | None = None, contexto: int = 2) -> dict | None:
+def item(amostra_id: int, conn: Conn, _u: User, ordem: int | None = None, contexto: int = 6) -> dict | None:
     """Item para rotular, sem a nota da IA (``ordem`` vazio: o próximo pendente; null: acabou)."""
     try:
         am.amostra(conn, amostra_id)
     except LookupError as e:
         raise _404(e) from e
-    return am.item(conn, amostra_id, ordem=ordem, contexto=max(0, min(contexto, 10)))
+    return am.item(conn, amostra_id, ordem=ordem, contexto=max(0, min(contexto, 40)))
 
 
 @router.get("/itens/{audio_id}/vizinhos", **contrato(VizinhosRef))
-def vizinhos(audio_id: int, conn: Conn, _u: User, antes: int = 10, depois: int = 10) -> dict:
-    """Mais contexto da conversa em volta do item (até 40 de cada lado)."""
-    return am.vizinhos(conn, audio_id, max(0, min(antes, 40)), max(0, min(depois, 40)))
+def vizinhos(audio_id: int, conn: Conn, _u: User, antes: int = 15, depois: int = 15) -> dict:
+    """Mais contexto da conversa em volta do item (até 100 de cada lado)."""
+    return am.vizinhos(conn, audio_id, max(0, min(antes, 100)), max(0, min(depois, 100)))
 
 
 class Rotulo(BaseModel):
@@ -147,10 +147,17 @@ def experimento(experimento_id: int, conn: Conn, _u: User) -> dict:
         rows = conn.execute(
             f"SELECT {am._COLS} FROM audios a WHERE a.id IN ({','.join('?' * len(ids))})", ids
         ).fetchall()
+        convs = {row["id"]: row["conversa_id"] for row in rows}
         desc = am._descrever(conn, rows)
         for m in r["mudaram"]:
             d = desc.get(m["audio_id"], {})
-            m |= {"texto": (d.get("texto") or "")[:600], "tipo": d.get("tipo"), "de": d.get("de"), "ts": d.get("ts")}
+            m |= {
+                "conversa_id": convs.get(m["audio_id"]),
+                "texto": (d.get("texto") or "")[:600],
+                "tipo": d.get("tipo"),
+                "de": d.get("de"),
+                "ts": d.get("ts"),
+            }
     return e | {"atual": r}
 
 

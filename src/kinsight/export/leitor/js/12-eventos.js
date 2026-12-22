@@ -241,7 +241,7 @@ document.addEventListener("click", (e) => {
   }
   if (t.closest("[data-info]")) {
     S.info = !S.info;
-    guardar("info", S.info ? "1" : "0");
+    if (!CEGA) guardar("info", S.info ? "1" : "0");
     renderInfo(CONV.get(S.conv));
     document.querySelectorAll(".chat-topo .iconbtn[data-info]").forEach((b) => b.classList.toggle("ativo", S.info));
     return;
@@ -255,7 +255,7 @@ document.addEventListener("click", (e) => {
   if (rel) {
     manterRolagem(() => {
       S.relMin = +rel.dataset.relmin;
-      guardar("relMin", S.relMin);
+      if (!CEGA) guardar("relMin", S.relMin);
       S.revelar.clear();
       document.querySelectorAll("#segRel button").forEach((b) => b.classList.toggle("on", b === rel));
       renderMensagens();

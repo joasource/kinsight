@@ -32,6 +32,7 @@ const CAMADA_VER = {
   avisos: "_",
 };
 const EXTR_TIPO_VER = ["extr_audio", "extr_ocr", "extr_doc", "extr_fala"];
+const CEGA = URLP.get("cega") === "1"; // aberto pela calibração às cegas: oculta a análise da IA sem mudar as preferências salvas
 function lerVer() {
   const padrao = Object.fromEntries(VER.map(([k]) => [k, k !== "md5" && k !== "sha256"]));
   try {
@@ -39,9 +40,10 @@ function lerVer() {
     // Antes havia uma caixa só ("Textos extraídos"): quem a desligou continua sem nenhum dos quatro textos.
     if (g.extraidos === false) for (const k of EXTR_TIPO_VER) if (!(k in g)) g[k] = false;
     delete g.extraidos;
-    return { ...padrao, ...g };
+    const base = { ...padrao, ...g };
+    return CEGA ? { ...base, ia: false, destaques: false, bordas: false } : base;
   } catch {
-    return padrao;
+    return CEGA ? { ...padrao, ia: false, destaques: false, bordas: false } : padrao;
   }
 }
 const V = (k) => !!S.ver[k];
@@ -55,7 +57,7 @@ const CONV = new Map(); // id → conversa completa
 const porId = new Map(); // id do item → { it, c }
 const S = {
   conv: null,
-  relMin: +(ler("relMin") ?? 0),
+  relMin: CEGA ? 0 : +(ler("relMin") ?? 0),
   marcF: { modo: "todos", nomes: [] }, // filtro por marcador (05-marcadores-filtro.js); vale junto da relevância e só nesta sessão
   obs: ler("obs") || "relevantes",
   busca: "",
@@ -64,7 +66,7 @@ const S = {
   marcLista: [], // marcadores escolhidos no chip "Com marcador…" da lista de conversas (vazio = qualquer); só nesta sessão
   fontes: [], // fontes escolhidas na lista (vazio: todas)
   revelar: new Set(),
-  info: ler("info") !== "0",
+  info: CEGA ? false : ler("info") !== "0",
   achados: null,
   navIdx: -1,
   buscaIdx: -1,

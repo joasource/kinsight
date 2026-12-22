@@ -115,9 +115,9 @@ export const urlRosto = (id: number, qual: "recorte" | "quadro" = "recorte") => 
 export const urlBuscaRosto = (busca: number, qual: "foto" | "recorte") => `/api/rostos/buscas/${busca}/${qual}${qs({ caso: casoAtual })}`;
 /** Recorte de um rosto de uma foto enviada, antes de buscar. */
 export const urlRostoEnviado = (sha: string, seq: number) => recorteDaFoto(sha, seq) ?? `/api/rostos/busca/foto/${sha}/${seq}${qs({ caso: casoAtual })}`;
-/** Leitor de conversas (página à parte, servida pelo kinsight): a conversa e o item a abrir. */
-export const urlLeitor = (conversa?: number | string | null, item?: number | null) =>
-  `/leitor${conversa ? `/${conversa}` : ""}${qs({ caso: casoAtual, item })}`;
+/** Leitor de conversas (página à parte, servida pelo kinsight): a conversa e o item a abrir (``cega``: oculta a análise da IA). */
+export const urlLeitor = (conversa?: number | string | null, item?: number | null, cega?: boolean) =>
+  `/leitor${conversa ? `/${conversa}` : ""}${qs({ caso: casoAtual, item, cega: cega ? 1 : undefined })}`;
 /** Pacote do caso inteiro (.zip): pelo identificador, não pelo caso aberto. Exige o modo administrador. */
 export const urlPacoteCaso = (slug: string, nome: string) => `/api/admin/instancia/casos/${encodeURIComponent(slug)}/pacotes/${encodeURIComponent(nome)}`;
 /** Planilha dos acessos às contas Google, com os filtros da janela. */

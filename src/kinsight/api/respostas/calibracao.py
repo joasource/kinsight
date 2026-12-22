@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
+from pydantic import Field
+
 from kinsight.api.respostas import Resposta
-from kinsight.api.respostas.itens import TipoAnexo, TipoConversa, TipoItem
+from kinsight.api.respostas.itens import DadosLigacao, TipoAnexo, TipoConversa, TipoItem
 
 ParteAmostra = Literal["ajuste", "teste"]  # ajuste: pode orientar mudanças; teste: só mede
 
@@ -45,6 +47,16 @@ class AnexoRef(Resposta):
     tipo: TipoAnexo
     mime: str | None
     nome: str | None
+    tamanho: int | None = None
+    url: str | None = None
+    tem_arquivo: bool = True
+
+
+class CitacaoRef(Resposta):
+    id: int | None = None
+    tipo: TipoItem | None = None
+    de: str | None = None
+    texto: str | None = None
 
 
 class ItemRef(Resposta):
@@ -53,13 +65,19 @@ class ItemRef(Resposta):
     ts: str | None
     duracao: int | float | None
     de: str | None
+    de_titular: bool | None = None
     encaminhada: bool
+    apagada: bool = False
+    status_msg: str | None = None
+    ligacao: DadosLigacao | None = None
+    resposta_id: int | None = None
+    citado: CitacaoRef | None = None
     texto: str
     partes: list[ParteRef]
     descricao: str
     duvidosa: bool
     tem_arquivo: bool
-    anexos: list[AnexoRef] | None = None  # só no item a rotular (os vizinhos não têm)
+    anexos: list[AnexoRef] = Field(default_factory=list)
 
 
 class RotuloRef(Resposta):
@@ -70,6 +88,7 @@ class RotuloRef(Resposta):
 
 class ConversaRotular(Resposta):
     id: int
+    app: str | None = None
     conversa_rotulo: str | None
     conversa_nome: str | None
     conversa_telefone: str | None
@@ -80,6 +99,8 @@ class ConversaRotular(Resposta):
 class VizinhosRef(Resposta):
     antes: list[ItemRef]
     depois: list[ItemRef]
+    tem_mais_antes: bool = False
+    tem_mais_depois: bool = False
 
 
 class ParaRotular(VizinhosRef):
@@ -195,6 +216,7 @@ class MudancaExperimento(Resposta):
     resumo: str | None
     efeito: Literal["melhorou", "piorou", "neutro"]
     # Só no detalhe do experimento:
+    conversa_id: int | None = None
     texto: str | None = None
     tipo: TipoItem | None = None
     de: str | None = None

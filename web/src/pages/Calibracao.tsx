@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, BookOpen, ChevronDown, ChevronRight, FlaskConical, Info, Play, Shuffle, Target, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { api } from "@/api/client";
+import { api, urlLeitor } from "@/api/client";
 import type { AmostraRef, ConfigCaso, ExperimentoRef, Glossario, MetricasRef, RelatorioRef, Tarefa } from "@/api/types";
 import GlossarioCaso from "@/components/GlossarioCaso";
 import { Cabecalho } from "@/components/Layout";
@@ -199,9 +199,14 @@ function Relatorio({ amostra }: { amostra: AmostraRef }) {
                 {x.de && <span>· {x.de}</span>}
                 {x.tipo && <span>· {TIPO[x.tipo] ?? x.tipo}</span>}
                 {x.conversa_id != null && (
-                  <Link to={`/conversas/${x.conversa_id}?audio=${x.audio_id}`} className="ml-auto text-accent hover:underline">
-                    abrir na conversa
-                  </Link>
+                  <span className="ml-auto flex items-center gap-3">
+                    <Link to={`/conversas/${x.conversa_id}?audio=${x.audio_id}`} className="text-accent hover:underline">
+                      abrir na conversa
+                    </Link>
+                    <a href={urlLeitor(x.conversa_id, x.audio_id)} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                      abrir no leitor
+                    </a>
+                  </span>
                 )}
               </div>
               <p className="mt-1.5 text-sm leading-relaxed">{x.texto}</p>
@@ -406,6 +411,16 @@ function Experimento({ e }: { e: ExperimentoRef }) {
                     <span>analista</span> <RelBadge n={m.analista} compacto />
                     <span className={clsx("chip", m.efeito === "melhorou" ? "text-ok" : m.efeito === "piorou" ? "text-danger" : "")}>{m.efeito}</span>
                     <span className="chip">{m.parte}</span>
+                    {m.conversa_id != null && (
+                      <span className="ml-auto flex items-center gap-3">
+                        <Link to={`/conversas/${m.conversa_id}?audio=${m.audio_id}`} className="text-accent hover:underline">
+                          abrir na conversa
+                        </Link>
+                        <a href={urlLeitor(m.conversa_id, m.audio_id)} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                          abrir no leitor
+                        </a>
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 line-clamp-3 leading-relaxed">{m.texto}</p>
                 </div>

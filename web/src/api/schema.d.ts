@@ -2423,7 +2423,7 @@ export interface paths {
         };
         /**
          * Vizinhos
-         * @description Mais contexto da conversa em volta do item (até 40 de cada lado).
+         * @description Mais contexto da conversa em volta do item (até 100 de cada lado).
          */
         get: operations["vizinhos_api_calibracao_itens__audio_id__vizinhos_get"];
         put?: never;
@@ -6729,11 +6729,20 @@ export interface components {
             mime: string | null;
             /** Nome */
             nome: string | null;
+            /** Tamanho */
+            tamanho?: number | null;
+            /**
+             * Tem Arquivo
+             * @default true
+             */
+            tem_arquivo: boolean;
             /**
              * Tipo
              * @enum {string}
              */
             tipo: "audio" | "imagem" | "video" | "documento" | "figurinha" | "link" | "outro";
+            /** Url */
+            url?: string | null;
         };
         /** AnexoRepetido */
         AnexoRepetido: {
@@ -8897,6 +8906,17 @@ export interface components {
             /** Ts Local */
             ts_local: string | null;
         };
+        /** CitacaoRef */
+        CitacaoRef: {
+            /** De */
+            de?: string | null;
+            /** Id */
+            id?: number | null;
+            /** Texto */
+            texto?: string | null;
+            /** Tipo */
+            tipo?: ("audio" | "texto" | "imagem" | "video" | "documento" | "figurinha" | "ligacao" | "sistema" | "outro") | null;
+        };
         /** Citado */
         Citado: {
             /** N */
@@ -10438,6 +10458,8 @@ export interface components {
         };
         /** ConversaRotular */
         ConversaRotular: {
+            /** App */
+            app?: string | null;
             /** Conversa Nome */
             conversa_nome: string | null;
             /** Conversa Rotulo */
@@ -15026,9 +15048,17 @@ export interface components {
         /** ItemRef */
         ItemRef: {
             /** Anexos */
-            anexos?: components["schemas"]["AnexoRef"][] | null;
+            anexos?: components["schemas"]["AnexoRef"][];
+            /**
+             * Apagada
+             * @default false
+             */
+            apagada: boolean;
+            citado?: components["schemas"]["CitacaoRef"] | null;
             /** De */
             de: string | null;
+            /** De Titular */
+            de_titular?: boolean | null;
             /** Descricao */
             descricao: string;
             /** Duracao */
@@ -15039,8 +15069,13 @@ export interface components {
             encaminhada: boolean;
             /** Id */
             id: number;
+            ligacao?: components["schemas"]["DadosLigacao"] | null;
             /** Partes */
             partes: components["schemas"]["ParteRef"][];
+            /** Resposta Id */
+            resposta_id?: number | null;
+            /** Status Msg */
+            status_msg?: string | null;
             /** Tem Arquivo */
             tem_arquivo: boolean;
             /** Texto */
@@ -16982,6 +17017,8 @@ export interface components {
             analista: number;
             /** Audio Id */
             audio_id: number;
+            /** Conversa Id */
+            conversa_id?: number | null;
             /** De */
             de?: string | null;
             /**
@@ -18211,6 +18248,16 @@ export interface components {
             /** Rotulados */
             rotulados: number;
             rotulo: components["schemas"]["RotuloRef"];
+            /**
+             * Tem Mais Antes
+             * @default false
+             */
+            tem_mais_antes: boolean;
+            /**
+             * Tem Mais Depois
+             * @default false
+             */
+            tem_mais_depois: boolean;
             /** Total */
             total: number;
         };
@@ -23674,6 +23721,16 @@ export interface components {
             antes: components["schemas"]["ItemRef"][];
             /** Depois */
             depois: components["schemas"]["ItemRef"][];
+            /**
+             * Tem Mais Antes
+             * @default false
+             */
+            tem_mais_antes: boolean;
+            /**
+             * Tem Mais Depois
+             * @default false
+             */
+            tem_mais_depois: boolean;
         };
         /** Voto */
         Voto: {

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, ChevronRight, Plus, Search, Trash2, Undo2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { api } from "@/api/client";
+import { api, urlLeitor } from "@/api/client";
 import type { EntidadeResumo, ExemploTermo, Glossario, Tarefa, TermoGlossario, TipoTermo } from "@/api/types";
 import { Carregando, Modal, Segmentado, Vazio, useToast } from "@/components/ui";
 import { dataHora, num } from "@/lib/format";
@@ -41,9 +41,14 @@ function Exemplos({ id }: { id: number }) {
           <span className="font-mono text-faint">{dataHora(e.ts)} </span>
           {e.trecho}
           {e.conversa_id != null && (
-            <Link to={`/conversas/${e.conversa_id}?audio=${e.audio_id}`} className="ml-1 text-accent hover:underline">
-              abrir
-            </Link>
+            <>
+              <Link to={`/conversas/${e.conversa_id}?audio=${e.audio_id}`} className="ml-1 text-accent hover:underline">
+                abrir
+              </Link>
+              <a href={urlLeitor(e.conversa_id, e.audio_id)} target="_blank" rel="noopener noreferrer" className="ml-1.5 text-accent hover:underline">
+                leitor
+              </a>
+            </>
           )}
         </div>
       ))}

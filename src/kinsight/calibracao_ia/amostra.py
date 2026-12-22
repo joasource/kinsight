@@ -20,6 +20,7 @@ import sqlite3
 
 from kinsight.anexos_io import tem_arquivo_sql
 from kinsight.db import now_iso
+from kinsight.query import ativa
 
 FAIXAS = (3, 2, 1, 0)
 FRACAO_TESTE = 0.3
@@ -143,6 +144,7 @@ def _rotulo_conversa(r: sqlite3.Row) -> dict:
 
     return {
         "id": r["conversa_id"],
+        "app": r["c_app"],
         "conversa_rotulo": r["c_rotulo"],
         "conversa_nome": r["c_nome"],
         "conversa_telefone": format_phone(r["c_numero"]) if r["c_numero"] else None,
@@ -153,62 +155,140 @@ def _rotulo_conversa(r: sqlite3.Row) -> dict:
 
 _COLS = (
     "a.id, a.tipo, a.transcricao, a.texto, a.ts_local, a.ts_epoch, a.duracao, a.status_transcricao, "
-    "a.remetente, a.remetente_nome, a.de_titular, a.encaminhada, a.conversa_id, a.arquivo_local, a.contentor_id"
+    "a.remetente, a.remetente_nome, a.de_titular, a.encaminhada, a.conversa_id, a.arquivo_local, a.contentor_id, "
+    "a.deleted, a.estado_origem, a.status_msg, a.resposta_id, a.detalhes"
 )
 
 
-def _descrever(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict[int, dict]:
+def _ligacao(raw: str | None, tipo: str | None) -> dict | None:
+    if tipo != "ligacao" or not raw:
+        return None
+    try:
+        dados = json.loads(raw)
+        return dados if isinstance(dados, dict) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def _carregar_anexos(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list[dict]]:
+    por_item: dict[int, list[dict]] = {i: [] for i in ids}
+    for lote in (ids[k : k + 900] for k in range(0, len(ids), 900)):
+        for x in conn.execute(
+            f"SELECT id, audio_id, tipo, mime, nome, tamanho, url, {tem_arquivo_sql('anexos')} AS tem_arquivo "
+            f"FROM anexos WHERE audio_id IN ({','.join('?' * len(lote))}) ORDER BY audio_id, seq",
+            lote,
+        ):
+            d = dict(x)
+            d["tem_arquivo"] = bool(d["tem_arquivo"])
+            por_item[d.pop("audio_id")].append(d)
+    return por_item
+
+
+def _carregar_citados(conn: sqlite3.Connection, rows: list[sqlite3.Row], rem) -> dict[int, dict]:
+    resp_ids = sorted({int(r["resposta_id"]) for r in rows if r["resposta_id"] is not None})
+    if not resp_ids:
+        return {}
+    out: dict[int, dict] = {}
+    for lote in (resp_ids[k : k + 900] for k in range(0, len(resp_ids), 900)):
+        for c in conn.execute(
+            f"SELECT id, tipo, transcricao, texto, remetente, remetente_nome, de_titular "
+            f"FROM audios WHERE id IN ({','.join('?' * len(lote))})",
+            lote,
+        ):
+            txt = (c["texto"] or c["transcricao"] or "").strip()
+            out[c["id"]] = {
+                "id": c["id"],
+                "tipo": c["tipo"] or "texto",
+                "de": rem.rotulo(c["remetente"], c["remetente_nome"], c["de_titular"]),
+                "texto": (txt[:240] + "…") if len(txt) > 240 else (txt or None),
+            }
+    return out
+
+
+def _descrever(conn: sqlite3.Connection, rows: list[sqlite3.Row], *, com_anexos: bool = False) -> dict[int, dict]:
     from kinsight.pipeline.conteudo import Remetentes, conteudos
 
     conts = conteudos(conn, rows)
     rem = Remetentes(conn)
+    anexos = _carregar_anexos(conn, [r["id"] for r in rows]) if com_anexos and rows else {}
+    citados = _carregar_citados(conn, rows, rem) if rows else {}
     out = {}
     for r in rows:
         c = conts[r["id"]]
         texto = c.citavel or c.descricao
+        resp_id = r["resposta_id"]
         out[r["id"]] = {
             "id": r["id"],
             "tipo": r["tipo"] or "audio",
             "ts": r["ts_local"],
             "duracao": r["duracao"],
             "de": rem.rotulo(r["remetente"], r["remetente_nome"], r["de_titular"]),
+            "de_titular": None if r["de_titular"] is None else bool(r["de_titular"]),
             "encaminhada": bool(r["encaminhada"]),
+            "apagada": bool(r["deleted"]) or r["estado_origem"] in ("Deleted", "Trash", "Lixeira"),
+            "status_msg": r["status_msg"],
+            "ligacao": _ligacao(r["detalhes"], r["tipo"]),
+            "resposta_id": resp_id,
+            "citado": citados.get(resp_id) if resp_id is not None else None,
             "texto": texto,
             "partes": [{"rotulo": a, "texto": b} for a, b in c.partes],
             "descricao": c.descricao,
             "duvidosa": r["status_transcricao"] == "baixa_confianca",
             "tem_arquivo": bool(r["arquivo_local"] or r["contentor_id"]),
+            "anexos": anexos.get(r["id"], []),
         }
     return out
 
 
-def vizinhos(conn: sqlite3.Connection, audio_id: int, antes: int = 2, depois: int = 2) -> dict:
-    """Itens da mesma conversa logo antes e logo depois (contexto para o analista)."""
+def vizinhos(conn: sqlite3.Connection, audio_id: int, antes: int = 6, depois: int = 6) -> dict:
+    """Itens da mesma conversa logo antes e logo depois (contexto completo com mídias para o analista)."""
     a = conn.execute("SELECT conversa_id, ts_epoch, id FROM audios WHERE id = ?", (audio_id,)).fetchone()
     if a is None or a["conversa_id"] is None:
-        return {"antes": [], "depois": []}
+        return {"antes": [], "depois": [], "tem_mais_antes": False, "tem_mais_depois": False}
     ordem = "(a.ts_epoch IS NULL), a.ts_epoch, a.id"
     chave = "(a.ts_epoch IS NULL, coalesce(a.ts_epoch, 0), a.id)"
     marco = (a["ts_epoch"] is None, a["ts_epoch"] or 0, a["id"])
-    sql = f"SELECT {_COLS} FROM audios a WHERE a.conversa_id = ? AND a.tipo != 'figurinha' AND {chave} {{op}} (?,?,?) "
-    ant = (
+    # Respeita fontes ativas (a menos que o próprio item esteja numa fonte fora do caso) e oculta
+    # duplicatas cuja principal está na mesma conversa.
+    propria_ativa = (
+        conn.execute(f"SELECT 1 FROM audios a WHERE a.id = ? AND {ativa()}", (audio_id,)).fetchone() is not None
+    )
+    filtro_ativa = f"AND {ativa()} " if propria_ativa else ""
+    sql = (
+        f"SELECT {_COLS} FROM audios a WHERE a.conversa_id = ? {filtro_ativa}"
+        "AND NOT EXISTS (SELECT 1 FROM audios p WHERE p.id = a.duplicata_de AND p.conversa_id = a.conversa_id) "
+        f"AND {chave} {{op}} (?,?,?) "
+    )
+    ant_raw = (
         conn.execute(
             sql.format(op="<") + f"ORDER BY {ordem.replace(', ', ' DESC, ')} DESC LIMIT ?",
-            (a["conversa_id"], *marco, antes),
+            (a["conversa_id"], *marco, antes + 1),
         ).fetchall()
         if antes
         else []
     )
-    dep = (
-        conn.execute(sql.format(op=">") + f"ORDER BY {ordem} LIMIT ?", (a["conversa_id"], *marco, depois)).fetchall()
+    dep_raw = (
+        conn.execute(
+            sql.format(op=">") + f"ORDER BY {ordem} LIMIT ?",
+            (a["conversa_id"], *marco, depois + 1),
+        ).fetchall()
         if depois
         else []
     )
-    desc = _descrever(conn, [*ant, *dep])
-    return {"antes": [desc[r["id"]] for r in reversed(ant)], "depois": [desc[r["id"]] for r in dep]}
+    tem_mais_antes = len(ant_raw) > antes
+    tem_mais_depois = len(dep_raw) > depois
+    ant = ant_raw[:antes]
+    dep = dep_raw[:depois]
+    desc = _descrever(conn, [*ant, *dep], com_anexos=True)
+    return {
+        "antes": [desc[r["id"]] for r in reversed(ant)],
+        "depois": [desc[r["id"]] for r in dep],
+        "tem_mais_antes": tem_mais_antes,
+        "tem_mais_depois": tem_mais_depois,
+    }
 
 
-def item(conn: sqlite3.Connection, amostra_id: int, *, ordem: int | None = None, contexto: int = 2) -> dict | None:
+def item(conn: sqlite3.Connection, amostra_id: int, *, ordem: int | None = None, contexto: int = 6) -> dict | None:
     """Item para rotular, SEM a nota da IA. ``ordem`` None: o próximo pendente (None se acabou)."""
     if ordem is None:
         ri = conn.execute(
@@ -222,27 +302,21 @@ def item(conn: sqlite3.Connection, amostra_id: int, *, ordem: int | None = None,
         return None
     r = conn.execute(
         f"""
-        SELECT {_COLS}, c.rotulo AS c_rotulo, c.nome AS c_nome, c.numero AS c_numero, c.tipo AS c_tipo,
-               c.jid AS c_jid FROM audios a LEFT JOIN conversas c ON c.id = a.conversa_id WHERE a.id = ?""",
+        SELECT {_COLS}, c.app AS c_app, c.rotulo AS c_rotulo, c.nome AS c_nome, c.numero AS c_numero,
+               c.tipo AS c_tipo, c.jid AS c_jid
+        FROM audios a LEFT JOIN conversas c ON c.id = a.conversa_id WHERE a.id = ?""",
         (ri["audio_id"],),
     ).fetchone()
     total, feitos = conn.execute(
         "SELECT count(*), sum(relevancia IS NOT NULL OR incerto = 1) FROM ref_itens WHERE amostra_id = ?", (amostra_id,)
     ).fetchone()
-    anexos = [
-        dict(x)
-        for x in conn.execute(
-            f"SELECT id, tipo, mime, nome FROM anexos WHERE audio_id = ? AND {tem_arquivo_sql('anexos')} ORDER BY seq",
-            (ri["audio_id"],),
-        )
-    ]
     return {
         "amostra_id": amostra_id,
         "ordem": ri["ordem"],
         "total": total,
         "rotulados": feitos or 0,
         "rotulo": {"relevancia": ri["relevancia"], "incerto": bool(ri["incerto"]), "nota": ri["nota"]},
-        "item": _descrever(conn, [r])[r["id"]] | {"anexos": anexos},
+        "item": _descrever(conn, [r], com_anexos=True)[r["id"]],
         "conversa": _rotulo_conversa(r),
         **vizinhos(conn, r["id"], contexto, contexto),
     }

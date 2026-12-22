@@ -295,6 +295,7 @@ def test_contrato_experimento_glossario_e_blocos(analisado, cfg, inst, caso, mon
         assert len(exps) == 1 and exps[0]["resultado"]["blocos"] >= 1
         e = c.get(f"/api/calibracao/experimentos/{exps[0]['id']}").json()
         assert e["atual"]["mudaram"] and e["atual"]["mudaram"][0]["texto"]
+        assert e["atual"]["mudaram"][0]["conversa_id"] is not None
         exemplos = c.get(f"/api/calibracao/glossario/{t['id']}/exemplos").json()
         assert [x["audio_id"] for x in exemplos] == ids
         bloco = analisado.execute("SELECT id, conversa_id FROM analise_blocos ORDER BY id LIMIT 1").fetchone()
@@ -319,3 +320,63 @@ def test_contrato_experimento_glossario_e_blocos(analisado, cfg, inst, caso, mon
         t = tarefas.criar(inst, caso, analisado, op, parametros, usuario="admin", origem="cli")
         r = tarefas.executar(cfg, t["id"])
         assert r["estado"] == "concluida", (op, r["erro"])
+
+
+def test_vizinhos_com_anexos_citacao_ligacao_e_paginacao(analisado):
+    """Contexto completo da rotulagem: anexos nos vizinhos, de_titular, figurinha, citação,
+    ligação, flags tem_mais_antes/tem_mais_depois e nenhuma chave de nota/resumo da IA."""
+    conv_id = analisado.execute("SELECT conversa_id FROM audios WHERE conversa_id IS NOT NULL LIMIT 1").fetchone()[0]
+    fonte_id = analisado.execute("SELECT fonte_id FROM audios WHERE conversa_id = ? LIMIT 1", (conv_id,)).fetchone()[0]
+    base_ts = 1_700_000_000
+    # Insere 5 itens na conversa em sequência controlada: mensagem, figurinha, imagem c/ anexo, ligação e resposta.
+    analisado.execute(
+        "INSERT INTO audios(fonte_id, conversa_id, nome, tipo, texto, ts_epoch, ts_local, de_titular, deleted) "
+        "VALUES (?, ?, 'msg1.txt', 'texto', 'oi primeira', ?, '2024-01-01 10:00:00', 1, 1)",
+        (fonte_id, conv_id, base_ts),
+    )
+    id_msg = analisado.execute("SELECT last_insert_rowid()").fetchone()[0]
+    analisado.execute(
+        "INSERT INTO audios(fonte_id, conversa_id, nome, tipo, ts_epoch, ts_local, de_titular) "
+        "VALUES (?, ?, 'fig.webp', 'figurinha', ?, '2024-01-01 10:01:00', 0)",
+        (fonte_id, conv_id, base_ts + 60),
+    )
+    id_fig = analisado.execute("SELECT last_insert_rowid()").fetchone()[0]
+    analisado.execute(
+        "INSERT INTO anexos(audio_id, seq, tipo, mime, nome, tamanho, arquivo_local) "
+        "VALUES (?, 0, 'figurinha', 'image/webp', 'fig.webp', 1234, 'fig.webp')",
+        (id_fig,),
+    )
+    det_lig = json.dumps({"direcao": "Incoming", "situacao": "Missed", "duracao": "00:00:00"})
+    analisado.execute(
+        "INSERT INTO audios(fonte_id, conversa_id, nome, tipo, detalhes, ts_epoch, ts_local, de_titular) "
+        "VALUES (?, ?, 'lig.call', 'ligacao', ?, ?, '2024-01-01 10:02:00', 0)",
+        (fonte_id, conv_id, det_lig, base_ts + 120),
+    )
+    id_lig = analisado.execute("SELECT last_insert_rowid()").fetchone()[0]
+    analisado.execute(
+        "INSERT INTO audios(fonte_id, conversa_id, nome, tipo, texto, resposta_id, ts_epoch, ts_local, de_titular) "
+        "VALUES (?, ?, 'resp.txt', 'texto', 'respondendo agora', ?, ?, '2024-01-01 10:03:00', 1)",
+        (fonte_id, conv_id, id_msg, base_ts + 180),
+    )
+    id_resp = analisado.execute("SELECT last_insert_rowid()").fetchone()[0]
+    analisado.commit()
+
+    # Ao pedir só 1 antes do id_resp, tem_mais_antes é True e o vizinho anterior é a ligação com detalhes.
+    v1 = am.vizinhos(analisado, id_resp, antes=1, depois=0)
+    assert v1["tem_mais_antes"] is True and v1["tem_mais_depois"] is False
+    assert len(v1["antes"]) == 1 and v1["antes"][0]["id"] == id_lig
+    assert v1["antes"][0]["ligacao"]["situacao"] == "Missed"
+
+    # Pedindo 10 antes do id_resp, figurinha aparece com anexo completo e mensagem apagada vem marcada.
+    v2 = am.vizinhos(analisado, id_resp, antes=10, depois=0)
+    por_id = {x["id"]: x for x in v2["antes"]}
+    assert id_fig in por_id and por_id[id_fig]["anexos"][0]["nome"] == "fig.webp"
+    assert por_id[id_fig]["anexos"][0]["tamanho"] == 1234 and por_id[id_fig]["anexos"][0]["tem_arquivo"] is True
+    assert por_id[id_msg]["de_titular"] is True and por_id[id_msg]["apagada"] is True
+
+    # Descrição do id_resp inclui citação apontando para id_msg.
+    row_resp = analisado.execute(f"SELECT {am._COLS} FROM audios a WHERE a.id = ?", (id_resp,)).fetchone()
+    d_resp = am._descrever(analisado, [row_resp], com_anexos=True)[id_resp]
+    assert d_resp["citado"] and d_resp["citado"]["id"] == id_msg and d_resp["citado"]["texto"] == "oi primeira"
+    texto_json = json.dumps(v2, ensure_ascii=False)
+    assert "rel_ia" not in texto_json and "resumo" not in texto_json

@@ -463,6 +463,7 @@ function atualizarEndereco(id) {
   if (!VIVO) return;
   const q = new URLSearchParams();
   if (CASO) q.set("caso", CASO);
+  if (CEGA) q.set("cega", "1");
   history.replaceState(history.state, "", `/leitor/${id}${q.toString() ? "?" + q : ""}`);
 }
 

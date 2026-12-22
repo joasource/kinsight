@@ -1813,6 +1813,22 @@
             ],
             "title": "Nome"
           },
+          "tamanho": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho"
+          },
+          "tem_arquivo": {
+            "default": true,
+            "title": "Tem Arquivo",
+            "type": "boolean"
+          },
           "tipo": {
             "enum": [
               "audio",
@@ -1825,6 +1841,17 @@
             ],
             "title": "Tipo",
             "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           }
         },
         "required": [
@@ -9427,6 +9454,67 @@
         "title": "Citacao",
         "type": "object"
       },
+      "CitacaoRef": {
+        "properties": {
+          "de": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "De"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "enum": [
+                  "audio",
+                  "texto",
+                  "imagem",
+                  "video",
+                  "documento",
+                  "figurinha",
+                  "ligacao",
+                  "sistema",
+                  "outro"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          }
+        },
+        "title": "CitacaoRef",
+        "type": "object"
+      },
       "Citado": {
         "properties": {
           "n": {
@@ -14896,6 +14984,17 @@
       },
       "ConversaRotular": {
         "properties": {
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
           "conversa_nome": {
             "anyOf": [
               {
@@ -31461,18 +31560,26 @@
       "ItemRef": {
         "properties": {
           "anexos": {
+            "items": {
+              "$ref": "#/components/schemas/AnexoRef"
+            },
+            "title": "Anexos",
+            "type": "array"
+          },
+          "apagada": {
+            "default": false,
+            "title": "Apagada",
+            "type": "boolean"
+          },
+          "citado": {
             "anyOf": [
               {
-                "items": {
-                  "$ref": "#/components/schemas/AnexoRef"
-                },
-                "type": "array"
+                "$ref": "#/components/schemas/CitacaoRef"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Anexos"
+            ]
           },
           "de": {
             "anyOf": [
@@ -31484,6 +31591,17 @@
               }
             ],
             "title": "De"
+          },
+          "de_titular": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "De Titular"
           },
           "descricao": {
             "title": "Descricao",
@@ -31515,12 +31633,44 @@
             "title": "Id",
             "type": "integer"
           },
+          "ligacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DadosLigacao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "partes": {
             "items": {
               "$ref": "#/components/schemas/ParteRef"
             },
             "title": "Partes",
             "type": "array"
+          },
+          "resposta_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta Id"
+          },
+          "status_msg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Msg"
           },
           "tem_arquivo": {
             "title": "Tem Arquivo",
@@ -38003,6 +38153,17 @@
             "title": "Audio Id",
             "type": "integer"
           },
+          "conversa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa Id"
+          },
           "de": {
             "anyOf": [
               {
@@ -42208,6 +42369,16 @@
           },
           "rotulo": {
             "$ref": "#/components/schemas/RotuloRef"
+          },
+          "tem_mais_antes": {
+            "default": false,
+            "title": "Tem Mais Antes",
+            "type": "boolean"
+          },
+          "tem_mais_depois": {
+            "default": false,
+            "title": "Tem Mais Depois",
+            "type": "boolean"
           },
           "total": {
             "title": "Total",
@@ -60132,6 +60303,16 @@
             },
             "title": "Depois",
             "type": "array"
+          },
+          "tem_mais_antes": {
+            "default": false,
+            "title": "Tem Mais Antes",
+            "type": "boolean"
+          },
+          "tem_mais_depois": {
+            "default": false,
+            "title": "Tem Mais Depois",
+            "type": "boolean"
           }
         },
         "required": [
@@ -82545,7 +82726,7 @@
             "name": "contexto",
             "required": false,
             "schema": {
-              "default": 2,
+              "default": 6,
               "title": "Contexto",
               "type": "integer"
             }
@@ -83200,7 +83381,7 @@
     },
     "/api/calibracao/itens/{audio_id}/vizinhos": {
       "get": {
-        "description": "Mais contexto da conversa em volta do item (até 40 de cada lado).",
+        "description": "Mais contexto da conversa em volta do item (até 100 de cada lado).",
         "operationId": "vizinhos_api_calibracao_itens__audio_id__vizinhos_get",
         "parameters": [
           {
@@ -83217,7 +83398,7 @@
             "name": "antes",
             "required": false,
             "schema": {
-              "default": 10,
+              "default": 15,
               "title": "Antes",
               "type": "integer"
             }
@@ -83227,7 +83408,7 @@
             "name": "depois",
             "required": false,
             "schema": {
-              "default": 10,
+              "default": 15,
               "title": "Depois",
               "type": "integer"
             }
