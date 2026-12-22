@@ -3,7 +3,7 @@ import { assentar, expect, test } from "./apoio";
 
 // O caso sintético tem duas fontes e o mapa só aparece com três aparelhos: a resposta do servidor é trocada por uma
 // com quatro fontes (dados inventados), com um nome de fonte e um de conversa bem longos, para acusar sobra lateral.
-const NOMES = ["Celular A", "Celular B", "Aparelho de rótulo comprido demais para caber na caixa", "Celular D"];
+const NOMES = ["Celular A", "Celular B", "Aparelho de rótulo comprido demais para caber na caixa", "FULANA SINTÉTICA MARIA GOMES"];
 const na = (itens: number) => ({
   nomes: ["Contato de nome bastante comprido para uma coluna só"],
   conversas: itens ? [1] : [],
@@ -95,6 +95,15 @@ test("Cruzamento com quatro fontes: o par escolhido no mapa filtra as listas e o
   await assentar(page);
   const mapa = page.getByRole("img", { name: /Mapa das fontes/ });
   await expect(mapa).toBeVisible({ visible: info.project.name === "pc" }); // no celular fica só a lista de pares
+  const vazam = await mapa.locator("g:has(title)").evaluateAll((gs) =>
+    gs
+      .filter((g) => {
+        const [caixa, texto] = [g.querySelector("rect")!.getBoundingClientRect(), g.querySelector("text")!.getBoundingClientRect()];
+        return texto.left < caixa.left || texto.right > caixa.right;
+      })
+      .map((g) => g.textContent),
+  );
+  expect(vazam, "nomes que passam da caixa").toEqual([]);
   const numeros = page.locator("#s-numeros");
   await expect(numeros.locator("tbody tr")).toHaveCount(2);
 

@@ -29,7 +29,7 @@ type Ponto = { x: number; y: number };
 export type Caixa = Ponto & { w: number; h: number };
 
 /** Caixa de cada fonte; com muitas elas encolhem, para sobrar linha onde pôr os rótulos. */
-export const tamanhoDoNo = (n: number) => (n > 6 ? { w: 112, h: 36, letras: 13 } : { w: 148, h: 44, letras: 18 });
+export const tamanhoDoNo = (n: number) => (n > 6 ? { w: 112, h: 36 } : { w: 148, h: 44 });
 
 /** Fontes numa elipse, na ordem dada; com quatro elas ficam nos cantos, com as outras quantidades a primeira fica no alto. */
 export function posicoes(n: number): Ponto[] {
@@ -45,25 +45,55 @@ const sobra = (a: Caixa, b: Caixa) => Math.max(0, (a.w + b.w) / 2 - Math.abs(a.x
 // do meio da linha para as pontas
 const PASSOS = Array.from({ length: 36 }, (_, i) => 0.5 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.02);
 
-/** O rótulo de cada linha no primeiro ponto dela que não cobre outro rótulo nem uma fonte (diagonais se cruzam no meio). */
-export function posicionarRotulos(linhas: { de: Ponto; ate: Ponto; texto: string }[], nos: Ponto[]): Caixa[] {
+type Linha = { de: Ponto; ate: Ponto };
+
+/** Onde duas linhas se cruzam fora das pontas (as que saem da mesma fonte não contam). */
+function cruzamentoDe(a: Linha, b: Linha): Ponto | null {
+  const [ax, ay, bx, by] = [a.ate.x - a.de.x, a.ate.y - a.de.y, b.ate.x - b.de.x, b.ate.y - b.de.y];
+  const det = ax * by - ay * bx;
+  if (Math.abs(det) < 1e-6) return null;
+  const [dx, dy] = [b.de.x - a.de.x, b.de.y - a.de.y];
+  const t = (dx * by - dy * bx) / det;
+  const u = (dx * ay - dy * ax) / det;
+  const dentro = (v: number) => v > 0.01 && v < 0.99;
+  return dentro(t) && dentro(u) ? { x: a.de.x + ax * t, y: a.de.y + ay * t } : null;
+}
+
+/** O rótulo de cada linha no primeiro ponto dela que não cobre outro rótulo nem uma fonte. Entre os que servem, prefere
+ * o que não fica em cima de um cruzamento, onde não se sabe de qual das linhas é o número; com muitas fontes não há lugar
+ * para isso e vale só não cobrir nada. */
+export function posicionarRotulos(linhas: { de: Ponto; ate: Ponto; texto: string }[], nos: Ponto[], desviar = true): Caixa[] {
   const { w, h } = tamanhoDoNo(nos.length);
   const ocupado: Caixa[] = nos.map((p) => ({ ...p, w, h }));
-  return linhas.map(({ de, ate, texto }) => {
+  let cobertos = 0;
+  const rotulos = linhas.map(({ de, ate, texto }) => {
+    const cruzes = (desviar ? linhas : []).flatMap((l) => cruzamentoDe({ de, ate }, l) ?? []).map((c) => ({ ...c, w: 20, h: 20 }));
     let melhor: Caixa | null = null;
     let menor = Infinity;
     for (const t of PASSOS) {
       const caixa = { x: de.x + (ate.x - de.x) * t, y: de.y + (ate.y - de.y) * t, w: Math.max(34, 12 + 8 * texto.length), h: ALTURA_ROTULO };
-      const coberto = ocupado.reduce((s, o) => s + sobra(caixa, o), 0);
+      const coberto = ocupado.reduce((s, o) => s + sobra(caixa, o), 0) + cruzes.reduce((s, c) => s + sobra(caixa, c), 0) / 1e6;
       if (coberto < menor) [melhor, menor] = [caixa, coberto];
       if (!coberto) break;
     }
+    if (menor >= 1) cobertos++; // os cruzamentos pesam menos de 1
     ocupado.push(melhor!);
     return melhor!;
   });
+  return desviar && cobertos ? posicionarRotulos(linhas, nos, false) : rotulos;
 }
 
-const curto = (s: string, letras: number) => (s.length > letras ? `${s.slice(0, letras - 1)}…` : s);
+/** Largura aproximada do nome na caixa (14 px, seminegrito): nome todo em maiúsculas ocupa bem mais que o mesmo em minúsculas. */
+export const larguraDoTexto = (s: string) =>
+  [...s].reduce((t, c) => t + (/[MW@%]/.test(c) ? 13 : /[\s.,;:'|()ijlftrI-]/.test(c) ? 5 : c !== c.toLowerCase() ? 10.5 : 8.5), 0);
+
+/** O nome, cortado com reticências no que couber em ``largura``. */
+export function caber(s: string, largura: number): string {
+  if (larguraDoTexto(s) <= largura) return s;
+  const letras = [...s];
+  while (letras.length && larguraDoTexto(letras.join("")) + 12 > largura) letras.pop();
+  return `${letras.join("").trimEnd()}…`;
+}
 
 export const mesmoPar = (a: Par | null, p: ParFontes) => !!a && a[0] === p.a && a[1] === p.b;
 
@@ -143,7 +173,7 @@ export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes
                     strokeWidth={noPar ? 2.5 : 1.5}
                   />
                   <text x={x} y={y + 5} textAnchor="middle" fontSize={14} fontWeight={600} className="fill-text">
-                    {curto(nome(id), no.letras)}
+                    {caber(nome(id), no.w - 14)}
                   </text>
                 </g>
               );
