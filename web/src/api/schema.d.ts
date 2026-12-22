@@ -10552,10 +10552,14 @@ export interface components {
             fontes: components["schemas"]["FonteCruzada"][];
             /** Grupos */
             grupos?: components["schemas"]["Dialogo"][] | null;
+            /** Mesmo Aparelho */
+            mesmo_aparelho?: components["schemas"]["Dialogo"][] | null;
             /** Numeros */
             numeros?: components["schemas"]["NumeroCruzado"][] | null;
             /** Numeros Total */
             numeros_total?: number | null;
+            /** Pares */
+            pares?: components["schemas"]["ParFontes"][] | null;
             /** Varias */
             varias: boolean;
         };
@@ -10972,6 +10976,8 @@ export interface components {
             comuns: number;
             /** Dialogo Id */
             dialogo_id: number;
+            /** Fontes */
+            fontes: number[];
             /** Jid */
             jid?: string | null;
             /** Lados */
@@ -15391,6 +15397,8 @@ export interface components {
             nome: string | null;
             /** So Neste */
             so_neste: number;
+            /** So No Periodo */
+            so_no_periodo: number;
             /**
              * Tipo
              * @enum {string}
@@ -18231,6 +18239,26 @@ export interface components {
             papel: components["schemas"]["RegistroPapel"] | null;
             /** Rotulo */
             rotulo: string;
+        };
+        /**
+         * ParFontes
+         * @description O que duas fontes de aparelhos diferentes têm em comum, contado antes dos cortes das listas.
+         */
+        ParFontes: {
+            /** A */
+            a: number;
+            /** Arquivos */
+            arquivos: number;
+            /** B */
+            b: number;
+            /** Entre */
+            entre: number;
+            /** Grupos */
+            grupos: number;
+            /** Numeros */
+            numeros: number;
+            /** Numeros Com Conversa */
+            numeros_com_conversa: number;
         };
         /**
          * ParaRotular

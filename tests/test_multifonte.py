@@ -382,6 +382,217 @@ def test_nova_extracao_nao_inventa_numeros_em_comum(caso_um, tmp_path):
     assert c["numeros_total"] == 0 and c["arquivos_total"] == 0
 
 
+# ─── Contas diferentes no mesmo aparelho (cenas montadas direto no banco) ────
+
+N1, N2, N3 = "5527900000101", "5527900000102", "5527900000103"
+GRUPO_1, GRUPO_2 = "120363000000000101@g.us", "120363000000000102@g.us"
+
+
+def _cena_fontes(conn, imeis: dict[int, str]):
+    for fonte, imei in imeis.items():
+        conn.execute(
+            "INSERT INTO fontes(id, tipo, rotulo, caminho, importado_em) VALUES (?, 'ufdr', ?, ?, ?)",
+            (fonte, f"Celular {fonte}", f"/x/{fonte}.ufdr", now_iso()),
+        )
+        conn.execute("INSERT INTO aparelhos(fonte_id, imei) VALUES (?, ?)", (fonte, imei))
+    for numero in (N1, N2, N3):
+        conn.execute("INSERT INTO contas(numero) VALUES (?)", (numero,))
+
+
+def _cena_conversa(conn, numero_conta: str, jid: str, fonte: int, *, nome=None, tipo="texto", **item) -> int:
+    """Conversa da conta (criada na primeira vez) com mais um item daquela fonte."""
+    conta = conn.execute("SELECT id FROM contas WHERE numero = ?", (numero_conta,)).fetchone()[0]
+    achada = conn.execute("SELECT id FROM conversas WHERE conta_id = ? AND jid = ?", (conta, jid)).fetchone()
+    grupo = jid.endswith("@g.us")
+    cid = (
+        achada[0]
+        if achada
+        else conn.execute(
+            "INSERT INTO conversas(conta_id, jid, tipo, nome, numero) VALUES (?, ?, ?, ?, ?)",
+            (conta, jid, "grupo" if grupo else "individual", nome, None if grupo else jid.split("@")[0]),
+        ).lastrowid
+    )
+    n = conn.execute("SELECT coalesce(max(id), 0) + 1 FROM audios").fetchone()[0]
+    campos = {"id": n, "fonte_id": fonte, "iped_id": n, "nome": f"item{n}", "conta_id": conta, "conversa_id": cid}
+    campos |= {"tipo": tipo, "texto": f"texto {n}", "origem": "midia"} | item
+    conn.execute(
+        f"INSERT INTO audios({', '.join(campos)}) VALUES ({', '.join('?' * len(campos))})", list(campos.values())
+    )
+    return cid
+
+
+def _ligar(conn):
+    from kinsight.ingest.duplicatas import ligar_dialogos
+
+    ligar_dialogos(conn)
+    conn.commit()
+
+
+def test_duas_contas_no_mesmo_aparelho_nao_cruzam(conn, tmp_path):
+    from docx import Document
+
+    from kinsight.casos import ConfigCaso
+    from kinsight.cruzamento import cruzamento
+    from kinsight.export.relatorio.coleta import coletar
+    from kinsight.export.relatorio.documento import Relatorio
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    for n in (N1, N2):
+        _cena_conversa(conn, n, GRUPO_1, 1, nome="Grupo de um celular só")
+        _cena_conversa(conn, n, GRUPO_2, 1, nome="Grupo dos dois celulares")
+    _cena_conversa(conn, N3, GRUPO_2, 2, nome="Grupo dos dois celulares")
+    _cena_conversa(conn, N1, f"{N2}@s.whatsapp.net", 1)
+    _cena_conversa(conn, N2, f"{N1}@s.whatsapp.net", 1)
+    _ligar(conn)
+    ligadas = conn.execute("SELECT count(*) FROM conversas WHERE dialogo_id IS NOT NULL").fetchone()[0]
+    c = cruzamento(conn)
+    assert c == cruzamento(conn)
+    assert c["entre_aparelhos"] == []
+    assert [(g["nome"], g["fontes"]) for g in c["grupos"]] == [("Grupo dos dois celulares", [1, 2])]
+    grupo, individual = sorted(c["mesmo_aparelho"], key=lambda d: "nome" not in d)
+    assert grupo["nome"] == "Grupo de um celular só" and grupo["jid"] == GRUPO_1 and grupo["fontes"] == [1]
+    assert "nome" not in individual and len(individual["lados"]) == 2
+    assert conn.execute("SELECT count(*) FROM conversas WHERE dialogo_id IS NOT NULL").fetchone()[0] == ligadas == 7
+
+    destino = Relatorio(coletar(conn, ConfigCaso(nome="Teste"), "teste")).tecnico(
+        tmp_path / "r.docx", gerado_por="teste", parametros={}
+    )
+    # só a tabela do cruzamento: o relatório lista as conversas em outras
+    (tabela_cruz,) = [tb for tb in Document(destino).tables if any(c.text == "Só neste lado" for c in tb.rows[0].cells)]
+    celulas = "\n".join(c.text for linha in tabela_cruz.rows for c in linha.cells)
+    assert "Grupo dos dois celulares" in celulas and "Grupo de um celular só" not in celulas
+
+
+def test_duas_extracoes_do_mesmo_imei_sao_um_aparelho(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "111"})
+    _cena_conversa(conn, N1, GRUPO_1, 1)
+    _cena_conversa(conn, N2, GRUPO_1, 2)
+    _ligar(conn)
+    c = cruzamento(conn)
+    assert c["grupos"] == [] and [d["fontes"] for d in c["mesmo_aparelho"]] == [[1, 2]]
+
+
+def test_lado_so_com_aviso_de_sistema(conn):
+    """O aviso de sistema prova que o aparelho tem o grupo; no pacote, o lado sem item é tirado antes da conta."""
+    from kinsight.cruzamento import cruzamento
+    from kinsight.export.portatil.itens_pacote import tabela
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    _cena_conversa(conn, N1, GRUPO_1, 1)
+    _cena_conversa(conn, N2, GRUPO_1, 1)
+    _cena_conversa(conn, N3, GRUPO_1, 2, tipo="sistema")
+    _ligar(conn)
+    c = cruzamento(conn)
+    assert [g["fontes"] for g in c["grupos"]] == [[1, 2]] and "mesmo_aparelho" not in c
+    with tabela(conn, [r[0] for r in conn.execute("SELECT id FROM audios")]):
+        p = cruzamento(conn, pacote=True)
+    assert p["grupos"] == [] and [d["fontes"] for d in p["mesmo_aparelho"]] == [[1]]
+
+
+def test_ocorrencias_do_arquivo_seguem_a_contagem(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    sha = "a" * 64
+    valido = [_cena_conversa(conn, N1, GRUPO_1, 1, tipo="imagem", sha256=sha)]
+    valido.append(_cena_conversa(conn, N2, GRUPO_2, 2, tipo="imagem", sha256=sha))
+    # nada disto conta como ocorrência
+    _cena_conversa(conn, N1, GRUPO_1, 1, tipo="figurinha", sha256=sha)
+    _cena_conversa(conn, N1, GRUPO_1, 1, tipo="imagem", sha256=sha, app="aparelho")
+    _cena_conversa(conn, N1, GRUPO_1, 1, tipo="imagem", sha256=sha, tamanho=0)
+    conn.commit()
+    (a,) = cruzamento(conn)["arquivos"]
+    assert [i["conversa_id"] for i in a["itens"]] == valido
+
+
+def test_so_neste_lado_separa_o_periodo_comum(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    # o outro aparelho cobre de 100 a 200; o aviso de sistema em 500 não estica o período
+    for ts in (100, 200):
+        _cena_conversa(conn, N3, GRUPO_1, 2, ts_epoch=ts)
+    _cena_conversa(conn, N3, GRUPO_1, 2, ts_epoch=500, tipo="sistema")
+    for ts in (50, 150, 200, 300, None):
+        _cena_conversa(conn, N1, GRUPO_1, 1, ts_epoch=ts)
+    _ligar(conn)
+    (g,) = cruzamento(conn)["grupos"]
+    lados = {lado["conta"]: lado for lado in g["lados"]}
+    assert (lados[N1]["so_neste"], lados[N1]["so_no_periodo"]) == (5, 2)  # 150 e 200
+    # 100 e 200 cabem no período do primeiro aparelho (50 a 300)
+    assert (lados[N3]["so_neste"], lados[N3]["so_no_periodo"]) == (2, 2)
+
+
+def test_periodo_comum_ignora_outra_conta_do_mesmo_aparelho(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_fontes(conn, {1: "111", 2: "222"})
+    for ts in (100, 200):
+        _cena_conversa(conn, N1, GRUPO_1, 1, ts_epoch=ts)
+        _cena_conversa(conn, N2, GRUPO_1, 1, ts_epoch=ts + 1)
+    _cena_conversa(conn, N3, GRUPO_1, 2, ts_epoch=900)
+    _ligar(conn)
+    (g,) = cruzamento(conn)["grupos"]
+    assert [lado["so_no_periodo"] for lado in g["lados"]] == [0, 0, 0]
+
+
+def _cena_de_tres(conn, imeis):
+    _cena_fontes(conn, imeis)
+    sha = "b" * 64
+    terceiro, outro = "5527944444444@s.whatsapp.net", "5527933333333@s.whatsapp.net"
+    for numero, fonte in ((N1, 1), (N2, 2), (N3, 3)):
+        _cena_conversa(conn, numero, GRUPO_1, fonte)
+        _cena_conversa(conn, numero, terceiro, fonte)
+    _cena_conversa(conn, N1, outro, 1, tipo="imagem", sha256=sha)
+    _cena_conversa(conn, N2, outro, 2, tipo="imagem", sha256=sha)
+    _cena_conversa(conn, N1, GRUPO_2, 1)
+    _cena_conversa(conn, N2, GRUPO_2, 2)
+    _cena_conversa(conn, N1, f"{N2}@s.whatsapp.net", 1)
+    _cena_conversa(conn, N2, f"{N1}@s.whatsapp.net", 2)
+    _ligar(conn)
+
+
+def test_pares_de_fontes_batem_com_as_listas(conn, monkeypatch):
+    from kinsight import cruzamento as modulo
+    from kinsight.export.portatil.itens_pacote import tabela
+
+    _cena_de_tres(conn, {1: "111", 2: "222", 3: "333"})
+    c = modulo.cruzamento(conn)
+    assert [(p["a"], p["b"]) for p in c["pares"]] == [(1, 2), (1, 3), (2, 3)]
+    for p in c["pares"]:
+        ab = {p["a"], p["b"]}
+        numeros = [n for n in c["numeros"] if ab <= set(n["por_fonte"])]
+        assert p["numeros"] == len(numeros)
+        assert p["numeros_com_conversa"] == sum(1 for n in numeros if all(n["por_fonte"][f]["conversas"] for f in ab))
+        for chave, lista in (("grupos", "grupos"), ("entre", "entre_aparelhos")):
+            assert p[chave] == sum(1 for d in c[lista] if ab <= set(d["fontes"]))
+        assert p["arquivos"] == sum(1 for a in c["arquivos"] if ab <= {i["fonte_id"] for i in a["itens"]})
+    um = c["pares"][0]
+    assert (um["numeros"], um["numeros_com_conversa"], um["grupos"], um["entre"], um["arquivos"]) == (2, 2, 2, 1, 1)
+    with tabela(conn, [r[0] for r in conn.execute("SELECT id FROM audios")]):
+        # (as fontes da cena não têm a contagem gravada, que o caso lê da tabela e o pacote conta)
+        assert modulo.cruzamento(conn, pacote=True) | {"fontes": None} == c | {"fontes": None}
+    # os cortes das listas não mexem na contagem
+    monkeypatch.setattr(modulo, "LIMITE_NUMEROS", 1)
+    monkeypatch.setattr(modulo, "LIMITE_ARQUIVOS", 0)
+    cortado = modulo.cruzamento(conn)
+    assert len(cortado["numeros"]) == 1 and cortado["arquivos"] == [] and cortado["pares"] == c["pares"]
+
+
+def test_pares_so_entre_aparelhos_diferentes(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_de_tres(conn, {1: "111", 2: "222", 3: "111"})
+    assert "pares" not in cruzamento(conn)  # dois aparelhos: não há mapa
+    conn.execute(
+        "INSERT INTO fontes(id, tipo, rotulo, caminho, importado_em) VALUES (4, 'ufdr', 'C4', '/x/4', ?)", (now_iso(),)
+    )
+    conn.commit()
+    assert [(p["a"], p["b"]) for p in cruzamento(conn)["pares"]] == [(1, 2), (1, 4), (2, 3), (2, 4), (3, 4)]
+
+
 def _periodo_do_mes(mes: str) -> dict:
     import calendar
 

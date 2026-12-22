@@ -15,6 +15,12 @@ import { APARELHO } from "@/lib/preferencias";
 
 type Tipo = "pico" | "silencio" | "apagadas";
 
+// Começa curto (é o último bloco da página) e cresce de 10 em 10. O teto é o do servidor (momento.py ``LIMITE_MOMENTOS``),
+// que ordena por força antes de cortar.
+const PRIMEIRAS = 5;
+const MAIS = 10;
+const LIMITE_SERVIDOR = 50;
+
 const EXPLICA: Record<Tipo, string> = {
   pico: "Dois ou mais aparelhos com muito mais atividade que o normal deles no mesmo intervalo de 10 minutos (normal = média daquele aparelho no mesmo dia da semana e hora).",
   silencio:
@@ -60,8 +66,10 @@ export function urlMomento(m: MomentoForaDoPadrao): string {
 export function Momentos() {
   const q = useQuery({ queryKey: ["momentos-fora-do-padrao"], queryFn: () => api.get<MomentosForaDoPadrao>("/momento/fora-do-padrao"), staleTime: 5 * 60_000 });
   const [tipo, setTipo] = useState<Tipo>("pico");
+  const [visiveis, setVisiveis] = useState(PRIMEIRAS);
   const d = q.data;
   const lista = d ? d[tipo] : [];
+  const faltam = Math.max(0, lista.length - visiveis);
   return (
     <section className="card space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2 text-base font-semibold">
@@ -82,7 +90,10 @@ export function Momentos() {
           <div className="max-w-full overflow-x-auto">
             <Segmentado<Tipo>
               valor={tipo}
-              onChange={setTipo}
+              onChange={(t) => {
+                setTipo(t);
+                setVisiveis(PRIMEIRAS);
+              }}
               opcoes={[
                 { valor: "pico", rotulo: `Picos juntos (${num(d.pico.length)})` },
                 { valor: "silencio", rotulo: `Silêncios juntos (${num(d.silencio.length)})` },
@@ -90,12 +101,15 @@ export function Momentos() {
               ]}
             />
           </div>
-          <div className="text-xs text-muted">{EXPLICA[tipo]}</div>
+          <div className="text-xs text-muted">
+            {EXPLICA[tipo]}
+            {lista.length >= LIMITE_SERVIDOR && ` A lista para nos ${LIMITE_SERVIDOR} mais fortes.`}
+          </div>
           {lista.length === 0 ? (
             <div className="text-sm text-muted">Nada fora do padrão deste tipo.</div>
           ) : (
             <ul className="divide-y divide-border rounded-lg border border-border">
-              {lista.map((m) => (
+              {lista.slice(0, visiveis).map((m) => (
                 <li
                   key={`${m.tipo}-${m.inicio_ts}-${m.unidades.map((u) => u.id).join(",")}`}
                   className="flex flex-wrap items-start gap-x-4 gap-y-1 px-3 py-2 text-sm"
@@ -133,6 +147,11 @@ export function Momentos() {
                 </li>
               ))}
             </ul>
+          )}
+          {faltam > 0 && (
+            <button type="button" className="btn btn-ghost text-xs text-accent" onClick={() => setVisiveis(visiveis + MAIS)}>
+              Ver mais ({num(faltam)} {faltam === 1 ? "falta" : "faltam"})
+            </button>
           )}
         </>
       ) : null}
