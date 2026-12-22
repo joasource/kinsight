@@ -26,6 +26,8 @@ export interface Filtros {
   hora_de?: string;
   hora_ate?: string;
   dia_semana?: string;
+  /** Vários retângulos dia × hora do mapa da Rotina ("6,0:22-5;1:8-10"): qualquer um deles. */
+  rotina?: string;
   sha256?: string;
   llm_rel_min?: string;
   categoria?: string;
@@ -112,6 +114,7 @@ export const CHAVES: (keyof Filtros)[] = [
   "hora_de",
   "hora_ate",
   "dia_semana",
+  "rotina",
   "sha256",
   "llm_rel_min",
   "categoria",

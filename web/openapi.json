@@ -62988,6 +62988,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -64112,6 +64132,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -65233,6 +65273,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -72636,6 +72696,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -73814,6 +73894,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -74978,6 +75078,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -76188,6 +76308,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -77346,6 +77486,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -78525,6 +78685,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -79692,6 +79872,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -80819,6 +81019,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -86253,6 +86473,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -93581,6 +93821,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -94791,6 +95051,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -96072,6 +96352,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -97364,6 +97664,26 @@
             }
           },
           {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
             "in": "query",
             "name": "sha256",
             "required": false,
@@ -98524,6 +98844,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -100052,6 +100392,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {
@@ -104537,6 +104897,26 @@
               ],
               "description": "0=domingo … 6=sábado, vírgula: qualquer um",
               "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
             }
           },
           {

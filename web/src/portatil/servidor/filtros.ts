@@ -6,6 +6,7 @@
 // deixa tudo passar (nunca esconde item por um dado que o pacote não tem); o mapa de paridade marca cada um como C, com a etapa
 // em que o dado entra. Valor que o servidor recusaria (número que não é número, lista vazia) é ignorado, como lá.
 
+import { celulaNaRotina, lerRotina } from "@/lib/rotina";
 import { casaTexto, foraDaTriagem, type MetaExplorador, type TabelaExplorador } from "../listas";
 import { chaveMascara, normalizarHash } from "../mascarasItens";
 import { relEfetiva, tagsEfetivas, verEfetivo } from "./revisaoLocal";
@@ -59,6 +60,7 @@ export const PARAMETROS = [
   "hora_de",
   "hora_ate",
   "dia_semana",
+  "rotina",
   "llm_rel_min",
   "entidade",
   "identificador",
@@ -247,6 +249,11 @@ const FABRICAS: Record<Parametro, Fabrica> = {
   dia_semana: (v, t) => {
     const dias = inteiros(v).filter((d) => d <= 6);
     return dias.length ? (i) => t.dsem[i] >= 0 && dias.includes(t.dsem[i]) : null;
+  },
+  // Vários retângulos dia × hora do mapa da Rotina: qualquer um deles (sem data, fica de fora).
+  rotina: (v, t) => {
+    const rs = lerRotina(v);
+    return rs.length ? (i) => t.dsem[i] >= 0 && t.hora[i] >= 0 && celulaNaRotina(t.dsem[i], t.hora[i], rs) : null;
   },
   llm_rel_min: (v, t) => {
     const n = inteiro(v);

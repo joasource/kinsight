@@ -16,7 +16,9 @@ from kinsight.auth import nivel_acesso, usuario_da_sessao
 from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, obter_caso
 from kinsight.config import Config, get_config
 from kinsight.db import audit, connect
-from kinsight.query import MAX_TEXTO, CombinadoInvalido, Filtros, ler_combinado
+from kinsight.query import MAX_TEXTO, ROTINA_RE, CombinadoInvalido, Filtros, ler_combinado
+
+ROTINA_PADRAO = f"^{ROTINA_RE.pattern}$"
 
 COOKIE = "kinsight_sessao"
 CASO_HEADER = "x-kinsight-caso"
@@ -205,6 +207,14 @@ def get_filtros(
     dia_semana: Annotated[
         str | None, Query(pattern=r"^[0-6](,[0-6])*$", description="0=domingo … 6=sábado, vírgula: qualquer um")
     ] = None,
+    rotina: Annotated[
+        str | None,
+        Query(
+            max_length=400,
+            pattern=ROTINA_PADRAO,
+            description='Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles)',
+        ),
+    ] = None,
     sha256: Annotated[str | None, Query(pattern=r"^[0-9A-Fa-f]{64}$")] = None,
     llm_rel_min: Annotated[int | None, Query(ge=0, le=3)] = None,
     categoria: Annotated[str | None, Query(max_length=400, description="Categorias da IA (vírgula: qualquer)")] = None,
@@ -337,6 +347,7 @@ def get_filtros(
         hora_de=hora_de,
         hora_ate=hora_ate,
         dia_semana=lista_int(dia_semana),
+        rotina=rotina,
         sha256=sha256,
         llm_rel_min=llm_rel_min,
         categoria=_lista_str(categoria),

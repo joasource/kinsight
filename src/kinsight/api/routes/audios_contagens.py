@@ -400,7 +400,7 @@ def rotina(
     sem_busca = bool(f.q and f.q.strip() and modo != "exata")
     if sem_busca:
         f = replace(f, q=None)
-    where, p = replace(f, dia_semana=[], hora_de=None, hora_ate=None).sql(cc.timezone)
+    where, p = replace(f, dia_semana=[], hora_de=None, hora_ate=None, rotina=None).sql(cc.timezone)
     rows = conn.execute(
         f"""SELECT CAST(strftime('%w', a.ts_local) AS INTEGER) AS d, CAST(strftime('%H', a.ts_local) AS INTEGER) AS h,
                    a.fonte_id, count(*)

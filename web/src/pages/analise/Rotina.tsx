@@ -7,10 +7,12 @@ import type { Rotina as Dados } from "@/api/types";
 import { Erro } from "@/components/ui";
 import type { Filtros } from "@/lib/filtros";
 import { DIAS_CURTOS, num, pct } from "@/lib/format";
+import { celulaNaRotina, escreverRotina, lerRotina, mesmoRetangulo, retanguloDoRecorte, rotuloRetangulo, type RetanguloRotina } from "@/lib/rotina";
 
 // Rotina da página Análise: mapa de calor dia da semana × hora (no fuso do caso, a mesma hora dos filtros) sobre o
 // resultado atual, sem os filtros de dia e hora (o mapa mostra o recorte e deixa mudá-lo). Clicar numa célula, num dia
-// ou numa hora filtra; arrastar filtra o retângulo; clicar de novo no mesmo recorte tira o filtro.
+// ou numa hora filtra; arrastar filtra o retângulo; clicar de novo no mesmo recorte tira o filtro. Com Ctrl (ou Shift)
+// o retângulo se soma aos que já filtram (o filtro é a união deles); Ctrl de novo num retângulo já somado o tira.
 
 /** Dias na ordem das linhas (segunda primeiro: sábado e domingo ficam juntos), em valores de dia_semana (0 = domingo). */
 export const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
@@ -19,7 +21,9 @@ const HORAS = [...Array(24).keys()];
 /** Ponto do mapa: linha (posição em ORDEM_DIAS) e hora; null = a linha ou coluna inteira (cabeçalho). */
 export type Ponto = { r: number | null; h: number | null };
 
-export type Recorte = Pick<Filtros, "dia_semana" | "hora_de" | "hora_ate">;
+export type Recorte = Pick<Filtros, "dia_semana" | "hora_de" | "hora_ate" | "rotina">;
+
+const SEM_RECORTE: Recorte = { dia_semana: undefined, hora_de: undefined, hora_ate: undefined, rotina: undefined };
 
 const entre = (a: number, b: number) => {
   const [i, j] = a <= b ? [a, b] : [b, a];
@@ -40,12 +44,30 @@ export function recorteDe(a: Ponto, b: Ponto): Recorte {
   };
 }
 
-const igual = (a: Recorte, b: Recorte) =>
-  (a.dia_semana || "") === (b.dia_semana || "") && (a.hora_de || "") === (b.hora_de || "") && (a.hora_ate || "") === (b.hora_ate || "");
+/** Os retângulos que filtram hoje: os somados em `rotina` e, se há, o dos filtros simples de dia e hora. */
+export function retangulosDe(f: Recorte): RetanguloRotina[] {
+  const simples = retanguloDoRecorte(f);
+  return [...lerRotina(f.rotina), ...(simples ? [simples] : [])];
+}
 
-/** O que aplicar ao soltar: o recorte novo, ou tirar os filtros de dia e hora se ele já é o que filtra. */
+/** Soma (ou, se já está, tira) o retângulo ``novo`` aos que filtram: tudo passa a viver em `rotina`. */
+export function somarRecorte(filtros: Recorte, novo: Recorte): Recorte {
+  const r = retanguloDoRecorte(novo);
+  const atuais = retangulosDe(filtros);
+  if (!r) return { ...SEM_RECORTE, rotina: escreverRotina(atuais) };
+  const jaEsta = atuais.some((a) => mesmoRetangulo(a, r));
+  return { ...SEM_RECORTE, rotina: escreverRotina(jaEsta ? atuais.filter((a) => !mesmoRetangulo(a, r)) : [...atuais, r]) };
+}
+
+const igual = (a: Recorte, b: Recorte) =>
+  (a.dia_semana || "") === (b.dia_semana || "") &&
+  (a.hora_de || "") === (b.hora_de || "") &&
+  (a.hora_ate || "") === (b.hora_ate || "") &&
+  (a.rotina || "") === (b.rotina || "");
+
+/** O que aplicar ao soltar: o recorte novo no lugar de tudo, ou tirar o filtro de dia e hora se ele já é o único que filtra. */
 export function aplicarRecorte<F extends Recorte>(filtros: F, novo: Recorte): Recorte {
-  return igual(novo, filtros) ? { dia_semana: undefined, hora_de: undefined, hora_ate: undefined } : novo;
+  return igual({ ...novo, rotina: undefined }, { ...filtros, rotina: undefined }) && !filtros.rotina ? SEM_RECORTE : { ...novo, rotina: undefined };
 }
 
 /** A hora ``h`` passa no filtro hora_de/hora_ate? De 22 a 5 vira a meia-noite, como no servidor. */
@@ -58,9 +80,10 @@ export function horaNoFiltro(h: number, de?: string, ate?: string): boolean {
 
 /** A célula (dia_semana ``d``, hora ``h``) está no recorte filtrado? null = não há filtro de dia nem de hora. */
 export function celulaNoFiltro(d: number, h: number, f: Recorte): boolean | null {
-  if (!f.dia_semana && !f.hora_de && !f.hora_ate) return null;
+  const rotina = lerRotina(f.rotina);
+  if (!f.dia_semana && !f.hora_de && !f.hora_ate && !rotina.length) return null;
   const dias = f.dia_semana ? f.dia_semana.split(",").map(Number) : null;
-  return (!dias || dias.includes(d)) && horaNoFiltro(h, f.hora_de, f.hora_ate);
+  return (!dias || dias.includes(d)) && horaNoFiltro(h, f.hora_de, f.hora_ate) && celulaNaRotina(d, h, rotina);
 }
 
 /** Dia da semana (0 = domingo) e hora de um ts_local ("AAAA-MM-DD HH:MM…"), ou null. */
@@ -70,8 +93,10 @@ export function diaHoraDe(ts?: string | null): { d: number; h: number } | null {
   return { d: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(), h: +m[4] };
 }
 
-/** Rótulo curto do recorte de dia/hora ("Seg, Ter · 22h a 5h"), para o botão de limpar. */
+/** Rótulo curto do recorte de dia/hora ("Seg, Ter · 22h a 5h"; vários retângulos: "… + …"), para o botão de limpar. */
 export function rotuloRecorte(f: Recorte): string {
+  const somados = lerRotina(f.rotina);
+  if (somados.length) return retangulosDe(f).map(rotuloRetangulo).join(" + ");
   const partes: string[] = [];
   if (f.dia_semana)
     partes.push(
@@ -104,7 +129,7 @@ export function Rotina({
   ts?: string | null;
   nomeFonte: (id: number) => string;
 }) {
-  const semDiaHora = useMemo(() => ({ ...filtros, dia_semana: undefined, hora_de: undefined, hora_ate: undefined }), [filtros]);
+  const semDiaHora = useMemo(() => ({ ...filtros, ...SEM_RECORTE }), [filtros]);
   const q = useQuery({
     queryKey: ["audios", "rotina", semDiaHora],
     queryFn: () => api.get<Dados>("/audios/rotina", semDiaHora),
@@ -149,7 +174,7 @@ export function MapaRotina({
   const maxDia = Math.max(0, ...totDia);
   const maxHora = Math.max(0, ...totHora);
   const destacado = diaHoraDe(ts);
-  const recorte = { dia_semana: filtros.dia_semana, hora_de: filtros.hora_de, hora_ate: filtros.hora_ate };
+  const recorte = { dia_semana: filtros.dia_semana, hora_de: filtros.hora_de, hora_ate: filtros.hora_ate, rotina: filtros.rotina };
 
   // O retângulo do arraste em andamento (linhas e horas que ele cobre).
   const noArraste = (r: number | null, h: number | null) => {
@@ -159,10 +184,12 @@ export function MapaRotina({
     const okH = a.h == null || b.h == null || (h != null && h >= Math.min(a.h, b.h) && h <= Math.max(a.h, b.h));
     return okR && okH;
   };
+  const somar = useRef(false);
   const comecar = (p: Ponto) => (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.preventDefault();
     soltou.current = false;
+    somar.current = e.ctrlKey || e.metaKey || e.shiftKey;
     setArraste({ a: p, b: p });
   };
   const estender = (p: Ponto) => () => {
@@ -173,7 +200,8 @@ export function MapaRotina({
   const soltar = () => {
     if (!arraste || soltou.current) return;
     soltou.current = true;
-    set(aplicarRecorte(filtros, recorteDe(arraste.a, arraste.b)));
+    const novo = recorteDe(arraste.a, arraste.b);
+    set(somar.current ? somarRecorte(filtros, novo) : aplicarRecorte(filtros, novo));
     setArraste(null);
   };
   const dica = (rotulo: string, n: number) => `${rotulo}: ${num(n)} ${n === 1 ? "item" : "itens"} (${pct(n, total)} do total)`;
@@ -189,11 +217,7 @@ export function MapaRotina({
             className="grid min-h-full min-w-[640px] select-none gap-px text-[10px] tabular-nums"
             style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(0, 1fr)) 3.5rem", gridTemplateRows: "1.25rem repeat(7, minmax(1.5rem, 1fr)) 1.75rem" }}
           >
-            <button
-              className="text-faint hover:text-fg"
-              onClick={() => set({ dia_semana: undefined, hora_de: undefined, hora_ate: undefined })}
-              title="Tirar os filtros de dia e hora"
-            >
+            <button className="text-faint hover:text-fg" onClick={() => set(SEM_RECORTE)} title="Tirar os filtros de dia e hora">
               {celulaNoFiltro(0, 0, recorte) != null && <X className="mx-auto size-3" />}
             </button>
             {HORAS.map((h) => (
@@ -205,7 +229,7 @@ export function MapaRotina({
                 )}
                 onPointerDown={comecar({ r: null, h })}
                 onPointerEnter={estender({ r: null, h })}
-                title={`${dica(hh(h), totHora[h])} · clique filtra a hora, arraste filtra a faixa`}
+                title={`${dica(hh(h), totHora[h])} · clique filtra a hora, arraste filtra a faixa (Ctrl soma ao filtro)`}
               >
                 {h}
               </div>
@@ -293,7 +317,7 @@ export function MapaRotina({
             ))}
           </select>
         )}
-        <span className="text-faint">Clique numa célula, dia ou hora para filtrar · arraste para um retângulo · de novo tira</span>
+        <span className="text-faint">Clique numa célula, dia ou hora para filtrar · arraste para um retângulo · de novo tira · Ctrl soma outro retângulo</span>
       </div>
     </div>
   );
@@ -301,14 +325,10 @@ export function MapaRotina({
 
 /** Botão no cabeçalho do painel com o recorte de dia/hora filtrado (clicar tira). */
 export function ControlesRotina({ filtros, set }: { filtros: Recorte; set: (f: Partial<Recorte>) => void }) {
-  const recorte = { dia_semana: filtros.dia_semana, hora_de: filtros.hora_de, hora_ate: filtros.hora_ate };
+  const recorte = { dia_semana: filtros.dia_semana, hora_de: filtros.hora_de, hora_ate: filtros.hora_ate, rotina: filtros.rotina };
   if (celulaNoFiltro(0, 0, recorte) == null) return null;
   return (
-    <button
-      className="btn mr-1 px-2 py-0.5 text-xs bg-danger/15 text-danger"
-      onClick={() => set({ dia_semana: undefined, hora_de: undefined, hora_ate: undefined })}
-      title="Tirar os filtros de dia da semana e hora"
-    >
+    <button className="btn mr-1 px-2 py-0.5 text-xs bg-danger/15 text-danger" onClick={() => set(SEM_RECORTE)} title="Tirar os filtros de dia da semana e hora">
       {rotuloRecorte(recorte)} <X className="size-3" />
     </button>
   );

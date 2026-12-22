@@ -3,6 +3,7 @@ import { campoDe, ehMarcavel, estadosDe, type Filtros, porCampo } from "@/lib/fi
 import { CATEGORIA_IMAGEM, PRIORIDADE_REVISAO, CONTEUDO, DIAS_CURTOS, nomeDoLugar, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_ITEM } from "@/lib/format";
 import { nomeFonte, useFontes } from "@/lib/fontes";
 import { rotuloChave, TRIAGEM } from "@/lib/llm";
+import { lerRotina, rotuloRetangulo } from "@/lib/rotina";
 import { identificadorLegivel } from "@/lib/identificadores";
 import { useMeta } from "./Layout";
 
@@ -52,6 +53,7 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   hora_de: "Hora de",
   hora_ate: "Hora até",
   dia_semana: "Dia",
+  rotina: "Rotina",
   dur_min: "Duração ≥",
   dur_max: "Duração ≤",
   origem: "Origem",
@@ -188,6 +190,7 @@ export function useNomeFiltro() {
     if (k === "voz_remetente") return v === "diverge" ? "voz diferente" : "mesma voz";
     if (k === "de" || k === "ate") return v.split("-").reverse().join("/");
     if (k === "hora_de" || k === "hora_ate") return `${v}h`;
+    if (k === "rotina") return lerRotina(v).map(rotuloRetangulo).join(" + ");
     if (k === "dur_min" || k === "dur_max") return `${v}s`;
     if (k === "sha256") return v.slice(0, 12) + "…";
     if (k === "llm_rel_min") return RELEVANCIA[Number(v)];

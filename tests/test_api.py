@@ -530,3 +530,25 @@ def test_previa_de_ler_formatos(client):
     prev = client.post("/api/operacoes/previa", json=pedido, headers=H)
     assert prev.status_code == 200, prev.text
     assert set(prev.json()) == {"anexos", "audios", "total"}
+
+
+def test_rotina_varios_recortes_somam_a_uniao(client):
+    """O filtro ``rotina`` (vários retângulos do mapa) é a união dos recortes dia×hora, sem contar item duas vezes,
+    e não muda o mapa da Rotina."""
+    login(client)
+    contar = lambda **p: client.get("/api/audios", params={"limit": 1, **p}).json()["total"]  # noqa: E731
+    ro = client.get("/api/audios/rotina").json()
+    cheias = [(d, h, n) for d, linha in enumerate(ro["grade"]) for h, n in enumerate(linha) if n]
+    assert len(cheias) >= 2
+    (d1, h1, n1), (d2, h2, n2) = cheias[:2]
+    soma = n1 + n2 if (d1, h1) != (d2, h2) else n1
+    assert contar(rotina=f"{d1}:{h1}-{h1};{d2}:{h2}-{h2}") == soma
+    # recorte repetido e sobreposto não conta em dobro
+    assert contar(rotina=f"{d1}:{h1}-{h1};{d1}:{h1}-{h1}") == n1
+    # só dias (sem faixa) e só faixa (sem dias); faixa que vira a meia-noite
+    assert contar(rotina=f"{d1}:") == contar(dia_semana=str(d1))
+    assert contar(rotina=":22-5") == contar(hora_de=22, hora_ate=5)
+    # junto de outro filtro, os dois valem (E)
+    assert contar(rotina=f"{d1}:{h1}-{h1}", dia_semana=str((d1 + 1) % 7)) == 0
+    assert client.get("/api/audios/rotina", params={"rotina": f"{d1}:{h1}-{h1}"}).json() == ro
+    assert client.get("/api/audios", params={"rotina": "9:1-2"}).status_code == 422

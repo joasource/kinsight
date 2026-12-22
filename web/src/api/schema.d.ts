@@ -24530,6 +24530,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -24669,6 +24671,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -24808,6 +24812,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -28334,6 +28340,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -28502,6 +28510,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -28642,6 +28652,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -28812,6 +28824,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -28950,6 +28964,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -29121,6 +29137,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -29261,6 +29279,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -29397,6 +29417,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -31729,6 +31751,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -35036,6 +35060,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -35182,6 +35208,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -35334,6 +35362,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -35540,6 +35570,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -35681,6 +35713,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -35974,6 +36008,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -37865,6 +37901,8 @@ export interface operations {
                 hora_ate?: number | null;
                 /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
                 dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */

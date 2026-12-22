@@ -17,7 +17,7 @@ const vazia = (): Grade => Array.from({ length: 7 }, () => Array<number>(24).fil
 
 /** Itens por dia da semana (0 = domingo) e hora, no total e por fonte, sem os filtros de dia e hora. */
 export function rotinaDoFiltro(t: TabelaExplorador, meta: MetaExplorador, q: URLSearchParams) {
-  const passa = passador(clausulas(q, t, meta), ["dia_semana", "hora"]);
+  const passa = passador(clausulas(q, t, meta), ["dia_semana", "hora", "rotina"]);
   const grade = vazia();
   const porFonte = new Map<number, Grade>();
   let semData = 0;

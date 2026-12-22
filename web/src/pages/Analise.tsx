@@ -720,8 +720,8 @@ function Mesa() {
         return {
           nome,
           rotulo: nome,
-          dica: comTecla("Mapa de calor dia da semana × hora; clicar ou arrastar filtra dia e hora", "analise.galeria"),
-          filtrando: filtra("dia_semana", "hora_de", "hora_ate"),
+          dica: comTecla("Mapa de calor dia da semana × hora; clicar ou arrastar filtra dia e hora (Ctrl soma retângulos)", "analise.galeria"),
+          filtrando: filtra("dia_semana", "hora_de", "hora_ate", "rotina"),
         };
       case "ver.previa":
         return { nome, rotulo: vendo != null ? `Item #${vendo}` : nome, dica: "O item como na gaveta do Explorador: mídia, revisão e contexto" };

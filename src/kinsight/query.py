@@ -188,6 +188,27 @@ SQL_PRIORIDADE = (
 )
 
 
+_HORA_ROTINA = r"(?:[01]?\d|2[0-3])"
+_RECORTE_ROTINA = rf"(?:[0-6](?:,[0-6])*)?:(?:{_HORA_ROTINA}-{_HORA_ROTINA})?"
+# Recortes do mapa da Rotina: "6,0:22-5;1:8-10" = (sáb ou dom, 22h às 5h59) ou (seg, 8h às 10h59); dias vazios = todos
+# os dias e faixa vazia = todas as horas. A união dos recortes é o filtro (arrastar com Ctrl soma um retângulo).
+ROTINA_RE = re.compile(rf"{_RECORTE_ROTINA}(?:;{_RECORTE_ROTINA}){{0,29}}")
+
+
+def rotina_recortes(s: str | None) -> list[tuple[list[int], int | None, int | None]]:
+    """``rotina`` em (dias, hora_de, hora_até) por recorte; texto fora do formato não filtra nada."""
+    if not s or not ROTINA_RE.fullmatch(s):
+        return []
+    saida = []
+    for parte in s.split(";"):
+        dias_txt, faixa = parte.split(":")
+        dias = sorted({int(d) for d in dias_txt.split(",") if d})
+        de, ate = (int(x) for x in faixa.split("-")) if faixa else (None, None)
+        if dias or de is not None:
+            saida.append((dias, de, ate))
+    return saida
+
+
 @dataclass
 class Filtros:
     contas: list[int] = field(default_factory=list)
@@ -211,6 +232,7 @@ class Filtros:
     hora_de: int | None = None  # faixa de hora local (0-23); de > até vira a meia-noite (22 a 5)
     hora_ate: int | None = None
     dia_semana: list[int] = field(default_factory=list)  # 0=domingo … 6=sábado (qualquer um deles)
+    rotina: str | None = None  # vários recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles)
     sha256: str | None = None
     llm_rel_min: int | None = None  # relevância atribuída pela análise por LLM
     llm_relevancia: list[int] = field(default_factory=list)  # níveis exatos (0 a 3) atribuídos pela análise por LLM
@@ -358,6 +380,23 @@ class Filtros:
             if self.hora_ate is not None:
                 w.append(f"{hora} <= ?")
                 p.append(self.hora_ate)
+        if self.rotina:
+            cond = []
+            for dias, de, ate in rotina_recortes(self.rotina):
+                partes = []
+                if dias:
+                    partes.append(f"CAST(strftime('%w', a.ts_local) AS INTEGER) IN ({','.join('?' * len(dias))})")
+                    p.extend(dias)
+                if de is not None and ate is not None:
+                    if de > ate:  # 22 a 5: vira a meia-noite
+                        partes.append(f"({hora} >= ? OR {hora} <= ?)")
+                    else:
+                        partes.append(f"({hora} >= ? AND {hora} <= ?)")
+                    p.extend([de, ate])
+                if partes:
+                    cond.append(f"({' AND '.join(partes)})")
+            if cond:
+                w.append(f"({' OR '.join(cond)})")
         if self.sha256:
             w.append("a.sha256 = ?")
             p.append(self.sha256.upper())
@@ -524,6 +563,7 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
     "hora_de": ("hora_de", "int"),
     "hora_ate": ("hora_ate", "int"),
     "dia_semana": ("dia_semana", "ints"),
+    "rotina": ("rotina", "str"),
     "llm_rel_min": ("llm_rel_min", "int"),
     "entidade": ("entidade", "int"),
     "identificador": ("identificador", "str"),
@@ -621,6 +661,8 @@ def _valor_ok(k: str, s: str) -> bool:
             return bool(re.fullmatch(r"[0-9A-Fa-f]{64}", s))
         if k == "dia_semana":
             return bool(re.fullmatch(r"[0-6](,[0-6])*", s))
+        if k == "rotina":
+            return bool(ROTINA_RE.fullmatch(s))
         if tipo == "int":
             lo, hi = _FAIXAS.get(k, (-(2**62), 2**62))
             return lo <= int(s) <= hi
