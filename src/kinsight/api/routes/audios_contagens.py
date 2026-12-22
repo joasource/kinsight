@@ -25,8 +25,10 @@ from kinsight.query import (
     BASE_FROM,
     FONTES_FORA,
     JSON_LUGAR_RECONHECIDO,
+    MIDIA_AUSENTE,
     SQL_CONTEUDO,
     SQL_LUGAR_RECONHECIDO,
+    SQL_MIDIA_AUSENTE,
     SQL_PRIORIDADE,
     SQL_TRANSCRICAO_MANUAL,
     Filtros,
@@ -147,6 +149,21 @@ def facetas(
         # Sai o filtro do próprio campo (o OU e o NÃO); o E fica: a contagem diz quantos restam com cada valor.
         sem = {campo: vazio, **({f"nao_{nome}": []} if hasattr(f, f"nao_{nome}") else {})}
         where, p = replace(f, **sem).sql(cc.timezone)
+        if nome == "itens":
+            contagem: Counter = Counter()
+            for tipo, ma, n in conn.execute(
+                f"SELECT a.tipo, CASE WHEN {SQL_MIDIA_AUSENTE} THEN 1 ELSE 0 END, count(DISTINCT a.id) "
+                f"{BASE_FROM} WHERE {where} GROUP BY 1, 2",
+                p,
+            ):
+                if tipo is not None:
+                    contagem[tipo] += n
+                if ma:
+                    contagem[MIDIA_AUSENTE] += n
+            saida[nome] = [
+                {"valor": str(v), "n": n} for v, n in sorted(contagem.items(), key=lambda x: (-x[1], str(x[0])))
+            ]
+            continue
         rows = conn.execute(
             f"SELECT {expr} AS v, count(DISTINCT a.id) {BASE_FROM} {juncao} WHERE {where} AND {expr} IS NOT NULL "
             "GROUP BY v ORDER BY count(DISTINCT a.id) DESC, v",
@@ -177,18 +194,32 @@ def _facetas_juntas(conn, cc, f: Filtros, pedidos: list[str]) -> dict[str, list[
     if len(nomes) < 2:
         return {}
     where, p = f.sql(cc.timezone)
-    exprs = [FACETAS[n][1] for n in nomes]
-    cols = ", ".join(f"{e} AS v{i}" for i, e in enumerate(exprs))
-    grupos = ", ".join(f"v{i}" for i in range(len(exprs)))
+    colunas: list[str] = []
+    grupos: list[str] = []
+    itens_idx: int | None = None
+    ma_idx: int | None = None
+    for i, n in enumerate(nomes):
+        colunas.append(f"{FACETAS[n][1]} AS v{i}")
+        grupos.append(f"v{i}")
+        if n == "itens":
+            itens_idx = i
+    if itens_idx is not None:
+        ma_idx = len(colunas)
+        colunas.append(f"CASE WHEN {SQL_MIDIA_AUSENTE} THEN 1 ELSE 0 END AS v{ma_idx}")
+        grupos.append(f"v{ma_idx}")
     contagens: list[Counter] = [Counter() for _ in nomes]
-    for *valores, n in conn.execute(
-        f"SELECT {cols}, count(DISTINCT a.id) {BASE_FROM} WHERE {where} GROUP BY {grupos}", p
+    for row in conn.execute(
+        f"SELECT {', '.join(colunas)}, count(DISTINCT a.id) {BASE_FROM} WHERE {where} GROUP BY {', '.join(grupos)}", p
     ):
-        for c, v in zip(contagens, valores, strict=True):
+        n = row[-1]
+        for idx, c in enumerate(contagens):
+            v = row[idx]
             if v is not None:
                 c[v] += n
+        if itens_idx is not None and ma_idx is not None and row[ma_idx]:
+            contagens[itens_idx][MIDIA_AUSENTE] += n
     return {
-        nome: [{"valor": str(v), "n": n} for v, n in sorted(c.items(), key=lambda x: (-x[1], x[0]))]
+        nome: [{"valor": str(v), "n": n} for v, n in sorted(c.items(), key=lambda x: (-x[1], str(x[0])))]
         for nome, c in zip(nomes, contagens, strict=True)
     }
 

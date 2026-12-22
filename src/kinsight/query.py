@@ -130,6 +130,33 @@ def principal(alias: str = "a") -> str:
     )
 
 
+# Categoria virtual em ``itens`` / ``nao_itens`` (sem alterar ``audios.tipo``).
+# Em Apple/Google, imagem/vídeo/documento/figurinha guardam o arquivo só em ``anexos.contentor_id``, então checamos
+# ``audios`` e ``anexos``. Anexos ``link`` e ``outro`` sem arquivo não contam (mesmo critério do selo da interface).
+MIDIA_AUSENTE = "midia_ausente"
+SQL_MIDIA_AUSENTE = (
+    f"((a.tipo = 'audio' AND NOT {tem_arquivo_sql('a', 'audios')}) OR "
+    f"(a.tipo IN ('imagem', 'video', 'documento', 'figurinha') AND NOT {tem_arquivo_sql('a', 'audios')} "
+    f"AND NOT EXISTS (SELECT 1 FROM anexos x WHERE x.audio_id = a.id "
+    f"AND x.tipo != 'link' AND {tem_arquivo_sql('x')})) OR "
+    f"EXISTS (SELECT 1 FROM anexos x WHERE x.audio_id = a.id AND x.tipo NOT IN ('link', 'outro') "
+    f"AND NOT {tem_arquivo_sql('x')}))"
+)
+
+
+def _cond_itens(valores: list[str]) -> tuple[str, list]:
+    """Condição SQL de ``itens`` / ``nao_itens`` combinando ``a.tipo`` com a categoria virtual ``midia_ausente``."""
+    tipos = [v for v in valores if v != MIDIA_AUSENTE]
+    partes: list[str] = []
+    params: list = []
+    if tipos:
+        partes.append(f"a.tipo IN ({','.join('?' * len(tipos))})")
+        params.extend(tipos)
+    if MIDIA_AUSENTE in valores:
+        partes.append(SQL_MIDIA_AUSENTE)
+    return f"({' OR '.join(partes)})", params
+
+
 # Item cuja transcrição é a do analista: áudio com a versão 'manual' (ou 'manual:<login>', edição do administrador) em
 # uso; vídeo com a fala 'analista' em uso num de seus anexos.
 SQL_TRANSCRICAO_MANUAL = (
@@ -280,7 +307,14 @@ class Filtros:
         em("a.conversa_id", self.conversas)
         em("a.fonte_id", self.fontes)
         em("c.tipo", self.tipos_conversa)
-        marcados("a.tipo IN (<?>)", self.tipos_item, [], self.nao_itens)
+        if self.tipos_item:
+            cond, ps = _cond_itens(self.tipos_item)
+            w.append(cond)
+            p.extend(ps)
+        if self.nao_itens:
+            cond, ps = _cond_itens(sorted(set(self.nao_itens)))
+            w.append(f"NOT coalesce(({cond}), 0)")
+            p.extend(ps)
         em(SQL_CONTEUDO, self.conteudo)
         em("a.status_transcricao", self.status)
         em("a.origem", self.origem)

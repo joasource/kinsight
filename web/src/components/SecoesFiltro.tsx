@@ -86,7 +86,7 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
   const paraTipos = (...ts: string[]) => !tiposMarcados.length || ts.some((t) => tiposMarcados.includes(t));
   const pc = usePC(); // o celular não ganha o campo (só se já houver filtro, para poder tirá-lo)
   const conteudos = Object.entries(meta?.conteudos ?? {}).sort(([a], [b]) => Object.keys(CONTEUDO).indexOf(a) - Object.keys(CONTEUDO).indexOf(b));
-  const tiposItem = Object.entries(meta?.tipos_item ?? {});
+  const tiposItem = Object.entries(meta?.tipos_item ?? {}).sort(([a], [b]) => Number(a === "midia_ausente") - Number(b === "midia_ausente"));
   const tiposConversa = Object.entries(meta?.tipos_conversa ?? {});
   const statusCaso = Object.entries(meta?.status ?? {});
   const relevancias = (k: string, texto: (r: string) => string): Opcao[] => RELEVANCIA.map((r, i) => ({ v: String(i), rotulo: texto(r), n: nMin(k, i) }));

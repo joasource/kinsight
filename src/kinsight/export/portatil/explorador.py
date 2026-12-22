@@ -27,6 +27,22 @@ def previa(it: dict) -> str:
 ORIGINAL, SO_MINIATURA, FORA = 1, 2, 3
 
 
+def midia_ausente(it: dict) -> bool:
+    """Espelho de ``query.SQL_MIDIA_AUSENTE`` sobre o item gravado pelo leitor do Caso portátil."""
+    tipo = it.get("tipo") or ""
+    tem = bool(it.get("tem_arquivo"))
+    anexos = it.get("anexos") or []
+    if tipo == "audio" and not tem:
+        return True
+    if (
+        tipo in ("imagem", "video", "documento", "figurinha")
+        and not tem
+        and not any(x.get("tipo") != "link" and x.get("tem_arquivo") for x in anexos)
+    ):
+        return True
+    return any(x.get("tipo") not in ("link", "outro") and not x.get("tem_arquivo") for x in anexos)
+
+
 def estado_midia(it: dict) -> int | None:
     """O melhor estado entre os arquivos do item (anexos e o áudio do próprio item); ``None`` se o item não tem arquivo
     no caso. Tem original > só miniatura > fora: o item "tem mídia no pacote" se algum arquivo dele chegou."""
@@ -158,6 +174,7 @@ class Tabela:
                     1 if (det.get("drive") or {}).get("compartilhado") else 0,
                     self._i("ativ", atividade.get("grupo")),
                     1 if (atividade.get("local") or {}).get("lat") is not None else 0,
+                    1 if midia_ausente(it) else 0,
                 )
             )
 
@@ -242,6 +259,8 @@ class Tabela:
                 | ({"comp": [r[34] for r in parte]} if any(r[34] for r in parte) else {})
                 | ({"ativ": [r[35] for r in parte]} if any(r[35] is not None for r in parte) else {})
                 | ({"lug": [r[36] for r in parte]} if any(r[36] for r in parte) else {})
+                # categoria virtual `midia_ausente` (espelho de `query.SQL_MIDIA_AUSENTE`)
+                | ({"ma": [r[37] for r in parte]} if any(r[37] for r in parte) else {})
             )
         meta = {
             "total": len(self.linhas),

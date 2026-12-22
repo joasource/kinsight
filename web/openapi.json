@@ -62577,7 +62577,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -62590,7 +62590,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -63701,7 +63701,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -63714,7 +63714,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -64825,7 +64825,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -64838,7 +64838,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -72225,7 +72225,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -72238,7 +72238,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -73403,7 +73403,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -73416,7 +73416,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -74570,7 +74570,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -74583,7 +74583,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -75777,7 +75777,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -75790,7 +75790,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -76938,7 +76938,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -76951,7 +76951,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -78114,7 +78114,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -78127,7 +78127,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -79281,7 +79281,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -79294,7 +79294,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -80411,7 +80411,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -80424,7 +80424,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -85845,7 +85845,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -85858,7 +85858,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -93167,7 +93167,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -93180,7 +93180,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -94380,7 +94380,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -94393,7 +94393,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -95661,7 +95661,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -95674,7 +95674,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -96950,7 +96950,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -96963,7 +96963,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -98113,7 +98113,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -98126,7 +98126,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -99641,7 +99641,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -99654,7 +99654,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },
@@ -104126,7 +104126,7 @@
             }
           },
           {
-            "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
             "required": false,
@@ -104139,7 +104139,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Tipos de item: audio,texto,imagem,video,documento,…",
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
               "title": "Itens"
             }
           },

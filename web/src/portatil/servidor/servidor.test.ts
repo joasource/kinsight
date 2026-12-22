@@ -652,4 +652,17 @@ describe("OU, E e NÃO por valor", () => {
     expect(linhas("nao_tag=Pagamento")).toEqual([1, 2, 3, 4]);
     expect(linhas("nao_itens=texto")).toEqual([1, 2]);
   });
+
+  it("midia_ausente filtra, exclui, conta nas facetas e entra em meta.tipos_item", () => {
+    const tabelaMa = juntarBlocos(META, [{ ...bloco, ma: [0, 1, 1, 0, 0] }]);
+    const ls = (query: string) => linhasDoFiltro(clausulas(new URLSearchParams(query), tabelaMa, META), tabelaMa.n);
+    expect(ls("itens=midia_ausente")).toEqual([1, 2]);
+    expect(ls("nao_itens=midia_ausente")).toEqual([0, 3, 4]);
+    expect(ls("itens=imagem&nao_itens=midia_ausente")).toEqual([]);
+    expect(ls("itens=texto,midia_ausente")).toEqual([0, 1, 2, 3, 4]);
+    const fac = facetasDoFiltro(tabelaMa, META, new URLSearchParams("campos=itens")).campos.itens;
+    expect(Object.fromEntries(fac.map((x) => [x.valor, x.n]))).toMatchObject({ texto: 3, midia_ausente: 2, audio: 1, imagem: 1 });
+    expect(metaDoCaso(tabelaMa, META, "Teste").tipos_item.midia_ausente).toBe(2);
+    expect(metaDoCaso(t, META, "Teste").tipos_item.midia_ausente).toBeUndefined();
+  });
 });

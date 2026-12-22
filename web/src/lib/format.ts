@@ -251,6 +251,7 @@ export const TIPO_ITEM: Record<string, string> = {
   ligacao: "Ligações",
   sistema: "Mensagens de sistema",
   outro: "Outros",
+  midia_ausente: "Mídia ausente",
 };
 
 /** Natureza do conteúdo do item (filtro ``conteudo``; a regra está em query.SQL_CONTEUDO). A ordem é a das opções. */

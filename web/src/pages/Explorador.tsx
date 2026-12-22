@@ -147,7 +147,7 @@ export default function Explorador() {
   const { podeEditar } = useAuth();
   const toast = useToast();
   const { data: meta } = useMeta();
-  const variosTipos = Object.keys(meta?.tipos_item ?? {}).length > 1;
+  const variosTipos = Object.keys(meta?.tipos_item ?? {}).filter((k) => k !== "midia_ausente").length > 1;
   const [ampliar, setAmpliar] = useState<{ lista: Anexo[]; atual: Anexo } | null>(null);
 
   const setParam = useCallback(

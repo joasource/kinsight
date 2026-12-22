@@ -681,7 +681,7 @@ function Mesa() {
     }
     switch (id) {
       case "tipos":
-        return { nome, rotulo: nome, filtrando: filtra("itens") };
+        return { nome, rotulo: nome, filtrando: filtra("itens", "nao_itens", "conteudo") };
       case "fontes":
         return { nome, rotulo: nome, filtrando: filtra("fontes") };
       case "ia":
@@ -807,7 +807,13 @@ function Mesa() {
             <ListaFaceta
               titulo="Tipo de item"
               opcoes={comContagem(
-                Object.keys(meta?.tipos_item ?? {}).map((k) => ({ valor: k, rotulo: TIPO_ITEM[k] ?? k })),
+                Object.keys(meta?.tipos_item ?? {})
+                  .sort((a, b) => Number(a === "midia_ausente") - Number(b === "midia_ausente"))
+                  .map((k) => ({
+                    valor: k,
+                    rotulo: TIPO_ITEM[k] ?? k,
+                    dica: k === "midia_ausente" ? "Itens de mídia ou com anexo cujo arquivo não foi localizado na extração" : undefined,
+                  })),
                 contagem("itens"),
               )}
               {...marcavel("itens")}

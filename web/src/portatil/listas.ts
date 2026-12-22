@@ -270,6 +270,8 @@ export interface BlocoExplorador {
   comp?: number[];
   ativ?: (number | null)[];
   lug?: number[];
+  /** 1 = categoria virtual `midia_ausente` (espelho de `query.SQL_MIDIA_AUSENTE`). */
+  ma?: number[];
 }
 /** Todos os blocos juntos, mais a coluna `busca` (prévia, remetente e conversa sem acento) para a busca por texto. */
 export interface TabelaExplorador extends Omit<
@@ -298,6 +300,7 @@ export interface TabelaExplorador extends Omit<
   | "comp"
   | "ativ"
   | "lug"
+  | "ma"
 > {
   orig: (string | null)[];
   fonte: (number | null)[];
@@ -323,6 +326,7 @@ export interface TabelaExplorador extends Omit<
   comp: number[];
   ativ: (number | null)[];
   lug: number[];
+  ma: number[];
   /** O pacote traz os dados da etapa 8 da Análise igual (localizado, origem, cópia de, ids das fontes): senão esses filtros não têm dado. */
   com8: boolean;
   n: number;
@@ -378,6 +382,7 @@ export function juntarBlocos(meta: MetaExplorador, blocos: BlocoExplorador[]): T
     comp: [],
     ativ: [],
     lug: [],
+    ma: [],
     com8: false,
     n: 0,
     busca: [],
@@ -416,6 +421,7 @@ export function juntarBlocos(meta: MetaExplorador, blocos: BlocoExplorador[]): T
       t.comp.push(b.comp?.[i] ?? 0);
       t.ativ.push(b.ativ?.[i] ?? null);
       t.lug.push(b.lug?.[i] ?? 0);
+      t.ma.push(b.ma?.[i] ?? 0);
     }
   }
   t.n = t.id.length;

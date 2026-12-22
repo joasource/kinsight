@@ -123,7 +123,10 @@ const FABRICAS: Record<Parametro, Fabrica> = {
   },
   itens: (v, t, m) => {
     const tipos = lista(v);
-    return tipos.length ? (i) => t.tipo[i] != null && tipos.includes(m.tipos[t.tipo[i] as number]) : null;
+    if (!tipos.length) return null;
+    const querMa = tipos.includes("midia_ausente");
+    const reais = tipos.filter((x) => x !== "midia_ausente");
+    return (i) => (querMa && !!t.ma[i]) || (reais.length > 0 && t.tipo[i] != null && reais.includes(m.tipos[t.tipo[i] as number]));
   },
   conteudo: (v, t, m) => {
     const c = lista(v);
@@ -165,7 +168,10 @@ const FABRICAS: Record<Parametro, Fabrica> = {
   },
   nao_itens: (v, t, m) => {
     const tipos = lista(v);
-    return tipos.length ? (i) => !(t.tipo[i] != null && tipos.includes(m.tipos[t.tipo[i] as number])) : null;
+    if (!tipos.length) return null;
+    const semMa = tipos.includes("midia_ausente");
+    const reais = tipos.filter((x) => x !== "midia_ausente");
+    return (i) => !((semMa && !!t.ma[i]) || (reais.length > 0 && t.tipo[i] != null && reais.includes(m.tipos[t.tipo[i] as number])));
   },
   status: (v, t, m) => {
     const st = lista(v);

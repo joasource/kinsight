@@ -58,7 +58,12 @@ export function metaDoCaso(t: TabelaExplorador, meta: MetaExplorador, caso: stri
     total: t.n,
     conteudos: contar(t.id.map((_, i) => conteudoDoItem(t, meta, i))),
     acervos: {}, // o pacote não tem a página Conversas: o bloco "Também no caso" não existe aqui
-    tipos_item: contar(t.tipo.flatMap((k) => (k == null ? [] : [meta.tipos[k]]))),
+    tipos_item: (() => {
+      const c = contar(t.tipo.flatMap((k) => (k == null ? [] : [meta.tipos[k]])));
+      const ma = t.ma.filter(Boolean).length;
+      if (ma) c.midia_ausente = ma;
+      return c;
+    })(),
     com_midia: meta.com_midia,
     voz_remetente: {},
     tipos_conversa: contar(t.tconv.flatMap((k) => (k == null ? [] : [meta.tconvs[k]]))),

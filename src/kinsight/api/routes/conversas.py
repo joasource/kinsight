@@ -31,9 +31,11 @@ from kinsight.ingest.sobreposicao import telefone_da_conta
 from kinsight.query import (
     APPS_ACERVO,
     BASE_FROM,
+    MIDIA_AUSENTE,
     SQL_COMPARTILHADO,
     SQL_CONTEUDO,
     SQL_GOOGLE_FOTOS,
+    SQL_MIDIA_AUSENTE,
     SQL_TRANSCRICAO_MANUAL,
     ativa,
     conteudo_do_acervo,
@@ -131,6 +133,11 @@ def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
         "total": conn.execute(f"SELECT count(*) FROM audios a WHERE {conta}").fetchone()[0],
         "tipos_item": dict(
             conn.execute(f"SELECT tipo, count(*) FROM audios a WHERE {conta} GROUP BY tipo ORDER BY 2 DESC").fetchall()
+        )
+        | (
+            {MIDIA_AUSENTE: n}
+            if (n := conn.execute(f"SELECT count(*) FROM audios a WHERE {conta} AND {SQL_MIDIA_AUSENTE}").fetchone()[0])
+            else {}
         ),
         # Natureza do conteúdo (conversa, e-mail, …): só o que existe no caso vira opção
         "conteudos": conteudos,

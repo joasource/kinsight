@@ -184,7 +184,9 @@ def get_filtros(
     conversas: Annotated[str | None, Query()] = None,
     fontes: Annotated[str | None, Query(description="IDs de fontes separados por vírgula")] = None,
     tipos: Annotated[str | None, Query(description="individual,grupo,lid,…")] = None,
-    itens: Annotated[str | None, Query(description="Tipos de item: audio,texto,imagem,video,documento,…")] = None,
+    itens: Annotated[
+        str | None, Query(description="Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente")
+    ] = None,
     conteudo: Annotated[str | None, Query(description="Natureza: conversa,email,ligacao,arquivos,fotos,…")] = None,
     de: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
     ate: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,

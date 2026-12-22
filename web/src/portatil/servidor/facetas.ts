@@ -26,7 +26,14 @@ interface Def {
 const um = (v: string | null | undefined) => (v == null ? [] : [v]);
 
 const DEFS: Record<string, Def> = {
-  itens: { ignorar: ["itens", "nao_itens"], valores: (t, m, i) => um(t.tipo[i] == null ? null : m.tipos[t.tipo[i] as number]) },
+  itens: {
+    ignorar: ["itens", "nao_itens"],
+    valores: (t, m, i) => {
+      const vs = um(t.tipo[i] == null ? null : m.tipos[t.tipo[i] as number]);
+      if (t.ma[i]) vs.push("midia_ausente");
+      return vs;
+    },
+  },
   conteudo: { ignorar: ["conteudo"], valores: (t, m, i) => [conteudoDoItem(t, m, i)] },
   tag: { ignorar: ["tag", "nao_tag"], valores: (t, m, i) => tagsEfetivas(t, m, i) },
   com_tag: { ignorar: ["com_tag"], valores: (t, m, i) => [bool(tagsEfetivas(t, m, i).length > 0)] },

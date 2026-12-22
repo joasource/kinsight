@@ -24473,7 +24473,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -24612,7 +24612,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -24751,7 +24751,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -28277,7 +28277,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -28445,7 +28445,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -28585,7 +28585,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -28755,7 +28755,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -28893,7 +28893,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -29064,7 +29064,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -29204,7 +29204,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -29340,7 +29340,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -31672,7 +31672,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -34979,7 +34979,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -35125,7 +35125,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -35277,7 +35277,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -35483,7 +35483,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -35624,7 +35624,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -35917,7 +35917,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
@@ -37808,7 +37808,7 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
-                /** @description Tipos de item: audio,texto,imagem,video,documento,… */
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
                 conteudo?: string | null;
