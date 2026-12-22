@@ -88,6 +88,18 @@ class ArquivoCruzado(Resposta):
     itens: list[ItemArquivo]
 
 
+class ParFontes(Resposta):
+    """O que duas fontes de aparelhos diferentes têm em comum, contado antes dos cortes das listas."""
+
+    a: int
+    b: int
+    numeros: int
+    numeros_com_conversa: int  # números com conversa direta nas duas
+    grupos: int
+    entre: int  # conversas entre os aparelhos
+    arquivos: int
+
+
 class ContaDoEmail(Resposta):
     item_id: int
     fonte_id: int
@@ -116,4 +128,5 @@ class Cruzamento(Resposta):
     numeros: list[NumeroCruzado] | None = None  # os 3000 mais relevantes
     arquivos_total: int | None = None
     arquivos: list[ArquivoCruzado] | None = None  # os 200 mais repetidos
+    pares: list[ParFontes] | None = None  # só com três aparelhos ou mais, em ordem de (a, b)
     duplicatas: dict[str, int] | None = None  # itens marcados como duplicata, por critério

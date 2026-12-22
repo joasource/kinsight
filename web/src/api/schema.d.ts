@@ -10558,6 +10558,8 @@ export interface components {
             numeros?: components["schemas"]["NumeroCruzado"][] | null;
             /** Numeros Total */
             numeros_total?: number | null;
+            /** Pares */
+            pares?: components["schemas"]["ParFontes"][] | null;
             /** Varias */
             varias: boolean;
         };
@@ -18237,6 +18239,26 @@ export interface components {
             papel: components["schemas"]["RegistroPapel"] | null;
             /** Rotulo */
             rotulo: string;
+        };
+        /**
+         * ParFontes
+         * @description O que duas fontes de aparelhos diferentes têm em comum, contado antes dos cortes das listas.
+         */
+        ParFontes: {
+            /** A */
+            a: number;
+            /** Arquivos */
+            arquivos: number;
+            /** B */
+            b: number;
+            /** Entre */
+            entre: number;
+            /** Grupos */
+            grupos: number;
+            /** Numeros */
+            numeros: number;
+            /** Numeros Com Conversa */
+            numeros_com_conversa: number;
         };
         /**
          * ParaRotular

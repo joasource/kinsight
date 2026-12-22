@@ -15389,6 +15389,20 @@
             ],
             "title": "Numeros Total"
           },
+          "pares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ParFontes"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pares"
+          },
           "varias": {
             "title": "Varias",
             "type": "boolean"
@@ -42365,6 +42379,50 @@
           "itens"
         ],
         "title": "PapelRede",
+        "type": "object"
+      },
+      "ParFontes": {
+        "description": "O que duas fontes de aparelhos diferentes têm em comum, contado antes dos cortes das listas.",
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "integer"
+          },
+          "arquivos": {
+            "title": "Arquivos",
+            "type": "integer"
+          },
+          "b": {
+            "title": "B",
+            "type": "integer"
+          },
+          "entre": {
+            "title": "Entre",
+            "type": "integer"
+          },
+          "grupos": {
+            "title": "Grupos",
+            "type": "integer"
+          },
+          "numeros": {
+            "title": "Numeros",
+            "type": "integer"
+          },
+          "numeros_com_conversa": {
+            "title": "Numeros Com Conversa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "numeros",
+          "numeros_com_conversa",
+          "grupos",
+          "entre",
+          "arquivos"
+        ],
+        "title": "ParFontes",
         "type": "object"
       },
       "ParaRotular": {

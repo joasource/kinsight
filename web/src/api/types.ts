@@ -217,6 +217,7 @@ export type Cruzamento = Schemas["Cruzamento"];
 export type NumeroCruzado = Schemas["NumeroCruzado"];
 export type ArquivoCruzado = Schemas["ArquivoCruzado"];
 export type ItemArquivo = Schemas["ItemArquivo"];
+export type ParFontes = Schemas["ParFontes"];
 export type Dialogo = Schemas["Dialogo"];
 export type FonteCruzada = Schemas["FonteCruzada"];
 

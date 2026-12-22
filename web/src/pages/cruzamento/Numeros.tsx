@@ -7,6 +7,7 @@ import type { NumeroCruzado } from "@/api/types";
 import { num, semAcento } from "@/lib/format";
 import { emPacote } from "@/lib/pacote";
 import { chaveAparelho, type Fontes, nomeF } from "./comum";
+import type { Par } from "./Mapa";
 
 const POR_VEZ = 50;
 const CONTA_APARELHOS = "Conta aparelhos: duas extrações do mesmo aparelho valem uma";
@@ -31,18 +32,36 @@ function aparelhosDo(n: NumeroCruzado, fontes: Fontes, comConversa = false) {
   return new Set(ids).size;
 }
 
-export function Numeros({ lista, total, fontes }: { lista: NumeroCruzado[]; total: number; fontes: Fontes }) {
+type Props = {
+  lista: NumeroCruzado[];
+  total: number;
+  fontes: Fontes;
+  /** Par escolhido no mapa: a lista já vem só com ele, as colunas ficam só as duas e ``comConversa`` é o número do par. */
+  par?: Par | null;
+  comConversa?: number;
+};
+
+export function Numeros({ lista, total, fontes, par, comConversa }: Props) {
   const [busca, setBusca] = useState("");
   const [conversa, setConversa] = useState(false);
   const [tres, setTres] = useState(false);
   const [visiveis, setVisiveis] = useState(POR_VEZ);
+  // trocar de par também volta às primeiras
+  const chave = par?.join() ?? "";
+  const [anterior, setAnterior] = useState(chave);
+  if (anterior !== chave) {
+    setAnterior(chave);
+    setVisiveis(POR_VEZ);
+  }
   const mudar = (f: () => void) => {
     f();
     setVisiveis(POR_VEZ);
   };
-  const achados = lista.filter((n) => casaNumero(n, busca) && (!conversa || aparelhosDo(n, fontes, true) > 1) && (!tres || aparelhosDo(n, fontes) > 2));
+  // dentro de um par, "conversa em 2+" é conversa nas duas do par (a contagem do mapa)
+  const temConversa = (n: NumeroCruzado) => (par ? par.every((f) => n.por_fonte[String(f)]?.conversas.length) : aparelhosDo(n, fontes, true) > 1);
+  const achados = lista.filter((n) => casaNumero(n, busca) && (!conversa || temConversa(n)) && (!tres || aparelhosDo(n, fontes) > 2));
   const faltam = Math.max(0, achados.length - visiveis);
-  const colunas = [...fontes.values()];
+  const colunas = [...fontes.values()].filter((f) => !par || par.includes(f.id));
   const filtro = (ligado: boolean, alternar: () => void, rotulo: string) => (
     <button
       type="button"
@@ -58,14 +77,25 @@ export function Numeros({ lista, total, fontes }: { lista: NumeroCruzado[]; tota
     <section id="s-numeros" className="card space-y-3 p-4">
       <div className="flex items-center gap-2 text-base font-semibold">
         <Users className="size-4 text-accent" /> Números em comum{" "}
-        <span className="text-sm font-normal text-muted">({achados.length === total ? num(total) : `${num(achados.length)} de ${num(total)}`})</span>
+        <span className="text-sm font-normal text-muted">
+          ({achados.length === total ? num(total) : `${num(achados.length)} de ${num(total)}`}
+          {par && ` neste par, ${num(comConversa ?? 0)} com conversa nas duas`})
+        </span>
       </div>
       <div className="text-xs text-muted">
         Cada coluna mostra o que aquela fonte sabe do número: o nome que o aparelho dá a ele, as conversas e os grupos.
-        {total > lista.length && ` A página recebeu os ${num(lista.length)} mais relevantes de ${num(total)}: a busca e os filtros valem sobre eles.`}
+        {total > lista.length &&
+          lista.length > 0 &&
+          (par
+            ? ` ${num(lista.length)} dos ${num(total)} deste par estão entre os que a página recebe (os mais relevantes do caso): a busca e os filtros valem sobre eles.`
+            : ` A página recebeu os ${num(lista.length)} mais relevantes de ${num(total)}: a busca e os filtros valem sobre eles.`)}
       </div>
       {lista.length === 0 ? (
-        <div className="text-sm text-muted">Nenhum número em comum.</div>
+        <div className="text-sm text-muted">
+          {total > 0
+            ? `${par ? "Este par" : "O caso"} tem ${num(total)}, mas nenhum está entre os mais relevantes do caso, que a página recebe.`
+            : "Nenhum número em comum."}
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">

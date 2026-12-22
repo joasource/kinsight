@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections import defaultdict
+from itertools import combinations
 
 from kinsight.ingest.google.cruzar import aparelhos_google, dados_google
 from kinsight.ingest.paths import format_phone
@@ -180,12 +181,14 @@ def _lados(conn: sqlite3.Connection, dialogo_id: int, aparelho: dict[int, str], 
 
 def _numeros(
     conn: sqlite3.Connection, titulares: set[str], aparelho: dict[int, str], pacote: bool = False, agenda: bool = True
-) -> tuple[int, list[dict]]:
+) -> list[dict]:
     """Terceiros vistos em mais de um aparelho, com o que cada fonte sabe deles (duas extrações do mesmo
     aparelho têm a mesma agenda: isso não é "em comum").
 
     No pacote só contam as conversas e os grupos que ele leva; a agenda do aparelho descreve o caso, não o recorte,
-    e no pacote parcial fica de fora (``agenda=False``), como nos módulos Contatos e Pessoas."""
+    e no pacote parcial fica de fora (``agenda=False``), como nos módulos Contatos e Pessoas.
+
+    Devolve a lista inteira: o corte em ``LIMITE_NUMEROS`` é de quem chama, depois de contar os pares de fontes."""
     por: dict[str, dict[int, dict]] = defaultdict(dict)
     exibir: dict[str, str] = {}
 
@@ -273,7 +276,7 @@ def _numeros(
             x["numero"],
         )
     )
-    return len(lista), lista[:LIMITE_NUMEROS]
+    return lista
 
 
 def _ocorrencia_de_arquivo(pacote: bool) -> str:
@@ -288,7 +291,7 @@ def _arquivos(conn: sqlite3.Connection, pacote: bool = False) -> tuple[int, list
     """O mesmo arquivo em fontes diferentes, fora da mesma mensagem (as duplicatas não entram)."""
     rows = conn.execute(f"""
         SELECT upper(x.sha256) AS sha, count(DISTINCT x.fonte_id) AS fontes, count(*) AS n, max(x.tipo) AS tipo
-        FROM (SELECT a.sha256, a.fonte_id, a.tipo, coalesce(ap.imei, 'fonte ' || a.fonte_id) AS aparelho
+        FROM (SELECT a.sha256, a.fonte_id, a.tipo, coalesce(nullif(ap.imei, ''), 'fonte ' || a.fonte_id) AS aparelho
               FROM audios a LEFT JOIN aparelhos ap ON ap.fonte_id = a.fonte_id
               WHERE a.sha256 IS NOT NULL AND {_ocorrencia_de_arquivo(pacote)}) x
         GROUP BY upper(x.sha256) HAVING count(DISTINCT x.aparelho) > 1 ORDER BY n DESC, sha""").fetchall()
@@ -306,6 +309,41 @@ def _arquivos(conn: sqlite3.Connection, pacote: bool = False) -> tuple[int, list
         ]
         out.append({"sha256": r["sha"], "tipo": r["tipo"], "fontes": r["fontes"], "itens": itens})
     return len(rows), out
+
+
+def _pares(
+    conn: sqlite3.Connection,
+    aparelho: dict[int, str],
+    fontes: list[int],
+    numeros: list[dict],
+    grupos: list[dict],
+    entre: list[dict],
+    pacote: bool = False,
+) -> list[dict]:
+    """O que cada par de fontes de aparelhos diferentes tem em comum (o mapa da página), sobre as listas inteiras."""
+    arquivos: dict[str, set[int]] = defaultdict(set)
+    for sha, fonte in conn.execute(
+        "SELECT DISTINCT upper(a.sha256), a.fonte_id FROM audios a WHERE a.sha256 IS NOT NULL AND "
+        f"{_ocorrencia_de_arquivo(pacote)}"
+    ):
+        arquivos[sha].add(fonte)
+    out = []
+    for a, b in combinations(sorted(fontes), 2):
+        if aparelho[a] == aparelho[b]:
+            continue
+        nos_dois = [n["por_fonte"] for n in numeros if a in n["por_fonte"] and b in n["por_fonte"]]
+        out.append(
+            {
+                "a": a,
+                "b": b,
+                "numeros": len(nos_dois),
+                "numeros_com_conversa": sum(1 for p in nos_dois if p[a]["conversas"] and p[b]["conversas"]),
+                "grupos": sum(1 for d in grupos if a in d["fontes"] and b in d["fontes"]),
+                "entre": sum(1 for d in entre if a in d["fontes"] and b in d["fontes"]),
+                "arquivos": sum(1 for f in arquivos.values() if a in f and b in f),
+            }
+        )
+    return out
 
 
 def _emails_em_contas(conn: sqlite3.Connection) -> list[dict]:
@@ -373,8 +411,12 @@ def cruzamento(conn: sqlite3.Connection, pacote: bool = False, agenda: bool = Tr
     out["grupos"] = grupos
     if mesmo_aparelho:
         out["mesmo_aparelho"] = mesmo_aparelho
-    out["numeros_total"], out["numeros"] = _numeros(conn, titulares, aparelho, pacote, agenda)
+    numeros = _numeros(conn, titulares, aparelho, pacote, agenda)
+    out["numeros_total"], out["numeros"] = len(numeros), numeros[:LIMITE_NUMEROS]
     out["arquivos_total"], out["arquivos"] = _arquivos(conn, pacote)
+    ids = [f["id"] for f in fontes]
+    if len({aparelho[f] for f in ids}) > 2:  # com dois aparelhos haveria um par só: a página já o mostra
+        out["pares"] = _pares(conn, aparelho, ids, numeros, grupos, entre, pacote)
     out["duplicatas"] = {
         r[0]: r[1]
         for r in conn.execute(

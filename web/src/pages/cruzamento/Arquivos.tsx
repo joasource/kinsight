@@ -6,6 +6,7 @@ import type { ArquivoCruzado, ItemArquivo } from "@/api/types";
 import { data, num } from "@/lib/format";
 import { emPacote } from "@/lib/pacote";
 import { type Fontes, nomeF } from "./comum";
+import type { Par } from "./Mapa";
 
 const POR_VEZ = 20;
 
@@ -74,8 +75,15 @@ function Arquivo({ a, fontes }: { a: ArquivoCruzado; fontes: Fontes }) {
   );
 }
 
-export function Arquivos({ lista, total, fontes }: { lista: ArquivoCruzado[]; total: number; fontes: Fontes }) {
+export function Arquivos({ lista, total, fontes, par }: { lista: ArquivoCruzado[]; total: number; fontes: Fontes; par?: Par | null }) {
   const [visiveis, setVisiveis] = useState(POR_VEZ);
+  // trocar de par também volta às primeiras
+  const chave = par?.join() ?? "";
+  const [anterior, setAnterior] = useState(chave);
+  if (anterior !== chave) {
+    setAnterior(chave);
+    setVisiveis(POR_VEZ);
+  }
   const faltam = Math.max(0, lista.length - visiveis);
   return (
     <section id="s-arquivos" className="card space-y-3 p-4">
@@ -85,10 +93,20 @@ export function Arquivos({ lista, total, fontes }: { lista: ArquivoCruzado[]; to
       <div className="text-xs text-muted">
         O mesmo arquivo (SHA-256) em mais de uma fonte, fora da mesma mensagem: circulou entre os aparelhos ou chegou aos dois por outro caminho. Figurinhas não
         entram.
-        {total > lista.length && ` A página recebeu os ${num(lista.length)} mais repetidos de ${num(total)}.`}
+        {total > lista.length &&
+          lista.length > 0 &&
+          (par
+            ? ` ${num(lista.length)} dos ${num(total)} deste par estão entre os que a página recebe (os mais repetidos do caso).`
+            : ` A página recebeu os ${num(lista.length)} mais repetidos de ${num(total)}.`)}
       </div>
       {lista.length === 0 ? (
-        <div className="text-sm text-muted">Nenhum.</div>
+        <div className="text-sm text-muted">
+          {total > 0
+            ? `${par ? "Este par" : "O caso"} tem ${num(total)}, mas nenhum está entre os mais repetidos do caso, que a página recebe.`
+            : par
+              ? "Nada em comum neste par."
+              : "Nenhum."}
+        </div>
       ) : (
         <ul className="space-y-2 text-sm">
           {lista.slice(0, visiveis).map((a) => (

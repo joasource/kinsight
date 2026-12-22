@@ -538,6 +538,61 @@ def test_periodo_comum_ignora_outra_conta_do_mesmo_aparelho(conn):
     assert [lado["so_no_periodo"] for lado in g["lados"]] == [0, 0, 0]
 
 
+def _cena_de_tres(conn, imeis):
+    _cena_fontes(conn, imeis)
+    sha = "b" * 64
+    terceiro, outro = "5527944444444@s.whatsapp.net", "5527933333333@s.whatsapp.net"
+    for numero, fonte in ((N1, 1), (N2, 2), (N3, 3)):
+        _cena_conversa(conn, numero, GRUPO_1, fonte)
+        _cena_conversa(conn, numero, terceiro, fonte)
+    _cena_conversa(conn, N1, outro, 1, tipo="imagem", sha256=sha)
+    _cena_conversa(conn, N2, outro, 2, tipo="imagem", sha256=sha)
+    _cena_conversa(conn, N1, GRUPO_2, 1)
+    _cena_conversa(conn, N2, GRUPO_2, 2)
+    _cena_conversa(conn, N1, f"{N2}@s.whatsapp.net", 1)
+    _cena_conversa(conn, N2, f"{N1}@s.whatsapp.net", 2)
+    _ligar(conn)
+
+
+def test_pares_de_fontes_batem_com_as_listas(conn, monkeypatch):
+    from kinsight import cruzamento as modulo
+    from kinsight.export.portatil.itens_pacote import tabela
+
+    _cena_de_tres(conn, {1: "111", 2: "222", 3: "333"})
+    c = modulo.cruzamento(conn)
+    assert [(p["a"], p["b"]) for p in c["pares"]] == [(1, 2), (1, 3), (2, 3)]
+    for p in c["pares"]:
+        ab = {p["a"], p["b"]}
+        numeros = [n for n in c["numeros"] if ab <= set(n["por_fonte"])]
+        assert p["numeros"] == len(numeros)
+        assert p["numeros_com_conversa"] == sum(1 for n in numeros if all(n["por_fonte"][f]["conversas"] for f in ab))
+        for chave, lista in (("grupos", "grupos"), ("entre", "entre_aparelhos")):
+            assert p[chave] == sum(1 for d in c[lista] if ab <= set(d["fontes"]))
+        assert p["arquivos"] == sum(1 for a in c["arquivos"] if ab <= {i["fonte_id"] for i in a["itens"]})
+    um = c["pares"][0]
+    assert (um["numeros"], um["numeros_com_conversa"], um["grupos"], um["entre"], um["arquivos"]) == (2, 2, 2, 1, 1)
+    with tabela(conn, [r[0] for r in conn.execute("SELECT id FROM audios")]):
+        # (as fontes da cena não têm a contagem gravada, que o caso lê da tabela e o pacote conta)
+        assert modulo.cruzamento(conn, pacote=True) | {"fontes": None} == c | {"fontes": None}
+    # os cortes das listas não mexem na contagem
+    monkeypatch.setattr(modulo, "LIMITE_NUMEROS", 1)
+    monkeypatch.setattr(modulo, "LIMITE_ARQUIVOS", 0)
+    cortado = modulo.cruzamento(conn)
+    assert len(cortado["numeros"]) == 1 and cortado["arquivos"] == [] and cortado["pares"] == c["pares"]
+
+
+def test_pares_so_entre_aparelhos_diferentes(conn):
+    from kinsight.cruzamento import cruzamento
+
+    _cena_de_tres(conn, {1: "111", 2: "222", 3: "111"})
+    assert "pares" not in cruzamento(conn)  # dois aparelhos: não há mapa
+    conn.execute(
+        "INSERT INTO fontes(id, tipo, rotulo, caminho, importado_em) VALUES (4, 'ufdr', 'C4', '/x/4', ?)", (now_iso(),)
+    )
+    conn.commit()
+    assert [(p["a"], p["b"]) for p in cruzamento(conn)["pares"]] == [(1, 2), (1, 4), (2, 3), (2, 4), (3, 4)]
+
+
 def _periodo_do_mes(mes: str) -> dict:
     import calendar
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Cruzamento as TCruzamento, Dialogo, FonteCruzada, MomentoForaDoPadrao, NumeroCruzado } from "@/api/types";
+import type { Cruzamento as TCruzamento, Dialogo, FonteCruzada, MomentoForaDoPadrao, NumeroCruzado, ParFontes } from "@/api/types";
 import { Envoltorio, resposta } from "@/test/util";
 import Cruzamento from "./Cruzamento";
 
@@ -199,5 +199,60 @@ describe("Cruzamento", () => {
     fireEvent.click((await screen.findByText("terceiros vistos em mais de uma fonte")).closest("button")!);
     expect(rolar).toHaveBeenCalledOnce();
     expect((rolar.mock.contexts[0] as Element).id).toBe("s-numeros");
+  });
+
+  const par = (a: number, b: number, extra: Partial<ParFontes> = {}): ParFontes => ({
+    a,
+    b,
+    numeros: 0,
+    numeros_com_conversa: 0,
+    grupos: 0,
+    entre: 0,
+    arquivos: 0,
+    ...extra,
+  });
+  const tres: TCruzamento = {
+    ...BASE,
+    fontes: [fonte(1), fonte(2), fonte(3)],
+    grupos: [dialogo(5, [1, 2], "Grupo da obra"), dialogo(6, [2, 3], "Grupo do frete")],
+    numeros: [numero(1, "Oficina", [1, 2]), numero(2, "Beto", [1, 2], [1]), numero(3, "Lúcia", [2, 3])],
+    numeros_total: 3,
+    pares: [par(1, 2, { numeros: 2, numeros_com_conversa: 1, grupos: 1 }), par(1, 3), par(2, 3, { numeros: 1, numeros_com_conversa: 1, grupos: 1 })],
+  };
+
+  it("sem o mapa com duas fontes", async () => {
+    montar(BASE);
+    await screen.findByText("Nenhum grupo em comum.");
+    expect(screen.queryByText("Mapa das fontes")).toBeNull();
+  });
+
+  it("o par do mapa filtra as listas e as colunas, e o segundo clique limpa", async () => {
+    montar(tres);
+    const mapa = (await screen.findByText("Mapa das fontes")).closest("section")!;
+    expect(mapa.querySelectorAll("svg line.stroke-border-strong")).toHaveLength(2); // o par sem nada não tem linha
+    const numeros = () => document.getElementById("s-numeros")!;
+    const botao = within(mapa).getByRole("button", { name: /Celular 1 ↔ Celular 2/ });
+    fireEvent.click(botao);
+    expect(botao).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("os Momentos não são filtrados");
+    expect(screen.queryByText("Grupo do frete")).toBeNull();
+    expect(within(numeros()).getByText(/2 neste par, 1 com conversa nas duas/)).toBeInTheDocument();
+    expect(within(numeros()).getAllByRole("columnheader")).toHaveLength(3); // número e as duas fontes
+    expect(numeros().querySelectorAll("tbody tr")).toHaveLength(2);
+    fireEvent.click(within(numeros()).getByText("Conversa em 2+ fontes"));
+    expect(numeros().querySelectorAll("tbody tr")).toHaveLength(1);
+    fireEvent.click(botao);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("Grupo do frete")).toBeInTheDocument();
+  });
+
+  it("par cujos itens ficaram fora do corte não vira nada em comum", async () => {
+    montar({ ...tres, numeros_total: 9, arquivos_total: 9, pares: [par(1, 3, { numeros: 4, arquivos: 5 }), par(1, 2), par(2, 3)] });
+    const mapa = (await screen.findByText("Mapa das fontes")).closest("section")!;
+    fireEvent.click(within(mapa).getByRole("button", { name: /Celular 1 ↔ Celular 3/ }));
+    const arquivos = document.getElementById("s-arquivos")!;
+    expect(arquivos).toHaveTextContent("Este par tem 5, mas nenhum está entre os mais repetidos do caso");
+    expect(arquivos).not.toHaveTextContent("Nada em comum neste par.");
+    expect(document.getElementById("s-numeros")!).toHaveTextContent("Este par tem 4, mas nenhum está entre os mais relevantes do caso");
   });
 });

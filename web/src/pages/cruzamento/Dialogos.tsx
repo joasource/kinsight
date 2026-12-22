@@ -5,6 +5,11 @@ import type { Dialogo } from "@/api/types";
 import { data, num } from "@/lib/format";
 import { emPacote } from "@/lib/pacote";
 import { type Fontes, nomeDialogo, nomeF } from "./comum";
+import type { Par } from "./Mapa";
+
+type Props = { lista: Dialogo[]; fontes: Fontes; par?: Par | null };
+
+const NADA_NO_PAR = "Nada em comum neste par.";
 
 const SO_NO_PERIODO =
   "Mensagens que só este lado tem, com data dentro do período que o outro aparelho também cobre. Só estas podem indicar apagamento, e não provam: a pessoa pode ter entrado no grupo depois, por exemplo.";
@@ -84,11 +89,11 @@ function Titulo({ icone, titulo, n }: { icone: React.ReactNode; titulo: string; 
   );
 }
 
-export function EntreAparelhos({ lista, fontes }: { lista: Dialogo[]; fontes: Fontes }) {
+export function EntreAparelhos({ lista, fontes, par }: Props) {
   return (
     <section id="s-entre" className="card space-y-3 p-4">
       <Titulo icone={<ArrowLeftRight className="size-4 text-accent" />} titulo="Entre os aparelhos" n={lista.length} />
-      {lista.length === 0 && <div className="text-sm text-muted">Nenhuma conversa direta entre os titulares das fontes.</div>}
+      {lista.length === 0 && <div className="text-sm text-muted">{par ? NADA_NO_PAR : "Nenhuma conversa direta entre os titulares das fontes."}</div>}
       {lista.map((d) => (
         <div key={d.dialogo_id} className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -104,11 +109,11 @@ export function EntreAparelhos({ lista, fontes }: { lista: Dialogo[]; fontes: Fo
 }
 
 /** Uma linha por grupo; a tabela dos lados abre no clique. */
-export function Grupos({ lista, fontes }: { lista: Dialogo[]; fontes: Fontes }) {
+export function Grupos({ lista, fontes, par }: Props) {
   return (
     <section id="s-grupos" className="card space-y-2 p-4">
       <Titulo icone={<MessagesSquare className="size-4 text-accent" />} titulo="Grupos em comum" n={lista.length} />
-      {lista.length === 0 && <div className="text-sm text-muted">Nenhum grupo em comum.</div>}
+      {lista.length === 0 && <div className="text-sm text-muted">{par ? NADA_NO_PAR : "Nenhum grupo em comum."}</div>}
       {lista.map((d) => {
         const faltam = d.lados.reduce((a, l) => a + l.so_no_periodo, 0);
         return (

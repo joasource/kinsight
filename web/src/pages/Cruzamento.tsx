@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { ArrowLeftRight, Copy, Files, MessagesSquare, Smartphone, Users } from "lucide-react";
 import { api } from "@/api/client";
 import type { Cruzamento } from "@/api/types";
@@ -10,6 +11,7 @@ import { Arquivos } from "./cruzamento/Arquivos";
 import { AvisosGoogle, EmailsEmContas } from "./cruzamento/Avisos";
 import { irPara, nomeF } from "./cruzamento/comum";
 import { EntreAparelhos, Grupos, MesmoAparelho } from "./cruzamento/Dialogos";
+import { Mapa, mesmoPar, type Par } from "./cruzamento/Mapa";
 import { Momentos } from "./cruzamento/Momentos";
 import { Numeros } from "./cruzamento/Numeros";
 
@@ -26,6 +28,11 @@ export default function Cruzamento() {
   const q = useQuery({ queryKey: ["cruzamento"], queryFn: () => api.get<Cruzamento>("/cruzamento") });
   const c = q.data;
   const fontes = new Map((c?.fontes ?? []).map((f) => [f.id, f]));
+  const [escolhido, setPar] = useState<Par | null>(null);
+  // o par escolhido no mapa filtra as listas; um par que sumiu dos dados (fonte tirada do caso) deixa de valer
+  const doPar = c?.pares?.find((p) => mesmoPar(escolhido, p));
+  const par: Par | null = doPar ? [doPar.a, doPar.b] : null;
+  const noPar = (ids: number[]) => !par || par.every((f) => ids.includes(f));
   return (
     <div className="flex h-full flex-col">
       <Cabecalho titulo="Cruzamento de fontes" sub="O que os aparelhos e backups do caso têm em comum: conversas entre eles, grupos, números e arquivos." />
@@ -98,12 +105,35 @@ export default function Cruzamento() {
                   onClick={Object.keys(c.duplicatas ?? {}).length ? () => irPara("s-repetidas") : undefined}
                 />
               </div>
+              {c.pares && <Mapa pares={c.pares} fontes={fontes} par={par} onPar={setPar} />}
+              {par && (
+                <div role="status" className="card flex flex-wrap items-center gap-x-3 gap-y-1 border-accent/50 bg-accent-soft px-4 py-2 text-sm">
+                  <span>
+                    Mostrando só o que há em comum entre <b>{nomeF(fontes.get(par[0]), par[0])}</b> e <b>{nomeF(fontes.get(par[1]), par[1])}</b>; os Momentos
+                    não são filtrados.
+                  </span>
+                  <button type="button" className="btn text-xs" onClick={() => setPar(null)}>
+                    Mostrar todas as fontes
+                  </button>
+                </div>
+              )}
               {!!c.emails_em_contas?.length && <EmailsEmContas lista={c.emails_em_contas} />}
               <AvisosGoogle c={c} />
-              <EntreAparelhos lista={c.entre_aparelhos ?? []} fontes={fontes} />
-              <Grupos lista={c.grupos ?? []} fontes={fontes} />
-              <Numeros lista={c.numeros ?? []} total={c.numeros_total ?? 0} fontes={fontes} />
-              <Arquivos lista={c.arquivos ?? []} total={c.arquivos_total ?? 0} fontes={fontes} />
+              <EntreAparelhos lista={(c.entre_aparelhos ?? []).filter((d) => noPar(d.fontes))} fontes={fontes} par={par} />
+              <Grupos lista={(c.grupos ?? []).filter((d) => noPar(d.fontes))} fontes={fontes} par={par} />
+              <Numeros
+                lista={(c.numeros ?? []).filter((n) => noPar(Object.keys(n.por_fonte).map(Number)))}
+                total={doPar?.numeros ?? c.numeros_total ?? 0}
+                comConversa={doPar?.numeros_com_conversa}
+                fontes={fontes}
+                par={par}
+              />
+              <Arquivos
+                lista={(c.arquivos ?? []).filter((a) => noPar(a.itens.map((i) => i.fonte_id)))}
+                total={doPar?.arquivos ?? c.arquivos_total ?? 0}
+                fontes={fontes}
+                par={par}
+              />
               {!!c.mesmo_aparelho?.length && <MesmoAparelho lista={c.mesmo_aparelho} fontes={fontes} />}
               {!!Object.keys(c.duplicatas ?? {}).length && (
                 <div id="s-repetidas" className="text-xs text-muted">
