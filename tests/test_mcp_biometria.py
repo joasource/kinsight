@@ -294,15 +294,16 @@ def test_marcas_do_analista(bio):
         r = fb.listar_rostos(ctx, caso.slug, rosto=gid, incluir_sugestoes=flag)
         g = r["rostos"][0]
         assert g["itens"] == 1 and g["n_rostos"] == 2 and g["tem_menor"] is True
-        assert g["nome_omitido"] == "há rosto marcado como menor" and "pessoa" not in g and "entidade_id" not in g
-        assert "identidade_sugerida" not in g and "rotulo_do_analista" not in g and "fotos_perfil" not in g
-        assert "SENTINELA" not in json.dumps(r) and "Pessoa Sintetica" not in json.dumps(r)
-    assert fb.listar_rostos(ctx, caso.slug, entidade_id=eid)["total"] == 0
+        # a marca "menor" só informa: nome, sugestões e fotos de perfil saem como nos demais grupos
+        assert g["pessoa"] == "Pessoa Sintetica Menor" and g["entidade_id"] == eid and len(g["fotos_perfil"]) == 1
+        assert ("identidade_sugerida" in g) == flag and ("rotulo_do_analista" in g) == flag
+        assert ("SENTINELA" in json.dumps(r)) == flag
+    assert fb.listar_rostos(ctx, caso.slug, entidade_id=eid)["total"] == 1
     achados = f.buscar_itens(ctx, caso.slug, rosto=gid)
     assert [i["id"] for i in achados["itens"]] == [a] and achados["itens"][0]["rostos"][0]["menor"] is True
-    assert "Pessoa Sintetica" not in json.dumps(achados)
+    assert achados["itens"][0]["rostos"][0]["pessoa"] == "Pessoa Sintetica Menor"
     linha = f.ler_item(ctx, caso.slug, a, contexto=0)["markdown"]
-    assert f"Rosto {gid} (marcado pelo analista como menor de idade" in linha and "Pessoa Sintetica" not in linha
+    assert f"Pessoa Sintetica Menor (Rosto {gid}, confirmado pelo analista; marcado pelo analista como menor" in linha
     for fora in (b, c):
         assert "Rostos:" not in f.ler_item(ctx, caso.slug, fora, contexto=0)["markdown"]
 

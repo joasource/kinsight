@@ -74,16 +74,13 @@ def _em_lotes(ids: list[int]):
         yield ",".join("?" * len(lote)), lote
 
 
-def _nome_visivel(estado: str, entidade_estado: str | None, nome: str | None, tem_menor: bool) -> str | None:
-    """O nome que o grupo pode mostrar: só confirmado pelo analista e com a pessoa ativa. Grupo com rosto marcado
-    como menor de idade não leva nome nem quando confirmado."""
-    if tem_menor:
-        return None
+def _nome_visivel(estado: str, entidade_estado: str | None, nome: str | None) -> str | None:
+    """O nome que o grupo pode mostrar: só confirmado pelo analista e com a pessoa ativa."""
     return nome if estado == "confirmada" and entidade_estado == "ativa" else None
 
 
 def _grupos_com_menor(conn: sqlite3.Connection) -> set[int]:
-    # vale o grupo inteiro, mesmo que o rosto marcado esteja numa fonte fora do caso
+    # a marca é só informação para quem lê: não esconde nome, sugestão nem foto (decisão do analista)
     return {
         r[0]
         for r in conn.execute(
@@ -145,7 +142,7 @@ def vozes_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, dict]
         ):
             out[r["audio_id"]] = {
                 "voz_id": r["voz_id"],
-                "pessoa": _nome_visivel(r["estado"], r["entidade_estado"], r["entidade_nome"], False),
+                "pessoa": _nome_visivel(r["estado"], r["entidade_estado"], r["entidade_nome"]),
                 "similaridade": r["similaridade"],
                 "fixo": bool(r["fixo"]),
                 # só o 0: "confere" equivaleria a sugerir que a voz é a do número do remetente
@@ -156,13 +153,12 @@ def vozes_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, dict]
 
 def rostos_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list[dict]]:
     """Os rostos agrupados de cada item, na ordem dos anexos. A mesma foto em dois anexos conta uma vez."""
-    menores = _grupos_com_menor(conn) if ids else set()
     out: dict[int, list[dict]] = {}
     vistos: set[tuple[int, int]] = set()
     for marcas, lote in _em_lotes(ids):
         for r in conn.execute(
             "SELECT x.audio_id, x.id AS anexo_id, ro.id AS rosto_id, ro.tempo, ro.inicio, ro.fim, m.grupo_id, "
-            "m.similaridade, m.fixo, g.estado, e.estado AS entidade_estado, e.nome AS entidade_nome "
+            "ro.marca, m.similaridade, m.fixo, g.estado, e.estado AS entidade_estado, e.nome AS entidade_nome "
             "FROM anexos x JOIN rosto_origens o ON o.anexo_id = x.id JOIN rostos ro ON ro.arquivo_id = o.arquivo_id "
             "JOIN rosto_membros m ON m.rosto_id = ro.id JOIN rosto_grupos g ON g.id = m.grupo_id "
             f"LEFT JOIN entidades e ON e.id = g.entidade_id WHERE x.audio_id IN ({marcas}) AND {_ROSTO_VALE} "
@@ -172,9 +168,8 @@ def rostos_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list
             if (r["audio_id"], r["rosto_id"]) in vistos:
                 continue
             vistos.add((r["audio_id"], r["rosto_id"]))
-            menor = r["grupo_id"] in menores
             item: dict = {"rosto": r["grupo_id"]}
-            if pessoa := _nome_visivel(r["estado"], r["entidade_estado"], r["entidade_nome"], menor):
+            if pessoa := _nome_visivel(r["estado"], r["entidade_estado"], r["entidade_nome"]):
                 item["pessoa"] = pessoa
             item["semelhanca"] = None if r["similaridade"] is None else round(r["similaridade"], 2)
             if r["fixo"]:
@@ -183,7 +178,7 @@ def rostos_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int, list
             for campo, valor in (("instante", r["tempo"]), ("de", r["inicio"]), ("ate", r["fim"])):
                 if valor is not None:
                     item[campo] = mmss(valor)
-            if menor:
+            if r["marca"] == "menor":
                 item["menor"] = True
             out.setdefault(r["audio_id"], []).append(item)
     return out
@@ -217,10 +212,9 @@ def linha_rostos(lista: list[dict]) -> str:
     partes = []
     for r in lista[:LIM_ROSTOS_POR_ITEM]:
         nome = r.get("pessoa") or f"Rosto {r['rosto']}"
-        if r.get("pessoa"):
-            dentro = [f"Rosto {r['rosto']}, confirmado pelo analista"]
-        else:
-            dentro = ["marcado pelo analista como menor de idade" if r.get("menor") else "sem pessoa confirmada"]
+        dentro = [f"Rosto {r['rosto']}, confirmado pelo analista" if r.get("pessoa") else "sem pessoa confirmada"]
+        if r.get("menor"):
+            dentro.append("marcado pelo analista como menor de idade")
         if r["semelhanca"] is not None:
             dentro.append(f"semelhança {r['semelhanca']:.2f}".replace(".", ","))
         elif r.get("posto_pelo_analista"):
@@ -414,10 +408,7 @@ def _entrada(s: SessaoCaso, especie: str, g: dict, detalhar: bool, incluir_suges
     out: dict = {especie: g["id"], "rotulo": rotulo}
     if g["confirmado"]:
         out["situacao"] = f"confirmad{'a' if voz else 'o'} pelo analista"
-        if g["pessoa"]:
-            out |= {"pessoa": g["pessoa"], "entidade_id": g["entidade_id"]}
-        else:
-            out["nome_omitido"] = "há rosto marcado como menor"
+        out |= {"pessoa": g["pessoa"], "entidade_id": g["entidade_id"]}
     else:
         out["situacao"] = "sem pessoa confirmada"
     if g["menor"]:
@@ -438,10 +429,9 @@ def _entrada(s: SessaoCaso, especie: str, g: dict, detalhar: bool, incluir_suges
         out["uso"] = f"buscar_itens({especie}={g['id']})"
     if detalhar:
         out["por_conversa"], out["total_conversas"] = _por_conversa(s.conn, especie, g["id"], tz)
-        # a foto de perfil leva ao número (e ao nome): em grupo com menor não se aponta qual é
-        if not voz and not g["menor"]:
+        if not voz:
             out["fotos_perfil"] = [{"foto_id": i, "sha256": h} for i, h in sorted(t["perfis"].items())]
-    if incluir_sugestoes and not g["menor"]:
+    if incluir_sugestoes:
         if g["rotulo"] != rotulo:
             out["rotulo_do_analista"] = f"{g['rotulo']} (rótulo dado pelo analista; não confirma identidade)"
         sugestoes = (_sugestoes_voz if voz else _sugestoes_rosto)(s.conn, g["id"])
@@ -482,15 +472,14 @@ def _listar(
                 continue
             if conversa_id is not None and not t["na_conversa"]:
                 continue
-            menor = r["id"] in menores
-            nome = (r["estado"], r["entidade_estado"], r["entidade_nome"])
+            pessoa = _nome_visivel(r["estado"], r["entidade_estado"], r["entidade_nome"])
             g = {
                 "id": r["id"],
                 "rotulo": r["rotulo"],
                 "entidade_id": r["entidade_id"],
-                "menor": menor,
-                "confirmado": _nome_visivel(*nome, False) is not None,
-                "pessoa": _nome_visivel(*nome, menor),
+                "menor": r["id"] in menores,
+                "confirmado": pessoa is not None,
+                "pessoa": pessoa,
                 "totais": t,
             }
             # o filtro por pessoa só casa com o nome que pode sair: senão a lista vazia ou não revelaria quem é
