@@ -421,7 +421,7 @@ def test_leitura_diz_quem_fala_so_com_voz_confirmada_e_pista_nas_demais(mcp_ok):
         return seg.strip().removeprefix("Falante (voz): ") if seg.strip().startswith("Falante (voz):") else None
 
     assert "Pessoa Sintética A (voz confirmada pelo analista" in falante_do("confirmada")
-    assert "Voz 3 (voz #" in falante_do("pista") and "sem pessoa confirmada" in falante_do("pista")
+    assert f"Voz {ids['voz_pista']} (voz #" in falante_do("pista") and "sem pessoa confirmada" in falante_do("pista")
     assert falante_do("sem_voz") is None
     # a pessoa gravada e a sugestão da voz sem confirmação nunca viram nome
     assert "Pessoa Sintética B" not in r["markdown"] and "AVISO" not in r["markdown"]
@@ -441,7 +441,7 @@ def test_ler_item_e_busca_trazem_o_falante_e_so_nos_itens_com_voz(mcp_ok):
         r = f.buscar_itens(ctx, caso.slug, "gravacao sintetica falada", compacto=compacto)
         por_id = {i["id"]: i for i in r["itens"]}
         assert por_id[ids["confirmada"]]["falante_voz"].startswith("Pessoa Sintética A (voz confirmada")
-        assert por_id[ids["pista"]]["falante_voz"].startswith("Voz 3 (voz #")
+        assert por_id[ids["pista"]]["falante_voz"].startswith(f"Voz {ids['voz_pista']} (voz #")
         assert "falante_voz" not in por_id[ids["sem_voz"]] and "aviso_voz" in r
         assert "Pessoa Sintética B" not in json.dumps(r)
 

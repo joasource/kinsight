@@ -13,7 +13,9 @@ AVISO = (
 AVISO_VOZ = (
     "Falante (voz) vem do agrupamento dos áudios por semelhança de voz: é pista, não perícia de comparação de "
     "locutor. Nome de pessoa só aparece quando o analista confirmou a voz; 'Voz N' é um grupo sem pessoa "
-    "confirmada. Remetente (quem enviou) e falante (quem fala) podem ser diferentes."
+    "confirmada. Remetente (quem enviou) e falante (quem fala) podem ser diferentes. A semelhança (até 1) é a do "
+    "áudio com o grupo, não a certeza de quem fala; o aviso de que não é a voz mais comum do remetente pede que se "
+    "ouça o áudio, e a falta dele não quer dizer que a voz confere."
 )
 AVISO_TRIAGEM_IA = (
     "triagem_ia é a classificação automática gerada pela IA (escala de 0 a 3: 0 sem relação, 1 contexto, "
@@ -29,16 +31,6 @@ ORIGEM = {
 }
 TRECHO = 400
 TRECHO_COMPACTO = 120
-
-
-def falante_voz(f: dict) -> str:
-    """O falante de um áudio em uma frase só (a mesma no markdown e no JSON, para a saída não variar).
-
-    Nome só com a voz confirmada pelo analista; sem confirmação sai o rótulo do grupo, dito como pista. Mesmo
-    confirmada, a frase lembra que é semelhança de voz: o nome vale para todos os áudios do grupo no caso."""
-    if f.get("pessoa"):
-        return f"{f['pessoa']} (voz confirmada pelo analista; pista por semelhança de voz, não perícia de locutor)"
-    return f"{f['rotulo']} (voz #{f['voz_id']} sem pessoa confirmada; pista por semelhança de voz)"
 
 
 def estado_triagem_ia(triagem: str | None) -> tuple[str, str]:

@@ -19,6 +19,18 @@ from kinsight.export.markdown.pacote import _blocos
 from kinsight.export.markdown.selecao import ParamsMarkdown, conversas_selecionaveis, itens_da_conversa
 from kinsight.ingest.paths import format_phone
 from kinsight.mcp.barreira import liberado
+from kinsight.mcp.biometria import (
+    AVISO_ROSTO,
+    LIM_ROSTOS_POR_ITEM,
+    aviso_fusao,
+    frase_voz,
+    ids_da_voz,
+    ids_do_rosto,
+    linha_rostos,
+    resolver_grupo,
+    rostos_dos_itens,
+    vozes_dos_itens,
+)
 from kinsight.mcp.formato import (
     AVISO,
     AVISO_TRIAGEM_IA,
@@ -26,7 +38,6 @@ from kinsight.mcp.formato import (
     TRECHO_COMPACTO,
     basicos,
     estado_triagem_ia,
-    falante_voz,
     linha_triagem_ia,
     normalizar,
     referencias,
@@ -39,7 +50,6 @@ from kinsight.midia import CATEGORIAS as CATEGORIAS_MIDIA
 from kinsight.pipeline.conteudo import Remetentes
 from kinsight.query import BASE_FROM, Filtros, ativa, principal
 from kinsight.stats.painel.faixa import cabecalho
-from kinsight.vozes.falantes import falantes
 
 LIM_BUSCA = 50
 LIM_CONVERSAS = 200
@@ -179,6 +189,8 @@ def buscar_itens(
     analisado: bool | None = None,
     na_imagem: list[str] | None = None,
     com_midia: bool | None = None,
+    voz: int | None = None,
+    rosto: int | None = None,
 ) -> dict:
     estados_validos = ("pendente", "confirmado", "ajustado", "descartado")
     if modo not in ("exata", "semantica", "hibrida"):
@@ -216,13 +228,14 @@ def buscar_itens(
         )
     tem_filtro_ia = bool(niveis_ia or llm_rel_min is not None or categorias_ia or triagem_ia or analisado is not None)
     tem_filtro_midia = bool(na_imagem or com_midia is not None)
+    tem_grupo = voz is not None or rosto is not None
     if not consulta and not (
-        identificador or marcadores or relevancia_min is not None or tem_filtro_ia or tem_filtro_midia
+        identificador or marcadores or relevancia_min is not None or tem_filtro_ia or tem_filtro_midia or tem_grupo
     ):
         raise ErroFerramenta(
             "Informe o que buscar (consulta), um identificador (tipo:valor), marcadores, relevancia_min, um filtro "
-            "de mídia (na_imagem, com_midia) ou de triagem da IA (llm_relevancia, llm_rel_min, categorias_ia, "
-            "triagem_ia, analisado)."
+            "de mídia (na_imagem, com_midia), um grupo de voz ou de rosto (voz, rosto) ou de triagem da IA "
+            "(llm_relevancia, llm_rel_min, categorias_ia, triagem_ia, analisado)."
         )
     if not consulta and modo != "exata":
         raise ErroFerramenta("Sem consulta de texto só vale o modo exata (a busca por significado precisa do texto).")
@@ -244,7 +257,7 @@ def buscar_itens(
         "incluir_sugestoes": bool(incluir_sugestoes), "llm_relevancia": niveis_ia or None,
         "llm_rel_min": llm_rel_min, "categorias_ia": categorias_ia or None,
         "triagem_ia": triagem_ia or None, "analisado": analisado,
-        "na_imagem": na_imagem or None, "com_midia": com_midia,
+        "na_imagem": na_imagem or None, "com_midia": com_midia, "voz": voz, "rosto": rosto,
     }  # fmt: skip
     with SessaoCaso(ctx, caso, "buscar_itens", params) as s:
         if (
@@ -255,7 +268,9 @@ def buscar_itens(
             # caso voltaria pela busca.
             raise ErroFerramenta(f"A fonte {fonte_id} está fora do caso.")
         tipo_id, valor_id = normalizar_identificador(s.conn, identificador) if identificador else (None, None)
+        do_grupo, fundidos = _itens_dos_grupos(s, voz, rosto)
         f = Filtros(
+            ids=do_grupo,
             q=consulta,
             identificador=f"{tipo_id}:{valor_id}" if tipo_id else None,
             tag=marcadores,
@@ -299,13 +314,36 @@ def buscar_itens(
             centrar_trechos(s.conn, itens, tipo_id, valor_id, compacto)
             resp["identificador"] = f"{tipo_id}:{valor_id}"
             resp["leitura"] = leitura(s.conn)
+        if fundidos:
+            resp["grupo"] = fundidos
         if any("falante_voz" in i for i in itens):
             resp["aviso_voz"] = AVISO_VOZ
+        if any("rostos" in i for i in itens):
+            resp["aviso_rosto"] = AVISO_ROSTO
         if any("triagem_ia" in i for i in itens):
             resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         if agrupar_por_conversa:
             resp["por_conversa"] = _por_conversa(s, f)
         return s.saida(resp, ids)
+
+
+def _itens_dos_grupos(s, voz: int | None, rosto: int | None) -> tuple[list[int] | None, dict]:
+    """Os itens dos grupos pedidos (voz e rosto juntos: os dois no mesmo item) e o aviso dos grupos fundidos.
+
+    ``None`` é "sem filtro de grupo"; lista vazia é "nenhum item" e não pode virar ``None``."""
+    ids: set[int] | None = None
+    fundidos, usados = {}, {}
+    for especie, pedido, itens_de in (("voz", voz, ids_da_voz), ("rosto", rosto, ids_do_rosto)):
+        if pedido is None:
+            continue
+        usados[especie] = resolver_grupo(s.conn, especie, pedido)[0]
+        if usados[especie] != pedido:
+            fundidos[especie] = aviso_fusao(especie, pedido, usados[especie])
+        do_grupo = set(itens_de(s.conn, usados[especie]))
+        ids = do_grupo if ids is None else ids & do_grupo
+    if usados:
+        s.params["grupos"] = usados
+    return None if ids is None else sorted(ids), fundidos
 
 
 def _remetente(i: dict) -> str | None:
@@ -390,7 +428,8 @@ def _midia_dos_itens(conn: sqlite3.Connection, achados: list[dict]) -> dict[int,
 
 def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: bool = False) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
-    vozes = falantes(s.conn, ids)
+    vozes = vozes_dos_itens(s.conn, ids)
+    rostos = rostos_dos_itens(s.conn, ids)
     marcas = _marcadores_dos_itens(s.conn, ids)
     herdados = _herdados_dos_itens(s.conn, ids) if incluir_sugestoes else {}
     midias = _midia_dos_itens(s.conn, achados)
@@ -403,6 +442,7 @@ def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: 
             "similaridade": (i.get("busca") or {}).get("similaridade"),
         }
         | _campo_voz(vozes.get(i["id"]))
+        | _campo_rostos(rostos.get(i["id"]))
         | ({"marcadores": marcas[i["id"]]} if i["id"] in marcas else {})
         | (_triagem_ia_item(i, herdados.get(i["id"])) if incluir_sugestoes else {})
         for i in achados
@@ -423,14 +463,27 @@ def _marcadores_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int,
 
 def _campo_voz(f: dict | None) -> dict:
     """``falante_voz`` só no item que tem voz: sem a chave nos demais, que poupa espaço no modo compacto."""
-    return {"falante_voz": falante_voz(f)} if f else {}
+    return {"falante_voz": frase_voz(f)} if f else {}
+
+
+def _campo_rostos(lista: list[dict] | None, compacto: bool = False) -> dict:
+    """``rostos`` só no item que tem rosto agrupado; no modo compacto, uma frase."""
+    if not lista:
+        return {}
+    if compacto:
+        return {"rostos": linha_rostos(lista)}
+    out: dict = {"rostos": lista[:LIM_ROSTOS_POR_ITEM]}
+    if len(lista) > LIM_ROSTOS_POR_ITEM:
+        out["rostos_omitidos"] = len(lista) - LIM_ROSTOS_POR_ITEM
+    return out
 
 
 def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str, incluir_sugestoes: bool = False) -> list[dict]:
     """Só o que se precisa para contar e localizar: sem link, fonte, hashes, origem e anexos. Mensagem repetida na
     mesma página (a mesma lista reenviada a vários grupos) vira ``{"igual_a": <id da 1ª>}`` em vez do trecho."""
     base = basicos(s.conn, ids, s.cc.timezone)
-    vozes = falantes(s.conn, ids)
+    vozes = vozes_dos_itens(s.conn, ids)
+    rostos = rostos_dos_itens(s.conn, ids)
     midias = _midia_dos_itens(s.conn, achados)
     vistos: dict[str, int] = {}
     itens = []
@@ -451,6 +504,7 @@ def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str, incluir_
                 "trecho": t,
             }
             | _campo_voz(vozes.get(i["id"]))
+            | _campo_rostos(rostos.get(i["id"]), compacto=True)
             | (_triagem_ia_item(i, compacto=True) if incluir_sugestoes else {})
         )
         if modo != "exata":
@@ -490,28 +544,31 @@ def _markdown_itens(
     cabecalho_email: bool,
     incluir_triagem_ia: bool = False,
 ):
-    """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz voz ou triagem da IA.
+    """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz voz, rosto ou triagem da IA.
 
-    As linhas "Falante (voz)" e "Triagem IA" são acrescentadas aqui e não no formato do pacote: o Pacote para IA e
-    seu manifesto não mudam. Vêm logo depois do cabeçalho do item."""
+    As linhas "Falante (voz)", "Rostos" e "Triagem IA" são acrescentadas aqui e não no formato do pacote: o Pacote
+    para IA e seu manifesto não mudam. Vêm logo depois do cabeçalho do item."""
     p = ParamsMarkdown(conversas=[conversa_id])
     c = {"id": conversa_id, "categoria": "emails" if cabecalho_email else "conversa"}
     blocos, _, _ = _blocos(conn, p, cc.timezone, c, Remetentes(conn))
     por_id = {b.id: b for b in blocos}
     escolhidos = [por_id[r["id"]] for r in rows if r["id"] in por_id]
     ids = [b.id for b in escolhidos]
-    vozes = falantes(conn, ids)
+    vozes = vozes_dos_itens(conn, ids)
+    rostos = rostos_dos_itens(conn, ids)
     triagens = _triagem_ia_lote(conn, ids) if incluir_triagem_ia else {}
     for b in escolhidos:
         extras = []
         if b.id in vozes:
-            extras.append(f"  Falante (voz): {falante_voz(vozes[b.id])}")
+            extras.append(f"  Falante (voz): {frase_voz(vozes[b.id])}")
+        if b.id in rostos:
+            extras.append(f"  Rostos: {linha_rostos(rostos[b.id])}")
         if b.id in triagens:
             extras.append(linha_triagem_ia(triagens[b.id]))
         if extras:
             cabeca, _, resto = b.texto.partition("\n")
             b.texto = "\n".join([cabeca, *extras, *([resto] if resto else [])])
-    return escolhidos, bool(vozes), bool(triagens)
+    return escolhidos, bool(vozes), bool(rostos), bool(triagens)
 
 
 def _tem_email(conn: sqlite3.Connection, conversa_id: int) -> bool:
@@ -550,7 +607,7 @@ def ler_conversa(
             "SELECT nome, rotulo, numero, jid, tipo, app FROM conversas WHERE id = ?", (conversa_id,)
         ).fetchone()
         email = _tem_email(s.conn, conversa_id)
-        blocos, tem_voz, tem_triagem = _markdown_itens(
+        blocos, tem_voz, tem_rosto, tem_triagem = _markdown_itens(
             s.conn, s.cc, conversa_id, rows, email, incluir_triagem_ia=bool(incluir_sugestoes)
         )
         pagina, usados, truncado, proximo = [], 0, False, None
@@ -578,6 +635,8 @@ def ler_conversa(
         }
         if tem_voz and any("  Falante (voz): " in b.texto for b in pagina):
             resp["aviso_voz"] = AVISO_VOZ
+        if tem_rosto and any("  Rostos: " in b.texto for b in pagina):
+            resp["aviso_rosto"] = AVISO_ROSTO
         if tem_triagem and any("  Triagem IA (" in b.texto for b in pagina):
             resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         return s.saida(resp, [b.id for b in pagina], truncado)
@@ -637,7 +696,7 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_
         if pos is None:
             raise ErroFerramenta(f"Item #{item_id} fora do recorte padrão (por exemplo, atividade do aparelho).")
         janela = rows[max(0, pos - contexto) : pos + contexto + 1]
-        blocos, tem_voz, tem_triagem = _markdown_itens(
+        blocos, tem_voz, tem_rosto, tem_triagem = _markdown_itens(
             s.conn, s.cc, cid, janela, _tem_email(s.conn, cid), incluir_triagem_ia=bool(incluir_sugestoes)
         )
         ids = [b.id for b in blocos]
@@ -655,6 +714,8 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_
                 resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         if tem_voz:
             resp["aviso_voz"] = AVISO_VOZ
+        if tem_rosto:
+            resp["aviso_rosto"] = AVISO_ROSTO
         return s.saida(resp, ids)
 
 

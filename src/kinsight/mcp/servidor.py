@@ -22,6 +22,7 @@ from kinsight.auth import usuario_do_token
 from kinsight.config import Config, get_config
 from kinsight.db import connect
 from kinsight.mcp import analise as fa
+from kinsight.mcp import biometria as fb
 from kinsight.mcp import ferramentas as f
 from kinsight.mcp import identificadores as fi
 from kinsight.mcp import imagens as fim
@@ -37,7 +38,11 @@ INSTRUCOES = (
     "para achar conversas, buscar_itens para procurar e ler_conversa/ler_item para ler. Todo item vem com o número "
     "(#N), o SHA-256 e a origem no relatório de extração: cite sempre o número do item. Áudio com voz agrupada traz "
     "o falante (voz): nome só se o analista confirmou a voz, senão 'Voz N'; é pista, não perícia de locutor, e "
-    "pode diferir do remetente. Para saber quem se liga a quem use rede_vinculos e rede_caminho (comunicação "
+    "pode diferir do remetente. Imagem ou vídeo com rosto agrupado traz a linha Rostos: nome só se o analista "
+    "confirmou o grupo, senão 'Rosto N'; é pista, não perícia. listar_vozes e listar_rostos mostram os grupos, "
+    "inclusive os não confirmados, e buscar_itens(voz=N ou rosto=N) traz os itens de um grupo; o número do grupo "
+    "pode mudar (cite os itens) e sugestão de identidade não é fato. "
+    "Para saber quem se liga a quem use rede_vinculos e rede_caminho (comunicação "
     "observada: não prova relação pessoal); o que vier como sugestão da IA não é fato. Antes de analisar, veja o que o "
     "analista já decidiu com resumo_analise. Para ver a triagem da IA (relevância 0 a 3, categorias, resumo e estado), "
     "passe incluir_sugestoes=true em buscar_itens, ler_conversa ou ler_item; ela é distinta da relevância do "
@@ -134,6 +139,8 @@ def criar_servidor_mcp() -> FastMCP:
         analisado: bool | None = None,
         na_imagem: list[str] | None = None,
         com_midia: bool | None = None,
+        voz: int | None = None,
+        rosto: int | None = None,
     ) -> str:
         """Busca itens por palavras (modo "exata"), por significado ("semantica") ou ambas ("hibrida").
         Datas AAAA-MM-DD no fuso do caso. Até 50 itens por chamada: para mais, repita com offset.
@@ -177,7 +184,12 @@ def criar_servidor_mcp() -> FastMCP:
         da mídia (OCR, fala do vídeo ou descrição por IA). na_imagem=[...] filtra pelas categorias que a IA de visão
         detectou (documento_pessoal, comprovante_financeiro, dinheiro, arma, droga, veiculo, placa, nudez, pessoa,
         local, conversa, outro; qualquer uma) e com_midia=true/false filtra se há texto extraído. Valem sem consulta
-        no modo exata."""
+        no modo exata.
+
+        voz=N e rosto=N: só os itens do grupo de voz ou de rosto (números de listar_vozes/listar_rostos ou da linha
+        de um item); juntos, só os itens que têm os dois. Valem sem consulta (modo exata) e combinam com os demais
+        filtros. Item com rosto agrupado traz rostos (nome só se o analista confirmou o grupo; senão só o número):
+        é pista por semelhança, não perícia."""
         return await _rodar(
             f.buscar_itens, caso=caso, consulta=consulta, modo=modo, conversa_id=conversa_id, fonte_id=fonte_id,
             tipos=tipos, de=de, ate=ate, limite=limite, offset=offset, compacto=compacto,
@@ -185,7 +197,7 @@ def criar_servidor_mcp() -> FastMCP:
             marcadores=marcadores, relevancia_min=relevancia_min,
             incluir_sugestoes=incluir_sugestoes, llm_relevancia=llm_relevancia,
             llm_rel_min=llm_rel_min, categorias_ia=categorias_ia, triagem_ia=triagem_ia, analisado=analisado,
-            na_imagem=na_imagem, com_midia=com_midia,
+            na_imagem=na_imagem, com_midia=com_midia, voz=voz, rosto=rosto,
         )  # fmt: skip
 
     @mcp.tool()
@@ -317,6 +329,7 @@ def criar_servidor_mcp() -> FastMCP:
         """Lê os itens da conversa em ordem cronológica (markdown). Se vier proximo_offset, chame de novo com ele.
         Áudio com voz agrupada traz a linha "Falante (voz)": nome só se o analista confirmou a voz; "Voz N" é um
         grupo sem pessoa confirmada. É pista, não perícia de locutor, e quem fala pode não ser o remetente.
+        Imagem ou vídeo com rosto agrupado traz a linha "Rostos" ("Rosto N" é grupo sem pessoa confirmada).
         incluir_sugestoes=true acrescenta a linha "Triagem IA" (relevância 0 a 3, estado, categorias e resumo)."""
         return await _rodar(
             f.ler_conversa, caso=caso, conversa_id=conversa_id, de=de, ate=ate, offset=offset,
@@ -326,7 +339,8 @@ def criar_servidor_mcp() -> FastMCP:
     @mcp.tool()
     async def ler_item(caso: str, item_id: int, contexto: int = 3, incluir_sugestoes: bool = False) -> str:
         """Um item (pelo número #N) com as mensagens vizinhas da mesma conversa. Áudio com voz agrupada traz a linha
-        "Falante (voz)" (nome só se o analista confirmou a voz; senão "Voz N", pista e não perícia de locutor).
+        "Falante (voz)" (nome só se o analista confirmou a voz; senão "Voz N", pista e não perícia de locutor), e
+        com rosto agrupado a linha "Rostos" (mesma regra: "Rosto N" sem pessoa confirmada).
         incluir_sugestoes=true traz triagem_ia detalhada do item (relevância 0 a 3, estado, categorias, resumo,
         trechos conferidos, menções com pessoas só quando confirmadas, modelo e versão do prompt) e a linha
         "Triagem IA" na janela."""
@@ -338,6 +352,50 @@ def criar_servidor_mcp() -> FastMCP:
     async def listar_pessoas(caso: str, busca: str | None = None, tipo: str | None = None, limite: int = 100) -> str:
         """Pessoas e organizações confirmadas no caso, com apelidos, telefones e nº de citações."""
         return await _rodar(f.listar_pessoas, caso=caso, busca=busca, tipo=tipo, limite=limite)
+
+    @mcp.tool()
+    async def listar_vozes(
+        caso: str,
+        voz: int | None = None,
+        conversa_id: int | None = None,
+        entidade_id: int | None = None,
+        confirmadas: bool | None = None,
+        incluir_sugestoes: bool = False,
+        limite: int = 30,
+        offset: int = 0,
+    ) -> str:
+        """Grupos de voz do caso (áudios agrupados por semelhança), inclusive os não confirmados, que saem sem nome
+        ("Voz N"). Cada um traz itens, conversas, período e semelhança média; as contagens são do caso inteiro.
+        Filtros: conversa_id (vozes que falam nela), entidade_id (pessoa confirmada, de listar_pessoas) e
+        confirmadas. voz=N detalha um grupo, com por_conversa. Os áudios: buscar_itens(voz=N). É pista, não perícia
+        de locutor. incluir_sugestoes=true acrescenta identidade_sugerida e rotulo_do_analista, que NÃO confirmam
+        quem é."""
+        return await _rodar(
+            fb.listar_vozes, caso=caso, voz=voz, conversa_id=conversa_id, entidade_id=entidade_id,
+            confirmadas=confirmadas, incluir_sugestoes=incluir_sugestoes, limite=limite, offset=offset,
+        )  # fmt: skip
+
+    @mcp.tool()
+    async def listar_rostos(
+        caso: str,
+        rosto: int | None = None,
+        conversa_id: int | None = None,
+        entidade_id: int | None = None,
+        confirmados: bool | None = None,
+        incluir_sugestoes: bool = False,
+        limite: int = 30,
+        offset: int = 0,
+    ) -> str:
+        """Grupos de rosto do caso (imagens e vídeos agrupados por semelhança), inclusive os não confirmados, que
+        saem sem nome ("Rosto N"). Cada um traz itens, conversas, período, fotos, vídeos e fotos de perfil; as
+        contagens são do caso inteiro. Filtros: conversa_id, entidade_id (pessoa confirmada) e confirmados. rosto=N
+        detalha um grupo, com por_conversa e os foto_id das fotos de perfil (para ler_foto_perfil). Os itens:
+        buscar_itens(rosto=N). É pista, não perícia de reconhecimento facial. incluir_sugestoes=true acrescenta
+        identidade_sugerida e rotulo_do_analista, que NÃO confirmam quem é."""
+        return await _rodar(
+            fb.listar_rostos, caso=caso, rosto=rosto, conversa_id=conversa_id, entidade_id=entidade_id,
+            confirmados=confirmados, incluir_sugestoes=incluir_sugestoes, limite=limite, offset=offset,
+        )  # fmt: skip
 
     @mcp.tool()
     async def listar_fotos_perfil(
