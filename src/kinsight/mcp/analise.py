@@ -157,6 +157,9 @@ def resumo_analise(ctx: Contexto, caso: str) -> dict:
                 ).fetchone()[0],
             },
             "vozes_confirmadas": c.execute("SELECT count(*) FROM vozes WHERE estado = 'confirmada'").fetchone()[0],
+            "rostos_confirmados": c.execute("SELECT count(*) FROM rosto_grupos WHERE estado = 'confirmada'").fetchone()[
+                0
+            ],
         }
         return s.saida(resp, [])
 
