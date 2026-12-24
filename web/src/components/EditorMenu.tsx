@@ -1,9 +1,9 @@
 import clsx from "clsx";
-import { ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, Star } from "lucide-react";
+import { ArrowDownUp, ChevronDown, ChevronUp, Eye, EyeOff, GripVertical, Star } from "lucide-react";
 import { useState } from "react";
 import { arrastarPorToque } from "@/lib/arrastar";
 import { GRUPOS, SECOES, useMenu, type Pagina } from "@/lib/paginas";
-import { definir, usePreferencias, type ModoLayout } from "@/lib/preferencias";
+import { definir, mudadas, travada, usePreferencias, voltarPadrao, type ModoLayout } from "@/lib/preferencias";
 
 // Editor do menu: mostra as páginas como o layout escolhido as organiza (seções do Clássico ou grupos do Abas) e
 // deixa ordenar (arrastando ou pelas setas, no celular e pelo teclado), esconder, favoritar e, no modo completo,
@@ -26,10 +26,26 @@ function listas(layout: ModoLayout, todas: Linha[], favoritos: readonly string[]
     ...(fav.paginas.length ? [fav] : []),
     ...SECOES.map((s) => ({
       chave: s.id,
-      rotulo: s.rotulo || (s.id === "admin" ? "Administração" : "Principal"),
+      rotulo: s.rotulo || "Início",
       paginas: todas.filter((p) => p.secao === s.id && !p.favorita),
     })).filter((l) => l.paginas.length),
   ];
+}
+
+/** Desfaz só a reordenação (favoritos, nomes, escondidas e página inicial ficam). Sem ordem própria, não há o que desfazer. */
+export function BotaoOrdemPadrao() {
+  usePreferencias(); // redesenha quando a ordem muda
+  return (
+    <button
+      type="button"
+      className="btn btn-ghost px-2 py-1 text-xs"
+      disabled={travada("navegacao.ordem") || !mudadas().includes("navegacao.ordem")}
+      onClick={() => voltarPadrao(["navegacao.ordem"])}
+      title="Volta à ordem padrão das páginas, nos dois layouts (Clássico e Abas). Favoritos, nomes, páginas escondidas e página inicial ficam como estão."
+    >
+      <ArrowDownUp className="size-3.5" /> Ordem padrão
+    </button>
+  );
 }
 
 export function EditorMenu({ layout, compacto }: { layout: ModoLayout; compacto?: boolean }) {

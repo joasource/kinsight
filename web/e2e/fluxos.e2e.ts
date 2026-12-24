@@ -187,9 +187,91 @@ test("Menu lateral: recolhe em trilho de ícones, mantém os links por nome e le
   await page.reload();
   await assentar(page);
   await expect(barra).toHaveAttribute("data-retraido", "true"); // a escolha ficou guardada
+  // Espera gravar antes de sair: sem isso o menu ficava recolhido para os testes seguintes.
+  const reabriu = page.waitForResponse((r) => r.url().includes("/api/preferencias/") && r.request().method() === "PUT");
   await page.getByRole("button", { name: "Ir para item ou anexo" }).click(); // a lupa reabre o menu e foca o campo
   await expect(barra).toHaveAttribute("data-retraido", "false");
   await expect(page.getByPlaceholder("Ir para item ou anexo…")).toBeFocused();
+  await reabriu;
+});
+
+// Seções do menu do Clássico: recolhem pelo título, a escolha fica e a seção da página aberta nunca some.
+test("Menu lateral: seções na ordem, recolher lembra ao recarregar e a da página aberta aparece", async ({ page }) => {
+  const barra = page.locator("aside.k-menu");
+  const abrirGaveta = async () => {
+    await assentar(page);
+    if (celular(page)) await page.getByRole("button", { name: "Abrir o menu" }).click();
+  };
+  const gravacao = () => page.waitForResponse((r) => r.url().includes("/api/preferencias/") && r.request().method() === "PUT");
+  await page.goto("/");
+  await abrirGaveta();
+  await expect(barra.locator("button.k-secao")).toHaveText([
+    "Leitura",
+    "Acervos",
+    "Análise por IA",
+    "Quem é quem",
+    "Vínculos",
+    "Entregas",
+    "Preparação do caso",
+    "Administração",
+  ]);
+  const acervos = barra.getByRole("button", { name: "Acervos" });
+  const fotos = barra.getByRole("link", { name: "Fotos", exact: true });
+  await expect(acervos).toHaveAttribute("aria-expanded", "true");
+  let gravou = gravacao();
+  await acervos.click();
+  await expect(fotos).toHaveCount(0);
+  await gravou;
+  await page.reload();
+  await abrirGaveta();
+  await expect(acervos).toHaveAttribute("aria-expanded", "false");
+  await expect(fotos).toHaveCount(0);
+
+  await page.goto("/fotos");
+  await abrirGaveta();
+  await expect(acervos).toHaveAttribute("aria-expanded", "true");
+  await expect(fotos).toBeVisible();
+
+  // Fora da seção ela volta a fechada (o que foi salvo não mudou); reabre para deixar a preferência como estava.
+  await page.goto("/");
+  await abrirGaveta();
+  await expect(acervos).toHaveAttribute("aria-expanded", "false");
+  gravou = gravacao();
+  await acervos.click();
+  await expect(fotos).toBeVisible();
+  await gravou;
+});
+
+// "Ordem padrão" desfaz só a reordenação: o favorito que a pessoa marcou continua.
+test("Menu lateral: Ordem padrão desfaz a reordenação e mantém os favoritos", async ({ page }) => {
+  test.skip(celular(page), "o editor é o mesmo no celular");
+  const gravacao = () => page.waitForResponse((r) => r.url().includes("/api/preferencias/") && r.request().method() === "PUT");
+  const barra = page.locator("aside.k-menu");
+  const leitura = async () => (await barra.locator("nav a").allInnerTexts()).filter((t) => ["Análise", "Leitor", "Conversas", "Explorador"].includes(t));
+  await page.goto("/");
+  await assentar(page);
+  expect(await leitura()).toEqual(["Análise", "Leitor", "Conversas", "Explorador"]);
+  await barra.getByRole("button", { name: "Organizar o menu" }).click();
+  const ordemPadrao = barra.getByRole("button", { name: "Ordem padrão" });
+  await expect(ordemPadrao).toBeDisabled();
+  let gravou = gravacao();
+  await barra.getByRole("button", { name: "Descer Análise" }).click();
+  await barra.getByRole("button", { name: "Favoritar Rede" }).click();
+  await gravou;
+  await barra.getByRole("button", { name: "Concluir a organização do menu" }).click();
+  expect(await leitura()).toEqual(["Leitor", "Análise", "Conversas", "Explorador"]);
+  await barra.getByRole("button", { name: "Organizar o menu" }).click();
+  gravou = gravacao();
+  await ordemPadrao.click();
+  await gravou;
+  await expect(ordemPadrao).toBeDisabled();
+  await barra.getByRole("button", { name: "Concluir a organização do menu" }).click();
+  expect(await leitura()).toEqual(["Análise", "Leitor", "Conversas", "Explorador"]);
+  await expect(barra.locator("nav a").first()).toHaveText("Rede"); // o favorito ficou no alto
+  await barra.getByRole("button", { name: "Organizar o menu" }).click(); // deixa como estava
+  gravou = gravacao();
+  await barra.getByRole("button", { name: "Tirar dos favoritos Rede" }).click();
+  await gravou;
 });
 
 test("Leitor: conversa enorme desenha só uma janela e continua navegável (saltar, nível, ir ao fim)", async ({ page }) => {
