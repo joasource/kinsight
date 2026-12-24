@@ -82,6 +82,9 @@ const CHAVES = {
   "aparencia.texto": { padrao: 100 as number, valido: umDe(TEXTOS), onde: "aparelho" },
   // Barra lateral do Clássico no PC: aberta ou recolhida em trilho de ícones (o celular usa a gaveta e ignora).
   "navegacao.menu": { padrao: "aberto" as EstadoMenu, valido: umDe(MENUS), onde: "aparelho" },
+  // Seções do menu do Clássico que a pessoa fechou (ids de SECOES, lib/paginas.ts). Por aparelho: o que cabe na
+  // tela do computador não é o que cabe na gaveta do celular.
+  "navegacao.recolhidas": { padrao: [] as readonly string[], valido: listaIds, onde: "aparelho" },
   "navegacao.layout": { padrao: "classico" as ModoLayout, valido: umDe(LAYOUTS), onde: "aparelho" },
   // Menu (lib/paginas.ts): ordem relativa das páginas, escondidas, favoritas, nomes próprios e página inicial.
   "navegacao.ordem": { padrao: [] as readonly string[], valido: listaIds, onde: "usuario" },
@@ -163,7 +166,9 @@ export type Aparelho = "pc" | "celular";
 type Camadas = { instalacao: Camada; travas: string[]; usuario: Camada; pc: Camada; celular: Camada };
 
 export const CHAVES_APARENCIA = Object.keys(CHAVES).filter((k) => k.startsWith("aparencia.")) as Chave[];
-export const CHAVES_MENU = Object.keys(CHAVES).filter((k) => k.startsWith("navegacao.") && k !== "navegacao.layout" && k !== "navegacao.menu") as Chave[];
+/** Como a barra está no momento (layout, trilho, seções fechadas) não é escolha sobre o menu: "Menu padrão" não mexe. */
+const ESTADO_DA_BARRA = ["navegacao.layout", "navegacao.menu", "navegacao.recolhidas"];
+export const CHAVES_MENU = Object.keys(CHAVES).filter((k) => k.startsWith("navegacao.") && !ESTADO_DA_BARRA.includes(k)) as Chave[];
 export const CHAVES_LISTAS = Object.keys(CHAVES).filter((k) => k.startsWith("listas.")) as Chave[];
 export const CHAVES_PAINEL = Object.keys(CHAVES).filter((k) => k.startsWith("painel.")) as Chave[];
 /** Chaves que o Organizar do Painel muda (as das abas ficam no editor de abas). */

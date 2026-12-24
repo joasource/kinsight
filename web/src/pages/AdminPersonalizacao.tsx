@@ -45,6 +45,8 @@ const NOMES: Record<string, string> = {
   "aparencia.densidade": "Densidade",
   "aparencia.texto": "Tamanho do texto",
   "navegacao.layout": "Layout",
+  "navegacao.menu": "Barra lateral",
+  "navegacao.recolhidas": "Seções recolhidas no menu",
   "navegacao.ordem": "Ordem do menu",
   "navegacao.ocultos": "Páginas escondidas",
   "navegacao.favoritos": "Favoritos",

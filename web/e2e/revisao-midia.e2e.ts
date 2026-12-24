@@ -74,7 +74,8 @@ test("Análise: a tecla do marcador põe no item destacado e na mídia aberta", 
     expect((await page.request.post("/api/marcadores", { headers: CABECALHOS, data: { nome, tecla: "6" } })).ok()).toBe(true);
     await page.goto("/analise?itens=imagem");
     await assentar(page);
-    await page.locator("[data-item]").first().click();
+    // Numa célula de texto: o meio da linha cai no ícone "Ir para a mensagem na conversa", conforme a largura do menu.
+    await page.locator("[data-item]").first().getByText("imagem", { exact: true }).click();
     await page.keyboard.press("6");
     await expect.poll(() => enviados.map((e) => e.remover)).toEqual([false]);
     await page.keyboard.press("Alt+6");

@@ -430,6 +430,11 @@ mark {
     padding-bottom: 0.65rem;
     font-size: 0.9375rem;
   }
+  /* Título que recolhe a seção: alvo para o dedo. */
+  .k-menu nav .k-secao {
+    min-height: 38px;
+    margin-top: 0.5rem;
+  }
   .k-veu {
     display: block;
     position: fixed;

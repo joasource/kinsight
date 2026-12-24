@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { EditorAtalhos, Teclas } from "@/components/Atalhos";
 import { EditorColunasExplorador } from "@/components/Colunas";
-import { EditorMenu } from "@/components/EditorMenu";
+import { BotaoOrdemPadrao, EditorMenu } from "@/components/EditorMenu";
 import { useCaso } from "@/lib/caso";
 import { lerCombinadoSalvo } from "@/lib/combinado";
 import { lerSalvo } from "@/lib/filtros";
@@ -308,14 +308,17 @@ export default function Personalizar() {
           <section className="card px-5 py-2" id="menu">
             <div className="flex items-center justify-between gap-3 pb-1 pt-3">
               <h2 className="label">Navegação</h2>
-              <button
-                type="button"
-                className="btn btn-ghost px-2 py-1 text-xs"
-                disabled={!mudadas().some((k) => CHAVES_MENU.includes(k))}
-                onClick={() => voltarPadrao(CHAVES_MENU)}
-              >
-                <RotateCcw className="size-3.5" /> Menu padrão
-              </button>
+              <div className="flex flex-wrap justify-end gap-1">
+                <BotaoOrdemPadrao />
+                <button
+                  type="button"
+                  className="btn btn-ghost px-2 py-1 text-xs"
+                  disabled={!mudadas().some((k) => CHAVES_MENU.includes(k))}
+                  onClick={() => voltarPadrao(CHAVES_MENU)}
+                >
+                  <RotateCcw className="size-3.5" /> Menu padrão
+                </button>
+              </div>
             </div>
             <Linha chave="navegacao.layout" titulo="Layout" sub="Clássico: barra lateral com tudo; Abas: grupos no topo, menos informação na tela">
               <Escolha chave="navegacao.layout" valor={v["navegacao.layout"]} opcoes={LAYOUTS} />

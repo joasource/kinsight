@@ -3,6 +3,8 @@ import {
   BookOpen,
   Briefcase,
   Check,
+  ChevronDown,
+  ChevronRight,
   ChevronsUpDown,
   Cog,
   KeyRound,
@@ -27,12 +29,12 @@ import { useAuth } from "@/lib/auth";
 import { useCaso } from "@/lib/caso";
 import { num } from "@/lib/format";
 import { useLayout } from "@/lib/layout";
-import { SECOES, useMenu, type Pagina } from "@/lib/paginas";
-import { usePreferencia } from "@/lib/preferencias";
+import { daPagina, SECOES, useMenu, type Pagina } from "@/lib/paginas";
+import { travada, usePreferencia } from "@/lib/preferencias";
 import { useTema } from "@/lib/theme";
 import ConteudoDaRota from "./ConteudoDaRota";
 import { Creditos } from "./Creditos";
-import { EditorMenu } from "./EditorMenu";
+import { BotaoOrdemPadrao, EditorMenu } from "./EditorMenu";
 import { CampoIrParaItem } from "./IrParaItem";
 import { FiltroRostoHost } from "./FiltroRosto";
 import { BotaoModoAdmin, FaixaModoAdmin, ModoAdminProvider } from "./ModoAdmin";
@@ -298,11 +300,14 @@ function BarraCelular({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-/** Barra lateral do Clássico: favoritos no topo, depois as seções (lib/paginas.ts). "Organizar" troca os links pelo
- * editor (ordem, esconder, favoritar), sem sair da página. */
+/** Barra lateral do Clássico: favoritos no topo, depois as seções (lib/paginas.ts), que se recolhem pelo título.
+ * "Organizar" troca os links pelo editor (ordem, esconder, favoritar), sem sair da página. */
 function MenuLateral({ retraido }: { retraido?: boolean }) {
   const { todas, favoritas, nome } = useMenu("classico");
   const [organizar, setOrganizar] = useState(false);
+  const [recolhidas, setRecolhidas] = usePreferencia("navegacao.recolhidas");
+  const { pathname } = useLocation();
+  const alternarSecao = (id: string) => setRecolhidas(recolhidas.includes(id) ? recolhidas.filter((x) => x !== id) : [...recolhidas, id]);
   const link = (p: Pagina) =>
     p.externo ? (
       <a key={p.id} href={urlLeitor()} target="_blank" rel="noopener" className={classeNav({ isActive: false })} title={p.dica}>
@@ -310,7 +315,7 @@ function MenuLateral({ retraido }: { retraido?: boolean }) {
         {nome(p)}
       </a>
     ) : (
-      <NavLink key={p.id} to={p.to} end={p.to === "/"} className={p.secao === "admin" ? (a) => clsx(classeNav(a), "mt-3") : classeNav}>
+      <NavLink key={p.id} to={p.to} end={p.to === "/"} className={classeNav} title={p.dica}>
         <p.icone className="size-4" />
         {nome(p)}
       </NavLink>
@@ -339,7 +344,7 @@ function MenuLateral({ retraido }: { retraido?: boolean }) {
       <nav className="mt-4 flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto" aria-label="Menu">
         {grupos.map((g, i) => (
           <div key={i} className="contents">
-            {i > 0 && <div className="my-1.5 w-6 shrink-0 border-t border-border" />}
+            {i > 0 && <div className="my-1 w-6 shrink-0 border-t border-border" />}
             {g.map(icone)}
           </div>
         ))}
@@ -366,21 +371,40 @@ function MenuLateral({ retraido }: { retraido?: boolean }) {
       {organizar ? (
         <>
           <EditorMenu layout="classico" compacto />
-          <Link to="/personalizar" className="mt-2 px-2.5 text-xs text-accent hover:underline">
+          <div className="mt-2">
+            <BotaoOrdemPadrao />
+          </div>
+          <Link to="/personalizar" className="mt-1 px-2.5 text-xs text-accent hover:underline">
             Nomes próprios e página inicial…
           </Link>
         </>
       ) : (
         <>
           {favoritas.map(link)}
+          {favoritas.length > 0 && visiveis.length > 0 && <div className="mx-2.5 my-2 border-t border-border" />}
           {SECOES.map((s) => {
             const ps = visiveis.filter((p) => p.secao === s.id);
             if (!ps.length) return null;
+            // A seção da página aberta não se fecha: o menu precisa mostrar onde se está. O que foi salvo não muda.
+            const atual = ps.some((p) => !p.externo && daPagina(pathname, p.to));
+            const aberta = !s.rotulo || atual || !recolhidas.includes(s.id);
+            const fixa = atual || travada("navegacao.recolhidas");
             return (
               <div key={s.id} className="contents">
-                {s.rotulo && <div className="label mb-1 mt-4 px-2.5">{s.rotulo}</div>}
-                {s.id === "principal" && favoritas.length > 0 && <div className="mx-2.5 my-2 border-t border-border" />}
-                {ps.map(link)}
+                {s.rotulo && (
+                  <button
+                    type="button"
+                    className="k-secao label mb-1 mt-4 flex shrink-0 items-center justify-between gap-2 rounded px-2.5 text-left transition enabled:hover:text-text"
+                    aria-expanded={aberta}
+                    disabled={fixa}
+                    title={atual ? "A seção da página aberta fica sempre aberta" : undefined}
+                    onClick={() => alternarSecao(s.id)}
+                  >
+                    {s.rotulo}
+                    {aberta ? <ChevronDown className="size-3.5 shrink-0" /> : <ChevronRight className="size-3.5 shrink-0" />}
+                  </button>
+                )}
+                {aberta && ps.map(link)}
               </div>
             );
           })}
