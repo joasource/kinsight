@@ -277,6 +277,8 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Leitor no celular: voltaram a Relevância e as ações de copiar e exportar.** A folha de ajustes da conversa não mostrava o seletor de relevância nem **Copiar para o Word**, **Salvar em PDF** e **Exportar…**. E, com um filtro ligado, o rodapé passa a avisar quantas mensagens estão à mostra, com um botão para tirar o filtro. No computador nada muda.
+
 - **Claude (MCP): nome que não devia sair junto da voz.** Uma voz renomeada por você (o rótulo é texto livre) ou confirmada com uma pessoa depois descartada mostrava o nome. Agora o Claude vê "Voz N"; o seu rótulo só sai quando pede sugestões.
 - **Cruzamento: grupos e conversas "em comum" exigem dois aparelhos.** Um celular com duas contas (dois WhatsApps) no mesmo grupo entrava em "Grupos em comum", com tudo marcado como "só neste lado", como se houvesse outro aparelho; o mesmo valia para "Entre os aparelhos", no relatório em Word, na linha de comando e no Caso portátil. **Relatórios já gerados de casos com várias fontes merecem conferência nesse trecho.** Os totais podem cair.
 - **Cruzamento: "Arquivos iguais" lista só as ocorrências que contam** (sem figurinhas, arquivos vazios e arquivos soltos do aparelho).
