@@ -115,6 +115,12 @@ function atualizarFiltrosBarra() {
     chips.push(`<button class="chip-filtro" data-tirar-marc title="Tirar o filtro de marcador">${rotuloFiltroMarc().replace(/ ▾$/, "")} ✕</button>`);
   const el = $("#chipsFiltro");
   if (el) el.innerHTML = chips.join("");
+  // No celular a barra fica guardada na folha de ajustes: sem este aviso, a conversa filtrada parecia ter só aquelas mensagens.
+  const av = $("#avisoFiltroM"),
+    c = CONV.get(S.conv);
+  if (!av || !c) return;
+  const total = ehColecao(c) ? c.itens.filter(passaColecao).length : c.itens.length;
+  av.innerHTML = chips.length ? `<span>Filtro: ${vistos(c).pos.length} de ${total}</span>${chips.join("")}` : "";
 }
 
 /* ─── Seleção e cópia ─── */

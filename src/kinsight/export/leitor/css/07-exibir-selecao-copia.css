@@ -1399,9 +1399,11 @@
   .btn-mais {
     display: none;
   }
-  .menu-mais,
-  .menu-mais[hidden] {
+  .menu-mais {
     display: contents;
+  }
+  .menu-mais[hidden] {
+    display: contents !important;
   }
 }
 
@@ -1485,6 +1487,37 @@
   .filtros-caixa,
   .menu-filtros,
   .menu-filtros[hidden] {
+    /* !important: o [hidden] geral (06-acoes-e-pergunte.css) também é !important e sumia com a relevância da folha */
+    display: contents !important;
+  }
+  .barra .b-marc,
+  .barra .mais-caixa {
     display: contents;
+  }
+  .barra .rel-cont:empty {
+    display: none;
+  }
+  .aviso-filtro-m {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 4px 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .aviso-filtro-m:empty {
+    display: none;
+  }
+  .aviso-filtro-m .chip-filtro {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+}
+/* No computador quem avisa são as etiquetas ao lado de Filtros ▾ */
+@media (min-width: 901px) {
+  .aviso-filtro-m {
+    display: none;
   }
 }

@@ -348,6 +348,24 @@ test("Leitor: Exibir separa transcrição, OCR, texto do documento e fala do ví
   ).toBe("[false,true,true,true]");
 });
 
+test("Leitor (celular): a folha de ajustes tem relevância e ações, e o filtro ligado avisa e sai num toque", async ({ page }) => {
+  test.skip(!celular(page), "a folha de ajustes é só do celular");
+  await page.goto("/leitor?caso=caso-e2e");
+  await assentar(page);
+  await page.getByText("Grupo da obra").first().click();
+  await expect(page.getByText("reunião no galpão", { exact: true })).toBeVisible();
+  const antes = await page.locator("#msgs .bolha").count();
+  await page.locator("[data-ios-ajustes]").click();
+  await expect(page.locator(".barra [data-copiar]")).toBeVisible();
+  await expect(page.locator(".barra [data-pdf]")).toBeVisible();
+  await page.locator("#segRel [data-relmin='3']").click();
+  await page.locator(".barra [data-ios-fechar]").click();
+  await expect(page.locator("#avisoFiltroM")).toContainText("Filtro:");
+  await page.locator("#avisoFiltroM [data-tirar-rel]").click();
+  await expect(page.locator("#avisoFiltroM")).toBeEmpty();
+  await expect(page.locator("#msgs .bolha")).toHaveCount(antes);
+});
+
 test("Leitor: Exibir e Filtros não ficam abertos ao mesmo tempo", async ({ page }) => {
   test.skip(celular(page), "no celular os ajustes abrem numa folha");
   await page.goto("/leitor?caso=caso-e2e");

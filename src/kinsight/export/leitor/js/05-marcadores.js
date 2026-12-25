@@ -558,6 +558,7 @@ async function abrirConversa(id, alvo, origem, termo) {
     <div class="barra-pessoa" id="barraPessoa" hidden></div>
     <div class="mensagens" id="msgs"></div>
     <div class="ios-rodape">
+      <div class="aviso-filtro-m" id="avisoFiltroM"></div>
       <div class="ios-normal">
         <button class="ios-bt" data-ios-ajustes title="Relevância, Exibir, Selecionar e Copiar para o Word">${ICON.ajustes}</button>
         <input type="search" id="buscaMsgM" placeholder="Buscar nesta conversa" value="${esc(S.busca)}" enterkeyhint="search">
