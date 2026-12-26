@@ -26,6 +26,8 @@ export const CANTOS = ["retos", "suaves", "redondos"] as const;
 export const LAYOUTS = ["classico", "abas"] as const;
 /** Ordem da lista de Conversas: mais itens (a do servidor), mais recentes ou pelo nome. */
 export const ORDENS_CONVERSAS = ["itens", "recentes", "nome"] as const;
+/** Modo com que a busca nova começa no Explorador e na Análise, onde o caso tem a busca por significado preparada. */
+export const MODOS_BUSCA = ["hibrida", "exata", "semantica"] as const;
 /** Coleções do aparelho no topo da lista de Conversas: "auto" recolhe quando o caso tem mais de uma fonte
  * (cada fonte traz as suas, e com muitas a primeira conversa ficava telas abaixo). */
 export const COLECOES_CONVERSAS = ["auto", "abertas", "recolhidas"] as const;
@@ -40,6 +42,7 @@ export type EstadoMenu = (typeof MENUS)[number];
 export type ModoLayout = (typeof LAYOUTS)[number];
 export type OrdemConversas = (typeof ORDENS_CONVERSAS)[number];
 export type ColecoesConversas = (typeof COLECOES_CONVERSAS)[number];
+export type ModoBusca = (typeof MODOS_BUSCA)[number];
 export type VisaoCentral = (typeof VISOES_CENTRAL)[number];
 
 const umDe = (opcoes: readonly unknown[]) => (v: unknown) => opcoes.includes(v);
@@ -102,6 +105,7 @@ const CHAVES = {
   },
   "listas.conversas.ordenacao": { padrao: "itens" as OrdemConversas, valido: umDe(ORDENS_CONVERSAS), onde: "usuario" },
   "listas.conversas.colecoes": { padrao: "auto" as ColecoesConversas, valido: umDe(COLECOES_CONVERSAS), onde: "usuario" },
+  "listas.busca.modo": { padrao: "hibrida" as ModoBusca, valido: umDe(MODOS_BUSCA), onde: "usuario" },
   "filtros.salvos": { padrao: [] as readonly string[], valido: listaFiltros, onde: "usuario" },
   "busca.historico": { padrao: [] as readonly string[], valido: listaHistorico, onde: "usuario" },
   "filtros.combinados": { padrao: [] as readonly string[], valido: listaCombinados, onde: "usuario" },

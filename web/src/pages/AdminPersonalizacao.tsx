@@ -57,6 +57,7 @@ const NOMES: Record<string, string> = {
   "listas.explorador.ordenacao": "Ordenação do Explorador ao abrir",
   "listas.conversas.ordenacao": "Ordem da lista de Conversas",
   "listas.conversas.colecoes": "Coleções do aparelho na lista de Conversas",
+  "listas.busca.modo": "Modo inicial da busca",
   "painel.abas.ordem": "Ordem das abas do Painel",
   "painel.abas.ocultas": "Abas escondidas",
   "painel.inicio": "Aba que abre primeiro",

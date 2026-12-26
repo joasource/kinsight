@@ -10,7 +10,7 @@ from kinsight import entidades as ent
 from kinsight import fontes_ativas, pix, stats
 from kinsight import membros as mb
 from kinsight import vozes as vz
-from kinsight.api.deps import Audit, CasoAtual, CfgCaso, Conn, PodeEditar, User, client_ip
+from kinsight.api.deps import Audit, CasoAtual, Cfg, CfgCaso, Conn, PodeEditar, User, client_ip
 from kinsight.api.respostas import Ok, contrato
 from kinsight.api.respostas.conversas import (
     BuscaConversas,
@@ -94,7 +94,7 @@ def _por_conversa(conn, conta: str) -> tuple[dict[str, int], dict[str, int], dic
 
 
 @router.get("/meta", **contrato(Meta))
-def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
+def meta(conn: Conn, cc: CfgCaso, cfg: Cfg, caso: CasoAtual, _u: User) -> dict:
     # fontes: os aparelhos em que a conta aparece (para dizer de qual celular ela é quando o caso tem vários)
     contas = [
         dict(r)
@@ -121,7 +121,14 @@ def meta(conn: Conn, cc: CfgCaso, caso: CasoAtual, _u: User) -> dict:
     # Os números dos filtros contam como a lista: a mensagem que várias fontes têm vale uma vez.
     conta = f"{ativa()} AND {principal()}"
     conteudos, tipos_conversa, acervos = _por_conversa(conn, conta)
+    # A interface só começa a busca no modo Híbrida onde há vetores do modelo configurado (com os de outro modelo a
+    # busca responderia "sem índice"). Só pergunta se existe, pelo índice (modelo, audio_id): o /meta abre toda página.
+    emb = cfg.llm.embeddings
+    busca_significado = bool(
+        emb and conn.execute("SELECT 1 FROM emb_trechos WHERE modelo = ? LIMIT 1", (emb.modelo,)).fetchone()
+    )
     return {
+        "busca_significado": busca_significado,
         "caso": cc.nome,
         "slug": caso.slug,
         "timezone": cc.timezone,

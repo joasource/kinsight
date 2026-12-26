@@ -45,6 +45,11 @@ describe("useFiltros", () => {
 });
 
 describe("filtros salvos", () => {
+  it("modo exata é o mesmo que sem modo", () => {
+    expect(mesmosFiltros({ q: "pix", modo: "exata" }, { q: "pix" })).toBe(true);
+    expect(mesmosFiltros({ q: "pix", modo: "hibrida" }, { q: "pix" })).toBe(false);
+  });
+
   it("sem nada de um caso, vale em todos; com conta ou marcador, só no caso em que foi salvo", () => {
     const geral = salvoParaTexto("  Áudios | março ", { itens: "audio", de: "2026-03-15" }, "op-x")!;
     expect(geral).toBe("|Áudios / março|itens=audio&de=2026-03-15");

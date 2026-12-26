@@ -2,6 +2,8 @@ import clsx from "clsx";
 import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Filtros, porCampo, semCampo } from "@/lib/filtros";
+import { aoBuscar, modoAoClicar, modoMarcado, modoPadrao, temOu } from "@/lib/modoBusca";
+import { usePreferencia } from "@/lib/preferencias";
 import { type Alvo, lerAlvoExplicito } from "./IrParaItem";
 import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
 import { FontesSuspenso, corDaFonte, lerFontes } from "@/components/FontesChips";
@@ -29,9 +31,9 @@ const MODOS = [
   },
   {
     v: "hibrida",
-    rotulo: "Combinada",
+    rotulo: "Híbrida",
     dica: "Junta as duas: primeiro o que tem as palavras e o mesmo sentido.",
-    placeholder: "Palavras ou descrição do que procura",
+    placeholder: "Palavras-chave separadas por OU — ex.: arma OU pistola OU munição",
   },
 ] as const;
 
@@ -44,6 +46,7 @@ export default function FilterBar({
   limpar,
   busca = true,
   irParaItem,
+  modoInicial = false,
   children,
 }: {
   filtros: Filtros;
@@ -52,6 +55,8 @@ export default function FilterBar({
   busca?: boolean;
   /** Com ele, "#12345" ou "anexo 678" + Enter na busca abre o item em vez de buscar o texto. */
   irParaItem?: (alvo: Alvo) => Promise<boolean>;
+  /** A busca nova começa no modo escolhido em Personalizar (Explorador e Análise; Painel e Rede contam por palavras). */
+  modoInicial?: boolean;
   children?: React.ReactNode;
 }) {
   const { data: meta } = useMeta();
@@ -73,16 +78,25 @@ export default function FilterBar({
     return () => window.removeEventListener("resize", medir);
   }, [aberto]);
   useEffect(() => setQ(filtros.q ?? ""), [filtros.q]);
+  const [preferido] = usePreferencia("listas.busca.modo");
+  const padrao = modoPadrao(modoInicial, meta?.busca_significado, preferido);
+  // Numa referência porque a espera abaixo dispara depois: um botão de modo clicado nesse meio tempo tem que valer.
+  const gravarQ = useRef((_: string) => {});
+  gravarQ.current = (v) => {
+    if (v !== (filtros.q ?? "")) set(aoBuscar(filtros, v, padrao));
+  };
   useEffect(() => {
     if (irParaItem && lerAlvoExplicito(q)) return; // espera o Enter
-    const t = setTimeout(() => q !== (filtros.q ?? "") && set({ q }), 350);
+    const t = setTimeout(() => gravarQ.current(q), 350);
     return () => clearTimeout(t);
     // Só o texto digitado reinicia a espera: filtros.q e set mudam a cada filtro aplicado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
   const nomeValor = useNomeFiltro();
-  const modo = MODOS.find((m) => m.v === filtros.modo) ?? MODOS[0];
+  const marcado = modoMarcado(filtros, padrao);
+  const modo = MODOS.find((m) => m.v === marcado) ?? MODOS[0];
+  const dicaOu = busca && modoInicial && modo.v === "hibrida" && !!q.trim() && !temOu(q) && !(irParaItem && lerAlvoExplicito(q));
   const opcoesFonte = [...fontes].sort((a, b) => a.id - b.id).map((f) => ({ id: f.id, nome: nomeFonte(f, f.id), detalhe: detalheFonte(f) }));
   const idsFonte = lerFontes(filtros.fontes ?? null);
   const setFontes = (ids: number[]) => set({ fontes: ids.length ? ids.join(",") : undefined });
@@ -108,7 +122,7 @@ export default function FilterBar({
               valor={q}
               onValor={(v, agora) => {
                 setQ(v);
-                if (agora && v !== (filtros.q ?? "")) set({ q: v });
+                if (agora) gravarQ.current(v);
               }}
               onEnter={async () => {
                 const alvo = irParaItem ? lerAlvoExplicito(q) : null;
@@ -131,7 +145,7 @@ export default function FilterBar({
                 role="radio"
                 aria-checked={modo.v === m.v}
                 title={m.dica}
-                onClick={() => set({ modo: m.v === "exata" ? undefined : m.v })}
+                onClick={() => set({ modo: modoAoClicar(m.v, padrao) })}
                 className={clsx(
                   "rounded-md px-2.5 py-1 text-xs transition",
                   modo.v === m.v ? "bg-accent-soft font-medium text-accent" : "text-muted hover:text-text",
@@ -171,6 +185,12 @@ export default function FilterBar({
         <BotaoRosto />
         {children}
       </div>
+      {dicaOu && (
+        <p className="mt-1.5 text-xs text-faint">
+          Dica: separe as palavras-chave por OU e inclua as gírias do caso — ex.: arma OU pistola OU munição. Para ver todas as ocorrências, ordenar ou
+          selecionar tudo, use Palavras.
+        </p>
+      )}
       {aberto && (
         <div ref={painel} className="fade-in mt-3 overflow-y-auto overscroll-contain" style={{ maxHeight: alturaPainel }}>
           <div className="-mb-3 gap-3 md:columns-2 xl:columns-3">

@@ -59,6 +59,7 @@ class Meta(Resposta):
     apagados: int  # apagados no aparelho (recuperados pela extração)
     transcricoes_manuais: int  # itens com transcrição do analista
     so_miniatura: int  # imagens de que só a miniatura veio no backup do WhatsApp
+    busca_significado: bool  # há vetores do modelo configurado: a busca Híbrida e por Significado funcionam
     emails_gmail: int | None = None  # só quando há e-mails do retorno do Google
     atividades_google: int | None = None  # só quando há Minha Atividade
     fotos_google: int | None = None  # só quando há Google Fotos

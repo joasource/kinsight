@@ -315,9 +315,10 @@ export function salvoParaTexto(nome: string, f: Filtros, caso: string): string |
   return [doCaso ? caso : "", limpo, query].join(SEPARADOR);
 }
 
-/** Mesmos filtros (sem contar a ordem das chaves). */
+/** Mesmos filtros (sem contar a ordem das chaves). `modo=exata` é o mesmo que sem modo. */
 export function mesmosFiltros(a: Filtros, b: Filtros): boolean {
-  return CHAVES.every((k) => (a[k] ?? "") === (b[k] ?? ""));
+  const valor = (f: Filtros, k: keyof Filtros) => (k === "modo" && f[k] === "exata" ? "" : (f[k] ?? ""));
+  return CHAVES.every((k) => valor(a, k) === valor(b, k));
 }
 
 /** Os filtros salvos que valem no caso aberto, na ordem em que foram salvos. */

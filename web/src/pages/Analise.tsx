@@ -11,6 +11,7 @@ import { ComboFiltro } from "@/components/ComboFiltro";
 import { BotaoFiltroRapido } from "@/components/BotaoFiltroRapido";
 import { corDaFonte } from "@/components/FontesChips";
 import FilterBar from "@/components/FilterBar";
+import BuscarPorPalavras from "@/components/BuscarPorPalavras";
 import { frase, ROTULOS_FILTRO, useNomeFiltro } from "@/components/FiltrosAtivos";
 import { GerenciadorMarcadores } from "@/components/GerenciadorMarcadores";
 import { useMeta } from "@/components/Layout";
@@ -572,10 +573,14 @@ function Mesa() {
   // Tabela e galeria mostram o mesmo resultado: o aviso de erro, carregando ou vazio é o mesmo nas duas.
   const avisoResultado: ReactNode =
     res.erro instanceof ApiError && res.erro.status === 409 ? (
-      <Vazio titulo="A busca por significado ainda não foi preparada neste caso">Prepare-a pelo Explorador.</Vazio>
+      <Vazio titulo="A busca por significado ainda não foi preparada neste caso">
+        Prepare-a pelo Explorador.
+        <BuscarPorPalavras erro={res.erro} filtros={filtros} set={set} />
+      </Vazio>
     ) : res.erro ? (
       <div className="p-4">
         <Erro erro={res.erro} />
+        <BuscarPorPalavras erro={res.erro} filtros={filtros} set={set} />
       </div>
     ) : res.carregando ? (
       <div className="p-4 text-sm text-muted">Carregando…</div>
@@ -977,7 +982,7 @@ function Mesa() {
         </div>
       ) : (
         <>
-          <FilterBar filtros={filtros} set={set} limpar={limpar} irParaItem={irParaItem} />
+          <FilterBar filtros={filtros} set={set} limpar={limpar} irParaItem={irParaItem} modoInicial />
           <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-1.5 text-sm">
             <span className="font-semibold">Análise</span>
             <ComboFiltro filtros={filtros} set={set} />
