@@ -36847,6 +36847,10 @@
             ],
             "title": "Atividades Google"
           },
+          "busca_significado": {
+            "title": "Busca Significado",
+            "type": "boolean"
+          },
           "caso": {
             "title": "Caso",
             "type": "string"
@@ -36983,7 +36987,8 @@
           "status",
           "apagados",
           "transcricoes_manuais",
-          "so_miniatura"
+          "so_miniatura",
+          "busca_significado"
         ],
         "title": "Meta",
         "type": "object"

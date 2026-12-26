@@ -16629,6 +16629,8 @@ export interface components {
             arquivos_compartilhados?: number | null;
             /** Atividades Google */
             atividades_google?: number | null;
+            /** Busca Significado */
+            busca_significado: boolean;
             /** Caso */
             caso: string;
             /** Com Midia */

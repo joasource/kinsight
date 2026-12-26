@@ -9,6 +9,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError, urlAnexo, urlImagemAnexo, urlExport } from "@/api/client";
 import type { Anexo, AudioDetalhe, AudioItem, BuscaAcerto, IdsItens, PaginaItens, Tarefa } from "@/api/types";
 import AudioDrawer from "@/components/AudioDrawer";
+import BuscarPorPalavras from "@/components/BuscarPorPalavras";
 import { ROTULO_EXTRACAO } from "@/components/TextoMidia";
 import { Ampliada, anexosVisiveis, CapaPdf, descricaoLigacao, ehAudio, ehPdf, ItemDrawer, nomeTipo, Selos } from "@/components/ItemConversa";
 import FilterBar from "@/components/FilterBar";
@@ -312,7 +313,7 @@ export default function Explorador() {
             <FileSpreadsheet className="size-4" /> Excel
           </a>
         </Cabecalho>
-        <FilterBar filtros={filtros} set={set} limpar={limpar} irParaItem={irParaItem} />
+        <FilterBar filtros={filtros} set={set} limpar={limpar} irParaItem={irParaItem} modoInicial />
         <div className="k-exp-barra flex items-center gap-3 border-b border-border px-6 py-2 text-sm">
           <span className="text-muted">
             <b className="text-text tabular-nums">{num(total)}</b> {variosTipos ? "itens" : "áudios"}
@@ -365,10 +366,14 @@ export default function Explorador() {
 
         <div ref={box} className="min-h-0 flex-1 overflow-y-auto">
           {q.error instanceof ApiError && q.error.status === 409 ? (
-            <SemIndice />
+            <>
+              <SemIndice />
+              <BuscarPorPalavras erro={q.error} filtros={filtros} set={set} />
+            </>
           ) : q.error ? (
             <div className="p-6">
               <Erro erro={q.error} />
+              <BuscarPorPalavras erro={q.error} filtros={filtros} set={set} />
             </div>
           ) : q.isLoading ? (
             <Carregando />

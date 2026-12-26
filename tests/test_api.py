@@ -552,3 +552,24 @@ def test_rotina_varios_recortes_somam_a_uniao(client):
     assert contar(rotina=f"{d1}:{h1}-{h1}", dia_semana=str((d1 + 1) % 7)) == 0
     assert client.get("/api/audios/rotina", params={"rotina": f"{d1}:{h1}-{h1}"}).json() == ro
     assert client.get("/api/audios", params={"rotina": "9:1-2"}).status_code == 422
+
+
+def test_meta_diz_se_ha_busca_por_significado(client, conn, cfg):
+    """A interface começa a busca na Híbrida só onde há vetores do modelo configurado."""
+    login(client)
+    tem = lambda: client.get("/api/meta").json()["busca_significado"]  # noqa: E731
+    assert tem() is False
+
+    def indexar(modelo: str) -> None:
+        conn.execute("DELETE FROM emb_trechos")
+        conn.execute(
+            "INSERT INTO emb_trechos(audio_id, modelo, seq, inicio, fim, texto_hash, vetor) "
+            "VALUES (1, ?, 0, 0, 1, 'h', x'00')",
+            (modelo,),
+        )
+        conn.commit()
+
+    indexar("outro-modelo")
+    assert tem() is False
+    indexar(cfg.llm.embeddings.modelo)
+    assert tem() is True

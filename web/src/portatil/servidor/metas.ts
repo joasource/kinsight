@@ -71,6 +71,7 @@ export function metaDoCaso(t: TabelaExplorador, meta: MetaExplorador, caso: stri
     apagados,
     transcricoes_manuais: t.id.filter((id, i) => t.tipo[i] != null && transcricaoEscrita(id) !== null).length,
     so_miniatura: t.smb.filter(Boolean).length,
+    busca_significado: false, // o pacote não leva os vetores de significado: a busca é só por palavras
   };
 }
 

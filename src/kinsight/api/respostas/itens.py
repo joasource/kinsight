@@ -202,7 +202,7 @@ class AudioItem(Resposta):
     fonte_fora: int  # 0/1: o item é de uma fonte deixada fora do caso
     tambem_fontes: list[int]
     anexos: list[Anexo] | None = None  # ausente no contexto e nas ocorrências do detalhe
-    busca: BuscaAcerto | None = None  # só na busca por significado/combinada
+    busca: BuscaAcerto | None = None  # só na busca por significado/híbrida
     semelhanca_rosto: float | None = None  # só com o filtro por rosto
     # o ponto de vista do titular, quando a conversa junta os dois aparelhos (ver conversas._do_ponto_de_vista)
 
@@ -306,7 +306,7 @@ class AudioDetalhe(AudioItem):
 class PaginaItens(Resposta):
     total: int
     offset: int
-    modo: str | None = None  # só na busca por significado/combinada
+    modo: str | None = None  # só na busca por significado/híbrida
     itens: list[AudioItem]
 
 

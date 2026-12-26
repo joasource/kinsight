@@ -25,6 +25,7 @@ import {
   DESTAQUES,
   LAYOUTS,
   COLECOES_CONVERSAS,
+  MODOS_BUSCA,
   ORDENS_CONVERSAS,
   TEMAS,
   TEXTOS,
@@ -62,6 +63,9 @@ export const ROTULOS: Record<string, string> = {
   itens: "Mais itens",
   recentes: "Mais recentes",
   nome: "Pelo nome",
+  hibrida: "Híbrida",
+  exata: "Palavras",
+  semantica: "Significado",
 };
 
 // Mesmas cores de index.css ([data-destaque]): a amostra mostra o tom do tema atual.
@@ -382,6 +386,13 @@ export default function Personalizar() {
               sub="no topo da lista de Conversas; automático recolhe quando o caso tem mais de uma fonte"
             >
               <Escolha chave="listas.conversas.colecoes" valor={v["listas.conversas.colecoes"]} opcoes={COLECOES_CONVERSAS} />
+            </Linha>
+            <Linha
+              chave="listas.busca.modo"
+              titulo="Modo inicial da busca"
+              sub="no Explorador e na Análise; Híbrida e Significado só nos casos com a busca por significado preparada (nos demais, Palavras)"
+            >
+              <Escolha chave="listas.busca.modo" valor={v["listas.busca.modo"]} opcoes={MODOS_BUSCA} />
             </Linha>
             <div className="border-t border-border py-3.5">
               <div className="text-sm font-medium">Filtros salvos</div>
