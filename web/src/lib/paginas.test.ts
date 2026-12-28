@@ -69,7 +69,7 @@ describe("menu", () => {
     expect(ids(montarMenu(base, "abas", true))).toEqual([
       "painel", "conversas", "emails", "arquivos", "notas", "calendario", "fotos", "atividade", "atividade-aparelho", "explorar", "analise",
       "espelhos", "leitor", "portatil", "pacote-ia", "pessoas", "participantes", "vozes", "rostos", "triagem", "sintese", "calibracao",
-      "consumo", "rede", "cruzamento", "identificadores", "fontes", "processamento", "tarefas", "caso", "casos", "admin",
+      "consumo", "rede", "cruzamento", "entre-casos", "identificadores", "fontes", "processamento", "tarefas", "caso", "casos", "admin",
     ]);
   });
 });

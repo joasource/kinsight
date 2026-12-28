@@ -24,6 +24,7 @@ const PAGINAS: { rota: string; marca: string | RegExp; noCelular?: string }[] = 
   { rota: "/participantes", marca: "Participantes" },
   { rota: "/rede", marca: "Comunidades (1)" },
   { rota: "/cruzamento", marca: "Cruzamento de fontes" },
+  { rota: "/entre-casos", marca: "Casos" },
   { rota: "/identificadores", marca: "Identificadores citados" },
   { rota: "/espelhos", marca: "Conteúdo repetido" },
   { rota: "/portatil", marca: "Pacotes gerados" },

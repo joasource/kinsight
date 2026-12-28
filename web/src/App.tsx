@@ -46,6 +46,7 @@ const Admin = lazy(() => import("@/pages/Admin"));
 const ConsumoIa = lazy(() => import("@/pages/ConsumoIa"));
 const Fontes = lazy(() => import("@/pages/Fontes"));
 const Cruzamento = lazy(() => import("@/pages/Cruzamento"));
+const EntreCasos = lazy(() => import("@/pages/EntreCasos"));
 const Identificadores = lazy(() => import("@/pages/Identificadores"));
 const Importar = lazy(() => import("@/pages/Importar"));
 const RetornosGoogle = lazy(() => import("@/pages/RetornosGoogle"));
@@ -207,6 +208,7 @@ function Rotas() {
         <Route path="participantes" element={<Participantes />} />
         <Route path="rede" element={<Rede />} />
         <Route path="cruzamento" element={<Cruzamento />} />
+        <Route path="entre-casos" element={<EntreCasos />} />
         <Route path="identificadores" element={<Identificadores />} />
         <Route path="espelhos" element={<Espelhos />} />
         <Route path="portatil" element={<CasoPortatil />} />
