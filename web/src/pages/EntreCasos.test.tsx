@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/client";
-import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos, MensagemCasada, OndeAparece } from "@/api/types";
+import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos, MensagemCasada, OndeAparece, Prova } from "@/api/types";
 import { AuthProvider } from "@/lib/auth";
 import { Envoltorio, resposta } from "@/test/util";
 import EntreCasos, { SemOQueCruzar } from "./EntreCasos";
-import { casosEscolhidos, comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
-import { Detalhe, linksDaProva } from "./entreCasos/Detalhe";
+import { casosEscolhidos, comEscolhas, emPalavras, lerEscolhas, DadoDaChave, resumoDoPapel } from "./entreCasos/comum";
+import { Detalhe, linksDaProva, UmaProva } from "./entreCasos/Detalhe";
 import { marcas } from "./entreCasos/eixo";
 import { Ligacoes } from "./entreCasos/Ligacoes";
 import { LinhaTempo } from "./entreCasos/LinhaTempo";
@@ -113,6 +113,7 @@ describe("cruzamento entre casos", () => {
       casos: ["a", "b"].map((slug) => ({
         slug,
         gravado: [],
+        miniatura: null,
         papeis: [{ papel: "citado", peso: 2, itens: 1, conversas: 1, primeira: null, ultima: null, sinal: null }],
       })),
       pares: [{ casos: ["a", "b"], forca: "media", decisao: "confirmado", nota: null }],
@@ -187,6 +188,7 @@ const lado = (item: number, mais: Partial<MensagemCasada["a"]> = {}): MensagemCa
   transcricao: null,
   apagada: false,
   tem_midia: false,
+  visuais: [],
   link: `/analise?audio=${item}&caso=x`,
   fonte: null,
   ...mais,
@@ -351,6 +353,7 @@ describe("mesa do computador", () => {
       casos: casos.slice(0, 2).map((slug) => ({
         slug,
         gravado: [],
+        miniatura: null,
         papeis: [
           { papel: "agenda", peso: 1, itens: 0, conversas: 0, primeira: null, ultima: null, sinal: null },
           { papel: "conversa", peso: 2, itens: 1, conversas: 1, primeira: null, ultima: null, sinal: null },
@@ -405,8 +408,8 @@ describe("mesa do computador", () => {
       sinal: null,
     });
     r.chaves[0].casos = [
-      { slug: "a", gravado: [], papeis: [papel(BASE + 25 * DIA, BASE + 50 * DIA)] },
-      { slug: "b", gravado: [], papeis: [papel(BASE - 1000 * DIA, BASE + 100 * DIA)] },
+      { slug: "a", gravado: [], miniatura: null, papeis: [papel(BASE + 25 * DIA, BASE + 50 * DIA)] },
+      { slug: "b", gravado: [], miniatura: null, papeis: [papel(BASE - 1000 * DIA, BASE + 100 * DIA)] },
     ];
     r.periodo = { inicio: BASE, fim: BASE + 100 * DIA, primeira: BASE - 1000 * DIA, ultima: BASE + 100 * DIA };
     r.matriz = [
@@ -586,5 +589,89 @@ describe("mesa do computador", () => {
     fireEvent.click(screen.getByRole("button", { name: "Só B" }));
     await waitFor(() => expect(get.mock.calls.at(-1)?.[1]).toMatchObject({ foco: "b", casos: undefined, forcas: "forte,media", facetas: true }));
     expect(get.mock.calls.map((c) => c[0])).not.toContain("/entre-casos/chave");
+  });
+});
+
+describe("miniaturas", () => {
+  const anexo = (id: number, tipo: string, nome: string) => ({ id, tipo, nome, sha256: null });
+  const prova = (anexos: ReturnType<typeof anexo>[]): Prova => ({
+    item: 7,
+    sha256: null,
+    tipo_item: "imagem",
+    quando: null,
+    conversa_id: null,
+    conversa: null,
+    remetente: null,
+    trecho: null,
+    origem: null,
+    anexos,
+    visuais: anexos.map((a) => a.id),
+    link: null,
+    fonte: null,
+    registro: null,
+  });
+  const fontes = () => [...document.querySelectorAll("img, video")].map((x) => x.getAttribute("src"));
+
+  it("na tabela, a imagem vem do primeiro caso que a tem; se falhar, fica o ícone e o original não é pedido", () => {
+    const r: ChaveCruzada = {
+      tipo: "arquivo",
+      chave: "AB",
+      exibir: "AB",
+      uso: "arquivo:AB",
+      forca: "media",
+      casos: [
+        { slug: "a", gravado: ["foto.jpg"], miniatura: null, papeis: [] },
+        { slug: "b", gravado: [], miniatura: 5, papeis: [] },
+      ],
+      pares: [],
+    };
+    const { container } = render(<DadoDaChave c={r} />);
+    expect(fontes()).toEqual(["/api/anexos/5/miniatura?caso=b"]);
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("[data-sem-miniatura]")).toBeTruthy();
+    expect(fontes()).toEqual([]);
+  });
+
+  it("na prova, mostra até quatro no caso dela e só pede o original ao ampliar; Escape fecha", () => {
+    render(
+      <ul>
+        <UmaProva p={prova([1, 2, 3, 4, 5].map((i) => anexo(i, "imagem", `f${i}.jpg`)))} slug="b" nomeDoCaso="B" />
+      </ul>,
+    );
+    expect(fontes()).toEqual([1, 2, 3, 4].map((i) => `/api/anexos/${i}/miniatura?caso=b`));
+    fireEvent.click(screen.getByRole("button", { name: "Ver mais 1 anexos" }));
+    expect(fontes()).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "Ampliar f1.jpg" }));
+    expect(screen.getByText("f1.jpg · #7 · B")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "f1.jpg" }).getAttribute("src")).toBe("/api/anexos/1/arquivo?caso=b");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByText("f1.jpg · #7 · B")).toBeNull();
+  });
+
+  it("vídeo toca no caso dele; PDF mostra a capa e o link; figurinha é o próprio arquivo", () => {
+    render(
+      <ul>
+        <UmaProva p={prova([anexo(1, "video", "v.mp4"), anexo(2, "documento", "d.pdf"), anexo(3, "figurinha", "s.webp")])} slug="b" />
+      </ul>,
+    );
+    const ampliar = (nome: string) => fireEvent.click(screen.getByRole("button", { name: `Ampliar ${nome}` }));
+    const fechar = () => fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    ampliar("v.mp4");
+    expect(document.querySelector("video")!.getAttribute("src")).toBe("/api/anexos/1/video/arquivo?caso=b");
+    fechar();
+    ampliar("d.pdf");
+    expect(screen.getByRole("link", { name: /Abrir o arquivo/ }).getAttribute("href")).toBe("/api/anexos/2/arquivo?caso=b");
+    fechar();
+    ampliar("s.webp");
+    expect(screen.getByRole("img", { name: "s.webp" }).getAttribute("src")).toBe("/api/anexos/3/arquivo?caso=b");
+  });
+
+  it("prova sem anexo com miniatura fica como antes", () => {
+    const { container } = render(
+      <ul>
+        <UmaProva p={prova([])} slug="b" />
+      </ul>,
+    );
+    expect(container.querySelector("img, button")).toBeNull();
   });
 });

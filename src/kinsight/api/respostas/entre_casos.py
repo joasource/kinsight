@@ -69,6 +69,7 @@ class CasoNaChave(Resposta):
     slug: str
     gravado: list[str]  # como o caso escreve a chave (número, nome do grupo ou do arquivo)
     papeis: list[PapelNoCaso]
+    miniatura: int | None  # só em chave de arquivo: um anexo deste caso que tem miniatura
 
 
 class ChaveCruzada(Resposta):
@@ -163,6 +164,7 @@ class Prova(Resposta):
     trecho: str | None
     origem: OrigemDaProva | None
     anexos: list[AnexoDaProva]
+    visuais: list[int]  # ids dos anexos que têm miniatura
     link: str | None
     fonte: FonteDaProva | None
     registro: str | None
@@ -255,6 +257,7 @@ class LadoDaMensagem(Resposta):
     transcricao: str | None
     apagada: bool
     tem_midia: bool
+    visuais: list[AnexoDaProva]  # os anexos que têm miniatura
     link: str
     fonte: FonteDaProva | None
 

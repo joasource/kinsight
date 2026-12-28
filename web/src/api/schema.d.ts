@@ -9232,6 +9232,8 @@ export interface components {
         CasoNaChave: {
             /** Gravado */
             gravado: string[];
+            /** Miniatura */
+            miniatura: number | null;
             /** Papeis */
             papeis: components["schemas"]["PapelNoCaso"][];
             /** Slug */
@@ -16130,6 +16132,8 @@ export interface components {
             tipo_item: string;
             /** Transcricao */
             transcricao: string | null;
+            /** Visuais */
+            visuais: components["schemas"]["AnexoDaProva"][];
         };
         /**
          * LadoDialogo
@@ -21139,6 +21143,8 @@ export interface components {
             tipo_item: string | null;
             /** Trecho */
             trecho: string | null;
+            /** Visuais */
+            visuais: number[];
         };
         /** ProvaIdentidade */
         ProvaIdentidade: {

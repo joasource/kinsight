@@ -97,18 +97,18 @@ export const previaDe = <K extends keyof Previas>(operacao: K, parametros: objec
 
 export const urlArquivo = (id: number) => `/api/audios/${id}/arquivo${qs({ caso: casoAtual })}`;
 /** Imagem para <img>: o HEIC do iPhone/iCloud o navegador não abre, então vem a cópia JPEG que o servidor gera na hora. */
-export const urlImagemAnexo = (n: { id: number; nome?: string | null; mime?: string | null }) =>
-  /\.hei[cf]$/i.test(n.nome ?? "") || /^image\/hei[cf]/i.test(n.mime ?? "") ? `/api/anexos/${n.id}/imagem${qs({ caso: casoAtual })}` : urlAnexo(n.id);
+export const urlImagemAnexo = (n: { id: number; nome?: string | null; mime?: string | null }, caso = casoAtual) =>
+  /\.hei[cf]$/i.test(n.nome ?? "") || /^image\/hei[cf]/i.test(n.mime ?? "") ? `/api/anexos/${n.id}/imagem${qs({ caso })}` : urlAnexo(n.id, caso);
 /** O .eml do e-mail (item), com o SHA-256 conferido pelo servidor. */
 export const urlEml = (itemId: number) => `/api/emails/${itemId}/eml${qs({ caso: casoAtual })}`;
-export const urlAnexo = (id: number) => `/api/anexos/${id}/arquivo${qs({ caso: casoAtual })}`;
+export const urlAnexo = (id: number, caso = casoAtual) => `/api/anexos/${id}/arquivo${qs({ caso })}`;
 /** Texto inteiro de uma extração (as telas só recebem o começo dos textos enormes). */
 export const urlTextoAnexo = (id: number, tipo: string) => `/api/anexos/${id}/texto${qs({ tipo, caso: casoAtual })}`;
 /** Miniatura da 1ª página de um PDF. */
 export const urlCapa = (id: number) => `/api/anexos/${id}/capa${qs({ caso: casoAtual })}`;
 /** Cópia H.264 de um vídeo que o navegador não toca (ou o original, se ele toca). */
-export const urlVideo = (id: number) => `/api/anexos/${id}/video/arquivo${qs({ caso: casoAtual })}`;
-export const urlMiniatura = (id: number) => `/api/anexos/${id}/miniatura${qs({ caso: casoAtual })}`;
+export const urlVideo = (id: number, caso = casoAtual) => `/api/anexos/${id}/video/arquivo${qs({ caso })}`;
+export const urlMiniatura = (id: number, caso = casoAtual) => `/api/anexos/${id}/miniatura${qs({ caso })}`;
 export const urlQuadro = (anexo: number, n: number, sha: string) => `/api/anexos/${anexo}/quadros/${n}${qs({ caso: casoAtual, v: sha.slice(0, 12) })}`;
 export const urlExport = (formato: "csv" | "xlsx", params: Params) => `/api/export/audios.${formato}${qs({ ...params, caso: casoAtual })}`;
 /** Rede de vínculos em GraphML ou CSV (zip): o recorte da página (filtros + camadas, mínimo, foco) ou o de uma visão salva. */

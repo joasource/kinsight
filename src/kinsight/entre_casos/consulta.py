@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 from kinsight.casos import ConfigCaso
 from kinsight.db import get_meta
-from kinsight.entre_casos import auditoria, decisoes, elegiveis
+from kinsight.entre_casos import auditoria, decisoes, elegiveis, visuais
 from kinsight.entre_casos.chaves import TIPOS, exibir, gravados, ler_chave
 from kinsight.entre_casos.elegiveis import Situacao
 from kinsight.entre_casos.forca import FORCAS, PAPEIS, forca, peso
@@ -472,6 +472,8 @@ def cruzar(
         for i, s in enumerate(dentro):
             for tipo in sorted({t for t, _ in pagina}):
                 formas[i, tipo] = gravados(s.conn, tipo, [c for t, c in pagina if t == tipo])
+        arquivos = [c for t, c in pagina if t == "arquivo"]
+        miniaturas = [visuais.dos_arquivos(s.conn, arquivos) for s in dentro]
         chaves = []
         for tipo, chave in pagina:
             por_caso = _do_indice(dentro, tipo, chave)
@@ -489,6 +491,7 @@ def cruzar(
                         {
                             "slug": dentro[i].caso.slug,
                             "gravado": formas[i, tipo].get(chave, []),
+                            "miniatura": miniaturas[i].get(chave) if tipo == "arquivo" else None,
                             "papeis": [_papel(tipo, x) for x in por_caso[i]],
                         }
                         for i in r[1]

@@ -72,6 +72,7 @@ def test_respostas_com_rotulo_datas_e_prova(x):
     r = fc.onde_aparece(ctx, sint.COMUM)
     provas = [v for k in r["chaves"][0]["casos"] for p in k["papeis"] for v in p["provas"]]
     assert provas and all(v["item"] and v["quando"] for v in provas)
+    assert not any("visuais" in v for v in provas)  # as miniaturas são só da tela
     r = fc.buscar_entre_casos(ctx, "CPF")
     assert [(b["caso"], b["total"]) for b in r["casos"]] == [("alfa", 1), ("beta", 1)]
     assert r["casos"][0]["itens"][0]["id"] == x["alfa"][1]["cita"]

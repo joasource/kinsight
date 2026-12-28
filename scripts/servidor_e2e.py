@@ -808,7 +808,9 @@ def _casos_vizinhos(cfg, inst) -> None:
         caso = criar_caso(cfg, inst, nome)
         conn = abrir_caso(caso)
         try:
-            _mensagens_em_comum(conn, sintetico, sintetico.povoar(conn, chaves), chaves)
+            x = sintetico.povoar(conn, chaves)
+            _mensagens_em_comum(conn, sintetico, x, chaves)
+            _foto_em_comum(conn, sintetico, x[sintetico.FOTO], caso.pasta)
             atualizar_config(inst, caso, conn, {"autorizacao_entre_casos": sintetico.AUTORIZACAO}, "admin")
         finally:
             conn.close()
@@ -828,6 +830,31 @@ def _mensagens_em_comum(conn, sintetico, x: dict, lado: str) -> None:
     for n, dados in enumerate(mensagens):
         uid = f"3EB0E2E{n:013}"
         sintetico.item(conn, x["fonte"], x["grupo"], ts=1_700_000_200 + n, msg_uid=uid, app="whatsapp", **dados)
+    conn.commit()
+
+
+def _foto_em_comum(conn, sintetico, item: int, pasta: Path) -> None:
+    """Os bytes da foto que os dois casos têm em comum, para a miniatura do cruzamento."""
+    from PIL import Image, ImageDraw
+
+    arquivo = pasta / "foto-em-comum.jpg"
+    imagem = Image.new("RGB", (480, 320), (30, 90, 160))
+    desenho = ImageDraw.Draw(imagem)
+    desenho.ellipse((150, 70, 330, 250), fill=(240, 180, 40))
+    desenho.rectangle((20, 20, 120, 90), fill=(200, 60, 60))
+    imagem.save(arquivo, quality=90)
+    sintetico.inserir(
+        conn,
+        "anexos",
+        audio_id=item,
+        seq=0,
+        tipo="imagem",
+        mime="image/jpeg",
+        nome="foto.jpg",
+        sha256=sintetico.FOTO,
+        tamanho=arquivo.stat().st_size,
+        arquivo_local=str(arquivo),
+    )
     conn.commit()
 
 
