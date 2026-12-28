@@ -1,6 +1,7 @@
 // Mapa das fontes (só com três aparelhos ou mais): cada ponto é uma fonte e cada linha um par, com a contagem de uma
 // medida por vez. Clicar num par (na linha ou na lista ao lado) filtra o resto da página. Posições fixas, para a
 // figura sair igual toda vez; sem biblioteca de grafo.
+import clsx from "clsx";
 import { useState } from "react";
 import type { ParFontes } from "@/api/types";
 import { Segmentado } from "@/components/ui";
@@ -8,7 +9,7 @@ import { num } from "@/lib/format";
 import { type Fontes, nomeF } from "./comum";
 
 export type Par = [number, number];
-type Medida = "conversa" | "numeros" | "grupos" | "arquivos" | "entre";
+export type Medida = "conversa" | "numeros" | "grupos" | "arquivos" | "entre";
 
 const MEDIDAS: { valor: Medida; rotulo: string; campo: keyof ParFontes }[] = [
   { valor: "conversa", rotulo: "Com conversa", campo: "numeros_com_conversa" },
@@ -97,8 +98,19 @@ export function caber(s: string, largura: number): string {
 
 export const mesmoPar = (a: Par | null, p: ParFontes) => !!a && a[0] === p.a && a[1] === p.b;
 
-export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes: Fontes; par: Par | null; onPar: (p: Par | null) => void }) {
-  const [medida, setMedida] = useState<Medida>("conversa");
+type PropsMapa = {
+  pares: ParFontes[];
+  fontes: Fontes;
+  par: Par | null;
+  onPar: (p: Par | null) => void;
+  /** No painel da mesa: sem o cartão, ocupando a altura, e a medida guardada por quem o mostra (o painel escondido é desmontado). */
+  emPainel?: { medida: Medida; onMedida: (m: Medida) => void };
+};
+
+export function Mapa({ pares, fontes, par, onPar, emPainel }: PropsMapa) {
+  const [propria, setPropria] = useState<Medida>("conversa");
+  const medida = emPainel?.medida ?? propria;
+  const setMedida = emPainel?.onMedida ?? setPropria;
   const campo = MEDIDAS.find((m) => m.valor === medida)!.campo;
   const nome = (id: number) => nomeF(fontes.get(id), id);
   const alternar = (p: ParFontes) => onPar(mesmoPar(par, p) ? null : [p.a, p.b]);
@@ -114,17 +126,35 @@ export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes
   );
   const maximo = Math.max(1, ...linhas.map((p) => p[campo]));
   return (
-    <section className="card space-y-3 p-4">
-      <div className="text-base font-semibold">
-        Mapa das fontes <span className="text-sm font-normal text-muted">clique num par para filtrar a página</span>
+    <section className={emPainel ? "@container flex h-full min-h-72 flex-col gap-2 p-3" : "card space-y-3 p-4"}>
+      <div className={emPainel ? "text-xs text-muted" : "text-base font-semibold"}>
+        {emPainel ? (
+          "Clique num par para marcar as duas fontes."
+        ) : (
+          <>
+            Mapa das fontes <span className="text-sm font-normal text-muted">clique num par para filtrar a página</span>
+          </>
+        )}
       </div>
       {/* no celular as cinco medidas não cabem: rola de lado */}
-      <div className="max-w-full overflow-x-auto">
+      <div className="max-w-full flex-none overflow-x-auto">
         <Segmentado<Medida> valor={medida} onChange={setMedida} opcoes={MEDIDAS} />
       </div>
-      <div className={desenhar ? "grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_16rem]" : ""}>
+      <div
+        className={clsx(
+          // no painel estreito (disposição vertical) a lista de pares vai para baixo do desenho, que senão fica ilegível
+          emPainel
+            ? "grid min-h-0 flex-1 content-start gap-3 overflow-auto @[48rem]:grid-cols-[minmax(0,1fr)_16rem] @[48rem]:grid-rows-[minmax(0,1fr)] @[48rem]:content-stretch"
+            : desenhar && "grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_16rem]",
+        )}
+      >
         {desenhar && (
-          <svg viewBox={`0 0 ${LARGURA} ${ALTURA}`} className="w-full max-md:hidden" role="img" aria-label="Mapa das fontes ligadas pelo que têm em comum">
+          <svg
+            viewBox={`0 0 ${LARGURA} ${ALTURA}`}
+            className={clsx("w-full max-md:hidden", emPainel && "max-h-[36rem] min-h-0 self-center @[48rem]:h-full")}
+            role="img"
+            aria-label="Mapa das fontes ligadas pelo que têm em comum"
+          >
             {linhas.map((p) => (
               <g key={`${p.a}-${p.b}`} className="cursor-pointer" onClick={() => alternar(p)}>
                 <line x1={em(p.a).x} y1={em(p.a).y} x2={em(p.b).x} y2={em(p.b).y} stroke="transparent" strokeWidth={24} />
@@ -163,6 +193,8 @@ export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes
               return (
                 <g key={id}>
                   <title>{nome(id)}</title>
+                  {/* o preenchimento da marcada é translúcido: sem um fundo, as linhas atravessam o nome */}
+                  {noPar && <rect x={x - no.w / 2} y={y - no.h / 2} width={no.w} height={no.h} rx={10} className="fill-surface" />}
                   <rect
                     x={x - no.w / 2}
                     y={y - no.h / 2}
@@ -180,7 +212,7 @@ export function Mapa({ pares, fontes, par, onPar }: { pares: ParFontes[]; fontes
             })}
           </svg>
         )}
-        <div className="grid max-h-80 grid-cols-1 gap-1 overflow-y-auto">
+        <div className={clsx("grid grid-cols-1 gap-1 overflow-y-auto", emPainel ? "content-start @[48rem]:max-h-full" : "max-h-80")}>
           {pares.map((p) => (
             <button
               type="button"

@@ -20,7 +20,7 @@ export function porConversa(itens: ItemArquivo[]): ItemArquivo[][] {
   return [...grupos.values()];
 }
 
-function Ocorrencia({ i, sha, texto }: { i: ItemArquivo; sha: string; texto: string }) {
+export function Ocorrencia({ i, sha, texto }: { i: ItemArquivo; sha: string; texto: string }) {
   // no pacote, sem conversa não há para onde ir (a busca por arquivo pede o servidor)
   if (emPacote() && !i.conversa_id) return <span className="chip min-w-0 max-w-full whitespace-normal">{texto}</span>;
   return (

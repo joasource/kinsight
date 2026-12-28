@@ -346,6 +346,12 @@ test("Cruzamento: a página abre do disco (duas fontes), os momentos fora do pad
   await page.getByRole("link", { name: "Cruzamento e no mesmo momento", exact: true }).click();
   await expect(page.getByText("Entre os aparelhos").first()).toBeVisible(); // o caso sintético tem dois aparelhos (UFDR e IPED)
   await expect(page.getByText("Números em comum").first()).toBeVisible();
+  // no computador a mesa: os momentos são uma aba e a linha do tempo fica no detalhe do número
+  if (!celular(page)) {
+    await page.getByRole("table", { name: "Números em comum" }).locator("tbody tr").first().click();
+    await expect(page.locator('section[aria-label="Detalhe"]').getByRole("group").first()).toBeVisible();
+    await page.locator(".k-aba", { hasText: /^Momentos$/ }).click();
+  }
   await expect(page.getByText("linha do tempo", { exact: true })).toHaveCount(0); // pediria o servidor
   await expect(page.getByText("Momentos fora do padrão")).toBeVisible(); // pacote do caso inteiro
   await expect(page.getByText("Picos juntos")).toBeVisible();
