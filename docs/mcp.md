@@ -19,7 +19,7 @@ O kinsight oferece, na rota `/mcp`, um servidor no padrão MCP: o Claude consult
 | `rede_caminho` | Os caminhos mais curtos entre duas pessoas, com a prova de cada passo |
 | `listar_identificadores` | Identificadores que o caso cita (telefone, CPF/CNPJ, PIX, e-mail, placa, link, IMEI), com itens, conversas, fontes, decisão do analista e a que se ligam; `uso` entra em `buscar_itens(identificador=…)` |
 | `listar_pessoas` | Pessoas e organizações confirmadas |
-| `cruzar_casos` | O que dois ou mais casos têm em comum, por força (`forca_min`, padrão `media`), com o papel em cada caso; `tipos`, `limite` (até 100; 0: só casos e totais), `offset`; `incluir_circulacao` traz serviço e arquivo em circulação |
+| `cruzar_casos` | O que dois ou mais casos têm em comum, por força (`forca_min`, padrão `media`), com o papel em cada caso; `tipos`, `limite` (até 100; 0: só casos e totais), `offset`; `incluir_circulacao` traz serviço, bancos e arquivo em circulação |
 | `onde_aparece` | Em quais casos está um número, CPF/CNPJ, e-mail, placa, IMEI, grupo ou SHA-256, com o papel e as provas lidas na hora (`provas` por papel, até 10) |
 | `buscar_entre_casos` | A busca exata de `buscar_itens` em vários casos: total e primeiros itens de cada um (`limite_por_caso` até 20, `de`, `ate`); falha num caso não derruba os outros |
 | `mensagens_em_comum` | A mesma mensagem (WhatsApp ou e-mail) em dois casos, casada pelo identificador do aplicativo e conferida pela hora: resumo por par de conversas ou, com `conversa_a`/`conversa_b`/`listar`, lado a lado; `diferenca` filtra (`apagada`, `sem_texto`, `texto`, `midia`, `transcricao`, `qualquer`); `limite` até 100, `offset` |

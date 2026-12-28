@@ -76,4 +76,4 @@ def test_filtro_apagado(sintetizado):  # noqa: F811
 
 def test_instituicao():
     assert pn.nome_instituicao("18236120/0001-58") == "Nubank (Nu Pagamentos)"
-    assert pn.nome_instituicao("37880206/XXXX-XX") is None and pn.nome_instituicao(None) is None
+    assert pn.nome_instituicao("99999999/XXXX-XX") is None and pn.nome_instituicao(None) is None

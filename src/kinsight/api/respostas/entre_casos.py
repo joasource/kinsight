@@ -62,7 +62,7 @@ class PapelNoCaso(Resposta):
     conversas: int
     primeira: int | None
     ultima: int | None
-    sinal: Literal["servico", "circulacao", "grupo_grande"] | None
+    sinal: Literal["servico", "circulacao", "grupo_grande", "lista"] | None
 
 
 class CasoNaChave(Resposta):

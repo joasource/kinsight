@@ -89,7 +89,7 @@ export function Filtros({ e, r, mudar }: { e: Escolhas; r: CruzamentoEntreCasos 
       <div className="space-y-2 border-t border-border px-1.5 pt-2 text-xs text-muted">
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-0.5" checked={e.circulacao} onChange={(ev) => mudar({ circulacao: ev.target.checked })} />
-          <span>Mostrar serviço e arquivos em circulação{!e.circulacao && ocultos > 0 && ` (${plural(ocultos, "oculto", "ocultos")})`}</span>
+          <span>Mostrar serviço, bancos e arquivos em circulação{!e.circulacao && ocultos > 0 && ` (${plural(ocultos, "oculto", "ocultos")})`}</span>
         </label>
         <label className="flex items-start gap-2">
           {/* as provas abertas são lidas de novo só se o analista clicar: cada leitura vai para a auditoria */}

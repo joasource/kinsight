@@ -1,7 +1,7 @@
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ExternalLink, File, FileText, Image, Video } from "lucide-react";
+import { ExternalLink, File, FileText, Image, Video, ZoomIn, ZoomOut } from "lucide-react";
 import { urlAnexo, urlImagemAnexo, urlMiniatura, urlVideo } from "@/api/client";
 import type { AnexoDaProva } from "@/api/types";
 import { Modal } from "@/components/ui";
@@ -29,6 +29,90 @@ export function Miniatura({ id, caso, tipo, className }: { id: number; caso: str
   return <img src={src} alt="" loading="lazy" draggable={false} onError={() => setFalhou(src)} className={clsx(caixa, "object-contain")} />;
 }
 
+const PASSO = 25;
+const MINIMO = 25;
+const MAXIMO_ZOOM = 400;
+type Zoom = "largura" | "inteira" | number;
+
+/** A imagem ampliada. Começa na largura da janela, sem passar do tamanho natural: comprovante comprido se lê rolando.
+ *  O zoom só muda o tamanho do mesmo <img>, para não pedir (nem registrar na auditoria) o original de novo. */
+function ImagemComZoom({ src, alt }: { src: string; alt: string }) {
+  const img = useRef<HTMLImageElement>(null);
+  const [zoom, setZoom] = useState<Zoom>("largura");
+  const [natural, setNatural] = useState(0);
+  const [medido, setMedido] = useState<number | null>(null);
+  const medir = useCallback(() => {
+    const i = img.current;
+    if (!i?.naturalWidth) return;
+    setNatural(i.naturalWidth);
+    if (i.clientWidth) setMedido(Math.round((i.clientWidth / i.naturalWidth) * 100));
+  }, []);
+  useLayoutEffect(medir, [medir, zoom]);
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined" || !img.current) return;
+    const o = new ResizeObserver(medir);
+    o.observe(img.current);
+    return () => o.disconnect();
+  }, [medir]);
+
+  const pct = typeof zoom === "number" ? zoom : medido;
+  // sobe e desce para o múltiplo seguinte: a partir do ajuste (ex.: 37%) volta à escala redonda
+  const aumentar = useCallback(() => setZoom(Math.min(MAXIMO_ZOOM, Math.max(MINIMO, (Math.floor((pct ?? 100) / PASSO) + 1) * PASSO))), [pct]);
+  const diminuir = useCallback(() => setZoom(Math.min(MAXIMO_ZOOM, Math.max(MINIMO, (Math.ceil((pct ?? 100) / PASSO) - 1) * PASSO))), [pct]);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      // com Ctrl ou ⌘ é o zoom do navegador
+      if (e.ctrlKey || e.metaKey || e.altKey || !["+", "=", "-"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "-") diminuir();
+      else aumentar();
+    };
+    document.addEventListener("keydown", tecla, true);
+    return () => document.removeEventListener("keydown", tecla, true);
+  }, [aumentar, diminuir]);
+
+  const escala = typeof zoom === "number" && natural > 0;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs" role="toolbar" aria-label="Zoom da imagem">
+        <button type="button" className="btn p-1.5" aria-label="Diminuir" title="Diminuir (-)" disabled={pct != null && pct <= MINIMO} onClick={diminuir}>
+          <ZoomOut className="size-4" />
+        </button>
+        <span className="w-12 text-center tabular-nums" role="status">
+          {pct != null ? `${pct}%` : "—"}
+        </span>
+        <button type="button" className="btn p-1.5" aria-label="Aumentar" title="Aumentar (+)" disabled={pct != null && pct >= MAXIMO_ZOOM} onClick={aumentar}>
+          <ZoomIn className="size-4" />
+        </button>
+        {(["inteira", "largura"] as const).map((m) => (
+          <button
+            type="button"
+            key={m}
+            className={clsx("btn text-xs", zoom === m && "border-accent text-accent")}
+            aria-pressed={zoom === m}
+            title={m === "inteira" ? "A imagem toda na janela" : "Na largura da janela, sem passar do tamanho original"}
+            onClick={() => setZoom(m)}
+          >
+            {m === "inteira" ? "Inteira" : "Largura"}
+          </button>
+        ))}
+      </div>
+      <div className="max-h-[calc(100dvh-13rem)] overflow-auto rounded-lg bg-surface-3" tabIndex={0} role="group" aria-label="Imagem ampliada">
+        {/* mx-auto e não flex centralizado, que deixaria o começo da imagem grande fora do alcance da rolagem */}
+        <img
+          ref={img}
+          src={src}
+          alt={alt}
+          onLoad={medir}
+          className={clsx("mx-auto block", zoom === "inteira" && "max-h-[calc(100dvh-13rem)] max-w-full", zoom === "largura" && "max-w-full")}
+          style={escala ? { width: (natural * zoom) / 100, maxWidth: "none" } : undefined}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** A janela com o arquivo: só aqui o original é pedido. Vai para o corpo da página porque pode abrir de dentro de outra janela. */
 function Ampliada({ a, caso, titulo, onClose }: { a: AnexoDaProva; caso: string; titulo: string; onClose: () => void }) {
   useEffect(() => {
@@ -40,16 +124,17 @@ function Ampliada({ a, caso, titulo, onClose }: { a: AnexoDaProva; caso: string;
     document.addEventListener("keydown", tecla, true);
     return () => document.removeEventListener("keydown", tecla, true);
   }, [onClose]);
-  const midia = "mx-auto max-h-[70dvh] max-w-full rounded-lg bg-surface-3 object-contain";
+  const midia = "mx-auto max-w-full rounded-lg bg-surface-3 object-contain";
+  const foto = a.tipo !== "figurinha" && !ehVideo(a) && ehImagem(a);
   return createPortal(
-    <Modal titulo={titulo} onClose={onClose} largura="max-w-4xl">
+    <Modal titulo={titulo} onClose={onClose} largura={foto ? "max-w-[96vw]" : "max-w-4xl"}>
       {a.tipo === "figurinha" ? (
         // o próprio arquivo, que o navegador anima
-        <img src={urlAnexo(a.id, caso)} alt={nomeDe(a)} className={clsx(midia, "min-h-40")} />
+        <img src={urlAnexo(a.id, caso)} alt={nomeDe(a)} className={clsx(midia, "max-h-[70dvh] min-h-40")} />
       ) : ehVideo(a) ? (
-        <video src={urlVideo(a.id, caso)} controls playsInline preload="metadata" className={midia} />
-      ) : ehImagem(a) ? (
-        <img src={urlImagemAnexo(a, caso)} alt={nomeDe(a)} className={midia} />
+        <video src={urlVideo(a.id, caso)} controls playsInline preload="metadata" className={clsx(midia, "max-h-[80dvh]")} />
+      ) : foto ? (
+        <ImagemComZoom src={urlImagemAnexo(a, caso)} alt={nomeDe(a)} />
       ) : (
         <div className="flex flex-col items-center gap-3">
           <Miniatura id={a.id} caso={caso} tipo={a.tipo} className="size-64" />
@@ -80,7 +165,7 @@ export function Miniaturas({ anexos, item, caso, nomeDoCaso }: { anexos: AnexoDa
           title={nomeDe(a)}
           onClick={() => setAberto(a)}
         >
-          <Miniatura id={a.id} caso={caso} tipo={a.tipo} className="size-24" />
+          <Miniatura id={a.id} caso={caso} tipo={a.tipo} className="size-36 max-[901px]:size-24" />
         </button>
       ))}
       {anexos.length > vistas.length && (

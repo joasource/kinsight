@@ -38,7 +38,12 @@ PAPEIS = {
     "membro": "membro de grupo",
     "agenda": "na agenda",
 }
-SINAIS = {"servico": "número de serviço", "circulacao": "arquivo em circulação", "grupo_grande": "grupo grande"}
+SINAIS = {
+    "servico": "serviço ou banco",
+    "circulacao": "arquivo em circulação",
+    "grupo_grande": "grupo grande",
+    "lista": "só em lista de CNPJs",
+}
 FORA = {"sem_autorizacao": "sem autorização registrada", "sem_indice": "sem índice", "indisponivel": "indisponível"}
 DIFERENCAS = {
     "apagada": "apagada num lado só",

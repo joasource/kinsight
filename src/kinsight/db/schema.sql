@@ -1510,6 +1510,6 @@ CREATE TABLE IF NOT EXISTS cruz_chaves (
     conversas INTEGER NOT NULL DEFAULT 0,
     primeira  INTEGER,                     -- epoch UTC
     ultima    INTEGER,
-    sinal     TEXT,                        -- servico | circulacao | grupo_grande
+    sinal     TEXT,                        -- servico | circulacao | grupo_grande | lista
     PRIMARY KEY (tipo, chave, papel)
 ) WITHOUT ROWID;

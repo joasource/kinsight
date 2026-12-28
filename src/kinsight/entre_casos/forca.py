@@ -37,6 +37,8 @@ PAPEIS = (
 def peso(tipo: str, papel: str, sinal: str | None = None) -> int:
     """0: sugestão (não confirmada, link); 1: só de passagem; 2: relação no caso; 3: é do próprio alvo."""
     if papel == "citado":
+        if sinal == "lista":
+            return 1
         return 0 if tipo == "link" else 1 if tipo in ("telefone", "email") else 2
     if papel == "grupo" and sinal == "grupo_grande":
         return 2
