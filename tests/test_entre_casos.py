@@ -462,3 +462,113 @@ def test_decisao_some_com_o_caso(inst, cena):
     inst.execute("DELETE FROM casos WHERE slug = 'beta'")
     inst.commit()
     assert not inst.execute("SELECT 1 FROM cruz_decisoes").fetchone()
+
+
+# ─── filtros da mesa ─────────────────────────────────────────────────────────
+
+
+def _usos(r: dict) -> list[str]:
+    return [c["uso"] for c in r["chaves"]]
+
+
+def _mesa(inst, cena, **kw):
+    """Os três casos, com todas as forças e uma confirmação, para os filtros terem o que separar."""
+    return _cruzar(inst, cena, "admin", **{"forcas": ["forte", "media", "fraca"]} | kw)
+
+
+def test_facetas_contam_o_que_o_filtro_daria(inst, cena):
+    decisoes.decidir(inst, cena["admin"], ["alfa", "beta"], f"telefone:{COMUM}", "confirmado")
+    base = {"tipos": ["telefone", "cpf", "grupo"], "papeis": ["conversa", "citado", "grupo"], "forcas": ["media"]}
+    f = _mesa(inst, cena, facetas=True, **base)["facetas"]
+    for campo, argumento in (("tipos", "tipos"), ("forcas", "forcas"), ("papeis", "papeis")):
+        assert f[campo]
+        for v in f[campo]:
+            assert _mesa(inst, cena, **base | {argumento: [v["valor"]]})["total"] == v["n"], (campo, v)
+    assert [v["valor"] for v in f["forcas"]] == ["forte", "media", "fraca"]
+    assert [v["valor"] for v in f["decisoes"]] == ["sem_decisao", "confirmado"]
+    for v in f["decisoes"]:
+        assert _mesa(inst, cena, **base, decisao=v["valor"])["total"] == v["n"]
+    assert "facetas" not in _mesa(inst, cena)
+
+
+def test_filtros_novos_e_foco(inst, cena):
+    tudo = _mesa(inst, cena)
+    assert _usos(tudo) == _usos(_cruzar(inst, cena, "admin", forca_min="fraca"))
+    # a lista exata de forças substitui o mínimo
+    r = _mesa(inst, cena, forcas=["fraca"], forca_min="forte")
+    assert {c["forca"] for c in r["chaves"]} == {"fraca"} and r["total"] == r["totais"]["fraca"]
+    assert r["totais"] == tudo["totais"]
+    r = _mesa(inst, cena, papeis=["agenda"])
+    assert r["chaves"] and all(
+        any(p["papel"] == "agenda" for k in c["casos"] for p in k["papeis"]) for c in r["chaves"]
+    )
+    decisoes.decidir(inst, cena["admin"], ["alfa", "beta"], f"telefone:{COMUM}", "confirmado")
+    assert _usos(_mesa(inst, cena, decisao="confirmado")) == [f"telefone:{COMUM}"]
+    assert f"telefone:{COMUM}" not in _usos(_mesa(inst, cena, decisao="sem_decisao"))
+    # foco: só o que o caso tem com algum par não descartado, sem tirar os outros casos da chave
+    decisoes.decidir(inst, cena["admin"], ["alfa", "beta"], f"telefone:{COMUM}", "descartado")
+    decisoes.decidir(inst, cena["admin"], ["alfa", "gama"], f"telefone:{COMUM}", "descartado")
+    assert f"telefone:{COMUM}" not in _usos(_mesa(inst, cena, foco="alfa"))
+    [c] = [c for c in _mesa(inst, cena, foco="beta")["chaves"] if c["uso"] == f"telefone:{COMUM}"]
+    assert [k["slug"] for k in c["casos"]] == ["beta", "gama"]
+    r = _cruzar(inst, cena, foco="gama", facetas=True)  # quem não participa não traz nada
+    assert r["total"] == 0 and r["chaves"] == [] and r["facetas"]["tipos"] == []
+
+
+def test_ordenacao(inst, cena):
+    padrao = _usos(_mesa(inst, cena))
+    assert _usos(_mesa(inst, cena, ordenar="forca", direcao="desc")) == padrao
+    forcas = [c["forca"] for c in _mesa(inst, cena, direcao="asc")["chaves"]]
+    assert forcas == sorted(forcas, key=consulta.FORCAS.index)
+    tipos = [(c["tipo"], c["chave"]) for c in _mesa(inst, cena, ordenar="tipo")["chaves"]]
+    assert tipos == sorted(tipos)
+    # empate continua por (tipo, chave) também no sentido contrário
+    inverso = [(c["tipo"], c["chave"]) for c in _mesa(inst, cena, ordenar="tipo", direcao="desc")["chaves"]]
+    assert inverso == sorted(sorted(tipos, key=lambda x: x[1]), key=lambda x: x[0], reverse=True)
+    for direcao in ("asc", "desc"):
+        for campo in ("primeira", "ultima"):
+            r = _mesa(inst, cena, ordenar=campo, direcao=direcao)
+            datas = []
+            for c in r["chaves"]:
+                v = [p[campo] for k in c["casos"] for p in k["papeis"] if p[campo] is not None]
+                datas.append((min if campo == "primeira" else max)(v) if v else None)
+            com = [d for d in datas if d is not None]
+            assert datas == com + [None] * (len(datas) - len(com)) and len(com) < len(datas)
+            assert com == sorted(com, reverse=direcao == "desc")
+    casos = [len(c["casos"]) for c in _mesa(inst, cena, ordenar="casos")["chaves"]]
+    assert casos == sorted(casos, reverse=True)
+    itens = [
+        sum(p["itens"] for k in c["casos"] for p in k["papeis"]) for c in _mesa(inst, cena, ordenar="itens")["chaves"]
+    ]
+    assert itens == sorted(itens, reverse=True)
+
+
+def test_sem_os_filtros_novos_nada_muda(inst, cena):
+    antes = _cruzar(inst, cena)
+    consulta._cache.clear()
+    _mesa(inst, cena, papeis=["conversa"], ordenar="dado", facetas=True)
+    assert _cruzar(inst, cena) == antes
+    assert len(_auditoria(cena["alfa"][0], "entre_casos_cruzar")) == 3  # uma linha por chamada
+    linhas = inst.execute("SELECT detalhes FROM auditoria WHERE acao = 'entre_casos_cruzar' ORDER BY id")
+    filtros = [json.loads(r[0])["filtros"] for r in linhas]
+    assert filtros[0] == filtros[-1] and not {"forcas", "papeis", "ordenar"} & set(filtros[0])
+    assert filtros[1]["papeis"] == ["conversa"] and filtros[1]["ordenar"] == "dado"
+
+
+def test_mudar_filtro_nao_varre_de_novo(inst, cena, monkeypatch):
+    vezes = []
+    original = consulta._examinar_chaves
+    monkeypatch.setattr(consulta, "_examinar_chaves", lambda *a: vezes.append(1) or original(*a))
+    for kw in ({}, {"tipos": ["cpf"]}, {"forcas": ["fraca"]}, {"papeis": ["agenda"]}, {"decisao": "confirmado"}):
+        _cruzar(inst, cena, facetas=True, **kw)
+    for kw in ({"foco": "alfa"}, {"ordenar": "dado"}, {"forca_min": "forte"}, {"offset": 2, "limite": 1}):
+        _cruzar(inst, cena, **kw)
+    assert len(vezes) == 1
+    _cruzar(inst, cena, incluir_sugestoes=True)
+    assert len(vezes) == 2
+
+
+def test_todo_papel_tem_lugar_nos_filtros():
+    from kinsight.entre_casos.forca import _PESOS, PAPEIS
+
+    assert set(PAPEIS) == set(_PESOS) | {"citado"} and len(PAPEIS) == len(set(PAPEIS))

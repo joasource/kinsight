@@ -21,7 +21,170 @@ async function fotoDaPagina(page: Page, nome: string) {
   await page.setViewportSize(antes);
 }
 
-test("cruzamento entre casos: lista, provas, abrir no caso, decidir, ignorar e estado vazio", async ({ page, context }) => {
+const noCelular = () => test.info().project.name === "celular";
+
+/** Foto nos temas claro, escuro e de alto contraste, trocando só a classe da página (a preferência fica no servidor, que é dividido). */
+async function fotoNosTemas(page: Page, nome: string) {
+  for (const tema of ["light", "dark", "contraste"]) {
+    await page.evaluate((t) => {
+      document.documentElement.classList.toggle("light", t === "light");
+      document.documentElement.classList.toggle("dark", t !== "light");
+      document.documentElement.classList.toggle("contraste", t === "contraste");
+    }, tema);
+    await foto(page, `${nome}-${tema}`);
+  }
+}
+
+test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, descartar e ignorar", async ({ page, context }) => {
+  test.skip(noCelular(), "a mesa é só do computador");
+  const provas: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/entre-casos/chave") provas.push(r.url());
+  });
+  await page.goto("/entre-casos");
+  await assentar(page);
+  const seletor = page.getByRole("button", { name: /^Casos: / });
+  await expect(seletor).toHaveText("Casos: todos (2)");
+  const chave = page.locator(`[data-chave="${COMUM}"]`);
+  await expect(chave).toContainText("conversou com");
+  await expect(page.getByRole("columnheader", { name: "Vizinho Beta" })).toBeVisible();
+  await semSobra(page);
+  // A página não rola: cada painel rola por dentro.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+
+  await seletor.click();
+  await expect(page.locator('[data-caso="caso-e2e"]')).toContainText("sem autorização");
+  await expect(page.locator('[data-caso="caso-e2e"]').getByRole("option")).toBeDisabled();
+  await foto(page, "seletor");
+  await page.getByRole("button", { name: "Só Vizinho Beta" }).click();
+  await expect(seletor).toContainText("Casos: 1 de 2");
+  await expect(page).toHaveURL(/casos=vizinho-beta/);
+  await expect(page.getByText("entre Vizinho Beta e os outros")).toBeVisible();
+  await expect(chave).toBeVisible();
+  await seletor.click();
+  await page.getByRole("option", { name: "Todos os casos" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/casos=/);
+
+  const filtros = page.getByRole("complementary", { name: "Filtros" });
+  const tipo = filtros.getByRole("group", { name: "Tipo de dado" });
+  await tipo.getByRole("checkbox", { name: /CPF/ }).check();
+  await expect(page).toHaveURL(/tipos=cpf/);
+  await expect(chave).toHaveCount(0);
+  await expect(page.locator('[data-chave="cpf:52998224725"]')).toBeVisible();
+  await filtros.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page).not.toHaveURL(/tipos=/);
+  await page.getByRole("columnheader", { name: "Dado em comum" }).getByRole("button").click();
+  await expect(page.getByRole("columnheader", { name: "Dado em comum" })).toHaveAttribute("aria-sort", "ascending");
+  await assentar(page);
+
+  // Só o clique (ou Enter) lê provas: as setas não.
+  await expect(page.getByText("Clique numa linha para ver as provas de cada caso")).toBeVisible();
+  await page.locator("[data-chave]").first().focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  expect(provas).toEqual([]);
+  await chave.click();
+  const painel = page.getByRole("region", { name: "Provas lado a lado" });
+  await expect(painel.locator('[data-bloco="vizinho-alfa"]')).toContainText(/#\d+/);
+  await expect(painel).toContainText("SHA-256");
+  await expect(page).toHaveURL(/chave=telefone/);
+  await assentar(page);
+  // Com dois casos, as duas colunas de provas e a da decisão cabem sem rolar para o lado.
+  expect(
+    await painel
+      .locator("[data-bloco]")
+      .first()
+      .evaluate((e) => e.parentElement!.scrollWidth - e.parentElement!.clientWidth),
+  ).toBeLessThanOrEqual(0);
+  await fotoNosTemas(page, "mesa");
+
+  const lembrado = await page.evaluate(() => localStorage.getItem("kinsight.caso"));
+  for (const [destino, rota] of [
+    ["Conversa", /\/conversas\/\d+\?.*audio=\d+/],
+    ["Explorador", /\/explorar/],
+    ["Análise", /\/analise/],
+  ] as const) {
+    const [aba] = await Promise.all([
+      context.waitForEvent("page"),
+      painel
+        .locator('[data-bloco="vizinho-beta"]')
+        .getByRole("link", { name: `Abrir em ${destino}` })
+        .first()
+        .click(),
+    ]);
+    const problemas = vigiar(aba);
+    await assentar(aba);
+    await expect(aba).toHaveURL(rota);
+    await expect(aba.getByText("529.982.247-25", { exact: false }).first()).toBeVisible();
+    if (destino === "Conversa")
+      expect(await aba.evaluate(() => [sessionStorage.getItem("kinsight.caso.aba"), localStorage.getItem("kinsight.caso")])).toEqual([
+        "vizinho-beta",
+        lembrado,
+      ]);
+    expect(problemas).toEqual([]);
+    await aba.close();
+  }
+
+  const par = painel.locator('[data-par="vizinho-alfa,vizinho-beta"]');
+  await par.getByRole("textbox").fill("Mesmo interlocutor nos dois");
+  await par.getByRole("button", { name: "Confirmar" }).click();
+  await expect(par).toContainText("Confirmado pelo analista: Mesmo interlocutor nos dois");
+  await expect(chave).toContainText("confirmado");
+  await foto(page, "mesa-decisao");
+  await par.getByRole("button", { name: "Desfazer" }).click();
+  await expect(par.getByRole("button", { name: "Confirmar" })).toBeVisible();
+
+  await par.getByRole("textbox").fill("Homônimo");
+  await par.getByRole("button", { name: "Descartar" }).click();
+  await expect(par).toContainText("Descartado pelo analista");
+  await expect(chave).toHaveCount(0);
+  await painel.getByRole("button", { name: "Fechar as provas" }).click();
+  await page.getByRole("button", { name: "Descartados" }).click();
+  const janela = page.locator(".k-modal");
+  const descartado = janela.locator("[data-descartado^=telefone]");
+  await expect(descartado).toContainText("Nota: Homônimo");
+  await descartado.getByRole("button", { name: "Ver provas" }).click();
+  await expect(janela).toHaveCount(0);
+  await expect(par).toContainText("Descartado pelo analista");
+  await page.getByRole("button", { name: "Descartados" }).click();
+  await descartado.getByRole("button", { name: "Desfazer" }).click();
+  await expect(janela).toContainText("Nada descartado");
+  await janela.getByRole("button", { name: "Fechar" }).click();
+  await expect(chave).toBeVisible();
+
+  await painel.getByRole("button", { name: "Ignorar em todos os casos" }).click();
+  await painel.getByRole("textbox", { name: "Motivo para ignorar" }).fill("Número de teste do órgão");
+  await painel.getByRole("button", { name: "Ignorar", exact: true }).click();
+  await expect(painel).toContainText("Ignorada em todos os casos");
+  await expect(chave).toHaveCount(0);
+  await page.getByRole("button", { name: "Chaves ignoradas" }).click();
+  await expect(janela).toContainText("Número de teste do órgão");
+  await janela.getByRole("button", { name: "Deixar de ignorar" }).click();
+  await expect(janela).toContainText("Nenhuma chave ignorada");
+  await janela.getByRole("button", { name: "Fechar" }).click();
+  await expect(chave).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Onde aparece" }).fill("529.982.247-25");
+  await page.getByRole("button", { name: "Procurar" }).click();
+  await expect(painel.locator('[data-detalhe="cpf:52998224725"]')).toContainText("citado em mensagem");
+
+  // Só os dois vizinhos: indexar o "Caso E2E" mudaria o que os outros testes esperam dele.
+  for (const nome of ["Vizinho Alfa", "Vizinho Beta"]) {
+    await seletor.click();
+    await page.getByRole("button", { name: `Só ${nome}` }).click();
+    await seletor.click();
+    await page.getByRole("button", { name: "Atualizar índices (1)" }).click();
+    await expect(page.getByText("Índice atualizado.").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("Índice atualizado.")).toHaveCount(0, { timeout: 15_000 });
+    await page.keyboard.press("Escape");
+  }
+  await assentar(page);
+  await expect(chave).toBeVisible();
+});
+
+test("cruzamento entre casos no telefone: lista, provas, abrir no caso, decidir, ignorar e estado vazio", async ({ page, context }) => {
+  test.skip(!noCelular(), "a tela em coluna é a do telefone");
   await page.goto("/entre-casos");
   await assentar(page);
   await expect(page.locator('[data-caso="vizinho-alfa"]')).toContainText("participa");
@@ -55,28 +218,18 @@ test("cruzamento entre casos: lista, provas, abrir no caso, decidir, ignorar e e
   await aba.close();
 
   // A Análise é só do computador: no celular o link dela não existe.
-  const analise = janela.getByRole("link", { name: "Abrir em Análise" });
-  if (test.info().project.name === "celular") await expect(analise).toHaveCount(0);
-  for (const [destino, rota] of [
-    ["Explorador", /\/explorar/],
-    ...(test.info().project.name === "celular" ? [] : ([["Análise", /\/analise/]] as const)),
-  ] as readonly (readonly [string, RegExp])[]) {
-    const [outra] = await Promise.all([
-      context.waitForEvent("page"),
-      janela
-        .locator('[data-bloco="vizinho-beta"]')
-        .getByRole("link", { name: `Abrir em ${destino}` })
-        .first()
-        .click(),
-    ]);
-    const erros = vigiar(outra);
-    await assentar(outra);
-    await expect(outra).toHaveURL(rota);
-    await expect(outra.getByText("529.982.247-25", { exact: false }).first()).toBeVisible();
-    await foto(outra, `no-caso-${destino === "Análise" ? "analise" : "explorador"}`);
-    expect(erros).toEqual([]);
-    await outra.close();
-  }
+  await expect(janela.getByRole("link", { name: "Abrir em Análise" })).toHaveCount(0);
+  const [outra] = await Promise.all([
+    context.waitForEvent("page"),
+    janela.locator('[data-bloco="vizinho-beta"]').getByRole("link", { name: "Abrir em Explorador" }).first().click(),
+  ]);
+  const erros = vigiar(outra);
+  await assentar(outra);
+  await expect(outra).toHaveURL(/\/explorar/);
+  await expect(outra.getByText("529.982.247-25", { exact: false }).first()).toBeVisible();
+  await foto(outra, "no-caso-explorador");
+  expect(erros).toEqual([]);
+  await outra.close();
 
   const par = janela.locator('[data-par="vizinho-alfa,vizinho-beta"]');
   await par.getByRole("textbox").fill("Mesmo interlocutor nos dois");
@@ -148,7 +301,8 @@ test("link para um caso sem acesso mostra o aviso e fica no caso anterior", asyn
   await assentar(page);
   await expect(page.getByRole("alert")).toContainText("não existe ou você não tem acesso");
   await expect(page).not.toHaveURL(/caso=/);
-  await expect(page.locator('[data-caso="vizinho-alfa"]')).toBeVisible();
+  if (noCelular()) await expect(page.locator('[data-caso="vizinho-alfa"]')).toBeVisible();
+  else await expect(page.getByRole("button", { name: "Casos: todos (2)" })).toBeVisible();
 });
 
 test("mensagens em comum lado a lado e a planilha do cruzamento", async ({ page, context }) => {

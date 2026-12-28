@@ -12728,6 +12728,24 @@
         "title": "ContagemCombinado",
         "type": "object"
       },
+      "ContagemDoFiltro": {
+        "properties": {
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor",
+          "n"
+        ],
+        "title": "ContagemDoFiltro",
+        "type": "object"
+      },
       "ContagemEstadoFato": {
         "properties": {
           "confirmado": {
@@ -16149,6 +16167,16 @@
             },
             "title": "Chaves",
             "type": "array"
+          },
+          "facetas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FacetasDoCruzamento"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "fora": {
             "$ref": "#/components/schemas/CasosFora"
@@ -23022,6 +23050,46 @@
           "sem_busca"
         ],
         "title": "Facetas",
+        "type": "object"
+      },
+      "FacetasDoCruzamento": {
+        "properties": {
+          "decisoes": {
+            "items": {
+              "$ref": "#/components/schemas/ContagemDoFiltro"
+            },
+            "title": "Decisoes",
+            "type": "array"
+          },
+          "forcas": {
+            "items": {
+              "$ref": "#/components/schemas/ContagemDoFiltro"
+            },
+            "title": "Forcas",
+            "type": "array"
+          },
+          "papeis": {
+            "items": {
+              "$ref": "#/components/schemas/ContagemDoFiltro"
+            },
+            "title": "Papeis",
+            "type": "array"
+          },
+          "tipos": {
+            "items": {
+              "$ref": "#/components/schemas/ContagemDoFiltro"
+            },
+            "title": "Tipos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tipos",
+          "forcas",
+          "papeis",
+          "decisoes"
+        ],
+        "title": "FacetasDoCruzamento",
         "type": "object"
       },
       "FaixaContada": {
@@ -88870,6 +88938,120 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "description": "forte,media,fraca: só estas (substitui forca_min)",
+            "in": "query",
+            "name": "forcas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "forte,media,fraca: só estas (substitui forca_min)",
+              "title": "Forcas"
+            }
+          },
+          {
+            "description": "titular,conversa,agenda,citado,…",
+            "in": "query",
+            "name": "papeis",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "titular,conversa,agenda,citado,…",
+              "title": "Papeis"
+            }
+          },
+          {
+            "description": "sem_decisao ou confirmado",
+            "in": "query",
+            "name": "decisao",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "sem_decisao ou confirmado",
+              "title": "Decisao"
+            }
+          },
+          {
+            "description": "Só o que este caso tem em comum com outros",
+            "in": "query",
+            "name": "foco",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só o que este caso tem em comum com outros",
+              "title": "Foco"
+            }
+          },
+          {
+            "description": "forca, dado, tipo, itens, casos, primeira ou ultima",
+            "in": "query",
+            "name": "ordenar",
+            "required": false,
+            "schema": {
+              "default": "forca",
+              "description": "forca, dado, tipo, itens, casos, primeira ou ultima",
+              "title": "Ordenar",
+              "type": "string"
+            }
+          },
+          {
+            "description": "asc ou desc",
+            "in": "query",
+            "name": "direcao",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "asc ou desc",
+              "title": "Direcao"
+            }
+          },
+          {
+            "description": "Também quantas chaves cada filtro daria",
+            "in": "query",
+            "name": "facetas",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Também quantas chaves cada filtro daria",
+              "title": "Facetas",
+              "type": "boolean"
             }
           }
         ],

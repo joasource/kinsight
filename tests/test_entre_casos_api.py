@@ -61,6 +61,27 @@ def test_leitura(api, cena):
     assert sem_acesso.json()["detail"].replace("gama", "zeta") == inexistente.json()["detail"]
 
 
+def test_filtros_da_mesa(api, cena):
+    _entrar(api, "analista")
+    simples = api.get("/api/entre-casos").json()
+    assert "facetas" not in simples or simples["facetas"] is None
+    params = {
+        "forcas": "forte,media",
+        "papeis": "conversa,grupo",
+        "decisao": "sem_decisao",
+        "foco": "alfa",
+        "ordenar": "dado",
+        "direcao": "desc",
+        "facetas": True,
+    }
+    r = api.get("/api/entre-casos", params=params)
+    assert r.status_code == 200, r.text
+    assert r.json()["total"] >= 1 and r.json()["facetas"]["tipos"]
+    for errado in ("forcas", "papeis", "decisao", "ordenar", "direcao"):
+        r = api.get("/api/entre-casos", params={errado: "outro"})
+        assert r.status_code == 400 and "inválid" in r.json()["detail"], errado
+
+
 def test_escrita(api, cena, inst):
     decisao = {"casos": ["alfa", "beta"], "chave": COMUM, "decisao": "descartado"}
     _entrar(api, "leitora")

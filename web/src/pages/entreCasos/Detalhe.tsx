@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Ban, Check, ExternalLink, TriangleAlert, Undo2, X } from "lucide-react";
@@ -150,36 +151,139 @@ function Par({
   );
 }
 
-function UmaChave({ c, r, escrita, admin }: { c: ChaveComProvas; r: OndeAparece; escrita: Set<string>; admin: boolean }) {
+const erroDe = (e: unknown) => (e instanceof Error ? e.message : "Erro");
+
+/** Confirmar, descartar, desfazer e ignorar uma chave; depois de cada um, o que foi lido é pedido de novo. */
+export function useAcoesDaChave(c: ChaveComProvas) {
   const qc = useQueryClient();
   const toast = useToast();
-  const [ignorando, setIgnorando] = useState(false);
-  const [motivo, setMotivo] = useState("");
-  const info = new Map(r.casos.map((x) => [x.slug, x]));
-  const nome = (s: string) => info.get(s)?.nome ?? s;
   const refazer = () =>
     Promise.all(
       ["entre-casos-cruzar", "entre-casos-chave", "entre-casos-ignorados", "entre-casos-descartados"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
     );
-  const erro = (e: unknown) => toast(e instanceof Error ? e.message : "Erro", "erro");
+  const erro = (e: unknown) => toast(erroDe(e), "erro");
   const decidir = useMutation({
     mutationFn: (b: { casos: string[]; decisao: "confirmado" | "descartado" | null; nota: string | null }) =>
       api.post("/entre-casos/decisao", { ...b, chave: c.uso }),
     onSuccess: refazer,
     onError: erro,
   });
+  // com o motivo, ignora; sem ele, deixa de ignorar
   const ignorar = useMutation({
-    mutationFn: (ligar: boolean) =>
-      ligar
-        ? api.post("/entre-casos/ignorados", { chave: c.uso, motivo: motivo.trim() })
-        : api.delete(`/entre-casos/ignorados?chave=${encodeURIComponent(c.uso)}`),
-    onSuccess: async () => {
-      setIgnorando(false);
-      setMotivo("");
-      await refazer();
-    },
+    mutationFn: (motivo: string | null) =>
+      motivo ? api.post("/entre-casos/ignorados", { chave: c.uso, motivo }) : api.delete(`/entre-casos/ignorados?chave=${encodeURIComponent(c.uso)}`),
+    onSuccess: refazer,
     onError: erro,
   });
+  return { decidir, ignorar };
+}
+type Acoes = ReturnType<typeof useAcoesDaChave>;
+
+export function AvisoIgnorada({ ignorar, admin }: { ignorar: Acoes["ignorar"]; admin: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 p-2.5 text-sm">
+      <Ban className="size-4 text-warn" />
+      <span className="min-w-0 flex-1">Ignorada em todos os casos: não aparece no cruzamento.</span>
+      {admin && (
+        <button type="button" className="btn text-xs" disabled={ignorar.isPending} onClick={() => ignorar.mutate(null)}>
+          Deixar de ignorar
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** O que o caso tem da chave: como a escreve, o papel dela e as provas. */
+export function BlocoDoCaso({ c, b, r, className }: { c: ChaveComProvas; b: ChaveComProvas["casos"][number]; r: OndeAparece; className?: string }) {
+  const info = r.casos.find((x) => x.slug === b.slug);
+  return (
+    <div className={clsx("rounded-xl border border-border bg-surface-2/40 p-3", className)} data-bloco={b.slug}>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h3 className="text-sm font-semibold">{info?.nome ?? b.slug}</h3>
+        {b.gravado.length > 0 && c.tipo !== "arquivo" && <span className="break-all text-xs text-muted">gravado como {b.gravado.join(", ")}</span>}
+      </div>
+      {b.aviso && <div className="mt-1 text-xs text-warn">{b.aviso}</div>}
+      {b.papeis.map((p) => (
+        <div key={p.papel} className="mt-2">
+          <div className="text-xs">
+            <span className="font-medium text-accent">{emPalavras(p.papel)}</span>
+            {p.sinal && <span className="text-warn"> ({SINAIS[p.sinal]})</span>}
+            <span className="text-muted tabular-nums"> {resumoDoPapel(p, info?.fuso)}</span>
+          </div>
+          {p.vivo === false && <div className="mt-1 text-xs text-muted">Nada encontrado agora: o índice deste papel está velho.</div>}
+          <ul className="mt-1 space-y-1.5">
+            {p.provas.map((prova, i) => (
+              <UmaProva key={prova.item ?? i} p={prova} slug={b.slug} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DecisoesDaChave({ c, r, escrita, decidir }: { c: ChaveComProvas; r: OndeAparece; escrita: Set<string>; decidir: Acoes["decidir"] }) {
+  const nome = (s: string) => r.casos.find((x) => x.slug === s)?.nome ?? s;
+  return (
+    <div>
+      <h3 className="mb-1 text-sm font-semibold">Sua decisão sobre a coincidência</h3>
+      <ul className="space-y-1.5">
+        {c.pares.map((par) => (
+          <Par
+            key={par.casos.join()}
+            par={par}
+            nome={nome}
+            podeDecidir={par.casos.every((s) => escrita.has(s))}
+            ocupado={decidir.isPending}
+            onDecidir={(decisao, nota) => decidir.mutate({ casos: par.casos, decisao, nota })}
+          />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function IgnorarEmTodos({ ignorar }: { ignorar: Acoes["ignorar"] }) {
+  const [ignorando, setIgnorando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  return ignorando ? (
+    <form
+      className="flex flex-wrap gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (motivo.trim()) ignorar.mutate(motivo.trim());
+      }}
+    >
+      <input
+        className="input h-8 min-w-0 flex-1 basis-56 py-1 text-sm"
+        placeholder="Motivo (ex.: número do órgão)"
+        aria-label="Motivo para ignorar"
+        maxLength={500}
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
+        autoFocus
+      />
+      <button className="btn btn-primary text-xs" disabled={!motivo.trim() || ignorar.isPending}>
+        Ignorar
+      </button>
+      <button type="button" className="btn text-xs" onClick={() => setIgnorando(false)}>
+        Cancelar
+      </button>
+    </form>
+  ) : (
+    <button
+      type="button"
+      className="btn text-xs"
+      onClick={() => setIgnorando(true)}
+      title="Para número do órgão, do analista ou de comércio: sai do cruzamento na instalação inteira"
+    >
+      <Ban className="size-3.5" /> Ignorar em todos os casos
+    </button>
+  );
+}
+
+function UmaChave({ c, r, escrita, admin }: { c: ChaveComProvas; r: OndeAparece; escrita: Set<string>; admin: boolean }) {
+  const { decidir, ignorar } = useAcoesDaChave(c);
   const v = valorDaChave(c);
   return (
     <section className="space-y-3" data-detalhe={c.uso}>
@@ -194,128 +298,77 @@ function UmaChave({ c, r, escrita, admin }: { c: ChaveComProvas; r: OndeAparece;
         </div>
         {c.forca && <ChipForca forca={c.forca} />}
       </div>
-      {c.ignorado && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 p-2.5 text-sm">
-          <Ban className="size-4 text-warn" />
-          <span className="min-w-0 flex-1">Ignorada em todos os casos: não aparece no cruzamento.</span>
-          {admin && (
-            <button type="button" className="btn text-xs" disabled={ignorar.isPending} onClick={() => ignorar.mutate(false)}>
-              Deixar de ignorar
-            </button>
-          )}
-        </div>
-      )}
+      {c.ignorado && <AvisoIgnorada ignorar={ignorar} admin={admin} />}
       {c.casos.length === 1 && <div className="text-sm text-muted">Aparece em um caso só: não há coincidência entre casos.</div>}
       {c.casos.map((b) => (
-        <div key={b.slug} className="rounded-xl border border-border bg-surface-2/40 p-3" data-bloco={b.slug}>
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <h3 className="text-sm font-semibold">{nome(b.slug)}</h3>
-            {b.gravado.length > 0 && c.tipo !== "arquivo" && <span className="break-all text-xs text-muted">gravado como {b.gravado.join(", ")}</span>}
-          </div>
-          {b.aviso && <div className="mt-1 text-xs text-warn">{b.aviso}</div>}
-          {b.papeis.map((p) => (
-            <div key={p.papel} className="mt-2">
-              <div className="text-xs">
-                <span className="font-medium text-accent">{emPalavras(p.papel)}</span>
-                {p.sinal && <span className="text-warn"> ({SINAIS[p.sinal]})</span>}
-                <span className="text-muted tabular-nums"> {resumoDoPapel(p, info.get(b.slug)?.fuso)}</span>
-              </div>
-              {p.vivo === false && <div className="mt-1 text-xs text-muted">Nada encontrado agora: o índice deste papel está velho.</div>}
-              <ul className="mt-1 space-y-1.5">
-                {p.provas.map((prova, i) => (
-                  <UmaProva key={prova.item ?? i} p={prova} slug={b.slug} />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        <BlocoDoCaso key={b.slug} c={c} b={b} r={r} />
       ))}
-      {!c.ignorado && c.pares.length > 0 && (
-        <div>
-          <h3 className="mb-1 text-sm font-semibold">Sua decisão sobre a coincidência</h3>
-          <ul className="space-y-1.5">
-            {c.pares.map((par) => (
-              <Par
-                key={par.casos.join()}
-                par={par}
-                nome={nome}
-                podeDecidir={par.casos.every((s) => escrita.has(s))}
-                ocupado={decidir.isPending}
-                onDecidir={(decisao, nota) => decidir.mutate({ casos: par.casos, decisao, nota })}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
+      {!c.ignorado && c.pares.length > 0 && <DecisoesDaChave c={c} r={r} escrita={escrita} decidir={decidir} />}
       {admin && !c.ignorado && (
         <div className="border-t border-border pt-3">
-          {ignorando ? (
-            <form
-              className="flex flex-wrap gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (motivo.trim()) ignorar.mutate(true);
-              }}
-            >
-              <input
-                className="input h-8 min-w-0 flex-1 basis-56 py-1 text-sm"
-                placeholder="Motivo (ex.: número do órgão)"
-                aria-label="Motivo para ignorar"
-                maxLength={500}
-                value={motivo}
-                onChange={(e) => setMotivo(e.target.value)}
-                autoFocus
-              />
-              <button className="btn btn-primary text-xs" disabled={!motivo.trim() || ignorar.isPending}>
-                Ignorar
-              </button>
-              <button type="button" className="btn text-xs" onClick={() => setIgnorando(false)}>
-                Cancelar
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              className="btn text-xs"
-              onClick={() => setIgnorando(true)}
-              title="Para número do órgão, do analista ou de comércio: sai do cruzamento na instalação inteira"
-            >
-              <Ban className="size-3.5" /> Ignorar em todos os casos
-            </button>
-          )}
+          <IgnorarEmTodos ignorar={ignorar} />
         </div>
       )}
     </section>
   );
 }
 
-export function Detalhe({
-  chave,
-  casos,
-  sugestoes,
-  versao,
-  escrita,
-  admin,
-  onClose,
-}: {
-  chave: string;
-  casos: string | undefined;
-  sugestoes: boolean;
-  versao: string;
-  escrita: Set<string>;
-  admin: boolean;
-  onClose: () => void;
-}) {
+export type ConsultaDaChave = { chave: string; casos: string | undefined; sugestoes: boolean; versao: string };
+
+/** Cada consulta grava auditoria nos casos: só se repete quando algo muda de verdade. */
+export function useOndeAparece({ chave, casos, sugestoes, versao }: ConsultaDaChave, gcTime?: number) {
   const params = { chave, casos, incluir_sugestoes: sugestoes || undefined };
-  // Cada consulta grava auditoria nos casos: só se repete quando algo muda de verdade.
-  const q = useQuery({
+  return useQuery({
     queryKey: ["entre-casos-chave", versao, params],
     queryFn: () => api.get<OndeAparece>("/entre-casos/chave", params),
     staleTime: Infinity,
     retry: false,
+    ...(gcTime === undefined ? {} : { gcTime }),
   });
+}
+
+/** O que ressalva o que foi lido: índice velho e casos que são a mesma extração. */
+export function AvisosDaConsulta({ r }: { r: OndeAparece }) {
+  const velhos = r.casos.filter((c) => c.desatualizado);
+  return (
+    <>
+      {velhos.length > 0 && (
+        <div className="rounded-lg border border-warn/40 p-2.5 text-xs">Índice desatualizado em {velhos.map((c) => c.nome).join(", ")}: pode faltar coisa.</div>
+      )}
+      {r.pares_mesma_extracao.map((p) => (
+        <div key={p.casos.join()} className="rounded-lg border border-warn/40 p-2.5 text-xs">
+          Mesma extração em {p.casos.map((s) => r.casos.find((c) => c.slug === s)?.nome ?? s).join(" e ")} ({p.motivos.join(", ")}): quase tudo coincide, e isso
+          não é vínculo.
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function SemResultado({ r }: { r: OndeAparece }) {
+  const fora = [...r.fora.sem_autorizacao, ...r.fora.sem_indice, ...r.fora.indisponivel];
+  return (
+    <div className="py-6 text-center text-sm">
+      <div className="font-medium">Não apareceu em nenhum dos casos consultados.</div>
+      <div className="mt-1 text-muted">
+        Consultados: {r.casos.map((c) => c.nome).join(", ") || "nenhum"}.{fora.length > 0 && ` Ficaram de fora: ${fora.map((c) => c.nome).join(", ")}.`}
+      </div>
+    </div>
+  );
+}
+
+export function Detalhe({
+  escrita,
+  admin,
+  onClose,
+  ...consulta
+}: ConsultaDaChave & {
+  escrita: Set<string>;
+  admin: boolean;
+  onClose: () => void;
+}) {
+  const q = useOndeAparece(consulta);
   const r = q.data;
-  const fora = r ? [...r.fora.sem_autorizacao, ...r.fora.sem_indice, ...r.fora.indisponivel] : [];
   return (
     <Modal titulo="Onde aparece" onClose={onClose} largura="max-w-3xl">
       {q.isLoading ? (
@@ -328,33 +381,8 @@ export function Detalhe({
             <div className="flex items-start gap-2 text-xs text-muted">
               <TriangleAlert className="size-4 flex-none text-warn" /> {AVISO}
             </div>
-            {r.casos.some((c) => c.desatualizado) && (
-              <div className="rounded-lg border border-warn/40 p-2.5 text-xs">
-                Índice desatualizado em{" "}
-                {r.casos
-                  .filter((c) => c.desatualizado)
-                  .map((c) => c.nome)
-                  .join(", ")}
-                : pode faltar coisa.
-              </div>
-            )}
-            {r.pares_mesma_extracao.map((p) => (
-              <div key={p.casos.join()} className="rounded-lg border border-warn/40 p-2.5 text-xs">
-                Mesma extração em {p.casos.map((s) => r.casos.find((c) => c.slug === s)?.nome ?? s).join(" e ")} ({p.motivos.join(", ")}): quase tudo coincide,
-                e isso não é vínculo.
-              </div>
-            ))}
-            {r.chaves.length === 0 ? (
-              <div className="py-6 text-center text-sm">
-                <div className="font-medium">Não apareceu em nenhum dos casos consultados.</div>
-                <div className="mt-1 text-muted">
-                  Consultados: {r.casos.map((c) => c.nome).join(", ") || "nenhum"}.
-                  {fora.length > 0 && ` Ficaram de fora: ${fora.map((c) => c.nome).join(", ")}.`}
-                </div>
-              </div>
-            ) : (
-              r.chaves.map((c) => <UmaChave key={c.uso} c={c} r={r} escrita={escrita} admin={admin} />)
-            )}
+            <AvisosDaConsulta r={r} />
+            {r.chaves.length === 0 ? <SemResultado r={r} /> : r.chaves.map((c) => <UmaChave key={c.uso} c={c} r={r} escrita={escrita} admin={admin} />)}
           </div>
         )
       )}
