@@ -108,6 +108,14 @@ describe("a árvore", () => {
     ]);
   });
 
+  it("junta numa linha as pastas em sequência, mas não esconde a marcada", () => {
+    const raizes = montarArvore(resposta, [1], []);
+    const ver = (f: Recorte) =>
+      linhasDaArvore(raizes, new Set(["1:", "1:data/", "1:data/data/", "1:data/data/app/"]), f, true).map((l) => `${l.nivel} ${l.nome} ${l.pasta}`);
+    expect(ver({})).toEqual(["1  ", "2 data/…/app data/data/app/", "3 x data/data/app/x/", "3 y data/data/app/y/", "2 sdcard sdcard/"]);
+    expect(ver({ pastas: p("1:data/data/") }).slice(1, 3)).toEqual(["2 data/data data/data/", "3 app data/data/app/"]);
+  });
+
   it("abre em cadeia enquanto a única filha não tem item direto", () => {
     const [{ no: raiz }] = montarArvore(resposta, [1], []);
     expect(abrirEmCadeia(1, raiz.filhos[0])).toEqual(["1:data/", "1:data/data/", "1:data/data/app/"]);

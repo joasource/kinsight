@@ -11,12 +11,12 @@ test("Análise: abrir a árvore de pastas, filtrar por uma pasta e limpar", asyn
   await aba.click();
   const arvore = page.getByRole("tree", { name: "Pastas das fontes" });
   const linha = (nome: RegExp) => arvore.getByRole("treeitem", { name: nome });
-  // a primeira fonte é o UFDR sintético: data › media › 0 › … abre em cadeia até onde há mais de uma pasta
+  // a primeira fonte é o UFDR sintético: data › media › 0 › … ocupa uma linha só até onde há mais de uma pasta
   await arvore.getByRole("treeitem").first().locator("[data-seta]").click();
   await linha(/^data\s*\(/)
     .locator("[data-seta]")
     .click();
-  await linha(/^media\s*\(/)
+  await linha(/^media/)
     .first()
     .locator("[data-seta]")
     .click();

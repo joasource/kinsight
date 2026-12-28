@@ -73,15 +73,15 @@ describe("árvore de pastas da aba Fontes", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("começa fechada; a seta abre (em cadeia) sem filtrar e o nome filtra", async () => {
+  it("começa fechada; a seta abre (pastas em sequência numa linha só) sem filtrar e o nome filtra", async () => {
     await montar();
     expect(nomes()).toEqual(["Celular(4)"]);
     expect(linha(/Celular/)).toHaveAttribute("title", "/x/a.ufdr");
-    // a única filha da fonte é uma pasta sem itens diretos: abre junto; a Media tem itens e fica fechada
+    // a sdcard só tem a Media dentro: as duas ocupam uma linha
     fireEvent.click(linha(/Celular/).querySelector("[data-seta]")!);
-    expect(nomes()).toEqual(["Celular(4)", "sdcard(4)", "Media(4)"]);
+    expect(nomes()).toEqual(["Celular(4)", "sdcard/Media(4)"]);
     fireEvent.click(linha(/Media/).querySelector("[data-seta]")!);
-    expect(nomes()).toEqual(["Celular(4)", "sdcard(4)", "Media(4)", "Audio, 2024(3)"]);
+    expect(nomes()).toEqual(["Celular(4)", "sdcard/Media(4)", "Audio, 2024(3)"]);
     expect(gancho).not.toHaveBeenCalled();
     fireEvent.click(linha(/Media/));
     expect(marcadas()).toEqual(["1:sdcard/Media/"]);
@@ -99,7 +99,7 @@ describe("árvore de pastas da aba Fontes", () => {
     await screen.findByRole("treeitem", { name: /Media/ });
     fireEvent.click(screen.getByLabelText("Incluir subpastas"));
     expect(marcadas()).toEqual(["1=sdcard/Media/"]);
-    expect(linha(/Media/).textContent).toBe("Media(1)");
+    expect(linha(/Media/).textContent).toBe("sdcard/Media(1)");
     fireEvent.click(screen.getByRole("button", { name: /Limpar seleção/ }));
     expect(gancho.mock.lastCall![0]).toEqual({ fontes: undefined, pastas: undefined });
     expect(screen.queryByRole("button", { name: /Limpar seleção/ })).not.toBeInTheDocument();
@@ -115,9 +115,10 @@ describe("árvore de pastas da aba Fontes", () => {
     tecla("ArrowRight");
     expect(document.activeElement).toBe(linha(/sdcard/));
     expect(linha(/sdcard/)).toHaveAttribute("aria-level", "2");
+    tecla("ArrowRight");
     expect(linha(/sdcard/)).toHaveAttribute("aria-expanded", "true");
     tecla(" ");
-    expect(marcadas()).toEqual(["1:sdcard/"]);
+    expect(marcadas()).toEqual(["1:sdcard/Media/"]);
     tecla("Enter");
     expect(gancho.mock.lastCall![0].pastas).toBeUndefined();
     tecla("ArrowLeft");

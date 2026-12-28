@@ -146,22 +146,40 @@ export type Linha = {
 const filhosVisiveis = (no: No, fonte: number, marcas: Marca[]) =>
   no.filhos.filter((f) => f.n > 0 || marcas.some((m) => m.fonte === fonte && m.pasta.startsWith(f.pasta)));
 
+/** Pastas em sequência, uma dentro da outra e sem nada mais, numa linha só ("data/…/Media"): os caminhos do Android têm
+ *  uma dezena de níveis, e o recuo escondia o nome na coluna estreita. Para na pasta marcada, que precisa da sua linha. */
+function juntarSequencia(no: No, fonte: number, marcas: Marca[]): { no: No; nome: string } {
+  const nomes = [no.nome];
+  let atual = no;
+  while (atual.diretos === 0 && !marcas.some((m) => m.fonte === fonte && m.pasta === atual.pasta)) {
+    const filhos = filhosVisiveis(atual, fonte, marcas);
+    if (filhos.length !== 1) break;
+    atual = filhos[0];
+    nomes.push(atual.nome);
+  }
+  return { no: atual, nome: nomes.length > 2 ? `${nomes[0]}/…/${atual.nome}` : nomes.join("/") };
+}
+
 export function linhasDaArvore(raizes: Raiz[], abertos: ReadonlySet<string>, f: Recorte, subpastas: boolean): Linha[] {
   const ids = lerIds(f.fontes);
   const marcas = lerPastas(f.pastas);
   const marcadas = new Set(marcas.map((m) => chaveNo(m.fonte, m.pasta)));
   const linhas: Linha[] = [];
-  const descer = (fonte: number, no: No, nivel: number, pai: number) => {
+  const descer = (fonte: number, no: No, nome: string, nivel: number, pai: number) => {
     const chave = chaveNo(fonte, no.pasta);
     const filhos = filhosVisiveis(no, fonte, marcas);
     const aberto = filhos.length > 0 && abertos.has(chave);
     const marcado = marcadas.has(chave) || (no.pasta === "" && ids.includes(fonte));
     const i = linhas.length;
     const n = subpastas ? no.n : no.diretos;
-    linhas.push({ chave, fonte, pasta: no.pasta, nome: no.nome, nivel, n, no, temFilhos: filhos.length > 0, aberto, marcado, pai });
-    if (aberto) for (const filho of filhos) descer(fonte, filho, nivel + 1, i);
+    linhas.push({ chave, fonte, pasta: no.pasta, nome, nivel, n, no, temFilhos: filhos.length > 0, aberto, marcado, pai });
+    if (!aberto) return;
+    for (const filho of filhos) {
+      const junto = juntarSequencia(filho, fonte, marcas);
+      descer(fonte, junto.no, junto.nome, nivel + 1, i);
+    }
   };
-  for (const r of raizes) descer(r.fonte, r.no, 1, -1);
+  for (const r of raizes) descer(r.fonte, r.no, r.no.nome, 1, -1);
   return linhas;
 }
 
