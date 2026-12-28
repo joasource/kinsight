@@ -288,7 +288,7 @@ def test_provas(inst, cena):
     v = _papeis(k, "alfa")["citado"]["provas"][0]
     assert v["item"] == cena["alfa"][1]["cita"] and "529.982.247-25" in v["trecho"]
     assert v["fonte"] == {"id": cena["alfa"][1]["fonte"], "rotulo": "Celular alfa", "sha256": s.SHA_FONTE["alfa"]}
-    assert v["quando"] and v["origem"] and v["link"] == f"/analise?item={v['item']}"
+    assert v["quando"] and v["origem"] and v["link"] == f"/analise?audio={v['item']}&caso=alfa"
 
     [k] = onde(f"telefone:{s.TITULAR['alfa']}")
     assert k["forca"] == "forte"

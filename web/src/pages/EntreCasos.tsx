@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Ban, Search, TriangleAlert } from "lucide-react";
+import { Ban, Download, Search, TriangleAlert } from "lucide-react";
 import { api } from "@/api/client";
 import type { CasoDoCruzamento, CruzamentoEntreCasos } from "@/api/types";
 import { Cabecalho } from "@/components/Layout";
@@ -14,6 +14,8 @@ import { AVISO, comEscolhas, type Escolhas, lerEscolhas, plural, rotuloTipo, TIP
 import { Detalhe } from "./entreCasos/Detalhe";
 import { Ignorados } from "./entreCasos/Ignorados";
 import { Chave } from "./entreCasos/Lista";
+import { type Comparando, Mensagens, SEM_COMPARACAO } from "./entreCasos/Mensagens";
+import { Planilha } from "./entreCasos/Planilha";
 
 const POR_PAGINA = 30;
 
@@ -26,7 +28,7 @@ export function SemOQueCruzar({ casos }: { casos: CasoDoCruzamento[] }) {
         : "Para um caso participar: registre a autorização nas Configurações dele e use Atualizar índice.";
   return (
     <Vazio titulo="Ainda não há o que cruzar">
-      <p>São precisos pelo menos dois casos marcados, cada um com autorização registrada e índice.</p>
+      <p>São precisos pelo menos dois casos marcados, cada um com autorização registrada e índice, para cruzar e para baixar a planilha.</p>
       <p className="mt-2">{falta}</p>
     </Vazio>
   );
@@ -55,6 +57,8 @@ export default function EntreCasos() {
   const mudar = (m: Partial<Escolhas>) => setSp((p) => comEscolhas(p, m), { replace: true });
   const [texto, setTexto] = useState("");
   const [verIgnorados, setVerIgnorados] = useState(false);
+  const [verPlanilha, setVerPlanilha] = useState(false);
+  const [comparando, setComparando] = useState<Comparando>(SEM_COMPARACAO);
 
   const casosQ = useQuery({ queryKey: ["entre-casos-casos"], queryFn: () => api.get<CasoDoCruzamento[]>("/entre-casos/casos") });
   const casos = casosQ.data ?? [];
@@ -76,7 +80,7 @@ export default function EntreCasos() {
   const q = useQuery({
     queryKey: ["entre-casos-cruzar", versao, params],
     queryFn: () => api.get<CruzamentoEntreCasos>("/entre-casos", params),
-    enabled: cruzar,
+    enabled: cruzar && e.ver === "chaves",
     staleTime: Infinity,
     retry: false,
     placeholderData: keepPreviousData,
@@ -94,6 +98,15 @@ export default function EntreCasos() {
   return (
     <div className="flex h-full flex-col">
       <Cabecalho titulo="Cruzamento entre casos" sub="O que os seus casos têm em comum: números, CPF, grupos, arquivos… com as provas de cada um.">
+        <button
+          type="button"
+          className="btn text-xs"
+          disabled={!cruzar}
+          title={cruzar ? "Baixa em XLSX o que você confirmou, com as provas" : "São precisos pelo menos dois casos participando"}
+          onClick={() => setVerPlanilha(true)}
+        >
+          <Download className="size-3.5" /> Baixar planilha
+        </button>
         {admin && (
           <button type="button" className="btn text-xs" onClick={() => setVerIgnorados(true)}>
             <Ban className="size-3.5" /> Chaves ignoradas
@@ -116,107 +129,121 @@ export default function EntreCasos() {
                 <SemOQueCruzar casos={casos} />
               ) : (
                 <>
-                  <div className="card space-y-3 p-3">
-                    <form
-                      className="flex flex-wrap gap-2"
-                      onSubmit={(ev) => {
-                        ev.preventDefault();
-                        if (texto.trim()) mudar({ chave: texto.trim() });
-                      }}
-                    >
-                      <label className="min-w-0 flex-1 basis-64">
-                        <span className="label mb-1 block">Onde aparece</span>
-                        <input
-                          className="input w-full text-sm"
-                          placeholder="Número, CPF, e-mail, placa, IMEI, grupo ou arquivo"
-                          title="Para arquivo, o SHA-256; para grupo, o identificador que termina em @g.us. Valor ambíguo: escreva tipo:valor, como cpf:000…"
-                          maxLength={600}
-                          value={texto}
-                          onChange={(ev) => setTexto(ev.target.value)}
-                        />
-                      </label>
-                      <button className="btn btn-primary self-end" disabled={!texto.trim()}>
-                        <Search className="size-4" /> Procurar
-                      </button>
-                    </form>
-                    <div>
-                      <div className="label mb-1">Tipo (nenhum marcado = todos)</div>
-                      <div className="flex flex-wrap gap-1">
-                        {TIPOS.map((t) => (
-                          <button
-                            type="button"
-                            key={t}
-                            aria-pressed={e.tipos.includes(t)}
-                            onClick={() => alternarTipo(t)}
-                            className={clsx("chip", e.tipos.includes(t) ? "border-accent text-accent" : "hover:text-text")}
-                          >
-                            {rotuloTipo(t)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <div className="flex items-center gap-2">
-                        <span className="label">Mostrar</span>
-                        <Segmentado
-                          valor={e.forca}
-                          onChange={(forca) => mudar({ forca })}
-                          opcoes={[
-                            { valor: "forte", rotulo: "Só fortes" },
-                            { valor: "media", rotulo: "Fortes e médias" },
-                            { valor: "fraca", rotulo: "Todas" },
-                          ]}
-                        />
-                      </div>
-                      <label className="flex items-center gap-1.5 text-xs text-muted">
-                        <input type="checkbox" checked={e.circulacao} onChange={(ev) => mudar({ circulacao: ev.target.checked })} />
-                        Mostrar serviço e arquivos em circulação{!e.circulacao && ocultos > 0 && ` (${plural(ocultos, "oculto", "ocultos")})`}
-                      </label>
-                      <label className="flex items-center gap-1.5 text-xs text-muted">
-                        <input type="checkbox" checked={e.sugestoes} onChange={(ev) => mudar({ sugestoes: ev.target.checked })} />
-                        Mostrar sugestões não confirmadas
-                      </label>
-                    </div>
-                  </div>
-                  {r && <Avisos r={r} />}
-                  {q.isLoading ? (
-                    <Carregando texto="Cruzando os casos…" />
-                  ) : q.error ? (
-                    <Erro erro={q.error} />
+                  <Segmentado
+                    valor={e.ver}
+                    onChange={(ver) => mudar({ ver })}
+                    opcoes={[
+                      { valor: "chaves", rotulo: "Chaves em comum" },
+                      { valor: "mensagens", rotulo: "Mensagens em comum" },
+                    ]}
+                  />
+                  {e.ver === "mensagens" ? (
+                    <Mensagens casos={participantes} estado={comparando} onEstado={setComparando} />
                   ) : (
-                    r && (
-                      <>
-                        <div className="text-xs text-muted">
-                          {plural(r.total, "chave em comum", "chaves em comum")} · ao todo: {plural(r.totais.forte, "forte", "fortes")},{" "}
-                          {plural(r.totais.media, "média", "médias")}, {plural(r.totais.fraca, "fraca", "fracas")}
+                    <>
+                      <div className="card space-y-3 p-3">
+                        <form
+                          className="flex flex-wrap gap-2"
+                          onSubmit={(ev) => {
+                            ev.preventDefault();
+                            if (texto.trim()) mudar({ chave: texto.trim() });
+                          }}
+                        >
+                          <label className="min-w-0 flex-1 basis-64">
+                            <span className="label mb-1 block">Onde aparece</span>
+                            <input
+                              className="input w-full text-sm"
+                              placeholder="Número, CPF, e-mail, placa, IMEI, grupo ou arquivo"
+                              title="Para arquivo, o SHA-256; para grupo, o identificador que termina em @g.us. Valor ambíguo: escreva tipo:valor, como cpf:000…"
+                              maxLength={600}
+                              value={texto}
+                              onChange={(ev) => setTexto(ev.target.value)}
+                            />
+                          </label>
+                          <button className="btn btn-primary self-end" disabled={!texto.trim()}>
+                            <Search className="size-4" /> Procurar
+                          </button>
+                        </form>
+                        <div>
+                          <div className="label mb-1">Tipo (nenhum marcado = todos)</div>
+                          <div className="flex flex-wrap gap-1">
+                            {TIPOS.map((t) => (
+                              <button
+                                type="button"
+                                key={t}
+                                aria-pressed={e.tipos.includes(t)}
+                                onClick={() => alternarTipo(t)}
+                                className={clsx("chip", e.tipos.includes(t) ? "border-accent text-accent" : "hover:text-text")}
+                              >
+                                {rotuloTipo(t)}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                        {r.chaves.length === 0 ? (
-                          <Vazio titulo="Nada em comum com esses filtros">
-                            {e.forca !== "fraca" && r.totais.fraca > 0 && "Há coincidências fracas: escolha Todas para vê-las."}
-                          </Vazio>
-                        ) : (
-                          r.chaves.map((c) => <Chave key={c.uso} c={c} casos={r.casos} onAbrir={(chave) => mudar({ chave })} />)
-                        )}
-                        {r.total > POR_PAGINA && (
-                          <nav className="flex items-center justify-center gap-3 text-xs" aria-label="Páginas">
-                            <button type="button" className="btn text-xs" disabled={e.pagina <= 1} onClick={() => mudar({ pagina: e.pagina - 1 })}>
-                              Anterior
-                            </button>
-                            <span className="tabular-nums text-muted">
-                              {num(r.offset + 1)}–{num(Math.min(r.offset + POR_PAGINA, r.total))} de {num(r.total)}
-                            </span>
-                            <button
-                              type="button"
-                              className="btn text-xs"
-                              disabled={r.offset + POR_PAGINA >= r.total}
-                              onClick={() => mudar({ pagina: e.pagina + 1 })}
-                            >
-                              Próxima
-                            </button>
-                          </nav>
-                        )}
-                      </>
-                    )
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                          <div className="flex items-center gap-2">
+                            <span className="label">Mostrar</span>
+                            <Segmentado
+                              valor={e.forca}
+                              onChange={(forca) => mudar({ forca })}
+                              opcoes={[
+                                { valor: "forte", rotulo: "Só fortes" },
+                                { valor: "media", rotulo: "Fortes e médias" },
+                                { valor: "fraca", rotulo: "Todas" },
+                              ]}
+                            />
+                          </div>
+                          <label className="flex items-center gap-1.5 text-xs text-muted">
+                            <input type="checkbox" checked={e.circulacao} onChange={(ev) => mudar({ circulacao: ev.target.checked })} />
+                            Mostrar serviço e arquivos em circulação{!e.circulacao && ocultos > 0 && ` (${plural(ocultos, "oculto", "ocultos")})`}
+                          </label>
+                          <label className="flex items-center gap-1.5 text-xs text-muted">
+                            <input type="checkbox" checked={e.sugestoes} onChange={(ev) => mudar({ sugestoes: ev.target.checked })} />
+                            Mostrar sugestões não confirmadas
+                          </label>
+                        </div>
+                      </div>
+                      {r && <Avisos r={r} />}
+                      {q.isLoading ? (
+                        <Carregando texto="Cruzando os casos…" />
+                      ) : q.error ? (
+                        <Erro erro={q.error} />
+                      ) : (
+                        r && (
+                          <>
+                            <div className="text-xs text-muted">
+                              {plural(r.total, "chave em comum", "chaves em comum")} · ao todo: {plural(r.totais.forte, "forte", "fortes")},{" "}
+                              {plural(r.totais.media, "média", "médias")}, {plural(r.totais.fraca, "fraca", "fracas")}
+                            </div>
+                            {r.chaves.length === 0 ? (
+                              <Vazio titulo="Nada em comum com esses filtros">
+                                {e.forca !== "fraca" && r.totais.fraca > 0 && "Há coincidências fracas: escolha Todas para vê-las."}
+                              </Vazio>
+                            ) : (
+                              r.chaves.map((c) => <Chave key={c.uso} c={c} casos={r.casos} onAbrir={(chave) => mudar({ chave })} />)
+                            )}
+                            {r.total > POR_PAGINA && (
+                              <nav className="flex items-center justify-center gap-3 text-xs" aria-label="Páginas">
+                                <button type="button" className="btn text-xs" disabled={e.pagina <= 1} onClick={() => mudar({ pagina: e.pagina - 1 })}>
+                                  Anterior
+                                </button>
+                                <span className="tabular-nums text-muted">
+                                  {num(r.offset + 1)}–{num(Math.min(r.offset + POR_PAGINA, r.total))} de {num(r.total)}
+                                </span>
+                                <button
+                                  type="button"
+                                  className="btn text-xs"
+                                  disabled={r.offset + POR_PAGINA >= r.total}
+                                  onClick={() => mudar({ pagina: e.pagina + 1 })}
+                                >
+                                  Próxima
+                                </button>
+                              </nav>
+                            )}
+                          </>
+                        )
+                      )}
+                    </>
                   )}
                 </>
               )}
@@ -236,6 +263,7 @@ export default function EntreCasos() {
         />
       )}
       {verIgnorados && <Ignorados onClose={() => setVerIgnorados(false)} />}
+      {verPlanilha && cruzar && <Planilha casos={escolha} nomes={participantes.map((c) => c.nome)} onClose={() => setVerPlanilha(false)} />}
     </div>
   );
 }

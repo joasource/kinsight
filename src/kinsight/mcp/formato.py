@@ -116,7 +116,7 @@ def referencias(conn: sqlite3.Connection, ids: list[int], tz: str) -> dict[int, 
                 "sha256": r["sha256"],
                 "md5": r["md5"],
                 "origem": {"caminho": r["path"], "contentor": r["container"], "msg_uid": r["msg_uid"]},
-                "link": f"/analise?item={r['id']}",
+                "link": f"/analise?audio={r['id']}",
                 "anexos": [],
             }
         for n in conn.execute(

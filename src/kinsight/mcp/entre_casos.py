@@ -1,4 +1,5 @@
-"""Cruzamento entre casos pelo MCP: ``cruzar_casos``, ``onde_aparece`` e ``buscar_entre_casos``.
+"""Cruzamento entre casos pelo MCP: ``cruzar_casos``, ``onde_aparece``, ``buscar_entre_casos`` e
+``mensagens_em_comum``.
 
 Que caso entra, nesta ordem: escopo do token → acesso do usuário → barreira de envio a LLM externo (vale também para o
 token admin) → autorização de cruzamento (o token admin é dispensado). O caso fora do escopo ou sem acesso não existe,
@@ -22,7 +23,7 @@ from kinsight.api.routes.audios import listar as listar_itens_api
 from kinsight.auth import casos_do_token, registrar_uso
 from kinsight.casos import CasoErro, ConfigCaso, abrir_caso
 from kinsight.db import SCHEMA_VERSION, audit
-from kinsight.entre_casos import auditoria, elegiveis
+from kinsight.entre_casos import auditoria, elegiveis, mensagens
 from kinsight.export.markdown.formato import hora_local
 from kinsight.mcp.barreira import RECUSA_SEM_AUTORIZACAO, Recusa, conferir_instalacao, liberado
 from kinsight.mcp.biometria import AVISO_ROSTO
@@ -36,6 +37,7 @@ log = logging.getLogger("kinsight.mcp")
 LIM_CHAVES = 100
 LIM_PROVAS = 10
 LIM_POR_CASO = 20
+LIM_MENSAGENS = 100
 
 ROTULO_PAPEL = dict.fromkeys(
     ("titular", "aparelho", "grupo", "conversa", "membro", "agenda", "arquivo", "pix", "conta_google"),
@@ -169,17 +171,18 @@ def _pares(pares: list[dict]) -> list[dict]:
     return [{k: v for k, v in p.items() if v is not None} for p in pares]
 
 
-def _papel(p: dict, fuso: str) -> dict:
-    def quando(epoch: int | None) -> str | None:
-        return None if epoch is None else hora_local(datetime.fromtimestamp(epoch, UTC).isoformat(), fuso)
+def _quando(epoch: int | None, fuso: str) -> str | None:
+    return None if epoch is None else hora_local(datetime.fromtimestamp(epoch, UTC).isoformat(), fuso)
 
+
+def _papel(p: dict, fuso: str) -> dict:
     saida = {
         "papel": p["papel"],
         "rotulo": ROTULO_PAPEL[p["papel"]],
         "itens": p["itens"],
         "conversas": p["conversas"],
-        "primeira": quando(p["primeira"]),
-        "ultima": quando(p["ultima"]),
+        "primeira": _quando(p["primeira"], fuso),
+        "ultima": _quando(p["ultima"], fuso),
         "sinal": SINAIS.get(p["sinal"], p["sinal"]),
     }
     return {k: v for k, v in saida.items() if v is not None}
@@ -389,6 +392,9 @@ def _buscar_no_caso(ctx: Contexto, s: elegiveis.Situacao, filtros: Callable[[], 
         r = listar_itens_api(conn, cc, ctx.cfg, ctx.usuario, filtros(), "ts", "asc", 0, limite, "exata")
         sessao = SimpleNamespace(conn=conn, cc=cc, biometria=ctx.pode("biometria"))
         itens = _itens_completos(sessao, r["itens"], [i["id"] for i in r["itens"]])
+        for i in itens:
+            if i.get("link"):  # o mesmo #N existe em cada caso: o link diz em qual abrir
+                i["link"] += f"&caso={s.caso.slug}"
     finally:
         conn.close()
     return {"caso": s.caso.slug, "nome": s.caso.nome, "total": r["total"], "itens": itens}
@@ -470,3 +476,84 @@ def _auditar_busca(ctx: Contexto, consultados: list, blocos: list[dict], pesquis
         extra={"token": ctx.token["id"], "token_nome": ctx.token["nome"]},
         ip=ctx.ip,
     )
+
+
+# ─── mensagens_em_comum ──────────────────────────────────────────────────────
+
+
+def mensagens_em_comum(
+    ctx: Contexto,
+    caso_a: str,
+    caso_b: str,
+    conversa_a: int | None = None,
+    conversa_b: int | None = None,
+    diferenca: str | None = None,
+    listar: bool = False,
+    limite: int = 30,
+    offset: int = 0,
+) -> dict:
+    limite, offset = teto(limite, LIM_MENSAGENS), max(0, int(offset))
+    listar = listar or conversa_a is not None or conversa_b is not None
+    lista = "mensagens" if listar else "conversas"
+    final: dict = {}
+
+    def formatar(r: dict, cortado: bool) -> dict:
+        saida = _cabecalho(r, len(r["casos"]), "Só um dos dois casos foi consultado: nada foi comparado.")
+        saida |= {
+            "aviso_cruzamento": mensagens.AVISO,
+            "casos": _casos(r),
+            "comparado": r["comparado"],
+            "mesma_extracao": r["pares_mesma_extracao"],
+            "total": r["total"],
+            "offset": offset,
+        }
+        if listar:
+            saida["mensagens"] = [
+                {"diferencas": m["diferencas"]} | {x: _prova(m[x]) for x in ("a", "b")} for m in r["mensagens"]
+            ]
+            fim, total = offset + len(r["mensagens"]), r["total"]
+        else:
+            # o resumo vem inteiro do núcleo; a página é feita em ``podar``
+            saida |= {k: r[k] for k in ("casadas", "descartadas", "diferencas", "total_conversas")}
+            fuso = r["casos"][0]["fuso"] if r["casos"] else None
+            saida["conversas"] = [c | {k: _quando(c[k], fuso) for k in ("primeira", "ultima")} for c in r["conversas"]]
+            fim, total = offset + len(r["conversas"]), r["total_conversas"]
+        saida["proximo_offset"] = fim if r[lista] and fim < total else None
+        if cortado:
+            _aviso_corte(saida, "continue em proximo_offset")
+        return saida
+
+    def podar(r: dict) -> None:
+        if not listar:
+            r["conversas"] = r["conversas"][offset : offset + limite]
+        cortado = False
+        while len(r[lista]) > 1 and _tamanho(formatar(r, cortado)) > ctx.cfg.mcp.max_caracteres:
+            r[lista].pop()
+            cortado = True
+        final.update(formatar(r, cortado))
+
+    with _sessao(ctx, "mensagens_em_comum", {}, [caso_a, caso_b]) as escolha:
+        pedidos = escolha.pop("casos")
+        comum = {
+            "diferenca": diferenca,
+            "podar": podar,
+            "acao": "mcp_mensagens_em_comum",
+            "extra": {"token": ctx.token["id"], "token_nome": ctx.token["nome"]},
+            "ip": ctx.ip,
+        } | escolha
+        if listar:
+            r = mensagens.listar(
+                ctx.inst,
+                ctx.usuario,
+                *pedidos,
+                conversa_a=conversa_a,
+                conversa_b=conversa_b,
+                limite=limite,
+                offset=offset,
+                **comum,
+            )
+        else:
+            r = mensagens.resumo(ctx.inst, ctx.usuario, *pedidos, **comum)
+    n = len(r.get("mensagens", ()))
+    _registrar_usos(ctx, "mensagens_em_comum", {c["slug"]: n for c in r["casos"]}, r["fora"])
+    return final

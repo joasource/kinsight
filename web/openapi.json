@@ -13789,6 +13789,38 @@
         "title": "Conversa",
         "type": "object"
       },
+      "ConversaCasada": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "ConversaCasada",
+        "type": "object"
+      },
       "ConversaComparada": {
         "properties": {
           "atual": {
@@ -33534,6 +33566,134 @@
         "title": "LadoComparacao",
         "type": "object"
       },
+      "LadoDaMensagem": {
+        "properties": {
+          "apagada": {
+            "title": "Apagada",
+            "type": "boolean"
+          },
+          "conversa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa"
+          },
+          "conversa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa Id"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FonteDaProva"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "title": "Item",
+            "type": "integer"
+          },
+          "link": {
+            "title": "Link",
+            "type": "string"
+          },
+          "quando": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quando"
+          },
+          "remetente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remetente"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "tem_midia": {
+            "title": "Tem Midia",
+            "type": "boolean"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
+          },
+          "tipo_item": {
+            "title": "Tipo Item",
+            "type": "string"
+          },
+          "transcricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcricao"
+          }
+        },
+        "required": [
+          "item",
+          "sha256",
+          "tipo_item",
+          "quando",
+          "conversa_id",
+          "conversa",
+          "remetente",
+          "texto",
+          "transcricao",
+          "apagada",
+          "tem_midia",
+          "link",
+          "fonte"
+        ],
+        "title": "LadoDaMensagem",
+        "type": "object"
+      },
       "LadoDialogo": {
         "description": "A mesma conversa vista de um aparelho.",
         "properties": {
@@ -34321,6 +34481,111 @@
           "itens"
         ],
         "title": "ListaConversasMarkdown",
+        "type": "object"
+      },
+      "ListaDeMensagensEmComum": {
+        "properties": {
+          "aviso": {
+            "title": "Aviso",
+            "type": "string"
+          },
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoParticipante"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "comparado": {
+            "title": "Comparado",
+            "type": "boolean"
+          },
+          "conversa_a": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa A"
+          },
+          "conversa_b": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa B"
+          },
+          "diferenca": {
+            "anyOf": [
+              {
+                "enum": [
+                  "apagada",
+                  "sem_texto",
+                  "texto",
+                  "midia",
+                  "transcricao",
+                  "qualquer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diferenca"
+          },
+          "fora": {
+            "$ref": "#/components/schemas/CasosFora"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "mensagens": {
+            "items": {
+              "$ref": "#/components/schemas/MensagemCasada"
+            },
+            "title": "Mensagens",
+            "type": "array"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "pares_mesma_extracao": {
+            "items": {
+              "$ref": "#/components/schemas/MesmaExtracao"
+            },
+            "title": "Pares Mesma Extracao",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aviso",
+          "comparado",
+          "casos",
+          "fora",
+          "pares_mesma_extracao",
+          "conversa_a",
+          "conversa_b",
+          "diferenca",
+          "total",
+          "limite",
+          "offset",
+          "mensagens"
+        ],
+        "title": "ListaDeMensagensEmComum",
         "type": "object"
       },
       "ListaEventos": {
@@ -37657,6 +37922,127 @@
           "copias"
         ],
         "title": "Mensagem",
+        "type": "object"
+      },
+      "MensagemCasada": {
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/LadoDaMensagem"
+          },
+          "b": {
+            "$ref": "#/components/schemas/LadoDaMensagem"
+          },
+          "diferencas": {
+            "items": {
+              "enum": [
+                "apagada",
+                "sem_texto",
+                "texto",
+                "midia",
+                "transcricao"
+              ],
+              "type": "string"
+            },
+            "title": "Diferencas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "diferencas"
+        ],
+        "title": "MensagemCasada",
+        "type": "object"
+      },
+      "MensagensEmComum": {
+        "properties": {
+          "aviso": {
+            "title": "Aviso",
+            "type": "string"
+          },
+          "casadas": {
+            "title": "Casadas",
+            "type": "integer"
+          },
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoParticipante"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "comparado": {
+            "title": "Comparado",
+            "type": "boolean"
+          },
+          "conversas": {
+            "items": {
+              "$ref": "#/components/schemas/ParDeConversas"
+            },
+            "title": "Conversas",
+            "type": "array"
+          },
+          "descartadas": {
+            "title": "Descartadas",
+            "type": "integer"
+          },
+          "diferenca": {
+            "anyOf": [
+              {
+                "enum": [
+                  "apagada",
+                  "sem_texto",
+                  "texto",
+                  "midia",
+                  "transcricao",
+                  "qualquer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diferenca"
+          },
+          "diferencas": {
+            "$ref": "#/components/schemas/TotaisPorDiferenca"
+          },
+          "fora": {
+            "$ref": "#/components/schemas/CasosFora"
+          },
+          "pares_mesma_extracao": {
+            "items": {
+              "$ref": "#/components/schemas/MesmaExtracao"
+            },
+            "title": "Pares Mesma Extracao",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_conversas": {
+            "title": "Total Conversas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aviso",
+          "comparado",
+          "casos",
+          "fora",
+          "pares_mesma_extracao",
+          "diferenca",
+          "casadas",
+          "total",
+          "descartadas",
+          "diferencas",
+          "total_conversas",
+          "conversas"
+        ],
+        "title": "MensagensEmComum",
         "type": "object"
       },
       "MesFotos": {
@@ -43768,6 +44154,65 @@
           "nota"
         ],
         "title": "ParDeCasos",
+        "type": "object"
+      },
+      "ParDeConversas": {
+        "properties": {
+          "conversa_a": {
+            "$ref": "#/components/schemas/ConversaCasada"
+          },
+          "conversa_b": {
+            "$ref": "#/components/schemas/ConversaCasada"
+          },
+          "diferencas": {
+            "$ref": "#/components/schemas/TotaisPorDiferenca"
+          },
+          "mensagens": {
+            "title": "Mensagens",
+            "type": "integer"
+          },
+          "primeira": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeira"
+          },
+          "tipo": {
+            "enum": [
+              "grupo",
+              "individual",
+              "email"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "ultima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima"
+          }
+        },
+        "required": [
+          "conversa_a",
+          "conversa_b",
+          "tipo",
+          "mensagens",
+          "primeira",
+          "ultima",
+          "diferencas"
+        ],
+        "title": "ParDeConversas",
         "type": "object"
       },
       "ParFontes": {
@@ -60408,6 +60853,44 @@
           "candidata"
         ],
         "title": "TotaisLados",
+        "type": "object"
+      },
+      "TotaisPorDiferenca": {
+        "properties": {
+          "apagada": {
+            "title": "Apagada",
+            "type": "integer"
+          },
+          "midia": {
+            "title": "Midia",
+            "type": "integer"
+          },
+          "qualquer": {
+            "title": "Qualquer",
+            "type": "integer"
+          },
+          "sem_texto": {
+            "title": "Sem Texto",
+            "type": "integer"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "integer"
+          },
+          "transcricao": {
+            "title": "Transcricao",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "apagada",
+          "sem_texto",
+          "texto",
+          "midia",
+          "transcricao",
+          "qualquer"
+        ],
+        "title": "TotaisPorDiferenca",
         "type": "object"
       },
       "TotaisPorForca": {
@@ -88628,6 +89111,300 @@
           }
         },
         "summary": "Indexar",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/mensagens": {
+      "get": {
+        "description": "As mensagens que existem nos dois casos, resumidas por par de conversas.",
+        "operationId": "mensagens_em_comum_api_entre_casos_mensagens_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caso_a",
+            "required": true,
+            "schema": {
+              "title": "Caso A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "caso_b",
+            "required": true,
+            "schema": {
+              "title": "Caso B",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "diferenca",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "apagada",
+                    "sem_texto",
+                    "texto",
+                    "midia",
+                    "transcricao",
+                    "qualquer"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Diferenca"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagensEmComum"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mensagens Em Comum",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/mensagens/itens": {
+      "get": {
+        "description": "As mensagens casadas, lado a lado, em ordem de tempo.",
+        "operationId": "mensagens_lado_a_lado_api_entre_casos_mensagens_itens_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "caso_a",
+            "required": true,
+            "schema": {
+              "title": "Caso A",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "caso_b",
+            "required": true,
+            "schema": {
+              "title": "Caso B",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa_a",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa A"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversa_b",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversa B"
+            }
+          },
+          {
+            "in": "query",
+            "name": "diferenca",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "apagada",
+                    "sem_texto",
+                    "texto",
+                    "midia",
+                    "transcricao",
+                    "qualquer"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Diferenca"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListaDeMensagensEmComum"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mensagens Lado A Lado",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/planilha": {
+      "get": {
+        "description": "XLSX à parte com o confirmado e as provas. Não é gravado em caso nenhum.",
+        "operationId": "baixar_planilha_api_entre_casos_planilha_get",
+        "parameters": [
+          {
+            "description": "Slugs separados por vírgula (vazio: todos)",
+            "in": "query",
+            "name": "casos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slugs separados por vírgula (vazio: todos)",
+              "title": "Casos"
+            }
+          },
+          {
+            "in": "query",
+            "name": "incluir_nao_decididas",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Incluir Nao Decididas",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "incluir_mensagens",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Incluir Mensagens",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Vale para as não decididas",
+            "in": "query",
+            "name": "forca_min",
+            "required": false,
+            "schema": {
+              "default": "media",
+              "description": "Vale para as não decididas",
+              "enum": [
+                "fraca",
+                "media",
+                "forte"
+              ],
+              "title": "Forca Min",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baixar Planilha",
         "tags": [
           "entre-casos"
         ]

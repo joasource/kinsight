@@ -172,6 +172,86 @@ class OndeAparece(Resposta):
     chaves: list[ChaveComProvas]
 
 
+Diferenca = Literal["apagada", "sem_texto", "texto", "midia", "transcricao"]
+FiltroDeDiferenca = Literal["apagada", "sem_texto", "texto", "midia", "transcricao", "qualquer"]
+
+
+class TotaisPorDiferenca(Resposta):
+    apagada: int
+    sem_texto: int
+    texto: int
+    midia: int
+    transcricao: int
+    qualquer: int
+
+
+class ConversaCasada(Resposta):
+    id: int | None
+    nome: str | None
+
+
+class ParDeConversas(Resposta):
+    conversa_a: ConversaCasada
+    conversa_b: ConversaCasada
+    tipo: Literal["grupo", "individual", "email"]
+    mensagens: int
+    primeira: int | None
+    ultima: int | None
+    diferencas: TotaisPorDiferenca
+
+
+class MensagensEmComum(Resposta):
+    aviso: str
+    comparado: bool  # falso: um dos dois está fora (ver ``fora``)
+    casos: list[CasoParticipante]
+    fora: CasosFora
+    pares_mesma_extracao: list[MesmaExtracao]
+    diferenca: FiltroDeDiferenca | None
+    casadas: int
+    total: int
+    descartadas: int
+    diferencas: TotaisPorDiferenca
+    total_conversas: int
+    conversas: list[ParDeConversas]
+
+
+class LadoDaMensagem(Resposta):
+    item: int
+    sha256: str | None
+    tipo_item: str
+    quando: str | None  # hora local do caso
+    conversa_id: int | None
+    conversa: str | None
+    remetente: str | None
+    texto: str | None
+    transcricao: str | None
+    apagada: bool
+    tem_midia: bool
+    link: str
+    fonte: FonteDaProva | None
+
+
+class MensagemCasada(Resposta):
+    a: LadoDaMensagem
+    b: LadoDaMensagem
+    diferencas: list[Diferenca]
+
+
+class ListaDeMensagensEmComum(Resposta):
+    aviso: str
+    comparado: bool
+    casos: list[CasoParticipante]
+    fora: CasosFora
+    pares_mesma_extracao: list[MesmaExtracao]
+    conversa_a: int | None
+    conversa_b: int | None
+    diferenca: FiltroDeDiferenca | None
+    total: int
+    limite: int
+    offset: int
+    mensagens: list[MensagemCasada]
+
+
 class ErroDeIndexacao(Resposta):
     caso: str
     erro: str

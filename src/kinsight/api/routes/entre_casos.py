@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from kinsight import entre_casos, tarefas
@@ -13,7 +14,7 @@ from kinsight.api.deps import Inst, SoAdmin, User, client_ip
 from kinsight.api.respostas import Ok, contrato
 from kinsight.api.respostas import entre_casos as resp
 from kinsight.casos import CasoErro, abrir_caso
-from kinsight.entre_casos import decisoes, elegiveis
+from kinsight.entre_casos import decisoes, elegiveis, mensagens, planilha
 from kinsight.entre_casos.auditoria import AuditoriaErro
 
 router = APIRouter(prefix="/api/entre-casos", tags=["entre-casos"])
@@ -97,6 +98,78 @@ def chave(
             incluir_sugestoes=incluir_sugestoes,
             ip=client_ip(request),
         )
+    )
+
+
+@router.get("/mensagens", **contrato(resp.MensagensEmComum))
+def mensagens_em_comum(
+    request: Request,
+    inst: Inst,
+    u: User,
+    caso_a: str,
+    caso_b: str,
+    diferenca: resp.FiltroDeDiferenca | None = None,
+) -> dict:
+    """As mensagens que existem nos dois casos, resumidas por par de conversas."""
+    return _executar(lambda: mensagens.resumo(inst, u, caso_a, caso_b, diferenca=diferenca, ip=client_ip(request)))
+
+
+@router.get("/mensagens/itens", **contrato(resp.ListaDeMensagensEmComum))
+def mensagens_lado_a_lado(
+    request: Request,
+    inst: Inst,
+    u: User,
+    caso_a: str,
+    caso_b: str,
+    conversa_a: int | None = None,
+    conversa_b: int | None = None,
+    diferenca: resp.FiltroDeDiferenca | None = None,
+    limite: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    """As mensagens casadas, lado a lado, em ordem de tempo."""
+    return _executar(
+        lambda: mensagens.listar(
+            inst,
+            u,
+            caso_a,
+            caso_b,
+            conversa_a=conversa_a,
+            conversa_b=conversa_b,
+            diferenca=diferenca,
+            limite=limite,
+            offset=offset,
+            ip=client_ip(request),
+        )
+    )
+
+
+@router.get("/planilha")
+def baixar_planilha(
+    request: Request,
+    inst: Inst,
+    u: User,
+    casos: Annotated[str | None, Query(description="Slugs separados por vírgula (vazio: todos)")] = None,
+    incluir_nao_decididas: bool = False,
+    incluir_mensagens: bool = False,
+    forca_min: Annotated[Forca, Query(description="Vale para as não decididas")] = "media",
+) -> Response:
+    """XLSX à parte com o confirmado e as provas. Não é gravado em caso nenhum."""
+    conteudo = _executar(
+        lambda: planilha.gerar(
+            inst,
+            u,
+            casos=_lista(casos),
+            incluir_nao_decididas=incluir_nao_decididas,
+            com_mensagens=incluir_mensagens,
+            forca_min=forca_min,
+            ip=client_ip(request),
+        )
+    )
+    return Response(
+        conteudo,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{planilha.NOME_ARQUIVO}"'},
     )
 
 

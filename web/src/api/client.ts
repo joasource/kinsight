@@ -48,7 +48,7 @@ export function setOnModoAdmin(fn: (() => void) | null) {
   onModoAdmin = fn;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, params?: Params, caso = casoAtual): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, params?: Params, caso = casoAtual, comoArquivo = false): Promise<T> {
   const bruto = body instanceof Blob; // arquivo enviado como está (o servidor calcula o SHA-256)
   const q = qs(params); // o caminho pode já trazer a sua query (filtros da rede): junta com &
   const res = await fetch(`/api${path}${q && path.includes("?") ? `&${q.slice(1)}` : q}`, {
@@ -75,6 +75,7 @@ async function request<T>(method: string, path: string, body?: unknown, params?:
     }
     throw new ApiError(res.status, msg, detalhe);
   }
+  if (comoArquivo) return res.blob() as Promise<T>;
   return res.status === 204 ? (undefined as T) : res.json();
 }
 
@@ -87,6 +88,8 @@ export const api = {
   enviar: <T>(path: string, arquivo: Blob, params?: Params) => request<T>("POST", path, arquivo, params),
   /** Consulta em outro caso que não o da aba (ex.: tarefa lançada pelo cruzamento entre casos). */
   doCaso: <T>(caso: string, path: string) => request<T>("GET", path, undefined, undefined, caso),
+  /** Download que pode falhar: o erro vira ``ApiError`` na tela, e não um JSON aberto numa aba. */
+  arquivo: (path: string, params?: Params) => request<Blob>("GET", path, undefined, params, casoAtual, true),
 };
 
 /** Prévia de uma operação (o que ela faria, sem gravar nada), no formato dela. */

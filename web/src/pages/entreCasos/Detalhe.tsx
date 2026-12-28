@@ -7,7 +7,7 @@ import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { AVISO, ChipForca, curto, emPalavras, IconeTipo, resumoDoPapel, rotuloTipo, SINAIS, valorDaChave } from "./comum";
 
 /** O endereço da prova na aplicação, já no caso dela (a aba nova não troca o caso das outras). */
-export function linkDaProva(p: Prova, slug: string): string | null {
+export function linkDaProva(p: { item: number | null; conversa_id: number | null }, slug: string): string | null {
   const caso = `caso=${encodeURIComponent(slug)}`;
   if (p.item != null) return `/explorar?audio=${p.item}&${caso}`;
   return p.conversa_id != null ? `/conversas/${p.conversa_id}?${caso}` : null;

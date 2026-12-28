@@ -106,6 +106,7 @@ export interface Escolhas {
   sugestoes: boolean;
   pagina: number;
   chave: string | null;
+  ver: "chaves" | "mensagens";
 }
 
 const lista = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
@@ -120,13 +121,14 @@ export function lerEscolhas(p: URLSearchParams): Escolhas {
     sugestoes: p.get("sugestoes") === "1",
     pagina: Math.max(1, Number.parseInt(p.get("pagina") ?? "1", 10) || 1),
     chave: p.get("chave"),
+    ver: p.get("ver") === "mensagens" ? "mensagens" : "chaves",
   };
 }
 
 /** A URL com as mudanças; o valor padrão não aparece, e mudar o que filtra volta à primeira página. */
 export function comEscolhas(atual: URLSearchParams, muda: Partial<Escolhas>): URLSearchParams {
   const e = { ...lerEscolhas(atual), ...muda };
-  if (!("pagina" in muda) && Object.keys(muda).some((k) => k !== "chave")) e.pagina = 1;
+  if (!("pagina" in muda) && Object.keys(muda).some((k) => k !== "chave" && k !== "ver")) e.pagina = 1;
   const valores: Record<string, string | null> = {
     fora: e.fora.join(",") || null,
     tipos: e.tipos.join(",") || null,
@@ -135,6 +137,7 @@ export function comEscolhas(atual: URLSearchParams, muda: Partial<Escolhas>): UR
     sugestoes: e.sugestoes ? "1" : null,
     pagina: e.pagina > 1 ? String(e.pagina) : null,
     chave: e.chave || null,
+    ver: e.ver === "chaves" ? null : e.ver,
   };
   const n = new URLSearchParams(atual);
   for (const [k, v] of Object.entries(valores)) {

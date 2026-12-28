@@ -3,7 +3,8 @@
 Cada caso guarda no próprio ``caso.db`` o índice das suas chaves (``indice``). A comparação (``consulta``) lê os
 índices só dos casos que o usuário acessa e que têm autorização registrada (``elegiveis``), pontua a coincidência
 (``forca``), busca a prova ao vivo em cada caso (``prova``), respeita ignorados e decisões do analista
-(``decisoes``) e deixa registro em cada caso consultado (``auditoria``).
+(``decisoes``) e deixa registro em cada caso consultado (``auditoria``). ``mensagens`` casa a mesma mensagem em dois
+casos e ``planilha`` leva o resultado para um XLSX à parte.
 """
 
 from kinsight.entre_casos.chaves import TIPOS, ler_chave

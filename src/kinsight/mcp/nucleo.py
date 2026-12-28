@@ -47,11 +47,13 @@ PERMISSAO_DA_FERRAMENTA: dict[str, str | None] = {
     "cruzar_casos": "cruzar",
     "onde_aparece": "cruzar",
     "buscar_entre_casos": "cruzar",
+    "mensagens_em_comum": "cruzar",
 }
 # Ferramentas que pedem mais de uma: as que trazem trechos das mensagens pedem também a leitura.
 PERMISSOES_ADICIONAIS: dict[str, tuple[str, ...]] = {
     "onde_aparece": ("ler",),
     "buscar_entre_casos": ("ler",),
+    "mensagens_em_comum": ("ler",),
 }
 
 

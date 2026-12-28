@@ -19,7 +19,7 @@ export const ESTADO: Record<EstadoTarefa, { rotulo: string; cor: string; icone: 
 
 // Cada consulta destas grava auditoria nos casos: o fim de uma tarefa não as repete (o cruzamento entre casos se
 // refaz sozinho quando o índice de um caso muda, pela chave da consulta).
-const AUDITADAS = ["entre-casos-cruzar", "entre-casos-chave"];
+const AUDITADAS = ["entre-casos-cruzar", "entre-casos-chave", "entre-casos-mensagens", "entre-casos-mensagens-itens"];
 
 export const ativa = (t: Pick<Tarefa, "estado">) => t.estado === "fila" || t.estado === "executando";
 
