@@ -39,20 +39,44 @@ test("cruzamento entre casos: lista, provas, abrir no caso, decidir, ignorar e e
   await expect(page).toHaveURL(/chave=telefone/);
   await foto(page, "detalhe");
 
-  // Abrir no caso: aba nova no caso da prova, sem trocar o caso desta.
+  // Abrir na conversa: aba nova no caso da prova, sem trocar o caso desta.
   const lembrado = await page.evaluate(() => localStorage.getItem("kinsight.caso"));
   const [aba] = await Promise.all([
     context.waitForEvent("page"),
-    janela.locator('[data-bloco="vizinho-beta"]').getByRole("link", { name: "Abrir no caso" }).first().click(),
+    janela.locator('[data-bloco="vizinho-beta"]').getByRole("link", { name: "Abrir em Conversa" }).first().click(),
   ]);
   const problemas = vigiar(aba);
   await assentar(aba);
-  await expect(aba).toHaveURL(/audio=\d+/);
+  await expect(aba).toHaveURL(/\/conversas\/\d+\?.*audio=\d+/);
   expect(await aba.evaluate(() => [sessionStorage.getItem("kinsight.caso.aba"), localStorage.getItem("kinsight.caso")])).toEqual(["vizinho-beta", lembrado]);
   await expect(aba.getByText("o CPF é 529.982.247-25", { exact: false }).first()).toBeVisible();
   await foto(aba, "no-caso");
   expect(problemas).toEqual([]);
   await aba.close();
+
+  // A Análise é só do computador: no celular o link dela não existe.
+  const analise = janela.getByRole("link", { name: "Abrir em Análise" });
+  if (test.info().project.name === "celular") await expect(analise).toHaveCount(0);
+  for (const [destino, rota] of [
+    ["Explorador", /\/explorar/],
+    ...(test.info().project.name === "celular" ? [] : ([["Análise", /\/analise/]] as const)),
+  ] as readonly (readonly [string, RegExp])[]) {
+    const [outra] = await Promise.all([
+      context.waitForEvent("page"),
+      janela
+        .locator('[data-bloco="vizinho-beta"]')
+        .getByRole("link", { name: `Abrir em ${destino}` })
+        .first()
+        .click(),
+    ]);
+    const erros = vigiar(outra);
+    await assentar(outra);
+    await expect(outra).toHaveURL(rota);
+    await expect(outra.getByText("529.982.247-25", { exact: false }).first()).toBeVisible();
+    await foto(outra, `no-caso-${destino === "Análise" ? "analise" : "explorador"}`);
+    expect(erros).toEqual([]);
+    await outra.close();
+  }
 
   const par = janela.locator('[data-par="vizinho-alfa,vizinho-beta"]');
   await par.getByRole("textbox").fill("Mesmo interlocutor nos dois");
@@ -136,10 +160,10 @@ test("mensagens em comum lado a lado e a planilha do cruzamento", async ({ page,
   await conversa.getByRole("button").first().click();
   const lado = conversa.locator('[data-lado="vizinho-beta"]');
   await expect(lado).toContainText("apagada");
-  const [aba] = await Promise.all([context.waitForEvent("page"), lado.getByRole("link", { name: "Abrir no caso" }).click()]);
+  const [aba] = await Promise.all([context.waitForEvent("page"), lado.getByRole("link", { name: "Abrir em Conversa" }).click()]);
   const problemas = vigiar(aba);
   await assentar(aba);
-  await expect(aba).toHaveURL(/audio=\d+/);
+  await expect(aba).toHaveURL(/\/conversas\/\d+\?.*audio=\d+/);
   expect(await aba.evaluate(() => sessionStorage.getItem("kinsight.caso.aba"))).toBe("vizinho-beta");
   expect(problemas).toEqual([]);
   await aba.close();
