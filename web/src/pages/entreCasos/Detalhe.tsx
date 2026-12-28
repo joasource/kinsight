@@ -1,0 +1,320 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Ban, Check, ExternalLink, TriangleAlert, Undo2, X } from "lucide-react";
+import { api } from "@/api/client";
+import type { ChaveComProvas, OndeAparece, ParDeCasos, Prova } from "@/api/types";
+import { Carregando, Erro, Modal, useToast } from "@/components/ui";
+import { AVISO, ChipForca, curto, emPalavras, IconeTipo, resumoDoPapel, rotuloTipo, SINAIS, valorDaChave } from "./comum";
+
+/** O endereço da prova na aplicação, já no caso dela (a aba nova não troca o caso das outras). */
+export function linkDaProva(p: Prova, slug: string): string | null {
+  const caso = `caso=${encodeURIComponent(slug)}`;
+  if (p.item != null) return `/explorar?audio=${p.item}&${caso}`;
+  return p.conversa_id != null ? `/conversas/${p.conversa_id}?${caso}` : null;
+}
+
+function UmaProva({ p, slug }: { p: Prova; slug: string }) {
+  const link = linkDaProva(p, slug);
+  const origem = [p.origem?.contentor, p.origem?.caminho, p.origem?.msg_uid].filter(Boolean).join(" · ");
+  return (
+    <li className="rounded-lg border border-border px-2.5 py-2 text-xs">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        {p.item != null && <b className="text-sm">#{p.item}</b>}
+        {p.registro && <span className="font-medium">{p.registro}</span>}
+        {p.quando && <span className="text-muted tabular-nums">{p.quando}</span>}
+        {link && (
+          <a className="ml-auto inline-flex items-center gap-1 text-accent hover:underline" href={link} target="_blank" rel="noopener">
+            <ExternalLink className="size-3.5" /> Abrir no caso
+          </a>
+        )}
+      </div>
+      {(p.conversa || p.remetente) && (
+        <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted">
+          {p.conversa && <span>Conversa: {p.conversa}</span>}
+          {p.remetente && <span>Remetente: {p.remetente}</span>}
+        </div>
+      )}
+      {p.trecho && <blockquote className="mt-1 break-words border-l-2 border-border-strong pl-2 text-sm">{p.trecho}</blockquote>}
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-faint">
+        {p.sha256 && <span title={p.sha256}>SHA-256 {curto(p.sha256)}</span>}
+        {p.anexos.map((a) => (
+          <span key={a.id} title={a.sha256 ?? undefined} className="break-all">
+            Anexo {a.nome ?? a.tipo}
+            {a.sha256 && ` · SHA-256 ${curto(a.sha256)}`}
+          </span>
+        ))}
+        {p.fonte && (
+          <span title={[p.fonte.sha256 && `SHA-256 ${p.fonte.sha256}`, origem].filter(Boolean).join("\n") || undefined}>
+            Fonte: {p.fonte.rotulo ?? "sem nome"}
+          </span>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function Par({
+  par,
+  nome,
+  podeDecidir,
+  ocupado,
+  onDecidir,
+}: {
+  par: ParDeCasos;
+  nome: (s: string) => string;
+  podeDecidir: boolean;
+  ocupado: boolean;
+  onDecidir: (decisao: "confirmado" | "descartado" | null, nota: string | null) => void;
+}) {
+  const [nota, setNota] = useState("");
+  const quem = par.casos.map(nome).join(" e ");
+  return (
+    <li className="rounded-lg border border-border px-2.5 py-2" data-par={par.casos.join(",")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0 flex-1 text-sm font-medium">{quem}</span>
+        <ChipForca forca={par.forca} />
+      </div>
+      {par.decisao ? (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+          <span className={par.decisao === "confirmado" ? "text-ok" : "text-danger"}>
+            {par.decisao === "confirmado" ? "Confirmado pelo analista" : "Descartado pelo analista (fora da lista)"}
+            {par.nota && `: ${par.nota}`}
+          </span>
+          {podeDecidir && (
+            <button type="button" className="btn text-xs" disabled={ocupado} onClick={() => onDecidir(null, null)}>
+              <Undo2 className="size-3.5" /> Desfazer
+            </button>
+          )}
+        </div>
+      ) : podeDecidir ? (
+        <div className="mt-1.5 flex flex-wrap gap-2">
+          <input
+            className="input h-8 min-w-0 flex-1 basis-48 py-1 text-sm"
+            placeholder="Nota (opcional)"
+            aria-label={`Nota sobre ${quem}`}
+            maxLength={2000}
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+          />
+          <button type="button" className="btn text-xs" disabled={ocupado} onClick={() => onDecidir("confirmado", nota.trim() || null)}>
+            <Check className="size-3.5 text-ok" /> Confirmar
+          </button>
+          <button type="button" className="btn text-xs" disabled={ocupado} onClick={() => onDecidir("descartado", nota.trim() || null)}>
+            <X className="size-3.5 text-danger" /> Descartar
+          </button>
+        </div>
+      ) : (
+        <div className="mt-1 text-xs text-muted">Sem decisão. Para decidir é preciso poder alterar os dois casos.</div>
+      )}
+    </li>
+  );
+}
+
+function UmaChave({ c, r, escrita, admin }: { c: ChaveComProvas; r: OndeAparece; escrita: Set<string>; admin: boolean }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [ignorando, setIgnorando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const info = new Map(r.casos.map((x) => [x.slug, x]));
+  const nome = (s: string) => info.get(s)?.nome ?? s;
+  const refazer = () => Promise.all(["entre-casos-cruzar", "entre-casos-chave", "entre-casos-ignorados"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  const erro = (e: unknown) => toast(e instanceof Error ? e.message : "Erro", "erro");
+  const decidir = useMutation({
+    mutationFn: (b: { casos: string[]; decisao: "confirmado" | "descartado" | null; nota: string | null }) =>
+      api.post("/entre-casos/decisao", { ...b, chave: c.uso }),
+    onSuccess: refazer,
+    onError: erro,
+  });
+  const ignorar = useMutation({
+    mutationFn: (ligar: boolean) =>
+      ligar
+        ? api.post("/entre-casos/ignorados", { chave: c.uso, motivo: motivo.trim() })
+        : api.delete(`/entre-casos/ignorados?chave=${encodeURIComponent(c.uso)}`),
+    onSuccess: async () => {
+      setIgnorando(false);
+      setMotivo("");
+      await refazer();
+    },
+    onError: erro,
+  });
+  const v = valorDaChave(c);
+  return (
+    <section className="space-y-3" data-detalhe={c.uso}>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="mt-0.5 rounded-lg bg-accent-soft p-1.5 text-accent">
+          <IconeTipo tipo={c.tipo} />
+        </div>
+        <div className="min-w-0 flex-1 basis-40">
+          <div className="text-[0.6875rem] uppercase tracking-wide text-faint">{rotuloTipo(c.tipo)}</div>
+          <div className="font-semibold [overflow-wrap:anywhere]">{v.titulo}</div>
+          {v.sub && <div className="break-all text-xs text-muted">{v.sub}</div>}
+        </div>
+        {c.forca && <ChipForca forca={c.forca} />}
+      </div>
+      {c.ignorado && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 p-2.5 text-sm">
+          <Ban className="size-4 text-warn" />
+          <span className="min-w-0 flex-1">Ignorada em todos os casos: não aparece no cruzamento.</span>
+          {admin && (
+            <button type="button" className="btn text-xs" disabled={ignorar.isPending} onClick={() => ignorar.mutate(false)}>
+              Deixar de ignorar
+            </button>
+          )}
+        </div>
+      )}
+      {c.casos.length === 1 && <div className="text-sm text-muted">Aparece em um caso só: não há coincidência entre casos.</div>}
+      {c.casos.map((b) => (
+        <div key={b.slug} className="rounded-xl border border-border bg-surface-2/40 p-3" data-bloco={b.slug}>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <h3 className="text-sm font-semibold">{nome(b.slug)}</h3>
+            {b.gravado.length > 0 && c.tipo !== "arquivo" && <span className="break-all text-xs text-muted">gravado como {b.gravado.join(", ")}</span>}
+          </div>
+          {b.aviso && <div className="mt-1 text-xs text-warn">{b.aviso}</div>}
+          {b.papeis.map((p) => (
+            <div key={p.papel} className="mt-2">
+              <div className="text-xs">
+                <span className="font-medium text-accent">{emPalavras(p.papel)}</span>
+                {p.sinal && <span className="text-warn"> ({SINAIS[p.sinal]})</span>}
+                <span className="text-muted tabular-nums"> {resumoDoPapel(p, info.get(b.slug)?.fuso)}</span>
+              </div>
+              {p.vivo === false && <div className="mt-1 text-xs text-muted">Nada encontrado agora: o índice deste papel está velho.</div>}
+              <ul className="mt-1 space-y-1.5">
+                {p.provas.map((prova, i) => (
+                  <UmaProva key={prova.item ?? i} p={prova} slug={b.slug} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      ))}
+      {!c.ignorado && c.pares.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-sm font-semibold">Sua decisão sobre a coincidência</h3>
+          <ul className="space-y-1.5">
+            {c.pares.map((par) => (
+              <Par
+                key={par.casos.join()}
+                par={par}
+                nome={nome}
+                podeDecidir={par.casos.every((s) => escrita.has(s))}
+                ocupado={decidir.isPending}
+                onDecidir={(decisao, nota) => decidir.mutate({ casos: par.casos, decisao, nota })}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+      {admin && !c.ignorado && (
+        <div className="border-t border-border pt-3">
+          {ignorando ? (
+            <form
+              className="flex flex-wrap gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (motivo.trim()) ignorar.mutate(true);
+              }}
+            >
+              <input
+                className="input h-8 min-w-0 flex-1 basis-56 py-1 text-sm"
+                placeholder="Motivo (ex.: número do órgão)"
+                aria-label="Motivo para ignorar"
+                maxLength={500}
+                value={motivo}
+                onChange={(e) => setMotivo(e.target.value)}
+                autoFocus
+              />
+              <button className="btn btn-primary text-xs" disabled={!motivo.trim() || ignorar.isPending}>
+                Ignorar
+              </button>
+              <button type="button" className="btn text-xs" onClick={() => setIgnorando(false)}>
+                Cancelar
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="btn text-xs"
+              onClick={() => setIgnorando(true)}
+              title="Para número do órgão, do analista ou de comércio: sai do cruzamento na instalação inteira"
+            >
+              <Ban className="size-3.5" /> Ignorar em todos os casos
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function Detalhe({
+  chave,
+  casos,
+  sugestoes,
+  versao,
+  escrita,
+  admin,
+  onClose,
+}: {
+  chave: string;
+  casos: string | undefined;
+  sugestoes: boolean;
+  versao: string;
+  escrita: Set<string>;
+  admin: boolean;
+  onClose: () => void;
+}) {
+  const params = { chave, casos, incluir_sugestoes: sugestoes || undefined };
+  // Cada consulta grava auditoria nos casos: só se repete quando algo muda de verdade.
+  const q = useQuery({
+    queryKey: ["entre-casos-chave", versao, params],
+    queryFn: () => api.get<OndeAparece>("/entre-casos/chave", params),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const r = q.data;
+  const fora = r ? [...r.fora.sem_autorizacao, ...r.fora.sem_indice, ...r.fora.indisponivel] : [];
+  return (
+    <Modal titulo="Onde aparece" onClose={onClose} largura="max-w-3xl">
+      {q.isLoading ? (
+        <Carregando texto="Lendo as provas…" />
+      ) : q.error ? (
+        <Erro erro={q.error} />
+      ) : (
+        r && (
+          <div className="space-y-4">
+            <div className="flex items-start gap-2 text-xs text-muted">
+              <TriangleAlert className="size-4 flex-none text-warn" /> {AVISO}
+            </div>
+            {r.casos.some((c) => c.desatualizado) && (
+              <div className="rounded-lg border border-warn/40 p-2.5 text-xs">
+                Índice desatualizado em{" "}
+                {r.casos
+                  .filter((c) => c.desatualizado)
+                  .map((c) => c.nome)
+                  .join(", ")}
+                : pode faltar coisa.
+              </div>
+            )}
+            {r.pares_mesma_extracao.map((p) => (
+              <div key={p.casos.join()} className="rounded-lg border border-warn/40 p-2.5 text-xs">
+                Mesma extração em {p.casos.map((s) => r.casos.find((c) => c.slug === s)?.nome ?? s).join(" e ")} ({p.motivos.join(", ")}): quase tudo coincide,
+                e isso não é vínculo.
+              </div>
+            ))}
+            {r.chaves.length === 0 ? (
+              <div className="py-6 text-center text-sm">
+                <div className="font-medium">Não apareceu em nenhum dos casos consultados.</div>
+                <div className="mt-1 text-muted">
+                  Consultados: {r.casos.map((c) => c.nome).join(", ") || "nenhum"}.
+                  {fora.length > 0 && ` Ficaram de fora: ${fora.map((c) => c.nome).join(", ")}.`}
+                </div>
+              </div>
+            ) : (
+              r.chaves.map((c) => <UmaChave key={c.uso} c={c} r={r} escrita={escrita} admin={admin} />)
+            )}
+          </div>
+        )
+      )}
+    </Modal>
+  );
+}

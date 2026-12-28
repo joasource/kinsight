@@ -484,3 +484,17 @@ export type LocalAtividade = Schemas["LocalAtividade"];
 export type PainelAtividadeAparelho = Schemas["PainelAtividadeAparelho"];
 export type LinhaDoTempoAtividadeAparelho = Schemas["LinhaDoTempoAtividadeAparelho"];
 export type EventoAtividadeAparelho = Schemas["EventoAtividadeAparelho"];
+
+// ─── Cruzamento entre casos ──────────────────────────────────────────────────
+
+export type CasoDoCruzamento = Schemas["CasoDoCruzamento"];
+export type CruzamentoEntreCasos = Schemas["CruzamentoEntreCasos"];
+export type ChaveCruzada = Schemas["ChaveCruzada"];
+export type ParDeCasos = Schemas["ParDeCasos"];
+export type ForcaCruzada = ParDeCasos["forca"];
+export type OndeAparece = Schemas["OndeAparece"];
+export type ChaveComProvas = Schemas["ChaveComProvas"];
+export type PapelComProvas = Schemas["PapelComProvas"];
+export type Prova = Schemas["Prova"];
+export type ChaveIgnorada = Schemas["ChaveIgnorada"];
+export type IndexacaoPedida = Schemas["IndexacaoPedida"];

@@ -17,6 +17,10 @@ export const ESTADO: Record<EstadoTarefa, { rotulo: string; cor: string; icone: 
   interrompida: { rotulo: "Interrompida", cor: "text-danger", icone: TriangleAlert },
 };
 
+// Cada consulta destas grava auditoria nos casos: o fim de uma tarefa não as repete (o cruzamento entre casos se
+// refaz sozinho quando o índice de um caso muda, pela chave da consulta).
+const AUDITADAS = ["entre-casos-cruzar", "entre-casos-chave"];
+
 export const ativa = (t: Pick<Tarefa, "estado">) => t.estado === "fila" || t.estado === "executando";
 
 export function EstadoChip({ estado }: { estado: EstadoTarefa }) {
@@ -60,7 +64,7 @@ export function useTarefasAtivas() {
   const n = q.data?.length ?? 0;
   useEffect(() => {
     // Uma tarefa terminou: os dados do caso podem ter mudado.
-    if (n < anteriores.current) qc.invalidateQueries({ predicate: (x) => !["casos", "fs"].includes(String(x.queryKey[0])) });
+    if (n < anteriores.current) qc.invalidateQueries({ predicate: (x) => !["casos", "fs", ...AUDITADAS].includes(String(x.queryKey[0])) });
     anteriores.current = n;
   }, [n, qc]);
   return q;
@@ -94,7 +98,7 @@ export function useTarefaAoVivo(id: number) {
     es.addEventListener("fim", () => {
       es.close();
       refetch();
-      qc.invalidateQueries({ predicate: (x) => !["casos", "fs", "tarefa"].includes(String(x.queryKey[0])) });
+      qc.invalidateQueries({ predicate: (x) => !["casos", "fs", "tarefa", ...AUDITADAS].includes(String(x.queryKey[0])) });
       qc.invalidateQueries({ queryKey: ["casos"] });
     });
     es.onerror = () => {

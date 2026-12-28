@@ -48,7 +48,7 @@ export function setOnModoAdmin(fn: (() => void) | null) {
   onModoAdmin = fn;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, params?: Params): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, params?: Params, caso = casoAtual): Promise<T> {
   const bruto = body instanceof Blob; // arquivo enviado como está (o servidor calcula o SHA-256)
   const q = qs(params); // o caminho pode já trazer a sua query (filtros da rede): junta com &
   const res = await fetch(`/api${path}${q && path.includes("?") ? `&${q.slice(1)}` : q}`, {
@@ -56,7 +56,7 @@ async function request<T>(method: string, path: string, body?: unknown, params?:
     credentials: "same-origin",
     headers: {
       "X-Kinsight": "1",
-      ...(casoAtual ? { "X-Kinsight-Caso": casoAtual } : {}),
+      ...(caso ? { "X-Kinsight-Caso": caso } : {}),
       ...(body !== undefined ? { "Content-Type": bruto ? "application/octet-stream" : "application/json" } : {}),
     },
     body: body === undefined ? undefined : bruto ? body : JSON.stringify(body),
@@ -85,6 +85,8 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body ?? {}),
   delete: <T>(path: string) => request<T>("DELETE", path),
   enviar: <T>(path: string, arquivo: Blob, params?: Params) => request<T>("POST", path, arquivo, params),
+  /** Consulta em outro caso que não o da aba (ex.: tarefa lançada pelo cruzamento entre casos). */
+  doCaso: <T>(caso: string, path: string) => request<T>("GET", path, undefined, undefined, caso),
 };
 
 /** Prévia de uma operação (o que ela faria, sem gravar nada), no formato dela. */

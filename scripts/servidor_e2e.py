@@ -793,7 +793,26 @@ def montar(
     _caso_cadastral(cfg, inst, pasta)
     _caso_apple(cfg, inst, pasta, leitor_google)
     _caso_aparelho(cfg, inst, pasta)
+    _casos_vizinhos(cfg, inst)
     inst.close()
+
+
+def _casos_vizinhos(cfg, inst) -> None:
+    """Dois casos com chaves em comum, autorizados e indexados, para o cruzamento entre casos. Os demais casos ficam
+    sem autorização. Nomes depois de "Caso E2E", que segue sendo o padrão."""
+    from tests import entre_casos_sintetico as sintetico
+
+    from kinsight.casos import abrir_caso, atualizar_config, criar_caso
+
+    for nome, chaves in (("Vizinho Alfa", "alfa"), ("Vizinho Beta", "beta")):
+        caso = criar_caso(cfg, inst, nome)
+        conn = abrir_caso(caso)
+        try:
+            sintetico.povoar(conn, chaves)
+            atualizar_config(inst, caso, conn, {"autorizacao_entre_casos": sintetico.AUTORIZACAO}, "admin")
+        finally:
+            conn.close()
+        sintetico.indexar(caso)
 
 
 def na_web(caminho: Path) -> Path:

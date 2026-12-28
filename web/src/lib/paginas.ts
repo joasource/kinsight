@@ -32,6 +32,7 @@ import {
   Star,
   Target,
   Users,
+  Waypoints,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { usePreferencias, type ModoLayout, type Valores } from "@/lib/preferencias";
@@ -196,6 +197,16 @@ export const PAGINAS: Pagina[] = [
   { id: "rede", to: "/rede", rotulo: "Rede", curto: "Rede de vínculos", icone: Network, secao: "vinculos", grupo: "rede" },
   { id: "cruzamento", to: "/cruzamento", rotulo: "Cruzamento de fontes", icone: ArrowLeftRight, secao: "vinculos", grupo: "rede" },
   {
+    id: "entre-casos",
+    to: "/entre-casos",
+    rotulo: "Cruzamento entre casos",
+    curto: "Entre casos",
+    icone: Waypoints,
+    secao: "vinculos",
+    grupo: "rede",
+    dica: "O que os seus casos têm em comum: números, CPF, grupos, arquivos… com as provas de cada um",
+  },
+  {
     id: "identificadores",
     to: "/identificadores",
     rotulo: "Identificadores citados",
@@ -302,6 +313,7 @@ const ORDEM_ABAS = [
   "consumo",
   "rede",
   "cruzamento",
+  "entre-casos",
   "identificadores",
   "fontes",
   "processamento",
