@@ -30,7 +30,7 @@ from kinsight.auth import (
     usuario_do_token,
 )
 from kinsight.casos import criar_caso, descartar_caso_novo
-from kinsight.db import init_instancia
+from kinsight.db import INSTANCIA_VERSION, init_instancia
 from kinsight.mcp import analise as fa
 from kinsight.mcp import ferramentas as f
 from kinsight.mcp.barreira import Recusa
@@ -271,7 +271,7 @@ def test_instancia_v4_migra_com_copia_e_o_token_antigo_continua_igual(ligado):
 
     init_instancia(inst)
     init_instancia(inst)  # idempotente
-    assert inst.execute("PRAGMA user_version").fetchone()[0] == 5
+    assert inst.execute("PRAGMA user_version").fetchone()[0] == INSTANCIA_VERSION
     [bak] = cfg.instancia_db.parent.glob("instancia.v4-*.bak")
     assert stat.S_IMODE(bak.stat().st_mode) == 0o600
     copia = sqlite3.connect(bak)

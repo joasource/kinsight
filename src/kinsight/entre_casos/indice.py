@@ -184,7 +184,8 @@ def _pessoas(conn: sqlite3.Connection) -> None:
         _soltas(conn, papel, chaves)
 
 
-def _chaves_pix(conn: sqlite3.Connection) -> None:
+def chaves_do_pix(r: sqlite3.Row) -> set[tuple[str, str]]:
+    """As chaves de uma linha de ``pix_chaves`` (a mesma leitura serve ao índice e à prova ao vivo)."""
     chaves: set[tuple[str, str | None]] = set()
 
     def documento(texto: str | None) -> None:
@@ -193,20 +194,24 @@ def _chaves_pix(conn: sqlite3.Connection) -> None:
         if d.isdigit() and len(d) in (11, 14):
             chaves.add(("cpf" if len(d) == 11 else "cnpj", d))
 
-    for r in conn.execute("SELECT chave, tipo_chave, numero, cpf_cnpj FROM pix_chaves"):
-        c = (r["chave"] or "").strip().lower()
-        if "@" in c:
-            chaves.add(("email", _email(c)))
-        elif _UUID.fullmatch(c):
-            chaves.add(("chave_aleatoria", c))
-        elif _eh_telefone({"chave": c, "tipo_chave": r["tipo_chave"]}):
-            chaves.add(("telefone", chave_telefone(c)))
-        else:
-            documento(c)
-        if r["numero"]:
-            chaves.add(("telefone", chave_telefone(r["numero"])))
-        documento(r["cpf_cnpj"])
-    _soltas(conn, "pix", chaves)
+    c = (r["chave"] or "").strip().lower()
+    if "@" in c:
+        chaves.add(("email", _email(c)))
+    elif _UUID.fullmatch(c):
+        chaves.add(("chave_aleatoria", c))
+    elif _eh_telefone({"chave": c, "tipo_chave": r["tipo_chave"]}):
+        chaves.add(("telefone", chave_telefone(c)))
+    else:
+        documento(c)
+    if r["numero"]:
+        chaves.add(("telefone", chave_telefone(r["numero"])))
+    documento(r["cpf_cnpj"])
+    return {(t, c) for t, c in chaves if c}
+
+
+def _chaves_pix(conn: sqlite3.Connection) -> None:
+    linhas = conn.execute("SELECT chave, tipo_chave, numero, cpf_cnpj FROM pix_chaves")
+    _soltas(conn, "pix", {par for r in linhas for par in chaves_do_pix(r)})
 
 
 def _contas_google(conn: sqlite3.Connection) -> None:
