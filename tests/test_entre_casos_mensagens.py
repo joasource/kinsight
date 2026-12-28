@@ -90,6 +90,11 @@ def test_casa_so_o_que_confere(cena):
     r = _listar(cena)
     assert r["comparado"] and r["total"] == len(CASADAS) + 1
     assert set(_pares(r)) == {(a[n], b[n]) for n in CASADAS | {"repetida"}}
+    m = r["mensagens"][0]  # o #N se repete entre os casos: o link de cada lado diz o caso
+    assert [m[x]["link"] for x in ("a", "b")] == [
+        f"/analise?audio={m['a']['item']}&caso=alfa",
+        f"/analise?audio={m['b']['item']}&caso=beta",
+    ]
     res = mensagens.resumo(cena["inst"], cena["analista"], "alfa", "beta")
     assert res["casadas"] == res["total"] == 11
     assert res["descartadas"] == 3  # longe, outrogrupo, remetente

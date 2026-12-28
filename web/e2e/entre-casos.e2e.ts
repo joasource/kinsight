@@ -105,3 +105,52 @@ test("link para um caso sem acesso mostra o aviso e fica no caso anterior", asyn
   await expect(page).not.toHaveURL(/caso=/);
   await expect(page.locator('[data-caso="vizinho-alfa"]')).toBeVisible();
 });
+
+test("mensagens em comum lado a lado e a planilha do cruzamento", async ({ page, context }) => {
+  await page.goto("/entre-casos?fora=caso-e2e");
+  await assentar(page);
+  const pedidos: string[] = [];
+  page.on("request", (r) => {
+    const caminho = new URL(r.url()).pathname;
+    if (caminho.startsWith("/api/entre-casos/mensagens")) pedidos.push(caminho);
+  });
+  await page.getByRole("button", { name: "Mensagens em comum" }).click();
+  // Só os dois vizinhos participam: vêm preenchidos, mas a consulta (que vai para a auditoria) espera o pedido.
+  await expect(page.getByLabel("Primeiro caso")).toHaveValue("vizinho-alfa");
+  await expect(page.getByLabel("Segundo caso")).toHaveValue("vizinho-beta");
+  expect(pedidos).toEqual([]);
+  await page.getByRole("button", { name: "Comparar mensagens" }).click();
+  await expect(page.getByText("4 mensagens em 1 conversa")).toBeVisible();
+  const conversa = page.locator("[data-conversa]");
+  await expect(conversa).toContainText("1 apagada num lado só");
+  await conversa.getByRole("button").first().click();
+  await expect(conversa).toContainText("apagada em Vizinho Beta, conservada em Vizinho Alfa");
+  await expect(conversa).toContainText("transcrição só em Vizinho Alfa");
+  await expect(conversa).toContainText("levo o envelope amanhã");
+  await assentar(page);
+  await semSobra(page);
+  await fotoDaPagina(page, "mensagens");
+
+  await page.getByRole("button", { name: /Apagada num lado só/ }).click();
+  await expect(page.getByText("1 mensagem em 1 conversa")).toBeVisible();
+  await conversa.getByRole("button").first().click();
+  const lado = conversa.locator('[data-lado="vizinho-beta"]');
+  await expect(lado).toContainText("apagada");
+  const [aba] = await Promise.all([context.waitForEvent("page"), lado.getByRole("link", { name: "Abrir no caso" }).click()]);
+  const problemas = vigiar(aba);
+  await assentar(aba);
+  await expect(aba).toHaveURL(/audio=\d+/);
+  expect(await aba.evaluate(() => sessionStorage.getItem("kinsight.caso.aba"))).toBe("vizinho-beta");
+  expect(problemas).toEqual([]);
+  await aba.close();
+
+  await page.getByRole("button", { name: "Baixar planilha" }).click();
+  const janela = page.locator(".k-modal");
+  await expect(janela).toContainText("nunca entra no relatório");
+  await janela.getByRole("checkbox", { name: "Incluir as mensagens em comum" }).check();
+  await janela.getByRole("checkbox", { name: /ainda não foi conferido/ }).check();
+  await foto(page, "planilha");
+  const [download] = await Promise.all([page.waitForEvent("download"), janela.getByRole("button", { name: "Baixar planilha" }).click()]);
+  expect(download.suggestedFilename()).toBe("cruzamento-entre-casos.xlsx");
+  await expect(janela).toContainText("Planilha baixada.");
+});

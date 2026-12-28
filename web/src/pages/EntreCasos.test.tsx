@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/client";
-import type { CasoDoCruzamento, ChaveCruzada, OndeAparece } from "@/api/types";
+import type { CasoDoCruzamento, ChaveCruzada, MensagemCasada, OndeAparece } from "@/api/types";
 import { AuthProvider } from "@/lib/auth";
-import { Envoltorio } from "@/test/util";
+import { Envoltorio, resposta } from "@/test/util";
 import EntreCasos, { SemOQueCruzar } from "./EntreCasos";
 import { comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
 import { Detalhe, linkDaProva } from "./entreCasos/Detalhe";
 import { Chave } from "./entreCasos/Lista";
+import { type Comparando, descreverDiferenca, Mensagem, Mensagens, SEM_COMPARACAO } from "./entreCasos/Mensagens";
+import { Planilha } from "./entreCasos/Planilha";
 
 const caso = (slug: string, mais: Partial<CasoDoCruzamento> = {}): CasoDoCruzamento => ({
   slug,
@@ -160,5 +163,98 @@ describe("cruzamento entre casos", () => {
     expect(await screen.findByText(/é preciso poder alterar os dois casos/)).toBeTruthy();
     expect(screen.queryByText("Confirmar")).toBeNull();
     expect(screen.queryByText("Ignorar em todos os casos")).toBeNull();
+  });
+});
+
+const lado = (item: number, mais: Partial<MensagemCasada["a"]> = {}): MensagemCasada["a"] => ({
+  item,
+  sha256: null,
+  tipo_item: "texto",
+  quando: "14/11/2023 19:13",
+  conversa_id: 1,
+  conversa: "Grupo",
+  remetente: null,
+  texto: "oi",
+  transcricao: null,
+  apagada: false,
+  tem_midia: false,
+  link: `/analise?audio=${item}&caso=x`,
+  fonte: null,
+  ...mais,
+});
+
+describe("mensagens em comum", () => {
+  const casos = [caso("a"), caso("b")];
+  function Pagina({ lista = casos }: { lista?: CasoDoCruzamento[] }) {
+    const [estado, setEstado] = useState<Comparando>(SEM_COMPARACAO);
+    return <Mensagens casos={lista} estado={estado} onEstado={setEstado} />;
+  }
+
+  it("diz em palavras o que difere e de que lado", () => {
+    const m: MensagemCasada = {
+      a: lado(1, { texto: "sumiu", tem_midia: true }),
+      b: lado(9, { apagada: true, texto: null }),
+      diferencas: ["apagada", "sem_texto", "midia"],
+    };
+    expect(m.diferencas.map((d) => descreverDiferenca(d, m, "A", "B"))).toEqual(["apagada em B, conservada em A", "sem texto em B", "mídia só em A"]);
+    render(
+      <ul>
+        <Mensagem m={m} a={{ slug: "a", nome: "A" }} b={{ slug: "b", nome: "B" }} />
+      </ul>,
+    );
+    // o endereço leva o caso uma vez só
+    expect(screen.getAllByText("Abrir no caso").map((x) => x.closest("a")!.getAttribute("href"))).toEqual([
+      "/explorar?audio=1&caso=a",
+      "/explorar?audio=9&caso=b",
+    ]);
+    expect(screen.getByText("conservada")).toBeTruthy();
+  });
+
+  it("vem com os dois casos, mas só consulta quando o analista pede", async () => {
+    const zeros = { apagada: 0, sem_texto: 0, texto: 0, midia: 0, transcricao: 0, qualquer: 0 };
+    const get = vi.spyOn(api, "get").mockResolvedValue({
+      aviso: "aviso do servidor",
+      comparado: true,
+      casos: casos.map((c) => ({ slug: c.slug, nome: c.nome, fuso: null, desatualizado: false, atualizado_em: null, chaves: 1 })),
+      fora: { sem_autorizacao: [], sem_indice: [], indisponivel: [] },
+      pares_mesma_extracao: [{ casos: ["a", "b"], motivos: ["mesmo IMEI de aparelho"] }],
+      diferenca: null,
+      casadas: 0,
+      total: 0,
+      descartadas: 2,
+      diferencas: zeros,
+      total_conversas: 0,
+      conversas: [],
+    } as never);
+    render(<Pagina />, { wrapper: Envoltorio });
+    expect((screen.getByLabelText("Primeiro caso") as HTMLSelectElement).value).toBe("a");
+    expect((screen.getByLabelText("Segundo caso") as HTMLSelectElement).value).toBe("b");
+    expect(get).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Comparar mensagens"));
+    expect(await screen.findByText("Nenhuma mensagem em comum")).toBeTruthy();
+    expect(screen.getByText(/2 identificadores iguais foram descartados/)).toBeTruthy();
+    expect(screen.getByText(/Mesma extração nos dois casos/)).toBeTruthy();
+    expect(screen.getByText("aviso do servidor")).toBeTruthy();
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it("com três casos não escolhe sozinho", () => {
+    render(<Pagina lista={[...casos, caso("c")]} />, { wrapper: Envoltorio });
+    expect((screen.getByLabelText("Primeiro caso") as HTMLSelectElement).value).toBe("");
+    expect((screen.getByText("Comparar mensagens") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("planilha do cruzamento", () => {
+  it("mostra na janela o erro do servidor", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => resposta({ detail: "Menos de dois casos participam do cruzamento." }, 400)),
+    );
+    render(<Planilha casos="a,b" nomes={["A", "B"]} onClose={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Baixar planilha" }));
+    expect(await screen.findByText("Menos de dois casos participam do cruzamento.")).toBeTruthy();
+    expect(screen.getByText(/nunca entra no relatório/)).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });

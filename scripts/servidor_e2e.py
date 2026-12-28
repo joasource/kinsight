@@ -808,11 +808,27 @@ def _casos_vizinhos(cfg, inst) -> None:
         caso = criar_caso(cfg, inst, nome)
         conn = abrir_caso(caso)
         try:
-            sintetico.povoar(conn, chaves)
+            _mensagens_em_comum(conn, sintetico, sintetico.povoar(conn, chaves), chaves)
             atualizar_config(inst, caso, conn, {"autorizacao_entre_casos": sintetico.AUTORIZACAO}, "admin")
         finally:
             conn.close()
         sintetico.indexar(caso)
+
+
+def _mensagens_em_comum(conn, sintetico, x: dict, lado: str) -> None:
+    """No grupo em comum, as mesmas mensagens (mesmo identificador) vistas pelos dois casos: uma igual, uma apagada em
+    "beta" e conservada em "alfa", uma com o texto diferente e um áudio transcrito só em "alfa"."""
+    alfa = lado == "alfa"
+    mensagens = [
+        {"texto": "a reunião é na quinta"},
+        {"texto": "levo o envelope amanhã" if alfa else None, "deleted": int(not alfa)},
+        {"texto": "combinado às 10h" if alfa else "combinado às 11h"},
+        {"texto": None, "tipo": "audio", "transcricao": "pode confirmar o endereço" if alfa else None},
+    ]
+    for n, dados in enumerate(mensagens):
+        uid = f"3EB0E2E{n:013}"
+        sintetico.item(conn, x["fonte"], x["grupo"], ts=1_700_000_200 + n, msg_uid=uid, app="whatsapp", **dados)
+    conn.commit()
 
 
 def na_web(caminho: Path) -> Path:

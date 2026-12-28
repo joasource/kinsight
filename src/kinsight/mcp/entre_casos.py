@@ -392,6 +392,9 @@ def _buscar_no_caso(ctx: Contexto, s: elegiveis.Situacao, filtros: Callable[[], 
         r = listar_itens_api(conn, cc, ctx.cfg, ctx.usuario, filtros(), "ts", "asc", 0, limite, "exata")
         sessao = SimpleNamespace(conn=conn, cc=cc, biometria=ctx.pode("biometria"))
         itens = _itens_completos(sessao, r["itens"], [i["id"] for i in r["itens"]])
+        for i in itens:
+            if i.get("link"):  # o mesmo #N existe em cada caso: o link diz em qual abrir
+                i["link"] += f"&caso={s.caso.slug}"
     finally:
         conn.close()
     return {"caso": s.caso.slug, "nome": s.caso.nome, "total": r["total"], "itens": itens}

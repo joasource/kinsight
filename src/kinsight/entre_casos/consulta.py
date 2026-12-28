@@ -368,6 +368,9 @@ def onde_aparece(
                     p = _papel(tipo, x) | {"vivo": None, "provas": []}
                     if provas:
                         p["provas"] = ler_provas(s.conn, tipo, chave, x[0], tz=s.fuso, limite=provas)
+                        for v in p["provas"]:
+                            if v["link"]:  # o mesmo #N existe em cada caso: o link diz em qual abrir
+                                v["link"] += f"&caso={s.caso.slug}"
                         p["vivo"] = bool(p["provas"])
                     if p["vivo"] is not False:
                         vivos.setdefault(i, []).append(x)

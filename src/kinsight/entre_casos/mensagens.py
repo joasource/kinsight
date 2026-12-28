@@ -264,7 +264,7 @@ def lados(s: Situacao, ids: list[int], n: int = TRECHO) -> dict[int, dict]:
                 "transcricao": trecho(r["transcricao"], n),
                 "apagada": bool(r["deleted"]),
                 "tem_midia": bool(r["tem_midia"]),
-                "link": f"/analise?item={r['id']}",
+                "link": f"/analise?audio={r['id']}&caso={s.caso.slug}",
                 "fonte": None
                 if r["fonte_id"] is None
                 else {"id": r["fonte_id"], "rotulo": r["fonte"], "sha256": r["fonte_sha256"]},
