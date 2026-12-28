@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -185,3 +186,98 @@ def entre_casos_onde(
                 console.print(f"  {' × '.join(p['casos'])}: {p['decisao']}", markup=False)
     console.print(f"\n{r['aviso']}")
     return None
+
+
+@entre_casos_app.command("mensagens")
+def entre_casos_mensagens(
+    caso_a: str,
+    caso_b: str,
+    conversa_a: Annotated[int | None, typer.Option("--conversa-a", help="Id da conversa no primeiro caso.")] = None,
+    conversa_b: Annotated[int | None, typer.Option("--conversa-b", help="Id da conversa no segundo caso.")] = None,
+    diferenca: Annotated[
+        str | None,
+        typer.Option("--diferenca", help="apagada, sem_texto, texto, midia, transcricao ou qualquer."),
+    ] = None,
+    listar: Annotated[bool, typer.Option("--listar", help="As mensagens, não só o resumo por conversa.")] = False,
+    limite: Annotated[int, typer.Option("--limite", help="Até 500.")] = 30,
+    offset: int = 0,
+    config: ConfigOpt = None,
+    como_json: JsonOpt = False,
+) -> None:
+    """A mesma mensagem (WhatsApp ou e-mail) nos dois casos: #N de um lado, #M do outro, e onde diferem."""
+    from kinsight.entre_casos import mensagens
+
+    detalhar = listar or conversa_a is not None or conversa_b is not None
+
+    def consultar(inst, u) -> dict:
+        if not detalhar:
+            r = mensagens.resumo(inst, u, caso_a, caso_b, diferenca=diferenca)
+        else:
+            r = mensagens.listar(
+                inst,
+                u,
+                caso_a,
+                caso_b,
+                conversa_a=conversa_a,
+                conversa_b=conversa_b,
+                diferenca=diferenca,
+                limite=limite,
+                offset=offset,
+            )
+        mensagens.exigir_comparado(r)
+        return r
+
+    r = _consultar(config, consultar)
+    if como_json:
+        return _json(r)
+    _cabecalho(r)
+    if detalhar:
+        for m in r["mensagens"]:
+            a, b = m["a"], m["b"]
+            marcas = f" · {', '.join(m['diferencas'])}" if m["diferencas"] else ""
+            console.print(f"#{a['item']} = #{b['item']}  {a['quando'] or '—'}{marcas}", markup=False)
+            for slug, x in ((caso_a, a), (caso_b, b)):
+                corpo = x["texto"] or x["transcricao"] or ("[mídia]" if x["tem_midia"] else "[sem texto]")
+                console.print(f"  {slug} · {x['remetente'] or '—'}: {corpo}", markup=False)
+        console.print(f"\n{r['total']} mensagens · {r['aviso']}")
+        return None
+    t = Table(show_lines=True)
+    for c in (f"conversa em {caso_a}", f"conversa em {caso_b}", "mensagens", "com diferença"):
+        t.add_column(c)
+    for c in r["conversas"]:
+        nomes = [f"{c[x]['nome']} (id {c[x]['id']})" for x in ("conversa_a", "conversa_b")]
+        t.add_row(*nomes, str(c["mensagens"]), str(c["diferencas"]["qualquer"]))
+    console.print(t)
+    difs = ", ".join(f"{k}: {v}" for k, v in r["diferencas"].items() if v) or "nenhuma"
+    console.print(f"{r['casadas']} em comum · {r['descartadas']} descartadas por não conferir · diferenças: {difs}")
+    console.print(r["aviso"])
+    return None
+
+
+@entre_casos_app.command("planilha")
+def entre_casos_planilha(
+    saida: Annotated[Path, typer.Option("--saida", help="Arquivo .xlsx a gravar.")],
+    caso: CasosOpt = None,
+    nao_decididas: Annotated[
+        bool, typer.Option("--incluir-nao-decididas", help="Também o que o analista ainda não conferiu.")
+    ] = False,
+    com_mensagens: Annotated[bool, typer.Option("--mensagens", help="Aba com as mensagens em comum.")] = False,
+    forca: Annotated[str, typer.Option("--forca", help="Força mínima das não decididas.")] = "media",
+    config: ConfigOpt = None,
+) -> None:
+    """O cruzamento confirmado numa planilha à parte (nunca entra no relatório de um caso)."""
+    from kinsight.entre_casos import planilha
+
+    conteudo = _consultar(
+        config,
+        lambda inst, u: planilha.gerar(
+            inst,
+            u,
+            casos=caso,
+            incluir_nao_decididas=nao_decididas,
+            com_mensagens=com_mensagens,
+            forca_min=forca,
+        ),
+    )
+    saida.write_bytes(conteudo)
+    console.print(f"Planilha gravada em {saida}", markup=False)

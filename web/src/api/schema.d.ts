@@ -3098,6 +3098,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entre-casos/mensagens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mensagens Em Comum
+         * @description As mensagens que existem nos dois casos, resumidas por par de conversas.
+         */
+        get: operations["mensagens_em_comum_api_entre_casos_mensagens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/mensagens/itens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mensagens Lado A Lado
+         * @description As mensagens casadas, lado a lado, em ordem de tempo.
+         */
+        get: operations["mensagens_lado_a_lado_api_entre_casos_mensagens_itens_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/planilha": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixar Planilha
+         * @description XLSX à parte com o confirmado e as provas. Não é gravado em caso nenhum.
+         */
+        get: operations["baixar_planilha_api_entre_casos_planilha_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/execucoes": {
         parameters: {
             query?: never;
@@ -10549,6 +10609,13 @@ export interface components {
             /** Uf */
             uf: string | null;
         };
+        /** ConversaCasada */
+        ConversaCasada: {
+            /** Id */
+            id: number | null;
+            /** Nome */
+            nome: string | null;
+        };
         /** ConversaComparada */
         ConversaComparada: {
             atual: components["schemas"]["LadoComparacao"];
@@ -15968,6 +16035,34 @@ export interface components {
             /** Trechos Divergentes */
             trechos_divergentes?: number | null;
         };
+        /** LadoDaMensagem */
+        LadoDaMensagem: {
+            /** Apagada */
+            apagada: boolean;
+            /** Conversa */
+            conversa: string | null;
+            /** Conversa Id */
+            conversa_id: number | null;
+            fonte: components["schemas"]["FonteDaProva"] | null;
+            /** Item */
+            item: number;
+            /** Link */
+            link: string;
+            /** Quando */
+            quando: string | null;
+            /** Remetente */
+            remetente: string | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Tem Midia */
+            tem_midia: boolean;
+            /** Texto */
+            texto: string | null;
+            /** Tipo Item */
+            tipo_item: string;
+            /** Transcricao */
+            transcricao: string | null;
+        };
         /**
          * LadoDialogo
          * @description A mesma conversa vista de um aparelho.
@@ -16232,6 +16327,32 @@ export interface components {
         ListaConversasMarkdown: {
             /** Itens */
             itens: components["schemas"]["ConversaMarkdown"][];
+        };
+        /** ListaDeMensagensEmComum */
+        ListaDeMensagensEmComum: {
+            /** Aviso */
+            aviso: string;
+            /** Casos */
+            casos: components["schemas"]["CasoParticipante"][];
+            /** Comparado */
+            comparado: boolean;
+            /** Conversa A */
+            conversa_a: number | null;
+            /** Conversa B */
+            conversa_b: number | null;
+            /** Diferenca */
+            diferenca: ("apagada" | "sem_texto" | "texto" | "midia" | "transcricao" | "qualquer") | null;
+            fora: components["schemas"]["CasosFora"];
+            /** Limite */
+            limite: number;
+            /** Mensagens */
+            mensagens: components["schemas"]["MensagemCasada"][];
+            /** Offset */
+            offset: number;
+            /** Pares Mesma Extracao */
+            pares_mesma_extracao: components["schemas"]["MesmaExtracao"][];
+            /** Total */
+            total: number;
         };
         /** ListaEventos */
         ListaEventos: {
@@ -17208,6 +17329,38 @@ export interface components {
             texto: string;
             /** Ts Utc */
             ts_utc: string | null;
+        };
+        /** MensagemCasada */
+        MensagemCasada: {
+            a: components["schemas"]["LadoDaMensagem"];
+            b: components["schemas"]["LadoDaMensagem"];
+            /** Diferencas */
+            diferencas: ("apagada" | "sem_texto" | "texto" | "midia" | "transcricao")[];
+        };
+        /** MensagensEmComum */
+        MensagensEmComum: {
+            /** Aviso */
+            aviso: string;
+            /** Casadas */
+            casadas: number;
+            /** Casos */
+            casos: components["schemas"]["CasoParticipante"][];
+            /** Comparado */
+            comparado: boolean;
+            /** Conversas */
+            conversas: components["schemas"]["ParDeConversas"][];
+            /** Descartadas */
+            descartadas: number;
+            /** Diferenca */
+            diferenca: ("apagada" | "sem_texto" | "texto" | "midia" | "transcricao" | "qualquer") | null;
+            diferencas: components["schemas"]["TotaisPorDiferenca"];
+            fora: components["schemas"]["CasosFora"];
+            /** Pares Mesma Extracao */
+            pares_mesma_extracao: components["schemas"]["MesmaExtracao"][];
+            /** Total */
+            total: number;
+            /** Total Conversas */
+            total_conversas: number;
         };
         /** MesFotos */
         MesFotos: {
@@ -18979,6 +19132,23 @@ export interface components {
             forca: "fraca" | "media" | "forte";
             /** Nota */
             nota: string | null;
+        };
+        /** ParDeConversas */
+        ParDeConversas: {
+            conversa_a: components["schemas"]["ConversaCasada"];
+            conversa_b: components["schemas"]["ConversaCasada"];
+            diferencas: components["schemas"]["TotaisPorDiferenca"];
+            /** Mensagens */
+            mensagens: number;
+            /** Primeira */
+            primeira: number | null;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "grupo" | "individual" | "email";
+            /** Ultima */
+            ultima: number | null;
         };
         /**
          * ParFontes
@@ -24062,6 +24232,21 @@ export interface components {
         TotaisLados: {
             atual: components["schemas"]["TotaisComparacao"];
             candidata: components["schemas"]["TotaisComparacao"];
+        };
+        /** TotaisPorDiferenca */
+        TotaisPorDiferenca: {
+            /** Apagada */
+            apagada: number;
+            /** Midia */
+            midia: number;
+            /** Qualquer */
+            qualquer: number;
+            /** Sem Texto */
+            sem_texto: number;
+            /** Texto */
+            texto: number;
+            /** Transcricao */
+            transcricao: number;
         };
         /** TotaisPorForca */
         TotaisPorForca: {
@@ -32885,6 +33070,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndexacaoPedida"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mensagens_em_comum_api_entre_casos_mensagens_get: {
+        parameters: {
+            query: {
+                caso_a: string;
+                caso_b: string;
+                diferenca?: ("apagada" | "sem_texto" | "texto" | "midia" | "transcricao" | "qualquer") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MensagensEmComum"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mensagens_lado_a_lado_api_entre_casos_mensagens_itens_get: {
+        parameters: {
+            query: {
+                caso_a: string;
+                caso_b: string;
+                conversa_a?: number | null;
+                conversa_b?: number | null;
+                diferenca?: ("apagada" | "sem_texto" | "texto" | "midia" | "transcricao" | "qualquer") | null;
+                limite?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListaDeMensagensEmComum"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    baixar_planilha_api_entre_casos_planilha_get: {
+        parameters: {
+            query?: {
+                /** @description Slugs separados por vírgula (vazio: todos) */
+                casos?: string | null;
+                incluir_nao_decididas?: boolean;
+                incluir_mensagens?: boolean;
+                /** @description Vale para as não decididas */
+                forca_min?: "fraca" | "media" | "forte";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
