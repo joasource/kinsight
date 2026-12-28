@@ -10318,6 +10318,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** ContagemDoFiltro */
+        ContagemDoFiltro: {
+            /** N */
+            n: number;
+            /** Valor */
+            valor: string;
+        };
         /** ContagemEstadoFato */
         ContagemEstadoFato: {
             /** Confirmado */
@@ -11214,6 +11221,7 @@ export interface components {
             casos: components["schemas"]["CasoParticipante"][];
             /** Chaves */
             chaves: components["schemas"]["ChaveCruzada"][];
+            facetas?: components["schemas"]["FacetasDoCruzamento"] | null;
             fora: components["schemas"]["CasosFora"];
             /** Limite */
             limite: number;
@@ -13187,6 +13195,17 @@ export interface components {
             limitados?: string[];
             /** Sem Busca */
             sem_busca: boolean;
+        };
+        /** FacetasDoCruzamento */
+        FacetasDoCruzamento: {
+            /** Decisoes */
+            decisoes: components["schemas"]["ContagemDoFiltro"][];
+            /** Forcas */
+            forcas: components["schemas"]["ContagemDoFiltro"][];
+            /** Papeis */
+            papeis: components["schemas"]["ContagemDoFiltro"][];
+            /** Tipos */
+            tipos: components["schemas"]["ContagemDoFiltro"][];
         };
         /** FaixaContada */
         FaixaContada: {
@@ -32897,6 +32916,20 @@ export interface operations {
                 incluir_sugestoes?: boolean;
                 limite?: number;
                 offset?: number;
+                /** @description forte,media,fraca: só estas (substitui forca_min) */
+                forcas?: string | null;
+                /** @description titular,conversa,agenda,citado,… */
+                papeis?: string | null;
+                /** @description sem_decisao ou confirmado */
+                decisao?: string | null;
+                /** @description Só o que este caso tem em comum com outros */
+                foco?: string | null;
+                /** @description forca, dado, tipo, itens, casos, primeira ou ultima */
+                ordenar?: string;
+                /** @description asc ou desc */
+                direcao?: string | null;
+                /** @description Também quantas chaves cada filtro daria */
+                facetas?: boolean;
             };
             header?: never;
             path?: never;

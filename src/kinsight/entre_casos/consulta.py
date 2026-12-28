@@ -11,17 +11,18 @@ from __future__ import annotations
 import heapq
 import sqlite3
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from collections.abc import Callable, Collection, Iterator, Mapping
 from itertools import combinations, groupby
 from operator import itemgetter
+from typing import NamedTuple
 
 from kinsight.casos import ConfigCaso
 from kinsight.db import get_meta
 from kinsight.entre_casos import auditoria, decisoes, elegiveis
 from kinsight.entre_casos.chaves import TIPOS, exibir, gravados, ler_chave
 from kinsight.entre_casos.elegiveis import Situacao
-from kinsight.entre_casos.forca import FORCAS, forca, peso
+from kinsight.entre_casos.forca import FORCAS, PAPEIS, forca, peso
 from kinsight.entre_casos.prova import provas as ler_provas
 from kinsight.ingest.google.cruzar import imeis_ufdr
 from kinsight.query import ativa
@@ -29,6 +30,9 @@ from kinsight.query import ativa
 AVISO = "Coincidência não prova relação: confira cada chave nas provas de cada caso."
 SEM_PROVA = "Índice desatualizado: nada encontrado ao vivo neste caso."
 OCULTAVEIS = ("servico", "circulacao")
+DECISOES_FILTRO = ("sem_decisao", "confirmado")
+ORDENS = ("forca", "dado", "tipo", "itens", "casos", "primeira", "ultima")
+_ORDENS_DESCENDENTES = ("forca", "itens", "casos", "ultima")  # o sentido de quem não pede um
 LIMITE_MAXIMO = 500
 MAX_CACHE = 4
 _cache: OrderedDict[tuple, tuple] = OrderedDict()
@@ -81,17 +85,31 @@ def _sem_sugestoes(tipo: str, por_caso: dict[int, list]) -> dict[int, list]:
     return {i: v for i, xs in por_caso.items() if (v := [x for x in xs if peso(tipo, x[0], x[5])])}
 
 
+class Achado(NamedTuple):
+    """Uma chave que sustenta cruzamento, com o que os filtros e a ordenação precisam: eles não releem os índices."""
+
+    tipo: str
+    chave: str
+    forca: int  # posição em FORCAS
+    casos: frozenset[int]  # posições dos casos com ao menos um par não descartado
+    itens: int
+    papeis: frozenset[str]
+    confirmado: bool
+    primeira: int | None
+    ultima: int | None
+
+
 def _julgar(
     tipo: str,
     chave: str,
     linhas: list[tuple],
     ids: list[int],
     decididos: dict,
-    minimo: int,
     circulacao: bool,
     sugestoes: bool,
-) -> tuple[int | None, int, tuple[int, ...], str | None]:
-    """Uma chave na varredura: ``(força, nº de casos, posições das linhas que contam, sinal que a ocultou)``."""
+) -> tuple:
+    """Uma chave na varredura, sem depender de filtro: ``(força, casos, posições das linhas que contam, papéis,
+    confirmada, força sem ocultar, sinal que ocultou)``. A última força só vem quando algo foi ocultado."""
     por_caso: dict[int, list] = {}
     for x in linhas:
         por_caso.setdefault(x[2], []).append(x[3])
@@ -99,31 +117,38 @@ def _julgar(
         por_caso = _sem_sugestoes(tipo, por_caso)
     visiveis = _visiveis(tipo, por_caso, circulacao)
     r = _avaliar(tipo, chave, visiveis, ids, decididos)
-    if r and r[0] >= minimo:
-        contam = {(i, x) for i in r[1] for x in visiveis[i]}
-        return r[0], len(r[1]), tuple(n for n, x in enumerate(linhas) if (x[2], x[3]) in contam), None
-    oculto = None
-    if visiveis != por_caso:
-        bruto = _avaliar(tipo, chave, por_caso, ids, decididos)
-        if bruto and bruto[0] >= minimo:
-            sinais = {x[5] for xs in por_caso.values() for x in xs}
-            oculto = "circulacao" if "circulacao" in sinais else "servico"
-    return (r[0] if r else None), 0, (), oculto
+    rank, casos, contam, papeis, confirmado = None, frozenset(), (), frozenset(), False
+    if r:
+        rank, casos = r[0], frozenset(r[1])
+        usadas = {(i, x) for i in r[1] for x in visiveis[i]}
+        contam = tuple(n for n, x in enumerate(linhas) if (x[2], x[3]) in usadas)
+        papeis = frozenset(linhas[n][3][0] for n in contam)
+        confirmado = any(p[3] == "confirmado" for p in r[2])
+    bruto, sinal = None, None
+    if visiveis != por_caso and (inteiro := _avaliar(tipo, chave, por_caso, ids, decididos)):
+        bruto = inteiro[0]
+        sinais = {x[5] for xs in por_caso.values() for x in xs}
+        sinal = "circulacao" if "circulacao" in sinais else "servico"
+    return rank, casos, contam, papeis, confirmado, bruto, sinal
 
 
-def _varrer(
+def _ordem_padrao(a: Achado) -> tuple:
+    return -a.forca, -len(a.casos), -a.itens, a.tipo, a.chave
+
+
+def _examinar_chaves(
     dentro: list[Situacao],
     tipos: tuple[str, ...],
-    minimo: int,
     circulacao: bool,
     sugestoes: bool,
     ignoradas: set,
     decididos: dict,
-) -> tuple[list[tuple], dict, dict]:
+) -> tuple[list[Achado], Counter]:
+    """A varredura dos índices: os achados na ordem padrão e, contadas por ``(tipo, força, força sem ocultar,
+    sinal)``, as chaves de que algo foi ocultado."""
     ids = [s.caso.id for s in dentro]
-    ordem: list[tuple] = []
-    totais = dict.fromkeys(FORCAS, 0)
-    ocultos = dict.fromkeys(OCULTAVEIS, 0)
+    achados: list[Achado] = []
+    escondidas: Counter = Counter()
     decididas = {k[2:] for k in decididos}
     # fora as chaves com decisão, o julgamento só depende do tipo e de (caso, papel, sinal) de cada linha, que se
     # repetem aos milhares: julgar uma vez por combinação poupa a maior parte do tempo em casos grandes
@@ -137,18 +162,93 @@ def _varrer(
         padrao = (tipo, *[(x[2], x[3][0], x[3][5]) for x in linhas])
         v = None if par in decididas else julgados.get(padrao)
         if v is None:
-            v = _julgar(tipo, chave, linhas, ids, decididos, minimo, circulacao, sugestoes)
+            v = _julgar(tipo, chave, linhas, ids, decididos, circulacao, sugestoes)
             if par not in decididas:
                 julgados[padrao] = v
-        rank, n_casos, contam, oculto = v
-        if rank is not None:
-            totais[FORCAS[rank]] += 1
-        if contam:
-            ordem.append((-rank, -n_casos, -sum(linhas[n][3][1] for n in contam), tipo, chave))
-        elif oculto:
-            ocultos[oculto] += 1
-    ordem.sort()
-    return ordem, totais, ocultos
+        rank, casos, contam, papeis, confirmado, bruto, sinal = v
+        if bruto is not None:
+            escondidas[tipo, rank, bruto, sinal] += 1
+        if rank is None:
+            continue
+        itens, primeira, ultima = 0, None, None
+        for n in contam:
+            _, n_itens, _, p_, u_, _ = linhas[n][3]
+            itens += n_itens
+            if p_ is not None and (primeira is None or p_ < primeira):
+                primeira = p_
+            if u_ is not None and (ultima is None or u_ > ultima):
+                ultima = u_
+        achados.append(Achado(tipo, chave, rank, casos, itens, papeis, confirmado, primeira, ultima))
+    achados.sort(key=_ordem_padrao)
+    return achados, escondidas
+
+
+def _contar(achados: list[Achado], escondidas: Counter, tipos: tuple[str, ...], minimo: int) -> tuple[dict, dict]:
+    """``totais`` por força (inclusive abaixo do mínimo) e o que foi oculto e passaria do mínimo, nos tipos pedidos."""
+    totais = dict.fromkeys(FORCAS, 0)
+    ocultos = dict.fromkeys(OCULTAVEIS, 0)
+    for a in achados:
+        if not tipos or a.tipo in tipos:
+            totais[FORCAS[a.forca]] += 1
+    for (tipo, rank, bruto, sinal), n in escondidas.items():
+        if (not tipos or tipo in tipos) and bruto >= minimo and (rank is None or rank < minimo):
+            ocultos[sinal] += n
+    return totais, ocultos
+
+
+def _varrer(
+    dentro: list[Situacao],
+    tipos: tuple[str, ...],
+    minimo: int,
+    circulacao: bool,
+    sugestoes: bool,
+    ignoradas: set,
+    decididos: dict,
+) -> tuple[list[tuple], dict, dict]:
+    """Para a planilha: ``(ordem, totais, ocultos)`` sem os filtros da tela; cada ``ordem`` termina em tipo e chave."""
+    achados, escondidas = _examinar_chaves(dentro, tipos, circulacao, sugestoes, ignoradas, decididos)
+    totais, ocultos = _contar(achados, escondidas, tipos, minimo)
+    return [_ordem_padrao(a) for a in achados if a.forca >= minimo], totais, ocultos
+
+
+def _ordenar(achados: list[Achado], ordenar: str, direcao: str | None) -> list[Achado]:
+    """Recebe na ordem padrão. Sem data vai sempre para o fim; empate por (tipo, chave)."""
+    if ordenar == "forca" and direcao != "asc":
+        return achados
+    valor = {
+        "forca": lambda a: (a.forca, len(a.casos), a.itens),
+        "dado": lambda a: exibir(a.tipo, a.chave).casefold(),
+        "tipo": lambda a: a.tipo,
+        "itens": lambda a: a.itens,
+        "casos": lambda a: len(a.casos),
+        "primeira": lambda a: a.primeira,
+        "ultima": lambda a: a.ultima,
+    }[ordenar]
+    desc = direcao == "desc" if direcao else ordenar in _ORDENS_DESCENDENTES
+    base = sorted(achados, key=lambda a: (a.tipo, a.chave))
+    # a ordenação é estável também ao contrário: o desempate continua crescente
+    com = sorted((a for a in base if valor(a) is not None), key=valor, reverse=desc)
+    return com + [a for a in base if valor(a) is None]
+
+
+def _filtrar(achados: list[Achado], filtros: dict[str, Callable[[Achado], bool]], menos: str = "") -> list[Achado]:
+    ativos = [f for campo, f in filtros.items() if campo != menos]
+    return [a for a in achados if all(f(a) for f in ativos)]
+
+
+def _facetas(achados: list[Achado], filtros: dict) -> dict:
+    """Quantas chaves cada valor daria: sobre o resultado atual sem o filtro do próprio campo."""
+
+    def contar(campo: str, valores: tuple, de: Callable[[Achado], Collection], sempre: bool) -> list[dict]:
+        n = Counter(v for a in _filtrar(achados, filtros, campo) for v in de(a))
+        return [{"valor": v, "n": n[v]} for v in valores if sempre or n[v]]
+
+    return {
+        "tipos": contar("tipos", TIPOS, lambda a: (a.tipo,), False),
+        "forcas": contar("forcas", FORCAS[::-1], lambda a: (FORCAS[a.forca],), True),
+        "papeis": contar("papeis", PAPEIS, lambda a: a.papeis, False),
+        "decisoes": contar("decisoes", DECISOES_FILTRO, lambda a: (DECISOES_FILTRO[a.confirmado],), True),
+    }
 
 
 def _mesma_extracao(dentro: list[Situacao]) -> list[dict]:
@@ -208,6 +308,13 @@ def cruzar(
     incluir_sugestoes: bool = False,
     limite: int = 30,
     offset: int = 0,
+    forcas: list[str] | None = None,
+    papeis: list[str] | None = None,
+    decisao: str | None = None,
+    foco: str | None = None,
+    ordenar: str = "forca",
+    direcao: str | None = None,
+    facetas: bool = False,
     dispensar_autorizacao: bool = False,
     escopo: Collection[str] | None = None,
     barreira: Callable[[ConfigCaso], bool] | None = None,
@@ -220,6 +327,10 @@ def cruzar(
 
     ``incluir_circulacao`` traz também o que foi oculto como serviço ou em circulação.
 
+    ``forcas`` (lista exata) substitui ``forca_min``; ``papeis``, ``decisao``, ``foco`` (só o que este caso tem em
+    comum com outros) e a ordenação agem sobre o resultado, sem varrer os índices de novo. ``facetas``: quantas
+    chaves cada valor de filtro daria. ``totais`` e ``ocultos`` não mudam com esses filtros.
+
     ``escopo`` e ``barreira``: ver ``elegiveis.participantes``. ``podar`` encurta a resposta no lugar antes da
     auditoria, para ela registrar só o que de fato sai."""
     if forca_min not in FORCAS:
@@ -227,6 +338,17 @@ def cruzar(
     if invalidos := sorted(set(tipos or ()) - set(TIPOS)):
         raise ValueError(f"Tipo inválido: {', '.join(invalidos)}. Use: {', '.join(TIPOS)}.")
     tipos_ = tuple(sorted(set(tipos or ())))
+    if invalidas := sorted(set(forcas or ()) - set(FORCAS)):
+        raise ValueError(f"Força inválida: {', '.join(invalidas)}. Use: {', '.join(FORCAS)}.")
+    if invalidos := sorted(set(papeis or ()) - set(PAPEIS)):
+        raise ValueError(f"Papel inválido: {', '.join(invalidos)}. Use: {', '.join(PAPEIS)}.")
+    if decisao is not None and decisao not in DECISOES_FILTRO:
+        raise ValueError(f"Decisão inválida: {decisao}. Use: {', '.join(DECISOES_FILTRO)}.")
+    if ordenar not in ORDENS:
+        raise ValueError(f"Ordenação inválida: {ordenar}. Use: {', '.join(ORDENS)}.")
+    if direcao not in (None, "asc", "desc"):
+        raise ValueError(f"Direção inválida: {direcao}. Use: asc, desc.")
+    ranks = {FORCAS.index(f) for f in forcas} if forcas else set(range(FORCAS.index(forca_min), len(FORCAS)))
     limite, offset = max(0, min(limite, LIMITE_MAXIMO)), max(0, offset)
     filtros = {
         "tipos": list(tipos_),
@@ -236,16 +358,25 @@ def cruzar(
         "limite": limite,
         "offset": offset,
     }
+    # na auditoria, os filtros novos só quando usados
+    novos = {
+        "forcas": sorted(set(forcas or ()), key=FORCAS.index),
+        "papeis": sorted(set(papeis or ())),
+        "decisao": decisao,
+        "foco": foco,
+        "ordenar": ordenar if ordenar != "forca" else None,
+        "direcao": direcao,
+    }
+    filtros |= {k: v for k, v in novos.items() if v}
     with elegiveis.participantes(
         inst, usuario, casos, dispensar_autorizacao=dispensar_autorizacao, escopo=escopo, barreira=barreira
     ) as (dentro, fora):
         ids = [s.caso.id for s in dentro]
         ignoradas = decisoes.chaves_ignoradas(inst)
         decididos = decisoes.decisoes_entre(inst, ids) if ids else {}
-        ordem, totais, ocultos = [], dict.fromkeys(FORCAS, 0), dict.fromkeys(OCULTAVEIS, 0)
+        achados, escondidas = [], Counter()
         if len(dentro) > 1:
-            minimo = FORCAS.index(forca_min)
-            opcoes = (tipos_, minimo, incluir_circulacao, incluir_sugestoes)
+            opcoes = (incluir_circulacao, incluir_sugestoes)
             memo = (
                 tuple((s.caso.id, str(s.caso.db_path), *s.versao_indice) for s in dentro),
                 opcoes,
@@ -257,14 +388,26 @@ def cruzar(
                 if guardado:
                     _cache.move_to_end(memo)
             if not guardado:
-                guardado = _varrer(dentro, *opcoes, ignoradas, decididos)
+                guardado = _examinar_chaves(dentro, (), *opcoes, ignoradas, decididos)
                 with _trava:
                     _cache[memo] = guardado
                     while len(_cache) > MAX_CACHE:
                         _cache.popitem(last=False)
-            ordem, totais, ocultos = guardado
+            achados, escondidas = guardado
+        totais, ocultos = _contar(achados, escondidas, tipos_, min(ranks))
+        if foco:
+            posicao = next((i for i, s in enumerate(dentro) if s.caso.slug == foco), None)
+            achados = [a for a in achados if posicao in a.casos]
+        por_campo: dict[str, Callable[[Achado], bool]] = {"forcas": lambda a: a.forca in ranks}
+        if tipos_:
+            por_campo["tipos"] = lambda a: a.tipo in tipos_
+        if papeis:
+            por_campo["papeis"] = lambda a: not a.papeis.isdisjoint(papeis)
+        if decisao:
+            por_campo["decisoes"] = lambda a: DECISOES_FILTRO[a.confirmado] == decisao
+        ordem = _ordenar(_filtrar(achados, por_campo), ordenar, direcao)
 
-        pagina = [(t, c) for *_, t, c in ordem[offset : offset + limite]]
+        pagina = [(a.tipo, a.chave) for a in ordem[offset : offset + limite]]
         formas: dict[tuple[int, str], dict] = {}
         for i, s in enumerate(dentro):
             for tipo in sorted({t for t, _ in pagina}):
@@ -305,6 +448,8 @@ def cruzar(
             "offset": offset,
             "chaves": chaves,
         }
+        if facetas:
+            resposta["facetas"] = _facetas(achados, por_campo)
         if podar:
             podar(resposta)
         saiu = {s.caso.slug: [] for s in dentro}

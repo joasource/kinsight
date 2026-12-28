@@ -59,6 +59,13 @@ def cruzar(
     incluir_sugestoes: bool = False,
     limite: Annotated[int, Query(ge=0, le=500)] = 30,
     offset: Annotated[int, Query(ge=0)] = 0,
+    forcas: Annotated[str | None, Query(description="forte,media,fraca: só estas (substitui forca_min)")] = None,
+    papeis: Annotated[str | None, Query(description="titular,conversa,agenda,citado,…")] = None,
+    decisao: Annotated[str | None, Query(description="sem_decisao ou confirmado")] = None,
+    foco: Annotated[str | None, Query(description="Só o que este caso tem em comum com outros")] = None,
+    ordenar: Annotated[str, Query(description="forca, dado, tipo, itens, casos, primeira ou ultima")] = "forca",
+    direcao: Annotated[str | None, Query(description="asc ou desc")] = None,
+    facetas: Annotated[bool, Query(description="Também quantas chaves cada filtro daria")] = False,
 ) -> dict:
     """O que os casos têm em comum, da coincidência mais forte para a mais fraca."""
     return _executar(
@@ -72,6 +79,13 @@ def cruzar(
             incluir_sugestoes=incluir_sugestoes,
             limite=limite,
             offset=offset,
+            forcas=_lista(forcas),
+            papeis=_lista(papeis),
+            decisao=decisao or None,
+            foco=foco or None,
+            ordenar=ordenar,
+            direcao=direcao or None,
+            facetas=facetas,
             ip=client_ip(request),
         )
     )

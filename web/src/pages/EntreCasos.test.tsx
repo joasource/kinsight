@@ -3,15 +3,17 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/client";
-import type { CasoDoCruzamento, ChaveCruzada, MensagemCasada, OndeAparece } from "@/api/types";
+import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos, MensagemCasada, OndeAparece } from "@/api/types";
 import { AuthProvider } from "@/lib/auth";
 import { Envoltorio, resposta } from "@/test/util";
 import EntreCasos, { SemOQueCruzar } from "./EntreCasos";
-import { comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
+import { casosEscolhidos, comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
 import { Detalhe, linksDaProva } from "./entreCasos/Detalhe";
 import { Chave } from "./entreCasos/Lista";
 import { type Comparando, descreverDiferenca, Mensagem, Mensagens, SEM_COMPARACAO } from "./entreCasos/Mensagens";
 import { Planilha } from "./entreCasos/Planilha";
+import { SeletorCasos } from "./entreCasos/SeletorCasos";
+import { Tabela } from "./entreCasos/Tabela";
 
 const caso = (slug: string, mais: Partial<CasoDoCruzamento> = {}): CasoDoCruzamento => ({
   slug,
@@ -262,5 +264,145 @@ describe("planilha do cruzamento", () => {
     expect(await screen.findByText("Menos de dois casos participam do cruzamento.")).toBeTruthy();
     expect(screen.getByText(/nunca entra no relatório/)).toBeTruthy();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("mesa do computador", () => {
+  function Seletor({ aoMudar }: { aoMudar: (v: string[]) => void }) {
+    const [v, setV] = useState<string[]>([]);
+    const casos = [caso("a"), caso("b"), caso("c"), caso("d", { participa: false, autorizado: false, situacao: "sem_indice" })];
+    return (
+      <SeletorCasos
+        casos={casos}
+        escolhidos={v}
+        onChange={(x) => {
+          setV(x);
+          aoMudar(x);
+        }}
+      />
+    );
+  }
+
+  it("escolhe todos, um ou vários; só este; quem não participa fica desabilitado, com o motivo", () => {
+    const mudou = vi.fn();
+    render(<Seletor aoMudar={mudou} />, { wrapper: Envoltorio });
+    const botao = screen.getByRole("button", { name: "Casos: todos (3)" });
+    fireEvent.click(botao);
+    const opcao = (nome: string) => screen.getByRole("option", { name: new RegExp(`^${nome}`) }) as HTMLButtonElement;
+    expect(opcao("D").disabled).toBe(true);
+    expect(screen.getByText("sem autorização · sem índice")).toBeTruthy();
+    expect(screen.getByText("registrar autorização").getAttribute("href")).toBe("/caso?caso=d");
+    expect(screen.getByText("indexar")).toBeTruthy();
+    expect(screen.getByText("Atualizar índices (4)")).toBeTruthy();
+    fireEvent.click(opcao("C"));
+    fireEvent.click(opcao("A"));
+    expect(mudou).toHaveBeenLastCalledWith(["a", "c"]);
+    expect(botao.textContent).toContain("Casos: 2 de 3");
+    expect(screen.getByText("Atualizar índices (2)")).toBeTruthy();
+    fireEvent.click(opcao("B")); // todos marcados é o mesmo que nenhum
+    expect(mudou).toHaveBeenLastCalledWith([]);
+    fireEvent.click(screen.getByRole("button", { name: "Só B" }));
+    expect(mudou).toHaveBeenLastCalledWith(["b"]);
+    expect(screen.queryByRole("listbox")).toBeNull();
+    fireEvent.click(botao);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("lê os casos e a força dos links novos e antigos", () => {
+    const de = (q: string) => casosEscolhidos(lerEscolhas(new URLSearchParams(q)), ["a", "b", "c"]);
+    expect(de("")).toEqual([]);
+    expect(de("casos=c,a")).toEqual(["a", "c"]);
+    expect(de("casos=a,b,c")).toEqual([]);
+    expect(de("casos=zeta")).toEqual([]);
+    expect(de("fora=b")).toEqual(["a", "c"]);
+    expect(lerEscolhas(new URLSearchParams()).forcas).toEqual(["forte", "media"]);
+    expect(lerEscolhas(new URLSearchParams("forca=forte")).forcas).toEqual(["forte"]);
+    expect(lerEscolhas(new URLSearchParams("forca=fraca")).forcas).toEqual(["forte", "media", "fraca"]);
+    const p = comEscolhas(new URLSearchParams("forca=forte&pagina=2"), { forcas: ["fraca"] });
+    expect(p.toString()).toBe("forcas=fraca");
+    // o padrão e nenhuma força marcada não aparecem na URL
+    expect(comEscolhas(p, { forcas: ["media", "forte"] }).toString()).toBe("");
+    expect(comEscolhas(p, { forcas: [] }).toString()).toBe("");
+    expect(comEscolhas(new URLSearchParams("fora=b&pagina=4"), { casos: ["a"], fora: [] }).toString()).toBe("casos=a");
+  });
+
+  const chaves = (n: number, casos: string[]): CruzamentoEntreCasos => ({
+    aviso: "",
+    casos: casos.map((s) => ({ slug: s, nome: s.toUpperCase(), fuso: null, desatualizado: false, atualizado_em: null, chaves: 1 })),
+    fora: { sem_autorizacao: [], sem_indice: [], indisponivel: [] },
+    pares_mesma_extracao: [],
+    total: n,
+    totais: { fraca: 0, media: n, forte: 0 },
+    ocultos: { servico: 0, circulacao: 0 },
+    limite: 100,
+    offset: 0,
+    chaves: Array.from({ length: n }, (_, i) => ({
+      tipo: "cpf",
+      chave: `${i}`,
+      exibir: `CPF ${i}`,
+      uso: `cpf:${i}`,
+      forca: "media",
+      casos: casos.slice(0, 2).map((slug) => ({
+        slug,
+        gravado: [],
+        papeis: [
+          { papel: "agenda", peso: 1, itens: 0, conversas: 0, primeira: null, ultima: null, sinal: null },
+          { papel: "conversa", peso: 2, itens: 1, conversas: 1, primeira: null, ultima: null, sinal: null },
+        ],
+      })),
+      pares: [],
+    })),
+  });
+
+  it("dá uma coluna por caso até quatro; com mais, uma etiqueta por caso", () => {
+    const tabela = (casos: string[]) => (
+      <Tabela r={chaves(1, casos)} casos={casos.map((s) => caso(s))} e={lerEscolhas(new URLSearchParams())} mudar={() => undefined} />
+    );
+    const { rerender } = render(tabela(["a", "b", "c"]));
+    const titulos = () => screen.getAllByRole("columnheader").map((x) => x.textContent);
+    expect(titulos()).toEqual(["Dado em comum", "Força", "A", "B", "C", "Decisão"]);
+    expect(screen.getByRole("columnheader", { name: "Força" }).getAttribute("aria-sort")).toBe("descending");
+    expect(screen.getAllByText("conversou com")).toHaveLength(2); // o papel mais forte de cada caso
+    expect(screen.queryByText("na agenda")).toBeNull();
+    rerender(tabela(["a", "b", "c", "d", "e"]));
+    expect(titulos()).toEqual(["Dado em comum", "Força", "Aparece em", "Decisão"]);
+  });
+
+  it("as setas só movem o cursor: provas, que vão para a auditoria, só com clique ou Enter", () => {
+    const mudar = vi.fn();
+    render(<Tabela r={chaves(3, ["a", "b"])} casos={[caso("a"), caso("b")]} e={lerEscolhas(new URLSearchParams())} mudar={mudar} />);
+    const linhas = screen.getAllByRole("row").slice(1);
+    linhas[0].focus();
+    fireEvent.keyDown(linhas[0], { key: "ArrowDown" });
+    fireEvent.keyDown(linhas[1], { key: "ArrowDown" });
+    fireEvent.keyDown(linhas[2], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(linhas[1]);
+    expect(linhas.map((l) => l.tabIndex)).toEqual([-1, 0, -1]);
+    expect(mudar).not.toHaveBeenCalled();
+    fireEvent.keyDown(linhas[1], { key: "Enter" });
+    expect(mudar).toHaveBeenCalledWith({ chave: "cpf:1" });
+    fireEvent.click(linhas[2]);
+    expect(mudar).toHaveBeenLastCalledWith({ chave: "cpf:2" });
+  });
+
+  it("na página, um caso marcado vira foco e só abre provas quem pede", async () => {
+    const get = vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+      if (path === "/entre-casos/casos") return [caso("a"), caso("b"), caso("c")] as never;
+      if (path === "/entre-casos") return chaves(2, ["a", "b", "c"]) as never;
+      return { usuario: null } as never;
+    });
+    render(
+      <AuthProvider>
+        <EntreCasos />
+      </AuthProvider>,
+      { wrapper: Envoltorio },
+    );
+    expect(await screen.findByText("Clique numa linha para ver as provas de cada caso")).toBeTruthy();
+    await screen.findByText("CPF 1");
+    fireEvent.click(screen.getByRole("button", { name: "Casos: todos (3)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Só B" }));
+    await waitFor(() => expect(get.mock.calls.at(-1)?.[1]).toMatchObject({ foco: "b", casos: undefined, forcas: "forte,media", facetas: true }));
+    expect(get.mock.calls.map((c) => c[0])).not.toContain("/entre-casos/chave");
   });
 });

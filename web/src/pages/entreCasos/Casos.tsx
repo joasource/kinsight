@@ -9,7 +9,7 @@ import { dataHora, num } from "@/lib/format";
 import { pendencias } from "./comum";
 
 /** Uma tarefa de índice por caso, acompanhadas aqui: a barra lateral só mostra as do caso aberto. */
-function useIndexacao() {
+export function useIndexacao() {
   const qc = useQueryClient();
   const toast = useToast();
   const [pendentes, setPendentes] = useState<{ id: number; caso: string; nome: string }[]>([]);

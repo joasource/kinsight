@@ -221,6 +221,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Mudanças
 
+- **Cruzamento entre casos: no computador, a página virou uma mesa de análise.** Os casos se escolhem num botão **Casos** (nenhum marcado = todos; **só um** marcado = o que ele tem em comum com os outros; dois ou mais = só entre eles), que também diz o que falta para cada caso participar e atualiza os índices. À esquerda, filtros com contagem: tipo de dado, força (forte e média marcadas), como aparece (dono do aparelho, conversou com, na agenda…) e decisão. No meio, uma tabela que se ordena pelo cabeçalho, com uma coluna por caso (até quatro) e 100 linhas por página. Embaixo, as provas da linha aberta, **lado a lado**, com a sua decisão na última coluna. As provas só são lidas (e registradas na auditoria) com clique ou Enter; as setas apenas percorrem a tabela. Links antigos continuam abrindo. No telefone a tela é a mesma de antes.
 - **O modo de busca "Combinada" agora se chama "Híbrida"**, para não se confundir com o botão **Combinar** (filtros combinados) da mesma barra.
 - **No Explorador e na Análise, a busca nova começa em Híbrida nos casos com a busca por significado preparada** (nos demais, Palavras, como antes). Links e filtros salvos que não diziam o modo continuam por palavras, e editar uma busca mantém o modo dela. Na Híbrida não há como ordenar nem selecionar todos: para ver todas as ocorrências, use Palavras. Painel e Rede seguem contando por palavras.
 

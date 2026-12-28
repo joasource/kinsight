@@ -92,6 +92,18 @@ class Ocultos(Resposta):
     circulacao: int
 
 
+class ContagemDoFiltro(Resposta):
+    valor: str
+    n: int
+
+
+class FacetasDoCruzamento(Resposta):
+    tipos: list[ContagemDoFiltro]
+    forcas: list[ContagemDoFiltro]
+    papeis: list[ContagemDoFiltro]
+    decisoes: list[ContagemDoFiltro]
+
+
 class CruzamentoEntreCasos(Resposta):
     aviso: str
     casos: list[CasoParticipante]
@@ -103,6 +115,7 @@ class CruzamentoEntreCasos(Resposta):
     limite: int
     offset: int
     chaves: list[ChaveCruzada]
+    facetas: FacetasDoCruzamento | None = None
 
 
 class AnexoDaProva(Resposta):

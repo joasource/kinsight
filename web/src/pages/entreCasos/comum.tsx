@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { Car, File, IdCard, KeyRound, Link2, Mail, Package, Phone, Smartphone, Users } from "lucide-react";
-import type { CasoDoCruzamento, ForcaCruzada } from "@/api/types";
+import type { CasoDoCruzamento, CruzamentoEntreCasos, ForcaCruzada } from "@/api/types";
 import { data } from "@/lib/format";
 import { ROTULO_TIPO } from "@/lib/identificadores";
 
@@ -42,6 +42,8 @@ const PAPEIS: Record<string, string> = {
   pessoa_sugerida: "pessoa sugerida, não confirmada",
 };
 export const emPalavras = (papel: string) => PAPEIS[papel] ?? papel;
+/** Na ordem em que os filtros listam os papéis (a mesma do servidor). */
+export const ORDEM_DOS_PAPEIS = Object.keys(PAPEIS);
 
 export const SINAIS: Record<string, string> = { servico: "número de serviço", circulacao: "arquivo em circulação", grupo_grande: "grupo grande" };
 
@@ -95,6 +97,18 @@ export function pendencias(c: CasoDoCruzamento): string[] {
   return p;
 }
 
+/** O que o analista precisa saber antes de ler o resultado: índice velho e casos que são a mesma extração. */
+export function textosDeAviso(r: CruzamentoEntreCasos): string[] {
+  const nome = (s: string) => r.casos.find((c) => c.slug === s)?.nome ?? s;
+  const velhos = r.casos.filter((c) => c.desatualizado);
+  return [
+    ...(velhos.length ? [`Índice desatualizado em ${velhos.map((c) => c.nome).join(", ")}: pode faltar ou sobrar coisa. Use Atualizar índice.`] : []),
+    ...r.pares_mesma_extracao.map(
+      (p) => `Mesma extração em ${p.casos.map(nome).join(" e ")} (${p.motivos.join(", ")}): quase tudo coincide, e isso não é vínculo.`,
+    ),
+  ];
+}
+
 // ─── Filtros e chave aberta, na URL ──────────────────────────────────────────
 
 export interface Escolhas {
@@ -107,12 +121,39 @@ export interface Escolhas {
   pagina: number;
   chave: string | null;
   ver: "chaves" | "mensagens";
+  // Daqui para baixo, só a mesa do computador.
+  /** Casos escolhidos no seletor (vazio: todos). */
+  casos: string[];
+  forcas: ForcaCruzada[];
+  papeis: string[];
+  decisao: Decisao | null;
+  ordenar: Ordem;
+  /** null: o sentido natural da coluna. */
+  direcao: "asc" | "desc" | null;
+}
+
+export type Decisao = "sem_decisao" | "confirmado";
+const ORDENS = ["forca", "dado", "tipo", "itens", "casos", "primeira", "ultima"] as const;
+export type Ordem = (typeof ORDENS)[number];
+export const ORDENS_DESCENDENTES: Ordem[] = ["forca", "itens", "casos", "ultima"];
+export const FORCAS: ForcaCruzada[] = ["forte", "media", "fraca"];
+export const FORCAS_PADRAO: ForcaCruzada[] = ["forte", "media"];
+
+/** Os casos marcados entre os que participam; vazio = todos. Link antigo, com ``fora``, vale como os que sobram. */
+export function casosEscolhidos(e: Pick<Escolhas, "casos" | "fora">, participantes: string[]): string[] {
+  const v = e.casos.length ? participantes.filter((s) => e.casos.includes(s)) : e.fora.length ? participantes.filter((s) => !e.fora.includes(s)) : [];
+  return v.length === participantes.length ? [] : v;
 }
 
 const lista = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
 
 export function lerEscolhas(p: URLSearchParams): Escolhas {
   const forca = p.get("forca");
+  const marcadas = lista(p.get("forcas"));
+  const forcas = FORCAS.filter((f) => marcadas.includes(f));
+  const decisao = p.get("decisao");
+  const ordenar = ORDENS.find((o) => o === p.get("ordenar")) ?? "forca";
+  const direcao = p.get("direcao");
   return {
     fora: lista(p.get("fora")),
     tipos: lista(p.get("tipos")).filter((t) => TIPOS.includes(t)),
@@ -122,12 +163,23 @@ export function lerEscolhas(p: URLSearchParams): Escolhas {
     pagina: Math.max(1, Number.parseInt(p.get("pagina") ?? "1", 10) || 1),
     chave: p.get("chave"),
     ver: p.get("ver") === "mensagens" ? "mensagens" : "chaves",
+    casos: lista(p.get("casos")),
+    // o ``forca=`` dos links antigos (e da tela do telefone) é o mínimo
+    forcas: forcas.length ? forcas : forca === "forte" ? ["forte"] : forca === "fraca" ? FORCAS : FORCAS_PADRAO,
+    papeis: lista(p.get("papeis")).filter((x) => ORDEM_DOS_PAPEIS.includes(x)),
+    decisao: decisao === "sem_decisao" || decisao === "confirmado" ? decisao : null,
+    ordenar,
+    direcao: direcao === "asc" || direcao === "desc" ? direcao : null,
   };
 }
 
 /** A URL com as mudanças; o valor padrão não aparece, e mudar o que filtra volta à primeira página. */
 export function comEscolhas(atual: URLSearchParams, muda: Partial<Escolhas>): URLSearchParams {
   const e = { ...lerEscolhas(atual), ...muda };
+  // Marcar a força na mesa substitui o mínimo antigo, e vice-versa.
+  if ("forcas" in muda) e.forca = "media";
+  const marcadas = FORCAS.filter((f) => e.forcas.includes(f)).join(",");
+  const forcas = "forcas" in muda ? (marcadas && marcadas !== FORCAS_PADRAO.join(",") ? marcadas : null) : "forca" in muda ? null : atual.get("forcas");
   if (!("pagina" in muda) && Object.keys(muda).some((k) => k !== "chave" && k !== "ver")) e.pagina = 1;
   const valores: Record<string, string | null> = {
     fora: e.fora.join(",") || null,
@@ -138,6 +190,12 @@ export function comEscolhas(atual: URLSearchParams, muda: Partial<Escolhas>): UR
     pagina: e.pagina > 1 ? String(e.pagina) : null,
     chave: e.chave || null,
     ver: e.ver === "chaves" ? null : e.ver,
+    casos: e.casos.join(",") || null,
+    forcas,
+    papeis: e.papeis.join(",") || null,
+    decisao: e.decisao,
+    ordenar: e.ordenar === "forca" ? null : e.ordenar,
+    direcao: e.direcao,
   };
   const n = new URLSearchParams(atual);
   for (const [k, v] of Object.entries(valores)) {

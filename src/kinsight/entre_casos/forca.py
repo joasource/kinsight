@@ -17,6 +17,21 @@ _PESOS = {
     "agenda": 1,
     "pessoa_sugerida": 0,
 }
+# todos os papéis do índice, na ordem em que os filtros os listam
+PAPEIS = (
+    "titular",
+    "aparelho",
+    "grupo",
+    "conversa",
+    "pessoa",
+    "pix",
+    "conta_google",
+    "arquivo",
+    "citado",
+    "membro",
+    "agenda",
+    "pessoa_sugerida",
+)
 
 
 def peso(tipo: str, papel: str, sinal: str | None = None) -> int:
