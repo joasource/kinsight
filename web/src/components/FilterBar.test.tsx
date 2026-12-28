@@ -128,3 +128,40 @@ describe("modo inicial da busca", () => {
     expect(dica()).toBeNull();
   });
 });
+
+describe("filtro Tipo de imagem", () => {
+  async function abrir(tipos: { valor: string; n: number }[]) {
+    const facetas = vi.fn(() => resposta({ campos: { tipo_imagem: tipos }, sem_busca: false }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (alvo: RequestInfo | URL) => {
+        const caminho = String(alvo).split("?")[0];
+        if (caminho === "/api/audios/facetas") return facetas();
+        if (caminho === "/api/meta") return resposta({ contas: [], tags: [], fontes: [], tipos_item: {}, tipos_conversa: {}, status: {}, voz_remetente: {} });
+        if (caminho === "/api/audios/na-imagem") return resposta({ categorias: [] });
+        return resposta(caminho === "/api/fontes" ? [] : caminho === "/api/caso" ? { config: { categorias: [] } } : {});
+      }),
+    );
+    render(
+      <Envoltorio url="/explorar">
+        <Barra modoInicial={false} />
+      </Envoltorio>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
+    await waitFor(() => expect(facetas).toHaveBeenCalled());
+    await screen.findByRole("button", { name: /Análise da IA/ }); // no jsdom a seção já vem aberta
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+  }
+
+  it("aparece com imagem descrita no caso, só com os tipos que existem, e vai para o endereço", async () => {
+    await abrir([{ valor: "captura_de_tela", n: 2 }]);
+    expect(screen.queryByText("arte ou meme")).toBeNull();
+    fireEvent.click(screen.getByText("captura de tela"));
+    await waitFor(() => expect(endereco().get("tipo_imagem")).toBe("captura_de_tela"));
+  });
+
+  it("some sem imagem descrita", async () => {
+    await abrir([]);
+    expect(screen.queryByText("Tipo de imagem")).toBeNull();
+  });
+});

@@ -16629,6 +16629,17 @@
             ],
             "title": "Altura"
           },
+          "captura_de_tela": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captura De Tela"
+          },
           "coerencia": {
             "anyOf": [
               {
@@ -66406,6 +66417,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -67569,6 +67598,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -68729,6 +68776,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -76171,6 +76236,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -77388,6 +77471,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -78591,6 +78692,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -79840,6 +79959,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -81037,6 +81174,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -82255,6 +82410,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -83421,6 +83594,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -84630,6 +84821,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -85796,6 +86005,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -92130,6 +92357,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -99500,6 +99745,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -100749,6 +101012,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -102069,6 +102350,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -103400,6 +103699,24 @@
             }
           },
           {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
+            }
+          },
+          {
             "description": "Na imagem: tem que ter cada um (vírgula)",
             "in": "query",
             "name": "e_na_imagem",
@@ -104599,6 +104916,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -106166,6 +106501,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {
@@ -110690,6 +111043,24 @@
               ],
               "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
               "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+            "in": "query",
+            "name": "tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)",
+              "title": "Tipo Imagem"
             }
           },
           {

@@ -394,17 +394,19 @@ def extracoes_de(conn: sqlite3.Connection, anexo_ids: list[int], *, todas: bool 
                 d["dados"].pop("segmentos", None)
                 d["dados"].pop("texto_bruto", None)
             out[r["anexo_id"]].append(d)
-    if not todas:  # vídeo corrigido pelo analista: os quadros continuam vindo da análise do modelo
+    if not todas:  # corrigido pelo analista: os quadros do vídeo e o tipo da imagem continuam vindo do modelo
         faltam = [d for lst in out.values() for d in lst if d["tipo"] == "descricao" and d["versao"] == VERSAO_ANALISTA]
         for d in faltam:
             r = conn.execute(
                 "SELECT dados FROM extracoes WHERE anexo_id = ? AND tipo = 'descricao' AND versao != ? "
-                "AND status = 'ok' ORDER BY criado_em DESC LIMIT 1",
+                "AND status = 'ok' ORDER BY em_uso DESC, criado_em DESC, id DESC LIMIT 1",  # como SQL_TIPO_IMAGEM
                 (d["anexo_id"], VERSAO_ANALISTA),
             ).fetchone()
             dm = json.loads(r[0] or "null") if r else None
             if dm and dm.get("video"):
                 d["dados"] = {"video": True, "quadros": dm.get("quadros") or [], "do_modelo": True}
+            elif dm and dm.get("tipo_imagem"):
+                d["dados"] = {k: dm[k] for k in ("tipo_imagem", "captura_de_tela") if k in dm} | {"do_modelo": True}
     return out
 
 

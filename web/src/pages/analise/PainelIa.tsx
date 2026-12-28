@@ -3,9 +3,9 @@ import { Mic, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { AudioDetalhe } from "@/api/types";
 import LlmPainel from "@/components/LlmPainel";
-import { motor, QuadrosVideo } from "@/components/TextoMidia";
+import { ChipsTipoImagem, motor, QuadrosVideo } from "@/components/TextoMidia";
 import { Vazio } from "@/components/ui";
-import { CATEGORIA_IMAGEM } from "@/lib/format";
+import { CATEGORIA_IMAGEM, tiposDaImagem } from "@/lib/format";
 
 // Aba IA do visualizador: tudo o que os modelos disseram do item, separado do que está nele (aba Texto) — análise
 // do texto (com a triagem), o que a IA de visão viu em cada anexo e o falante provável pela voz.
@@ -41,6 +41,11 @@ export function PainelIa({ detalhe: a }: { detalhe: AudioDetalhe }) {
                     ? "Sem marca de prioridade: não quer dizer descartado"
                     : "Prioridade de revisão não avaliada"}
               </span>
+            </p>
+          )}
+          {tiposDaImagem(e.dados).length > 0 && (
+            <p className="mb-2 flex flex-wrap gap-1 text-xs">
+              <ChipsTipoImagem tipos={tiposDaImagem(e.dados)} />
             </p>
           )}
           {e.texto && <p className="whitespace-pre-wrap text-sm leading-relaxed">{e.texto}</p>}

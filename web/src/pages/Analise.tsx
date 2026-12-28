@@ -36,7 +36,7 @@ import {
 } from "@/lib/filtros";
 import { useCaso } from "@/lib/caso";
 import { useFontes } from "@/lib/fontes";
-import { CATEGORIA_IMAGEM, PRIORIDADE_REVISAO, CONTEUDO, num, RELEVANCIA, termosBusca, TIPO_ITEM, nomeDoLugar } from "@/lib/format";
+import { CATEGORIA_IMAGEM, PRIORIDADE_REVISAO, CONTEUDO, num, RELEVANCIA, termosBusca, TIPO_ITEM, nomeDoLugar, TIPO_IMAGEM } from "@/lib/format";
 import { rotuloChave, TRIAGEM, useCategorias } from "@/lib/llm";
 import { alvoDasAcoes, COR_SEM, useMarcadores } from "@/lib/marcadores";
 import { emPacote } from "@/lib/pacote";
@@ -72,7 +72,7 @@ import { ehItemDeAcervo } from "@/lib/acervos";
 const CAMPOS_ABA: Record<string, string[]> = {
   tipos: ["conteudo", "itens"],
   fontes: ["fontes"],
-  ia: ["analisado", "llm_rel_min", "triagem", "categoria", "na_imagem", "possivel_menor", "lugar_reconhecido"],
+  ia: ["analisado", "llm_rel_min", "triagem", "categoria", "na_imagem", "tipo_imagem", "possivel_menor", "lugar_reconhecido"],
   minha: ["tag", "com_tag", "relevancia_min", "verificado"],
   filtros: [],
 };
@@ -82,6 +82,7 @@ const FILTROS_IA: (keyof Filtros)[] = [
   "triagem",
   "categoria",
   "na_imagem",
+  "tipo_imagem",
   "possivel_menor",
   "lugar_reconhecido",
   "com_lugar_reconhecido",
@@ -526,6 +527,17 @@ function Mesa() {
         {...marcavel("na_imagem")}
         rodape={`${rodapeNivel} E: tem que ter; ⊘: não pode ter.`}
       />
+      {(!!filtros.tipo_imagem || !!contagem("tipo_imagem")?.size) && (
+        <ListaFaceta
+          titulo="Tipo de imagem (sugestão da IA)"
+          opcoes={comContagem(
+            Object.entries(TIPO_IMAGEM).map(([k, v]) => ({ valor: k, rotulo: v })),
+            contagem("tipo_imagem"),
+          ).filter((o) => o.n !== 0 || lerLista(filtros.tipo_imagem).includes(o.valor))}
+          {...lista("tipo_imagem")}
+          rodape="A conferir com a imagem. Uma imagem pode estar em dois tipos (comprovante e captura de tela). Só imagens já descritas; fora do filtro não quer dizer que não seja daquele tipo."
+        />
+      )}
       {(!!filtros.possivel_menor || !!contagem("possivel_menor")?.size) && (
         <ListaFaceta
           titulo="Prioridade de revisão (IA local)"

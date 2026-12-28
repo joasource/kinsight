@@ -12,7 +12,7 @@ import { detalhe, item, pagina } from "./analise/fixtures";
 // Comportamento da mesa da Análise (seleção, Ir para item, tela cheia, menus, teclas). O dockview e o virtualizador
 // não medem nada no jsdom, então os dois são trocados por versões simples; a montagem real do dockview fica com a
 // conferência no navegador.
-const gancho = vi.hoisted(() => ({ podeEditar: true, indices: null as number[] | null, aplicar: vi.fn() }));
+const gancho = vi.hoisted(() => ({ podeEditar: true, indices: null as number[] | null, aplicar: vi.fn(), ia: false }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ podeEditar: gancho.podeEditar, admin: false, user: { nome: "teste" } }) }));
 vi.mock("@tanstack/react-virtual", () => ({
   useVirtualizer: (o: { count: number }) => ({
@@ -89,7 +89,7 @@ vi.mock("./analise/Doca", () => ({
   alternarMaximizado: () => undefined,
   useEstadoMesa: () => ({
     api: null,
-    visiveis: new Set(["tabela", "rel.contexto"]),
+    visiveis: new Set(["tabela", "rel.contexto", ...(gancho.ia ? ["ia"] : [])]),
     minimizados: [],
     mostrar: () => undefined,
     restaurar: () => null,
@@ -100,6 +100,7 @@ vi.mock("./analise/Doca", () => ({
     <>
       {conteudo.conteudo("tabela")}
       {conteudo.conteudo("rel.contexto")}
+      {gancho.ia && conteudo.conteudo("ia")}
     </>
   ),
   Minimizados: () => null,
@@ -167,6 +168,7 @@ beforeEach(() => {
   localStorage.clear();
   gancho.podeEditar = true;
   gancho.indices = null;
+  gancho.ia = false;
   gancho.aplicar.mockClear();
 });
 afterEach(() => {
@@ -585,5 +587,27 @@ describe("Análise: teclas dos marcadores", () => {
     await pronto();
     tecla("5");
     expect(gancho.aplicar).not.toHaveBeenCalled();
+  });
+});
+
+describe("Análise: tipo de imagem na aba IA", () => {
+  const TITULO = "Tipo de imagem (sugestão da IA)";
+
+  it("a lista aparece só com os valores do resultado", async () => {
+    gancho.ia = true;
+    rotear({ ...ROTAS_BASE, "/api/audios/facetas": { campos: { tipo_imagem: [{ valor: "captura_de_tela", n: 3 }] }, sem_busca: false } });
+    montar();
+    expect(await screen.findByText(TITULO)).toBeTruthy();
+    expect(screen.getByText("captura de tela")).toBeTruthy();
+    expect(screen.queryByText("arte ou meme")).toBeNull();
+    expect(pedidas("/api/audios/facetas")[0].query.get("campos")).toContain("tipo_imagem");
+  });
+
+  it("some sem imagem descrita", async () => {
+    gancho.ia = true;
+    rotear(ROTAS_BASE);
+    montar();
+    await screen.findByText("Decisão na Triagem");
+    expect(screen.queryByText(TITULO)).toBeNull();
   });
 });

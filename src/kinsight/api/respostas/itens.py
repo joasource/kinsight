@@ -57,6 +57,7 @@ class DadosExtracao(BaseModel):
     conclusao: str | None = None
     coerencia: str | None = None
     tipo_imagem: str | None = None
+    captura_de_tela: bool | None = None  # à parte do tipo: o print de um comprovante é os dois
     suspeita: str | None = None
     sem_trilha_de_audio: bool | None = None
     texto_bruto: str | None = None

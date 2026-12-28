@@ -7,7 +7,7 @@ import type { Anexo, Extracao, QuadroVideo, TipoExtracao } from "@/api/types";
 import { TextoCortado } from "@/components/TextoCortado";
 import { Carregando, Destaque, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { CATEGORIA_IMAGEM, dataHora } from "@/lib/format";
+import { CATEGORIA_IMAGEM, dataHora, TIPO_IMAGEM, tiposDaImagem } from "@/lib/format";
 
 export const ROTULO_EXTRACAO: Record<TipoExtracao, string> = {
   ocr: "Texto na imagem",
@@ -103,6 +103,15 @@ export function QuadrosVideo({ anexoId, quadros, detalhe = false }: { anexoId: n
   );
 }
 
+/** O que a IA de visão disse que a imagem é (foto, comprovante, captura de tela…), um chip por tipo: sempre sugestão. */
+export function ChipsTipoImagem({ tipos, className }: { tipos: string[]; className?: string }) {
+  return tipos.map((t) => (
+    <span key={t} className={clsx("chip", className)} title="Tipo de imagem: sugestão da IA, confira com a imagem">
+      {TIPO_IMAGEM[t] ?? t}
+    </span>
+  ));
+}
+
 /** Texto extraído de um anexo, recolhível, no balão da conversa. */
 function Bloco({ e, termos }: { e: Extracao; termos: string[] }) {
   const [aberto, setAberto] = useState(false);
@@ -112,6 +121,7 @@ function Bloco({ e, termos }: { e: Extracao; termos: string[] }) {
   const longo = texto.length > 280 || texto.split("\n").length > 4;
   const ia = e.tipo === "descricao" && !ehAnalista(e);
   const baixa = e.confianca != null && e.confianca < 0.6 && !ehAnalista(e);
+  const tipos = tiposDaImagem(e.dados);
   return (
     <div
       className={clsx("max-w-md rounded-lg border px-2.5 py-1.5 text-xs", ia ? "border-accent-2/40 bg-accent-soft/40" : "border-border bg-surface-2/60")}
@@ -163,9 +173,10 @@ function Bloco({ e, termos }: { e: Extracao; termos: string[] }) {
           }}
         />
       )}
-      {e.tipo === "descricao" && !!e.dados?.itens?.length && (
+      {e.tipo === "descricao" && !!(e.dados?.itens?.length || tipos.length) && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {e.dados.itens.map((i, k) => (
+          <ChipsTipoImagem tipos={tipos} className="text-[0.625rem]" />
+          {e.dados?.itens?.map((i, k) => (
             <span
               key={k}
               className={clsx("chip text-[0.625rem]", i.instantes?.length && "cursor-pointer")}
@@ -272,6 +283,8 @@ function Tipo({ anexoId, audioId, tipo, versoes }: { anexoId: number; audioId: n
   });
   const Icone = ICONE[tipo];
   const resto = versoes.filter((v) => v.id !== atual.id);
+  // Da versão do modelo (a em uso vem primeiro), como no filtro: o texto corrigido pelo analista não tem o tipo.
+  const tiposImagem = tipo === "descricao" ? tiposDaImagem(versoes.find((v) => !ehAnalista(v) && v.status === "ok")?.dados) : [];
   return (
     <div className="space-y-1.5 border-t border-border/60 pt-2">
       <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-muted">
@@ -304,6 +317,9 @@ function Tipo({ anexoId, audioId, tipo, versoes }: { anexoId: number; audioId: n
       ) : atual.texto ? (
         <div className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded bg-surface-2/60 px-2 py-1.5 text-xs leading-relaxed">{atual.texto}</div>
       ) : null}
+      {tiposImagem.length > 0 && (
+        <div className="text-[0.6875rem] text-muted">Tipo de imagem (sugestão da IA): {tiposImagem.map((t) => TIPO_IMAGEM[t] ?? t).join(" · ")}</div>
+      )}
       <Proveniencia e={atual} />
       {(() => {
         const comQuadros = versoes.find((v) => v.dados?.video && v.dados.quadros?.length);

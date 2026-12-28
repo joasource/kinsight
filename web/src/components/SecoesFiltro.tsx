@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import type { Facetas, NaImagem } from "@/api/types";
 import { chavesDoCampo, type Estado, estadosDe, type Filtros, type Marcavel, MARCAVEIS, marcarEstado } from "@/lib/filtros";
-import { CATEGORIA_IMAGEM, CONTEUDO, DIAS_CURTOS, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_ITEM } from "@/lib/format";
+import { CATEGORIA_IMAGEM, CONTEUDO, DIAS_CURTOS, RELEVANCIA, STATUS, TIPO_CONVERSA, TIPO_IMAGEM, TIPO_ITEM } from "@/lib/format";
 import { useFontes } from "@/lib/fontes";
 import { rotuloChave, TRIAGEM, useCategorias } from "@/lib/llm";
 import { Campo, Faixa, juntarLista, lerLista, ListaMarcar, type Opcao, Opcoes } from "./FiltroCampos";
@@ -29,6 +29,7 @@ const CONTADOS = [
   "fora_da_triagem",
   "categoria",
   "na_imagem",
+  "tipo_imagem",
   "categoria_gmail",
   "status",
   "com_midia",
@@ -53,6 +54,14 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
     enabled: aberto,
     staleTime: 60_000,
   });
+  // Sem filtros: só para saber se há imagem descrita no caso (a contagem abaixo não roda no filtro combinado).
+  const tiposImagem = useQuery({
+    queryKey: ["audios", "tipos-imagem"],
+    queryFn: () => api.get<Facetas>("/audios/facetas", { campos: "tipo_imagem" }),
+    enabled: aberto,
+    staleTime: 60_000,
+  });
+  const imagemDoCaso = new Map(tiposImagem.data?.campos.tipo_imagem?.map((c) => [c.valor, c.n]));
   const fq = useQuery({
     queryKey: ["audios", "facetas", filtros, CONTADOS],
     queryFn: () => api.get<Facetas>("/audios/facetas", { ...filtros, campos: CONTADOS.join(",") }),
@@ -101,6 +110,7 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
     apagado: !!meta?.apagados || !!filtros.apagado,
     so_miniatura: !!meta?.so_miniatura || !!filtros.so_miniatura,
     na_imagem: (paraTipos("imagem", "video") && !!naImagem.data?.categorias.length) || usa("na_imagem"),
+    tipo_imagem: !!imagemDoCaso.size || !!filtros.tipo_imagem,
     status: (paraTipos("audio", "video") && statusCaso.length > 0) || !!filtros.status,
     duracao: paraTipos("audio", "video", "ligacao") || !!filtros.dur_min || !!filtros.dur_max,
     com_midia: (paraTipos("imagem", "video", "documento") && !!meta?.com_midia) || !!filtros.com_midia,
@@ -280,6 +290,7 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
         "na_imagem",
         "e_na_imagem",
         "nao_na_imagem",
+        "tipo_imagem",
         "fora_da_triagem",
         "analisado",
       ],
@@ -348,6 +359,21 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
                 ]}
                 valor={lista("na_imagem")}
                 onChange={marcar("na_imagem")}
+              />
+            </Campo>
+          )}
+          {mostrar.tipo_imagem && (
+            <Campo
+              rotulo="Tipo de imagem"
+              dica="Como a IA de visão classificou a imagem (sugestão, a conferir). Uma imagem pode estar em dois tipos: o print de um comprovante é comprovante e captura de tela. Só imagens já descritas; vídeos em geral ficam de fora."
+              vazio={vazio("tipo_imagem")}
+            >
+              <Opcoes
+                opcoes={Object.entries(TIPO_IMAGEM)
+                  .filter(([v]) => imagemDoCaso.has(v) || lista("tipo_imagem").includes(v))
+                  .map(([v, rotulo]) => ({ v, rotulo, n: n("tipo_imagem", v, imagemDoCaso.get(v)) }))}
+                valor={lista("tipo_imagem")}
+                onChange={marcar("tipo_imagem")}
               />
             </Campo>
           )}

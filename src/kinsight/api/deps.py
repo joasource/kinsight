@@ -262,6 +262,9 @@ def get_filtros(
     na_imagem: Annotated[
         str | None, Query(description="A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)")
     ] = None,
+    tipo_imagem: Annotated[
+        str | None, Query(description="Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)")
+    ] = None,
     e_na_imagem: Annotated[str | None, Query(description="Na imagem: tem que ter cada um (vírgula)")] = None,
     e_categoria: Annotated[
         str | None, Query(max_length=400, description="Categorias da IA: tem que ter cada uma (vírgula)")
@@ -385,6 +388,7 @@ def get_filtros(
         com_relevancia=com_relevancia,
         na_imagem=_lista_str(na_imagem),
         possivel_menor=_lista_str(possivel_menor),
+        tipo_imagem=_lista_str(tipo_imagem),
         e_na_imagem=_lista_str(e_na_imagem),
         e_categoria=_lista_str(e_categoria),
         e_tag=_lista_str(e_tag),
