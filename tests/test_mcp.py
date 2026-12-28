@@ -350,7 +350,7 @@ def test_instancia_nova_nasce_com_tokens(tmp_path):
 
     from kinsight.db import INSTANCIA_VERSION, init_instancia
 
-    assert INSTANCIA_VERSION == 5
+    assert INSTANCIA_VERSION == 6
     c = sqlite3.connect(tmp_path / "i.db")
     c.row_factory = sqlite3.Row
     init_instancia(c)

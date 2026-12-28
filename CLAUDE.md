@@ -26,7 +26,7 @@ CI (`.github/workflows/ci.yml`): job python (ruff, format, openapi --check, pyte
 
 ## Arquitetura
 **Dois bancos SQLite** (`src/kinsight/db/`):
-- `data/instancia.db` (`instancia.sql`, `INSTANCIA_VERSION=5`): usuarios, sessoes, casos, acessos_caso, tokens_acesso, tokens_uso, preferencias, tarefas, tarefa_eventos, auditoria.
+- `data/instancia.db` (`instancia.sql`, `INSTANCIA_VERSION=6`): usuarios, sessoes, casos, acessos_caso, tokens_acesso, tokens_uso, preferencias, cruz_ignorados, cruz_decisoes, tarefas, tarefa_eventos, auditoria.
 - `<pasta do caso>/caso.db` (`schema.sql`, `SCHEMA_VERSION`): acervo e produtos da análise.
 - Migração: `init_db` → `migracoes.migrar_caso` (cópia `caso.vN-<data>.bak` antes; `_coluna()` para colunas novas) → `schema.sql` (tudo `IF NOT EXISTS`) → preenchimentos pós-migração em `init_db`. Para subir o esquema: `SCHEMA_VERSION`, `schema.sql`, `migracoes.py` (+ comentário vN→vN+1), seção "Banco de dados" do CHANGELOG.
 
@@ -61,7 +61,7 @@ CI (`.github/workflows/ci.yml`): job python (ruff, format, openapi --check, pyte
 | Mídias | `midia/` (OCR, PDF, fala de vídeo, visão, vídeo H.264 para o navegador em `exibicao.py`) |
 | Busca | `semantica.py` (embeddings), FTS5, `filtros_prontos.py`, `marcadores.py` |
 | Cruzamento | `cruzamento.py` (entre fontes), `identificadores/` (telefone, CPF/CNPJ, PIX, placa… citados no texto, por regra; v32; filtro `identificador=tipo:valor`; camada `citou` da rede), `momento.py` (no mesmo momento em todas as fontes; picos/silêncios coordenados) |
-| Cruzamento entre casos | `entre_casos/indice.py` (etapa 1: índice de chaves em `cruz_chaves`, v48, uma linha por tipo+chave+papel, sem conteúdo; assinatura barata diz se envelheceu; operação `indexar_cruzamento`, CLI `kinsight entre-casos`; `ConfigCaso.autorizacao_entre_casos`, limpa no pacote e no anexar). Comparar casos ainda não existe |
+| Cruzamento entre casos | `entre_casos/indice.py` (etapa 1: índice de chaves em `cruz_chaves`, v48, uma linha por tipo+chave+papel, sem conteúdo; assinatura barata diz se envelheceu; operação `indexar_cruzamento`, CLI `kinsight entre-casos`; `ConfigCaso.autorizacao_entre_casos`, limpa no pacote e no anexar). Etapa 2, comparar: `elegiveis.py` (casos ativos, com acesso, autorizados e indexados, abertos por `casos.abrir_caso_leitura`, sem migrar; `dispensar_autorizacao` só para o token admin do MCP), `forca.py`, `consulta.py` (`cruzar`, `onde_aparece`; `heapq.merge` dos índices; cache com os casos liberados na chave), `prova.py` (provas ao vivo), `decisoes.py` (ignorados e decisões por par), `auditoria.py` (uma linha por caso consultado, nunca citando outro caso); API `/api/entre-casos`, CLI `entre-casos cruzar/onde`. Ainda faltam MCP e página |
 | Pessoas | `entidades/` (+ `resolucao.py`: sugestões por regra e IA), `nomes.py`, `pix.py`, `vozes/`, `rostos/`, `transcricao/` |
 | Síntese | `sintese/` (dossiê, fatos, temas, fios, qualidade, comparação), `calibracao_ia/`, `perguntas/` (Pergunte à IA no leitor, refs `[ref N]`) |
 | Rede de vínculos | `rede/` (base, camadas, montagem com cache, saida: comunidades/caminhos/provas, saidas: GraphML/CSV/PNG, `i2.py` + `kinsight.cfs`, visoes, `ia/` relação e papel) |

@@ -1474,6 +1474,48 @@
         "title": "Anexo",
         "type": "object"
       },
+      "AnexoDaProva": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "nome",
+          "sha256"
+        ],
+        "title": "AnexoDaProva",
+        "type": "object"
+      },
       "AnexoEmail": {
         "properties": {
           "id": {
@@ -8891,6 +8933,47 @@
         "title": "CasoApagado",
         "type": "object"
       },
+      "CasoComProvas": {
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso"
+          },
+          "gravado": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gravado",
+            "type": "array"
+          },
+          "papeis": {
+            "items": {
+              "$ref": "#/components/schemas/PapelComProvas"
+            },
+            "title": "Papeis",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "gravado",
+          "papeis",
+          "aviso"
+        ],
+        "title": "CasoComProvas",
+        "type": "object"
+      },
       "CasoConsumo": {
         "properties": {
           "caso": {
@@ -8963,6 +9046,85 @@
         "title": "CasoConsumo",
         "type": "object"
       },
+      "CasoDoCruzamento": {
+        "properties": {
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "autorizado": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autorizado"
+          },
+          "chaves": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chaves"
+          },
+          "nivel": {
+            "enum": [
+              "leitura",
+              "escrita"
+            ],
+            "title": "Nivel",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "participa": {
+            "title": "Participa",
+            "type": "boolean"
+          },
+          "situacao": {
+            "enum": [
+              "sem_indice",
+              "atualizado",
+              "desatualizado",
+              "indisponivel"
+            ],
+            "title": "Situacao",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "nome",
+          "nivel",
+          "autorizado",
+          "situacao",
+          "atualizado_em",
+          "chaves",
+          "participa"
+        ],
+        "title": "CasoDoCruzamento",
+        "type": "object"
+      },
       "CasoDoPacote": {
         "properties": {
           "descricao": {
@@ -9019,6 +9181,112 @@
           "autorizacao"
         ],
         "title": "CasoDoPainel",
+        "type": "object"
+      },
+      "CasoFora": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "nome"
+        ],
+        "title": "CasoFora",
+        "type": "object"
+      },
+      "CasoNaChave": {
+        "properties": {
+          "gravado": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Gravado",
+            "type": "array"
+          },
+          "papeis": {
+            "items": {
+              "$ref": "#/components/schemas/PapelNoCaso"
+            },
+            "title": "Papeis",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "gravado",
+          "papeis"
+        ],
+        "title": "CasoNaChave",
+        "type": "object"
+      },
+      "CasoParticipante": {
+        "properties": {
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "chaves": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chaves"
+          },
+          "desatualizado": {
+            "title": "Desatualizado",
+            "type": "boolean"
+          },
+          "fuso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuso"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "nome",
+          "fuso",
+          "desatualizado",
+          "atualizado_em",
+          "chaves"
+        ],
+        "title": "CasoParticipante",
         "type": "object"
       },
       "CasoSelecionado": {
@@ -9101,6 +9369,38 @@
           "schema"
         ],
         "title": "CasoSelecionado",
+        "type": "object"
+      },
+      "CasosFora": {
+        "properties": {
+          "indisponivel": {
+            "items": {
+              "$ref": "#/components/schemas/CasoFora"
+            },
+            "title": "Indisponivel",
+            "type": "array"
+          },
+          "sem_autorizacao": {
+            "items": {
+              "$ref": "#/components/schemas/CasoFora"
+            },
+            "title": "Sem Autorizacao",
+            "type": "array"
+          },
+          "sem_indice": {
+            "items": {
+              "$ref": "#/components/schemas/CasoFora"
+            },
+            "title": "Sem Indice",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sem_autorizacao",
+          "sem_indice",
+          "indisponivel"
+        ],
+        "title": "CasosFora",
         "type": "object"
       },
       "Categoria": {
@@ -9411,6 +9711,171 @@
           "segundos"
         ],
         "title": "ChamadaProva",
+        "type": "object"
+      },
+      "ChaveComProvas": {
+        "properties": {
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoComProvas"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "exibir": {
+            "title": "Exibir",
+            "type": "string"
+          },
+          "forca": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fraca",
+                  "media",
+                  "forte"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forca"
+          },
+          "ignorado": {
+            "title": "Ignorado",
+            "type": "boolean"
+          },
+          "pares": {
+            "items": {
+              "$ref": "#/components/schemas/ParDeCasos"
+            },
+            "title": "Pares",
+            "type": "array"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "uso": {
+            "title": "Uso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "chave",
+          "exibir",
+          "uso",
+          "forca",
+          "ignorado",
+          "casos",
+          "pares"
+        ],
+        "title": "ChaveComProvas",
+        "type": "object"
+      },
+      "ChaveCruzada": {
+        "properties": {
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoNaChave"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "exibir": {
+            "title": "Exibir",
+            "type": "string"
+          },
+          "forca": {
+            "enum": [
+              "fraca",
+              "media",
+              "forte"
+            ],
+            "title": "Forca",
+            "type": "string"
+          },
+          "pares": {
+            "items": {
+              "$ref": "#/components/schemas/ParDeCasos"
+            },
+            "title": "Pares",
+            "type": "array"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "uso": {
+            "title": "Uso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "chave",
+          "exibir",
+          "uso",
+          "forca",
+          "casos",
+          "pares"
+        ],
+        "title": "ChaveCruzada",
+        "type": "object"
+      },
+      "ChaveIgnorada": {
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "criado_em": {
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "criado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criado Por"
+          },
+          "exibir": {
+            "title": "Exibir",
+            "type": "string"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "chave",
+          "exibir",
+          "motivo",
+          "criado_por",
+          "criado_em"
+        ],
+        "title": "ChaveIgnorada",
         "type": "object"
       },
       "ChavePixRede": {
@@ -15550,6 +16015,70 @@
         "title": "Cruzamento",
         "type": "object"
       },
+      "CruzamentoEntreCasos": {
+        "properties": {
+          "aviso": {
+            "title": "Aviso",
+            "type": "string"
+          },
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoParticipante"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "chaves": {
+            "items": {
+              "$ref": "#/components/schemas/ChaveCruzada"
+            },
+            "title": "Chaves",
+            "type": "array"
+          },
+          "fora": {
+            "$ref": "#/components/schemas/CasosFora"
+          },
+          "limite": {
+            "title": "Limite",
+            "type": "integer"
+          },
+          "ocultos": {
+            "$ref": "#/components/schemas/Ocultos"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "pares_mesma_extracao": {
+            "items": {
+              "$ref": "#/components/schemas/MesmaExtracao"
+            },
+            "title": "Pares Mesma Extracao",
+            "type": "array"
+          },
+          "totais": {
+            "$ref": "#/components/schemas/TotaisPorForca"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aviso",
+          "casos",
+          "fora",
+          "pares_mesma_extracao",
+          "total",
+          "totais",
+          "ocultos",
+          "limite",
+          "offset",
+          "chaves"
+        ],
+        "title": "CruzamentoEntreCasos",
+        "type": "object"
+      },
       "CustodiaGoogle": {
         "properties": {
           "acessos": {
@@ -19338,6 +19867,24 @@
           "registros"
         ],
         "title": "EnvioRepetido",
+        "type": "object"
+      },
+      "ErroDeIndexacao": {
+        "properties": {
+          "caso": {
+            "title": "Caso",
+            "type": "string"
+          },
+          "erro": {
+            "title": "Erro",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caso",
+          "erro"
+        ],
+        "title": "ErroDeIndexacao",
         "type": "object"
       },
       "ErroRef": {
@@ -25053,6 +25600,50 @@
         "title": "FonteCustodia",
         "type": "object"
       },
+      "FonteDaProva": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "rotulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "required": [
+          "id",
+          "rotulo",
+          "sha256"
+        ],
+        "title": "FonteDaProva",
+        "type": "object"
+      },
       "FonteDadosGoogle": {
         "properties": {
           "dados": {
@@ -28661,6 +29252,30 @@
           "decisoes"
         ],
         "title": "ImportarTranscricoes",
+        "type": "object"
+      },
+      "IndexacaoPedida": {
+        "properties": {
+          "erros": {
+            "items": {
+              "$ref": "#/components/schemas/ErroDeIndexacao"
+            },
+            "title": "Erros",
+            "type": "array"
+          },
+          "tarefas": {
+            "items": {
+              "$ref": "#/components/schemas/Tarefa"
+            },
+            "title": "Tarefas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tarefas",
+          "erros"
+        ],
+        "title": "IndexacaoPedida",
         "type": "object"
       },
       "InfoLeitor": {
@@ -37082,6 +37697,30 @@
         "title": "Mescla",
         "type": "object"
       },
+      "MesmaExtracao": {
+        "properties": {
+          "casos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "motivos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Motivos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "casos",
+          "motivos"
+        ],
+        "title": "MesmaExtracao",
+        "type": "object"
+      },
       "MesmoNumero": {
         "properties": {
           "conta_numero": {
@@ -40383,6 +41022,24 @@
         "title": "OcorrenciasRepetido",
         "type": "object"
       },
+      "Ocultos": {
+        "properties": {
+          "circulacao": {
+            "title": "Circulacao",
+            "type": "integer"
+          },
+          "servico": {
+            "title": "Servico",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "servico",
+          "circulacao"
+        ],
+        "title": "Ocultos",
+        "type": "object"
+      },
       "OficioCertidao": {
         "properties": {
           "id": {
@@ -40543,6 +41200,55 @@
           "ok"
         ],
         "title": "Ok",
+        "type": "object"
+      },
+      "OndeAparece": {
+        "properties": {
+          "aviso": {
+            "title": "Aviso",
+            "type": "string"
+          },
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoParticipante"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "chaves": {
+            "items": {
+              "$ref": "#/components/schemas/ChaveComProvas"
+            },
+            "title": "Chaves",
+            "type": "array"
+          },
+          "consultadas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Consultadas",
+            "type": "array"
+          },
+          "fora": {
+            "$ref": "#/components/schemas/CasosFora"
+          },
+          "pares_mesma_extracao": {
+            "items": {
+              "$ref": "#/components/schemas/MesmaExtracao"
+            },
+            "title": "Pares Mesma Extracao",
+            "type": "array"
+          }
+        },
+        "required": [
+          "aviso",
+          "consultadas",
+          "casos",
+          "fora",
+          "pares_mesma_extracao",
+          "chaves"
+        ],
+        "title": "OndeAparece",
         "type": "object"
       },
       "OpcaoMarkdown": {
@@ -41215,6 +41921,50 @@
           "origem"
         ],
         "title": "OrigemConsumo",
+        "type": "object"
+      },
+      "OrigemDaProva": {
+        "properties": {
+          "caminho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caminho"
+          },
+          "contentor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contentor"
+          },
+          "msg_uid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msg Uid"
+          }
+        },
+        "required": [
+          "caminho",
+          "contentor",
+          "msg_uid"
+        ],
+        "title": "OrigemDaProva",
         "type": "object"
       },
       "OrigemLeitor": {
@@ -42732,6 +43482,164 @@
         "title": "PainelVisao",
         "type": "object"
       },
+      "PapelComProvas": {
+        "properties": {
+          "conversas": {
+            "title": "Conversas",
+            "type": "integer"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "peso": {
+            "title": "Peso",
+            "type": "integer"
+          },
+          "primeira": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeira"
+          },
+          "provas": {
+            "items": {
+              "$ref": "#/components/schemas/Prova"
+            },
+            "title": "Provas",
+            "type": "array"
+          },
+          "sinal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "servico",
+                  "circulacao",
+                  "grupo_grande"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sinal"
+          },
+          "ultima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima"
+          },
+          "vivo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vivo"
+          }
+        },
+        "required": [
+          "papel",
+          "peso",
+          "itens",
+          "conversas",
+          "primeira",
+          "ultima",
+          "sinal",
+          "vivo",
+          "provas"
+        ],
+        "title": "PapelComProvas",
+        "type": "object"
+      },
+      "PapelNoCaso": {
+        "properties": {
+          "conversas": {
+            "title": "Conversas",
+            "type": "integer"
+          },
+          "itens": {
+            "title": "Itens",
+            "type": "integer"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "peso": {
+            "title": "Peso",
+            "type": "integer"
+          },
+          "primeira": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeira"
+          },
+          "sinal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "servico",
+                  "circulacao",
+                  "grupo_grande"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sinal"
+          },
+          "ultima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima"
+          }
+        },
+        "required": [
+          "papel",
+          "peso",
+          "itens",
+          "conversas",
+          "primeira",
+          "ultima",
+          "sinal"
+        ],
+        "title": "PapelNoCaso",
+        "type": "object"
+      },
       "PapelRede": {
         "properties": {
           "desatualizado": {
@@ -42806,6 +43714,60 @@
           "itens"
         ],
         "title": "PapelRede",
+        "type": "object"
+      },
+      "ParDeCasos": {
+        "properties": {
+          "casos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "decisao": {
+            "anyOf": [
+              {
+                "enum": [
+                  "confirmado",
+                  "descartado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decisao"
+          },
+          "forca": {
+            "enum": [
+              "fraca",
+              "media",
+              "forte"
+            ],
+            "title": "Forca",
+            "type": "string"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          }
+        },
+        "required": [
+          "casos",
+          "forca",
+          "decisao",
+          "nota"
+        ],
+        "title": "ParDeCasos",
         "type": "object"
       },
       "ParFontes": {
@@ -44038,6 +45000,95 @@
           }
         },
         "title": "PedidoCertidao",
+        "type": "object"
+      },
+      "PedidoDecisao": {
+        "properties": {
+          "casos": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Casos",
+            "type": "array"
+          },
+          "chave": {
+            "maxLength": 600,
+            "title": "Chave",
+            "type": "string"
+          },
+          "decisao": {
+            "anyOf": [
+              {
+                "enum": [
+                  "confirmado",
+                  "descartado"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decisao"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          }
+        },
+        "required": [
+          "casos",
+          "chave"
+        ],
+        "title": "PedidoDecisao",
+        "type": "object"
+      },
+      "PedidoIgnorar": {
+        "properties": {
+          "chave": {
+            "maxLength": 600,
+            "title": "Chave",
+            "type": "string"
+          },
+          "motivo": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "motivo"
+        ],
+        "title": "PedidoIgnorar",
+        "type": "object"
+      },
+      "PedidoIndexar": {
+        "properties": {
+          "casos": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Casos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "casos"
+        ],
+        "title": "PedidoIndexar",
         "type": "object"
       },
       "Pendencia": {
@@ -48651,6 +49702,164 @@
           "tamanho"
         ],
         "title": "ProdutoPreviaGoogle",
+        "type": "object"
+      },
+      "Prova": {
+        "properties": {
+          "anexos": {
+            "items": {
+              "$ref": "#/components/schemas/AnexoDaProva"
+            },
+            "title": "Anexos",
+            "type": "array"
+          },
+          "conversa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa"
+          },
+          "conversa_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa Id"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FonteDaProva"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrigemDaProva"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quando": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quando"
+          },
+          "registro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registro"
+          },
+          "remetente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remetente"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "tipo_item": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo Item"
+          },
+          "trecho": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho"
+          }
+        },
+        "required": [
+          "item",
+          "sha256",
+          "tipo_item",
+          "quando",
+          "conversa_id",
+          "conversa",
+          "remetente",
+          "trecho",
+          "origem",
+          "anexos",
+          "link",
+          "fonte",
+          "registro"
+        ],
+        "title": "Prova",
         "type": "object"
       },
       "ProvaIdentidade": {
@@ -59199,6 +60408,29 @@
           "candidata"
         ],
         "title": "TotaisLados",
+        "type": "object"
+      },
+      "TotaisPorForca": {
+        "properties": {
+          "forte": {
+            "title": "Forte",
+            "type": "integer"
+          },
+          "fraca": {
+            "title": "Fraca",
+            "type": "integer"
+          },
+          "media": {
+            "title": "Media",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fraca",
+          "media",
+          "forte"
+        ],
+        "title": "TotaisPorForca",
         "type": "object"
       },
       "TotalUso": {
@@ -86970,6 +88202,434 @@
         "summary": "Resolver",
         "tags": [
           "entidades"
+        ]
+      }
+    },
+    "/api/entre-casos": {
+      "get": {
+        "description": "O que os casos têm em comum, da coincidência mais forte para a mais fraca.",
+        "operationId": "cruzar_api_entre_casos_get",
+        "parameters": [
+          {
+            "description": "Slugs separados por vírgula (vazio: todos)",
+            "in": "query",
+            "name": "casos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slugs separados por vírgula (vazio: todos)",
+              "title": "Casos"
+            }
+          },
+          {
+            "description": "telefone,cpf,grupo,arquivo,…",
+            "in": "query",
+            "name": "tipos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "telefone,cpf,grupo,arquivo,…",
+              "title": "Tipos"
+            }
+          },
+          {
+            "in": "query",
+            "name": "forca_min",
+            "required": false,
+            "schema": {
+              "default": "media",
+              "enum": [
+                "fraca",
+                "media",
+                "forte"
+              ],
+              "title": "Forca Min",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Também serviço e arquivos em circulação",
+            "in": "query",
+            "name": "incluir_circulacao",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Também serviço e arquivos em circulação",
+              "title": "Incluir Circulacao",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "incluir_sugestoes",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Incluir Sugestoes",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoEntreCasos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cruzar",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/casos": {
+      "get": {
+        "description": "Os casos do usuário e se cada um participa do cruzamento.",
+        "operationId": "casos_api_entre_casos_casos_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CasoDoCruzamento"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Casos",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/chave": {
+      "get": {
+        "description": "Em que casos está a chave, com que papel, e as provas lidas ao vivo.",
+        "operationId": "chave_api_entre_casos_chave_get",
+        "parameters": [
+          {
+            "description": "tipo:valor, ou só o valor",
+            "in": "query",
+            "name": "chave",
+            "required": true,
+            "schema": {
+              "description": "tipo:valor, ou só o valor",
+              "maxLength": 600,
+              "title": "Chave",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "casos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Casos"
+            }
+          },
+          {
+            "in": "query",
+            "name": "provas",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 10,
+              "minimum": 0,
+              "title": "Provas",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "incluir_sugestoes",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Incluir Sugestoes",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OndeAparece"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chave",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/decisao": {
+      "post": {
+        "description": "Confirma, descarta ou desfaz a decisão sobre a chave entre dois casos (exige escrita nos dois).",
+        "operationId": "decidir_api_entre_casos_decisao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDecisao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decidir",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/ignorados": {
+      "delete": {
+        "operationId": "deixar_de_ignorar_api_entre_casos_ignorados_delete",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "chave",
+            "required": true,
+            "schema": {
+              "maxLength": 600,
+              "title": "Chave",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deixar De Ignorar",
+        "tags": [
+          "entre-casos"
+        ]
+      },
+      "get": {
+        "operationId": "ignorados_api_entre_casos_ignorados_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChaveIgnorada"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ignorados",
+        "tags": [
+          "entre-casos"
+        ]
+      },
+      "post": {
+        "description": "Tira a chave do cruzamento na instalação inteira (número do órgão, do analista, de comércio).",
+        "operationId": "ignorar_api_entre_casos_ignorados_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoIgnorar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ignorar",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/indexar": {
+      "post": {
+        "description": "Uma tarefa de indexação por caso. Exige escrita em todos (senão nenhuma é criada).",
+        "operationId": "indexar_api_entre_casos_indexar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoIndexar"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexacaoPedida"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Indexar",
+        "tags": [
+          "entre-casos"
         ]
       }
     },

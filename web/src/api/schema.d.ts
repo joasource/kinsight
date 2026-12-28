@@ -2976,6 +2976,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entre-casos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cruzar
+         * @description O que os casos têm em comum, da coincidência mais forte para a mais fraca.
+         */
+        get: operations["cruzar_api_entre_casos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/casos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Casos
+         * @description Os casos do usuário e se cada um participa do cruzamento.
+         */
+        get: operations["casos_api_entre_casos_casos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/chave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chave
+         * @description Em que casos está a chave, com que papel, e as provas lidas ao vivo.
+         */
+        get: operations["chave_api_entre_casos_chave_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/decisao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decidir
+         * @description Confirma, descarta ou desfaz a decisão sobre a chave entre dois casos (exige escrita nos dois).
+         */
+        post: operations["decidir_api_entre_casos_decisao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/ignorados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ignorados */
+        get: operations["ignorados_api_entre_casos_ignorados_get"];
+        put?: never;
+        /**
+         * Ignorar
+         * @description Tira a chave do cruzamento na instalação inteira (número do órgão, do analista, de comércio).
+         */
+        post: operations["ignorar_api_entre_casos_ignorados_post"];
+        /** Deixar De Ignorar */
+        delete: operations["deixar_de_ignorar_api_entre_casos_ignorados_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entre-casos/indexar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Indexar
+         * @description Uma tarefa de indexação por caso. Exige escrita em todos (senão nenhuma é criada).
+         */
+        post: operations["indexar_api_entre_casos_indexar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/execucoes": {
         parameters: {
             query?: never;
@@ -6866,6 +6988,17 @@ export interface components {
             /** Vinculo */
             vinculo?: string | null;
         };
+        /** AnexoDaProva */
+        AnexoDaProva: {
+            /** Id */
+            id: number;
+            /** Nome */
+            nome: string | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Tipo */
+            tipo: string;
+        };
         /** AnexoEmail */
         AnexoEmail: {
             /** Id */
@@ -8921,6 +9054,17 @@ export interface components {
                 };
             };
         };
+        /** CasoComProvas */
+        CasoComProvas: {
+            /** Aviso */
+            aviso: string | null;
+            /** Gravado */
+            gravado: string[];
+            /** Papeis */
+            papeis: components["schemas"]["PapelComProvas"][];
+            /** Slug */
+            slug: string;
+        };
         /** CasoConsumo */
         CasoConsumo: {
             /** Caso */
@@ -8944,6 +9088,31 @@ export interface components {
             /** Ultima */
             ultima: string | null;
         };
+        /** CasoDoCruzamento */
+        CasoDoCruzamento: {
+            /** Atualizado Em */
+            atualizado_em: string | null;
+            /** Autorizado */
+            autorizado: boolean | null;
+            /** Chaves */
+            chaves: number | null;
+            /**
+             * Nivel
+             * @enum {string}
+             */
+            nivel: "leitura" | "escrita";
+            /** Nome */
+            nome: string;
+            /** Participa */
+            participa: boolean;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "sem_indice" | "atualizado" | "desatualizado" | "indisponivel";
+            /** Slug */
+            slug: string;
+        };
         /** CasoDoPacote */
         CasoDoPacote: {
             /** Descricao */
@@ -8960,6 +9129,37 @@ export interface components {
              * @enum {string}
              */
             autorizacao: "registrada" | "falta" | "indisponivel";
+            /** Nome */
+            nome: string;
+            /** Slug */
+            slug: string;
+        };
+        /** CasoFora */
+        CasoFora: {
+            /** Nome */
+            nome: string;
+            /** Slug */
+            slug: string;
+        };
+        /** CasoNaChave */
+        CasoNaChave: {
+            /** Gravado */
+            gravado: string[];
+            /** Papeis */
+            papeis: components["schemas"]["PapelNoCaso"][];
+            /** Slug */
+            slug: string;
+        };
+        /** CasoParticipante */
+        CasoParticipante: {
+            /** Atualizado Em */
+            atualizado_em: string | null;
+            /** Chaves */
+            chaves: number | null;
+            /** Desatualizado */
+            desatualizado: boolean;
+            /** Fuso */
+            fuso: string | null;
             /** Nome */
             nome: string;
             /** Slug */
@@ -8996,6 +9196,15 @@ export interface components {
             };
             /** Slug */
             slug: string;
+        };
+        /** CasosFora */
+        CasosFora: {
+            /** Indisponivel */
+            indisponivel: components["schemas"]["CasoFora"][];
+            /** Sem Autorizacao */
+            sem_autorizacao: components["schemas"]["CasoFora"][];
+            /** Sem Indice */
+            sem_indice: components["schemas"]["CasoFora"][];
         };
         /** Categoria */
         Categoria: {
@@ -9128,6 +9337,60 @@ export interface components {
             tokens_entrada: number;
             /** Tokens Saida */
             tokens_saida: number;
+        };
+        /** ChaveComProvas */
+        ChaveComProvas: {
+            /** Casos */
+            casos: components["schemas"]["CasoComProvas"][];
+            /** Chave */
+            chave: string;
+            /** Exibir */
+            exibir: string;
+            /** Forca */
+            forca: ("fraca" | "media" | "forte") | null;
+            /** Ignorado */
+            ignorado: boolean;
+            /** Pares */
+            pares: components["schemas"]["ParDeCasos"][];
+            /** Tipo */
+            tipo: string;
+            /** Uso */
+            uso: string;
+        };
+        /** ChaveCruzada */
+        ChaveCruzada: {
+            /** Casos */
+            casos: components["schemas"]["CasoNaChave"][];
+            /** Chave */
+            chave: string;
+            /** Exibir */
+            exibir: string;
+            /**
+             * Forca
+             * @enum {string}
+             */
+            forca: "fraca" | "media" | "forte";
+            /** Pares */
+            pares: components["schemas"]["ParDeCasos"][];
+            /** Tipo */
+            tipo: string;
+            /** Uso */
+            uso: string;
+        };
+        /** ChaveIgnorada */
+        ChaveIgnorada: {
+            /** Chave */
+            chave: string;
+            /** Criado Em */
+            criado_em: string;
+            /** Criado Por */
+            criado_por: string | null;
+            /** Exibir */
+            exibir: string;
+            /** Motivo */
+            motivo: string;
+            /** Tipo */
+            tipo: string;
         };
         /** ChavePixRede */
         ChavePixRede: {
@@ -10830,6 +11093,26 @@ export interface components {
             /** Varias */
             varias: boolean;
         };
+        /** CruzamentoEntreCasos */
+        CruzamentoEntreCasos: {
+            /** Aviso */
+            aviso: string;
+            /** Casos */
+            casos: components["schemas"]["CasoParticipante"][];
+            /** Chaves */
+            chaves: components["schemas"]["ChaveCruzada"][];
+            fora: components["schemas"]["CasosFora"];
+            /** Limite */
+            limite: number;
+            ocultos: components["schemas"]["Ocultos"];
+            /** Offset */
+            offset: number;
+            /** Pares Mesma Extracao */
+            pares_mesma_extracao: components["schemas"]["MesmaExtracao"][];
+            totais: components["schemas"]["TotaisPorForca"];
+            /** Total */
+            total: number;
+        };
         /** CustodiaGoogle */
         CustodiaGoogle: {
             /** Acessos */
@@ -11855,6 +12138,13 @@ export interface components {
             registros: components["schemas"]["RegistroEnvio"][];
             /** Remetente */
             remetente: string | null;
+        };
+        /** ErroDeIndexacao */
+        ErroDeIndexacao: {
+            /** Caso */
+            caso: string;
+            /** Erro */
+            erro: string;
         };
         /** ErroRef */
         ErroRef: {
@@ -13499,6 +13789,15 @@ export interface components {
             /** Tipo */
             tipo: string;
         };
+        /** FonteDaProva */
+        FonteDaProva: {
+            /** Id */
+            id: number | null;
+            /** Rotulo */
+            rotulo: string | null;
+            /** Sha256 */
+            sha256: string | null;
+        };
         /** FonteDadosGoogle */
         FonteDadosGoogle: {
             dados: components["schemas"]["DadosLidosGoogle"];
@@ -14634,6 +14933,13 @@ export interface components {
              * @default false
              */
             exigir_sha: boolean;
+        };
+        /** IndexacaoPedida */
+        IndexacaoPedida: {
+            /** Erros */
+            erros: components["schemas"]["ErroDeIndexacao"][];
+            /** Tarefas */
+            tarefas: components["schemas"]["Tarefa"][];
         };
         /** InfoLeitor */
         InfoLeitor: {
@@ -16915,6 +17221,13 @@ export interface components {
             /** Outra */
             outra: number;
         };
+        /** MesmaExtracao */
+        MesmaExtracao: {
+            /** Casos */
+            casos: string[];
+            /** Motivos */
+            motivos: string[];
+        };
         /** MesmoNumero */
         MesmoNumero: {
             /** Conta Numero */
@@ -17898,6 +18211,13 @@ export interface components {
             /** Linha */
             linha: components["schemas"]["EnvioRepetido"][];
         };
+        /** Ocultos */
+        Ocultos: {
+            /** Circulacao */
+            circulacao: number;
+            /** Servico */
+            servico: number;
+        };
         /** OficioCertidao */
         OficioCertidao: {
             /** Id */
@@ -17943,6 +18263,20 @@ export interface components {
         Ok: {
             /** Ok */
             ok: boolean;
+        };
+        /** OndeAparece */
+        OndeAparece: {
+            /** Aviso */
+            aviso: string;
+            /** Casos */
+            casos: components["schemas"]["CasoParticipante"][];
+            /** Chaves */
+            chaves: components["schemas"]["ChaveComProvas"][];
+            /** Consultadas */
+            consultadas: string[];
+            fora: components["schemas"]["CasosFora"];
+            /** Pares Mesma Extracao */
+            pares_mesma_extracao: components["schemas"]["MesmaExtracao"][];
         };
         /** OpcaoMarkdown */
         OpcaoMarkdown: {
@@ -18157,6 +18491,15 @@ export interface components {
             tokens_entrada: number;
             /** Tokens Saida */
             tokens_saida: number;
+        };
+        /** OrigemDaProva */
+        OrigemDaProva: {
+            /** Caminho */
+            caminho: string | null;
+            /** Contentor */
+            contentor: string | null;
+            /** Msg Uid */
+            msg_uid: string | null;
         };
         /** OrigemLeitor */
         OrigemLeitor: {
@@ -18567,6 +18910,44 @@ export interface components {
             por_tipo: components["schemas"]["PorTipoItem"][];
             resumo: components["schemas"]["ResumoVisao"];
         };
+        /** PapelComProvas */
+        PapelComProvas: {
+            /** Conversas */
+            conversas: number;
+            /** Itens */
+            itens: number;
+            /** Papel */
+            papel: string;
+            /** Peso */
+            peso: number;
+            /** Primeira */
+            primeira: number | null;
+            /** Provas */
+            provas: components["schemas"]["Prova"][];
+            /** Sinal */
+            sinal: ("servico" | "circulacao" | "grupo_grande") | null;
+            /** Ultima */
+            ultima: number | null;
+            /** Vivo */
+            vivo: boolean | null;
+        };
+        /** PapelNoCaso */
+        PapelNoCaso: {
+            /** Conversas */
+            conversas: number;
+            /** Itens */
+            itens: number;
+            /** Papel */
+            papel: string;
+            /** Peso */
+            peso: number;
+            /** Primeira */
+            primeira: number | null;
+            /** Sinal */
+            sinal: ("servico" | "circulacao" | "grupo_grande") | null;
+            /** Ultima */
+            ultima: number | null;
+        };
         /** PapelRede */
         PapelRede: {
             /** Desatualizado */
@@ -18584,6 +18965,20 @@ export interface components {
             papel: components["schemas"]["RegistroPapel"] | null;
             /** Rotulo */
             rotulo: string;
+        };
+        /** ParDeCasos */
+        ParDeCasos: {
+            /** Casos */
+            casos: string[];
+            /** Decisao */
+            decisao: ("confirmado" | "descartado") | null;
+            /**
+             * Forca
+             * @enum {string}
+             */
+            forca: "fraca" | "media" | "forte";
+            /** Nota */
+            nota: string | null;
         };
         /**
          * ParFontes
@@ -19031,6 +19426,29 @@ export interface components {
             recebimento?: string | null;
             /** Retornos */
             retornos?: number[] | null;
+        };
+        /** PedidoDecisao */
+        PedidoDecisao: {
+            /** Casos */
+            casos: string[];
+            /** Chave */
+            chave: string;
+            /** Decisao */
+            decisao?: ("confirmado" | "descartado") | null;
+            /** Nota */
+            nota?: string | null;
+        };
+        /** PedidoIgnorar */
+        PedidoIgnorar: {
+            /** Chave */
+            chave: string;
+            /** Motivo */
+            motivo: string;
+        };
+        /** PedidoIndexar */
+        PedidoIndexar: {
+            /** Casos */
+            casos: string[];
         };
         /** Pendencia */
         Pendencia: {
@@ -20436,6 +20854,33 @@ export interface components {
             contas: number;
             /** Tamanho */
             tamanho: number;
+        };
+        /** Prova */
+        Prova: {
+            /** Anexos */
+            anexos: components["schemas"]["AnexoDaProva"][];
+            /** Conversa */
+            conversa: string | null;
+            /** Conversa Id */
+            conversa_id: number | null;
+            fonte: components["schemas"]["FonteDaProva"] | null;
+            /** Item */
+            item: number | null;
+            /** Link */
+            link: string | null;
+            origem: components["schemas"]["OrigemDaProva"] | null;
+            /** Quando */
+            quando: string | null;
+            /** Registro */
+            registro: string | null;
+            /** Remetente */
+            remetente: string | null;
+            /** Sha256 */
+            sha256: string | null;
+            /** Tipo Item */
+            tipo_item: string | null;
+            /** Trecho */
+            trecho: string | null;
         };
         /** ProvaIdentidade */
         ProvaIdentidade: {
@@ -23617,6 +24062,15 @@ export interface components {
         TotaisLados: {
             atual: components["schemas"]["TotaisComparacao"];
             candidata: components["schemas"]["TotaisComparacao"];
+        };
+        /** TotaisPorForca */
+        TotaisPorForca: {
+            /** Forte */
+            forte: number;
+            /** Fraca */
+            fraca: number;
+            /** Media */
+            media: number;
         };
         /** TotalUso */
         TotalUso: {
@@ -32186,6 +32640,251 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntidadePerfil"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cruzar_api_entre_casos_get: {
+        parameters: {
+            query?: {
+                /** @description Slugs separados por vírgula (vazio: todos) */
+                casos?: string | null;
+                /** @description telefone,cpf,grupo,arquivo,… */
+                tipos?: string | null;
+                forca_min?: "fraca" | "media" | "forte";
+                /** @description Também serviço e arquivos em circulação */
+                incluir_circulacao?: boolean;
+                incluir_sugestoes?: boolean;
+                limite?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CruzamentoEntreCasos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    casos_api_entre_casos_casos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CasoDoCruzamento"][];
+                };
+            };
+        };
+    };
+    chave_api_entre_casos_chave_get: {
+        parameters: {
+            query: {
+                /** @description tipo:valor, ou só o valor */
+                chave: string;
+                casos?: string | null;
+                provas?: number;
+                incluir_sugestoes?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OndeAparece"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decidir_api_entre_casos_decisao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDecisao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ignorados_api_entre_casos_ignorados_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaveIgnorada"][];
+                };
+            };
+        };
+    };
+    ignorar_api_entre_casos_ignorados_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoIgnorar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deixar_de_ignorar_api_entre_casos_ignorados_delete: {
+        parameters: {
+            query: {
+                chave: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    indexar_api_entre_casos_indexar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoIndexar"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexacaoPedida"];
                 };
             };
             /** @description Validation Error */

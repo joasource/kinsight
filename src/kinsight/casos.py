@@ -472,6 +472,9 @@ def abrir_caso(caso: Caso) -> sqlite3.Connection:
 def abrir_caso_leitura(caso: Caso) -> sqlite3.Connection:
     """Só leitura e **sem migrar**: para consultar vários casos de uma vez sem subir o esquema de nenhum. O banco pode
     estar numa versão antiga; quem consulta não pode contar com as tabelas novas."""
+    with _trava_movendo:
+        if caso.id in _movendo:
+            raise CasoErro("O caso está sendo movido para outra pasta. Aguarde o fim da cópia.")
     if not caso.db_path.is_file():
         raise CasoErro(f"Banco do caso não encontrado em {caso.db_path} (pasta movida ou disco desconectado?)")
     conn = sqlite3.connect(f"{caso.db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=5)

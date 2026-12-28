@@ -146,3 +146,27 @@ CREATE TABLE IF NOT EXISTS auditoria (
     ip       TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_auditoria_ts ON auditoria(ts);
+
+-- Cruzamento entre casos (v6). Ignorados: chaves que não ligam caso a caso (números do órgão, do analista, de
+-- comércio), valem na instalação inteira e só o admin edita. Decisões: o analista confirma ou descarta a chave entre
+-- DOIS casos; só quem acessa os dois a vê.
+CREATE TABLE IF NOT EXISTS cruz_ignorados (
+    tipo       TEXT NOT NULL,
+    chave      TEXT NOT NULL,
+    motivo     TEXT NOT NULL,
+    criado_por TEXT,
+    criado_em  TEXT NOT NULL,
+    PRIMARY KEY (tipo, chave)
+);
+CREATE TABLE IF NOT EXISTS cruz_decisoes (
+    caso_a       INTEGER NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+    caso_b       INTEGER NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+    tipo         TEXT NOT NULL,
+    chave        TEXT NOT NULL,
+    decisao      TEXT NOT NULL CHECK (decisao IN ('confirmado', 'descartado')),
+    nota         TEXT,
+    decidido_por TEXT,
+    decidido_em  TEXT NOT NULL,
+    PRIMARY KEY (caso_a, caso_b, tipo, chave),
+    CHECK (caso_a < caso_b)
+);
