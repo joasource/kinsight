@@ -190,6 +190,37 @@ def test_servico_e_grupo_grande(cena):
     assert i[("grupo", GRUPO, "grupo")]["sinal"] == "grupo_grande"
 
 
+def _cnpj(n: int) -> str:
+    """CNPJ sintético com os dígitos verificadores certos."""
+    d = f"{n:08d}0001"
+    for pesos in ((5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2), (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)):
+        resto = sum(int(a) * p for a, p in zip(d, pesos, strict=True)) % 11
+        d += str(0 if resto < 2 else 11 - resto)
+    return d
+
+
+def _formatado(c: str) -> str:
+    return f"{c[:2]}.{c[2:5]}.{c[5:8]}/{c[8:12]}-{c[12:]}"
+
+
+def test_cnpj_de_banco_e_lista_de_cnpjs(cena):
+    conn, x = cena
+    banco = "00000000000191"  # Banco do Brasil
+    lista20 = [_cnpj(90_000_000 + i) for i in range(20)]
+    lista19 = [_cnpj(91_000_000 + i) for i in range(19)]
+    for cnpjs in ([banco, *lista20], lista19):
+        _item(conn, x["fa"], x["ac"], texto="rede credenciada: " + "; ".join(map(_formatado, cnpjs)))
+    _item(conn, x["fa"], x["ab"], texto=f"nota para {_formatado(lista20[1])}")
+    conn.commit()
+    idf.atualizar(conn)
+    i = _montar(conn)
+    sinal = lambda c: i[("cnpj", c, "citado")]["sinal"]  # noqa: E731
+    assert sinal(banco) == "servico"  # banco vale como serviço mesmo dentro de lista
+    assert sinal(lista20[0]) == "lista"
+    assert sinal(lista20[1]) is None  # também numa mensagem comum
+    assert sinal(lista19[0]) is None
+
+
 def test_telefone_com_e_sem_o_nono_digito_e_grupo_local(cena):
     conn, x = cena
     antiga = _conversa(conn, x["kb"], "552781112222@s.whatsapp.net", numero="552781112222")

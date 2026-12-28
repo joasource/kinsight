@@ -38,6 +38,25 @@ async function ampliarFoto(page: Page, bloco: Locator) {
   expect(originais).toEqual([expect.stringContaining("caso=vizinho-beta")]);
   await semSobra(page);
   await foto(page, "ampliada");
+  // Zoom até o fim: a imagem passa da janela, rola nos dois sentidos, o começo segue alcançável e nada é pedido de novo.
+  const barra = janela.getByRole("toolbar", { name: "Zoom da imagem" });
+  const area = janela.getByRole("group", { name: "Imagem ampliada" });
+  await expect(barra.getByRole("button", { name: "Largura" })).toHaveAttribute("aria-pressed", "true");
+  await barra.getByRole("button", { name: "Aumentar" }).click();
+  for (let i = 0; i < 16; i++) await page.keyboard.press("+");
+  await expect(barra.getByRole("status")).toHaveText("400%");
+  const sobra = await area.evaluate((e) => {
+    e.scrollTo(0, 0);
+    const [a, i] = [e.getBoundingClientRect(), e.querySelector("img")!.getBoundingClientRect()];
+    return { x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight, esquerda: i.left - a.left, topo: i.top - a.top };
+  });
+  expect(Math.min(sobra.x, sobra.y)).toBeGreaterThan(0);
+  expect(Math.min(sobra.esquerda, sobra.topo)).toBeGreaterThanOrEqual(0);
+  await semSobra(page);
+  await foto(page, "ampliada-zoom");
+  await barra.getByRole("button", { name: "Inteira" }).click();
+  expect(await area.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])).toEqual([0, 0]);
+  expect(originais).toHaveLength(1);
   await page.keyboard.press("Escape");
   await expect(janela).toHaveCount(0);
 }
@@ -100,7 +119,11 @@ test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, desc
   await assentar(page);
 
   // Só o clique (ou Enter) lê provas: as setas não.
-  await expect(page.getByText("Clique numa linha para ver as provas de cada caso")).toBeVisible();
+  const faixa = page.getByRole("region", { name: "Provas lado a lado" });
+  await expect(faixa).toHaveText("Clique numa linha para ver as provas de cada caso");
+  // Sem chave aberta, a tabela fica com a altura e o aviso é só uma faixa no rodapé.
+  expect((await faixa.boundingBox())!.height).toBeLessThan(40);
+  await foto(page, "mesa-sem-chave");
   await page.locator("[data-chave]").first().focus();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowUp");
@@ -111,6 +134,7 @@ test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, desc
   await expect(painel).toContainText("SHA-256");
   await expect(page).toHaveURL(/chave=telefone/);
   await assentar(page);
+  await expect(chave).toBeInViewport();
   // Com dois casos, as duas colunas de provas e a da decisão cabem sem rolar para o lado.
   expect(
     await painel

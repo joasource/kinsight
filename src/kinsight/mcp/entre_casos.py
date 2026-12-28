@@ -47,7 +47,12 @@ ROTULO_PAPEL = dict.fromkeys(
     "pessoa": "confirmado pelo analista",
     "pessoa_sugerida": "sugestão não confirmada",
 }
-SINAIS = {"servico": "número de serviço", "circulacao": "arquivo em circulação", "grupo_grande": "grupo grande"}
+SINAIS = {
+    "servico": "serviço ou banco",
+    "circulacao": "arquivo em circulação",
+    "grupo_grande": "grupo grande",
+    "lista": "só em lista de CNPJs",
+}
 MOTIVOS = {
     "sem_llm_externo": RECUSA_SEM_AUTORIZACAO,
     "sem_autorizacao": "Sem autorização registrada para o cruzamento entre casos.",

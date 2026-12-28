@@ -648,6 +648,34 @@ describe("miniaturas", () => {
     expect(screen.queryByText("f1.jpg · #7 · B")).toBeNull();
   });
 
+  it("na imagem, o zoom anda de 25 em 25 por botão e tecla, sem pedir o original de novo", () => {
+    render(
+      <ul>
+        <UmaProva p={prova([anexo(1, "imagem", "f.jpg")])} slug="b" />
+      </ul>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ampliar f.jpg" }));
+    const img = screen.getByRole("img", { name: "f.jpg" });
+    Object.defineProperty(img, "naturalWidth", { value: 800 });
+    fireEvent.load(img);
+    const barra = within(screen.getByRole("toolbar", { name: "Zoom da imagem" }));
+    const botao = (name: string) => barra.getByRole("button", { name });
+    expect(botao("Largura").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(botao("Aumentar"));
+    expect(barra.getByRole("status").textContent).toBe("125%");
+    expect(img.style.width).toBe("1000px");
+    for (let i = 0; i < 20; i++) fireEvent.keyDown(document, { key: "+" });
+    expect(barra.getByRole("status").textContent).toBe("400%");
+    expect(botao("Aumentar").hasAttribute("disabled")).toBe(true);
+    for (let i = 0; i < 20; i++) fireEvent.keyDown(document, { key: "-" });
+    expect(img.style.width).toBe("200px");
+    expect(botao("Diminuir").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(botao("Inteira"));
+    expect(img.style.width).toBe("");
+    expect(screen.getByRole("img", { name: "f.jpg" })).toBe(img);
+    expect(img.getAttribute("src")).toBe("/api/anexos/1/arquivo?caso=b");
+  });
+
   it("vídeo toca no caso dele; PDF mostra a capa e o link; figurinha é o próprio arquivo", () => {
     render(
       <ul>

@@ -32,7 +32,7 @@ const ABAS = [
   { valor: "mensagens", rotulo: "Mensagens em comum" },
 ] as const;
 
-/** A mesa do computador: filtros à esquerda, o resultado no meio e as provas embaixo. A página não rola. */
+/** A mesa do computador: filtros à esquerda, o resultado no meio e as provas embaixo (uma faixa até abrir). A página não rola. */
 export function Mesa() {
   const { admin } = useAuth();
   const [sp, setSp] = useSearchParams();
@@ -195,7 +195,7 @@ export function Mesa() {
                   </div>
                 ) : (
                   <>
-                    <div className="flex min-h-0 flex-[11_1_0] flex-col">
+                    <div className={clsx("flex min-h-0 flex-col", e.chave && !porPar ? "flex-[9_1_0]" : "flex-1")}>
                       {r && textosDeAviso(r).length > 0 && (
                         <div className="flex-none border-b border-warn/40 px-3 py-1">
                           {textosDeAviso(r).map((t) => (

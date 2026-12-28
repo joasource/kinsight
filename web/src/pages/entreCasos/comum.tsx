@@ -46,7 +46,12 @@ export const emPalavras = (papel: string) => PAPEIS[papel] ?? papel;
 /** Na ordem em que os filtros listam os papéis (a mesma do servidor). */
 export const ORDEM_DOS_PAPEIS = Object.keys(PAPEIS);
 
-export const SINAIS: Record<string, string> = { servico: "número de serviço", circulacao: "arquivo em circulação", grupo_grande: "grupo grande" };
+export const SINAIS: Record<string, string> = {
+  servico: "serviço ou banco",
+  circulacao: "arquivo em circulação",
+  grupo_grande: "grupo grande",
+  lista: "só em lista de CNPJs",
+};
 
 /** "3 itens em 1 conversa · 14/11/2023 a 20/11/2023", no fuso do caso; vazio se o papel não conta itens (agenda, PIX…). */
 export function resumoDoPapel(p: { itens: number; conversas: number; primeira: number | null; ultima: number | null }, fuso?: string | null): string {

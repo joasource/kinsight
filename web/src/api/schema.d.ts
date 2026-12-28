@@ -19150,7 +19150,7 @@ export interface components {
             /** Provas */
             provas: components["schemas"]["Prova"][];
             /** Sinal */
-            sinal: ("servico" | "circulacao" | "grupo_grande") | null;
+            sinal: ("servico" | "circulacao" | "grupo_grande" | "lista") | null;
             /** Ultima */
             ultima: number | null;
             /** Vivo */
@@ -19169,7 +19169,7 @@ export interface components {
             /** Primeira */
             primeira: number | null;
             /** Sinal */
-            sinal: ("servico" | "circulacao" | "grupo_grande") | null;
+            sinal: ("servico" | "circulacao" | "grupo_grande" | "lista") | null;
             /** Ultima */
             ultima: number | null;
         };
@@ -32940,7 +32940,7 @@ export interface operations {
                 /** @description telefone,cpf,grupo,arquivo,… */
                 tipos?: string | null;
                 forca_min?: "fraca" | "media" | "forte";
-                /** @description Também serviço e arquivos em circulação */
+                /** @description Também serviço, bancos e arquivos em circulação */
                 incluir_circulacao?: boolean;
                 incluir_sugestoes?: boolean;
                 limite?: number;

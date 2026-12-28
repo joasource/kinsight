@@ -384,7 +384,7 @@ def cruzar(
 ) -> dict:
     """As chaves em comum entre dois ou mais casos, da mais forte para a mais fraca. ``limite=0``: só os totais.
 
-    ``incluir_circulacao`` traz também o que foi oculto como serviço ou em circulação.
+    ``incluir_circulacao`` traz também o que foi oculto como serviço (bancos incluídos) ou em circulação.
 
     ``forcas`` (lista exata) substitui ``forca_min``; ``papeis``, ``decisao``, ``foco`` (só o que este caso tem em
     comum com outros) e a ordenação agem sobre o resultado, sem varrer os índices de novo. ``facetas``: quantas

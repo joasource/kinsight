@@ -181,7 +181,7 @@ export function Celular() {
                           </div>
                           <label className="flex items-center gap-1.5 text-xs text-muted">
                             <input type="checkbox" checked={e.circulacao} onChange={(ev) => mudar({ circulacao: ev.target.checked })} />
-                            Mostrar serviço e arquivos em circulação{!e.circulacao && ocultos > 0 && ` (${plural(ocultos, "oculto", "ocultos")})`}
+                            Mostrar serviço, bancos e arquivos em circulação{!e.circulacao && ocultos > 0 && ` (${plural(ocultos, "oculto", "ocultos")})`}
                           </label>
                           <label className="flex items-center gap-1.5 text-xs text-muted">
                             <input type="checkbox" checked={e.sugestoes} onChange={(ev) => mudar({ sugestoes: ev.target.checked })} />

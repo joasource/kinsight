@@ -101,7 +101,9 @@ def entre_casos_cruzar(
     caso: CasosOpt = None,
     tipo: Annotated[list[str] | None, typer.Option("--tipo", help="telefone, cpf, grupo, arquivo… (repita)")] = None,
     forca: Annotated[str, typer.Option("--forca", help="Força mínima: fraca, media ou forte.")] = "media",
-    circulacao: Annotated[bool, typer.Option("--incluir-circulacao", help="Também serviço e circulação.")] = False,
+    circulacao: Annotated[
+        bool, typer.Option("--incluir-circulacao", help="Também serviço, bancos e arquivos em circulação.")
+    ] = False,
     sugestoes: Annotated[bool, typer.Option("--incluir-sugestoes", help="Também o não confirmado.")] = False,
     limite: Annotated[int, typer.Option("--limite", help="Até 500.")] = 30,
     offset: int = 0,
@@ -139,7 +141,7 @@ def entre_casos_cruzar(
         t.add_row(k["forca"], k["tipo"], k["exibir"], onde)
     console.print(t)
     ocultos = sum(r["ocultos"].values())
-    console.print(f"{r['total']} chaves · {ocultos} ocultas (serviço ou circulação) · {r['aviso']}")
+    console.print(f"{r['total']} chaves · {ocultos} ocultas (serviço, bancos ou circulação) · {r['aviso']}")
     return None
 
 

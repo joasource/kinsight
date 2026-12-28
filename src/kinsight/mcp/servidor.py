@@ -498,9 +498,9 @@ def criar_servidor_mcp() -> FastMCP:
         participam); tipos: telefone, cpf, cnpj, chave_aleatoria, email, placa, rastreio, link, imei, grupo, arquivo;
         forca_min: fraca, media (padrão) ou forte. Cada chave traz o papel em cada caso (titular, conversa, citado,
         agenda…) e uso="tipo:valor" para onde_aparece ver as provas. incluir_circulacao traz também o que fica
-        oculto por não identificar ninguém (número de serviço, arquivo encaminhado em massa). limite até 100 (0: só
-        casos e totais); offset para as próximas. Coincidência não prova relação. O campo fora diz o que NÃO foi
-        consultado."""
+        oculto por não identificar ninguém (número de serviço, CNPJ de banco, arquivo encaminhado em massa). limite até
+        100 (0: só casos e totais); offset para as próximas. Coincidência não prova relação. O campo fora diz o que
+        NÃO foi consultado."""
         return await _rodar(
             fc.cruzar_casos, casos=casos, tipos=tipos, forca_min=forca_min, incluir_circulacao=incluir_circulacao,
             incluir_sugestoes=incluir_sugestoes, limite=limite, offset=offset,
