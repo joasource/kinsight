@@ -19,7 +19,7 @@ function LadoALado({ c, r, escrita, admin, onFechar }: { c: ChaveComProvas; r: O
   const v = valorDaChave(c);
   return (
     <section className="flex h-full min-h-56 flex-col" data-detalhe={c.uso}>
-      <div className="flex flex-none items-center gap-2 border-b border-border px-3 py-1.5">
+      <div className="flex flex-none flex-wrap items-center gap-2 border-b border-border px-3 py-1.5">
         <IconeTipo tipo={c.tipo} className="size-4 flex-none text-accent" />
         <strong className="min-w-0 truncate text-sm" title={v.sub ? `${v.titulo}\n${v.sub}` : v.titulo}>
           {v.titulo}
@@ -35,11 +35,12 @@ function LadoALado({ c, r, escrita, admin, onFechar }: { c: ChaveComProvas; r: O
           <AvisoIgnorada ignorar={ignorar} admin={admin} />
         </div>
       )}
-      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3">
+      {/* com o painel estreito, os casos e a decisão empilham em vez de espremer */}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 @[55rem]:flex-row @[55rem]:overflow-x-auto @[55rem]:overflow-y-hidden">
         {c.casos.map((b) => (
-          <BlocoDoCaso key={b.slug} c={c} b={b} r={r} className="min-w-0 flex-[1_0_16rem] overflow-y-auto" />
+          <BlocoDoCaso key={b.slug} c={c} b={b} r={r} className="min-w-0 flex-none @[55rem]:flex-[1_0_16rem] @[55rem]:overflow-y-auto" />
         ))}
-        <div className="w-80 flex-none space-y-3 overflow-y-auto">
+        <div className="flex-none space-y-3 @[55rem]:w-80 @[55rem]:overflow-y-auto">
           {c.casos.length === 1 && <div className="text-sm text-muted">Aparece em um caso só: não há coincidência entre casos.</div>}
           {!c.ignorado && c.pares.length > 0 && <DecisoesDaChave c={c} r={r} escrita={escrita} decidir={decidir} />}
           {admin && !c.ignorado && <IgnorarEmTodos ignorar={ignorar} />}
@@ -74,7 +75,7 @@ function Lidas({ consulta, escrita, admin, onFechar }: { consulta: ConsultaDaCha
   );
 }
 
-/** Embaixo da tabela: as provas da chave aberta, uma coluna por caso. Sem chave, só uma faixa: a altura é da tabela. */
+/** O painel das provas: a chave aberta, uma coluna por caso. */
 export function Provas({
   consulta,
   escrita,
@@ -88,12 +89,12 @@ export function Provas({
 }) {
   if (!consulta)
     return (
-      <section className="flex-none border-t border-border-strong px-4 py-1 text-center text-xs text-muted" aria-label="Provas lado a lado">
+      <section className="flex h-full items-center justify-center p-4 text-center text-xs text-muted" aria-label="Provas lado a lado">
         Clique numa linha para ver as provas de cada caso
       </section>
     );
   return (
-    <section className="min-h-0 flex-[11_1_0] overflow-y-auto border-t border-border-strong" aria-label="Provas lado a lado">
+    <section className="@container h-full overflow-y-auto" aria-label="Provas lado a lado">
       <Lidas consulta={consulta} escrita={escrita} admin={admin} onFechar={onFechar} />
     </section>
   );

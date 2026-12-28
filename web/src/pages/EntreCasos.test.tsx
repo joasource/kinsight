@@ -32,6 +32,46 @@ const caso = (slug: string, mais: Partial<CasoDoCruzamento> = {}): CasoDoCruzame
   ...mais,
 });
 
+// O dockview não mede nada no jsdom: a mesa é trocada por uma que mostra o painel ativo de cada grupo, com as abas
+// como botões. A montagem real fica com os testes de navegador.
+vi.mock("./analise/Doca", async () => {
+  const { useMemo, useState } = await import("react");
+  type Grupos = Record<string, readonly string[]>;
+  const mesa: { grupos: Grupos; mostrar: (id: string) => void; visiveis: Set<string> } = { grupos: {}, mostrar: () => undefined, visiveis: new Set() };
+  return {
+    useEstadoMesa: (_titulo: unknown, grupos: Grupos) => {
+      const [ativos, setAtivos] = useState(() => Object.values(grupos).map((g) => g[0]));
+      const visiveis = useMemo(() => new Set(ativos), [ativos]);
+      const api = useMemo(() => ({ hasMaximizedGroup: () => false, getPanel: () => ({ group: { api: { isVisible: true } } }) }), []);
+      const mostrar = (id: string) => setAtivos((a) => Object.values(grupos).map((g, i) => (g.includes(id) ? id : a[i])));
+      Object.assign(mesa, { grupos, mostrar, visiveis });
+      return { api, visiveis, minimizados: [], mostrar, restaurar: () => null, desfazer: () => undefined, aoPronto: () => undefined };
+    },
+    Mesa: ({ conteudo }: { conteudo: { info: (id: string) => { nome: string }; conteudo: (id: string) => React.ReactNode } }) => (
+      <>
+        {Object.entries(mesa.grupos).map(([grupo, ids]) => (
+          <div key={grupo}>
+            {ids.map((id) => (
+              <button key={id} type="button" data-aba={id} onClick={() => mesa.mostrar(id)}>
+                {conteudo.info(id).nome}
+              </button>
+            ))}
+            {ids
+              .filter((id) => mesa.visiveis.has(id))
+              .map((id) => (
+                <div key={id}>{conteudo.conteudo(id)}</div>
+              ))}
+          </div>
+        ))}
+      </>
+    ),
+    Minimizados: () => null,
+  };
+});
+
+/** A aba de um painel da mesa simulada (o nome se repete em títulos e botões do conteúdo). */
+const aba = (id: string) => document.querySelector<HTMLButtonElement>(`[data-aba="${id}"]`)!;
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("cruzamento entre casos", () => {
@@ -369,12 +409,12 @@ describe("mesa do computador", () => {
     );
     const { rerender } = render(tabela(["a", "b", "c"]));
     const titulos = () => screen.getAllByRole("columnheader").map((x) => x.textContent);
-    expect(titulos()).toEqual(["Dado em comum", "Força", "A", "B", "C", "Decisão"]);
+    expect(titulos()).toEqual(["1", "Dado em comum", "Força", "A", "B", "C", "Decisão"]);
     expect(screen.getByRole("columnheader", { name: "Força" }).getAttribute("aria-sort")).toBe("descending");
     expect(screen.getAllByText("conversou com")).toHaveLength(2); // o papel mais forte de cada caso
     expect(screen.queryByText("na agenda")).toBeNull();
     rerender(tabela(["a", "b", "c", "d", "e"]));
-    expect(titulos()).toEqual(["Dado em comum", "Força", "Aparece em", "Decisão"]);
+    expect(titulos()).toEqual(["1", "Dado em comum", "Força", "Aparece em", "Decisão"]);
   });
 
   it("as setas só movem o cursor: provas, que vão para a auditoria, só com clique ou Enter", () => {
@@ -526,19 +566,20 @@ describe("mesa do computador", () => {
   it("trocar entre tabela, matriz, ligações e linha do tempo não cruza de novo; o número escolhe o par", async () => {
     const p = await pagina("/?tipos=cpf");
     await screen.findByText("CPF 1");
-    fireEvent.click(screen.getByRole("button", { name: "Matriz" }));
+    fireEvent.click(aba("matriz"));
     expect(screen.getByRole("table", { name: "Matriz de casos" })).toBeTruthy();
-    expect(screen.getByRole("complementary", { name: "Filtros" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Provas lado a lado" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ligações" }));
+    expect(screen.getByRole("group", { name: "Tipo de dado" })).toBeTruthy();
+    expect(document.querySelector("input[type=checkbox]")).toBeNull();
+    expect(p.url().get("ver")).toBe("matriz");
+    fireEvent.click(aba("ligacoes"));
     expect(p.url().get("ver")).toBe("ligacoes");
     expect(screen.getByRole("button", { name: "A e B: 2 em comum" })).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Provas lado a lado" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Linha do tempo" }));
+    fireEvent.click(aba("tempo"));
     expect(screen.getByRole("table", { name: "Linha do tempo" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Provas lado a lado" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Tabela" }));
-    fireEvent.click(screen.getByRole("button", { name: "Matriz" }));
+    fireEvent.click(aba("chaves"));
+    expect(p.url().get("ver")).toBeNull();
+    fireEvent.click(aba("matriz"));
     expect(p.consultas()).toBe(1);
     expect(p.url().get("ver")).toBe("matriz");
     fireEvent.click(screen.getAllByRole("button", { name: "A e B: 2 em comum" })[0]);
@@ -569,6 +610,35 @@ describe("mesa do computador", () => {
     expect(screen.getByText("Chaves em comum").getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByText("Matriz")).toBeNull();
     vi.unstubAllGlobals();
+  });
+
+  it("o filtro é uma linha clicável, sem caixa de marcar, e Limpar filtros volta ao padrão", async () => {
+    const com = { ...comMatriz(), facetas: { tipos: [{ valor: "cpf", n: 2 }], forcas: [], papeis: [], decisoes: [] } };
+    const get = vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+      if (path === "/entre-casos/casos") return [caso("a"), caso("b")] as never;
+      if (path === "/entre-casos") return com as never;
+      if (path === "/entre-casos/chave") return { ...com, chaves: [] } as never;
+      return { usuario: null } as never;
+    });
+    render(
+      <Envoltorio url="/?chave=cpf:1">
+        <AuthProvider>
+          <EntreCasos />
+          <Endereco />
+        </AuthProvider>
+      </Envoltorio>,
+    );
+    const url = () => new URLSearchParams(screen.getByTestId("url").textContent ?? "");
+    const tipo = await screen.findByRole("button", { name: /^CPF/ });
+    expect(screen.queryByRole("button", { name: /Limpar filtro/ })).toBeNull();
+    fireEvent.click(tipo);
+    expect([url().get("tipos"), url().get("chave")]).toEqual(["cpf", "cpf:1"]);
+    // mudar as sugestões fecha a chave aberta: as provas só se leem de novo a pedido
+    fireEvent.click(screen.getByRole("button", { name: "Sugestões não confirmadas" }));
+    expect([url().get("sugestoes"), url().get("chave")]).toEqual(["1", null]);
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros (2)" }));
+    expect([url().get("tipos"), url().get("sugestoes")]).toEqual([null, null]);
+    expect(get).toHaveBeenCalled();
   });
 
   it("na página, um caso marcado vira foco e só abre provas quem pede", async () => {

@@ -25,6 +25,7 @@ export function ListaFaceta({
   onAlternar,
   rodape,
   estados,
+  vazio = "Nada neste caso.",
 }: {
   titulo: string;
   opcoes: Opcao[];
@@ -33,11 +34,13 @@ export function ListaFaceta({
   rodape?: string;
   /** Valores em E e NÃO; sem ``e``, a lista só tem o NÃO. ``fixos`` são as opções sem esses botões. */
   estados?: { e?: string[]; nao: string[]; onMarcar: (valor: string, estado: Estado) => void; fixos?: string[] };
+  /** Texto da lista sem opções (fora de um caso, "neste caso" não serve). */
+  vazio?: string;
 }) {
   return (
     <div className="py-1">
       <div className="px-3 pb-1 pt-1.5 text-[0.6875rem] font-medium uppercase tracking-wider text-faint">{titulo}</div>
-      {opcoes.length === 0 && <div className="px-3 py-1 text-xs text-faint">Nada neste caso.</div>}
+      {opcoes.length === 0 && <div className="px-3 py-1 text-xs text-faint">{vazio}</div>}
       <ul>
         {opcoes.map((o) => {
           const sel = selecionados.includes(o.valor);

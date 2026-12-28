@@ -1,6 +1,5 @@
 import clsx from "clsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 import { api } from "@/api/client";
 import type {
@@ -120,13 +119,16 @@ function Itens({
   conversa,
   diferenca,
   nomes,
+  offset,
+  onOffset: setOffset,
 }: {
   pedido: Pedido;
   conversa: ConversasEmComum;
   diferenca: FiltroDeDiferenca | null;
   nomes: [string, string];
+  offset: number;
+  onOffset: (offset: number) => void;
 }) {
-  const [offset, setOffset] = useState(0);
   const params = {
     caso_a: pedido.a,
     caso_b: pedido.b,
@@ -140,6 +142,8 @@ function Itens({
     queryKey: ["entre-casos-mensagens-itens", pedido.vez, params],
     queryFn: () => api.get<ListaDeMensagensEmComum>("/entre-casos/mensagens/itens", params),
     staleTime: Infinity,
+    // o painel escondido é desmontado: voltar a ele não pode pedir (nem registrar) de novo
+    gcTime: Infinity,
     retry: false,
   });
   if (q.isLoading) return <Carregando texto="Lendo as mensagens…" />;
@@ -175,20 +179,25 @@ function Conversa({
   diferenca,
   nomes,
   fuso,
+  offset,
+  onOffset,
 }: {
   c: ConversasEmComum;
   pedido: Pedido;
   diferenca: FiltroDeDiferenca | null;
   nomes: [string, string];
   fuso: string | null;
+  /** Primeira mensagem à vista; sem número, a conversa está fechada. */
+  offset: number | undefined;
+  onOffset: (offset: number | undefined) => void;
 }) {
-  const [aberta, setAberta] = useState(false);
+  const aberta = offset !== undefined;
   const dia = (s: number) => data(new Date(s * 1000).toISOString(), fuso ?? undefined);
   const de = c.primeira == null ? null : dia(c.primeira);
   const ate = c.ultima == null ? de : dia(c.ultima);
   return (
     <article className="card p-3" data-conversa={`${c.conversa_a.id}-${c.conversa_b.id}`}>
-      <button type="button" className="flex w-full items-start gap-2 text-left" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
+      <button type="button" className="flex w-full items-start gap-2 text-left" aria-expanded={aberta} onClick={() => onOffset(aberta ? undefined : 0)}>
         {aberta ? <ChevronDown className="mt-0.5 size-4 flex-none" /> : <ChevronRight className="mt-0.5 size-4 flex-none" />}
         <span className="min-w-0 flex-1">
           <span className="block text-[0.6875rem] uppercase tracking-wide text-faint">{TIPOS[c.tipo]}</span>
@@ -212,29 +221,23 @@ function Conversa({
           </span>
         </span>
       </button>
-      {aberta && <Itens pedido={pedido} conversa={c} diferenca={diferenca} nomes={nomes} />}
+      {aberta && <Itens pedido={pedido} conversa={c} diferenca={diferenca} nomes={nomes} offset={offset} onOffset={onOffset} />}
     </article>
   );
 }
 
 const FORA = { sem_autorizacao: "sem autorização registrada", sem_indice: "sem índice", indisponivel: "indisponível" };
 
-function Resultado({
-  pedido,
-  diferenca,
-  onDiferenca,
-}: {
-  pedido: Pedido;
-  diferenca: FiltroDeDiferenca | null;
-  onDiferenca: (d: FiltroDeDiferenca | null) => void;
-}) {
-  const [quantas, setQuantas] = useState(CONVERSAS_POR_VEZ);
+function Resultado({ pedido, estado, onEstado }: { pedido: Pedido; estado: Comparando; onEstado: (e: Comparando) => void }) {
+  const { diferenca, abertas = {}, quantas = CONVERSAS_POR_VEZ } = estado;
+  const onDiferenca = (d: FiltroDeDiferenca | null) => onEstado({ ...estado, diferenca: d, abertas: {} });
   const params = { caso_a: pedido.a, caso_b: pedido.b, diferenca };
   // Cada consulta grava auditoria nos dois casos: só se repete quando o analista pede.
   const q = useQuery({
     queryKey: ["entre-casos-mensagens", pedido.vez, params],
     queryFn: () => api.get<MensagensEmComum>("/entre-casos/mensagens", params),
     staleTime: Infinity,
+    gcTime: Infinity,
     retry: false,
     placeholderData: keepPreviousData,
   });
@@ -300,10 +303,18 @@ function Resultado({
               diferenca={diferenca}
               nomes={nomes}
               fuso={info[0].fuso}
+              offset={abertas[`${c.conversa_a.id}-${c.conversa_b.id}`]}
+              onOffset={(offset) => {
+                const novas = { ...abertas };
+                const k = `${c.conversa_a.id}-${c.conversa_b.id}`;
+                if (offset === undefined) delete novas[k];
+                else novas[k] = offset;
+                onEstado({ ...estado, abertas: novas });
+              }}
             />
           ))}
           {r.conversas.length > quantas && (
-            <button type="button" className="btn mx-auto text-xs" onClick={() => setQuantas(quantas + CONVERSAS_POR_VEZ)}>
+            <button type="button" className="btn mx-auto text-xs" onClick={() => onEstado({ ...estado, quantas: quantas + CONVERSAS_POR_VEZ })}>
               Mostrar mais conversas
             </button>
           )}
@@ -314,7 +325,15 @@ function Resultado({
 }
 
 /** O que foi pedido fica na página, para trocar de aba sem perder nem repetir a consulta. */
-export type Comparando = { a: string; b: string; pedido: Pedido | null; diferenca: FiltroDeDiferenca | null };
+export type Comparando = {
+  a: string;
+  b: string;
+  pedido: Pedido | null;
+  diferenca: FiltroDeDiferenca | null;
+  /** Conversas abertas (com a primeira mensagem à vista) e quantas conversas a lista mostra. */
+  abertas?: Record<string, number>;
+  quantas?: number;
+};
 export const SEM_COMPARACAO: Comparando = { a: "", b: "", pedido: null, diferenca: null };
 
 export function Mensagens({ casos, estado, onEstado }: { casos: CasoDoCruzamento[]; estado: Comparando; onEstado: (e: Comparando) => void }) {
@@ -352,7 +371,7 @@ export function Mensagens({ casos, estado, onEstado }: { casos: CasoDoCruzamento
         </button>
         <p className="w-full text-xs text-muted">Procura as mesmas mensagens do WhatsApp e de e-mail nos dois casos. Cada consulta fica na auditoria deles.</p>
       </form>
-      {pedido && <Resultado key={pedido.vez} pedido={pedido} diferenca={estado.diferenca} onDiferenca={(diferenca) => onEstado({ ...estado, diferenca })} />}
+      {pedido && <Resultado key={pedido.vez} pedido={pedido} estado={estado} onEstado={onEstado} />}
     </>
   );
 }
