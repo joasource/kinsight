@@ -13,6 +13,7 @@ import { AVISO, casosEscolhidos, comEscolhas, type Escolhas, lerEscolhas, plural
 import { Descartados } from "./Descartados";
 import { Filtros } from "./Filtros";
 import { Ignorados } from "./Ignorados";
+import { Ligacoes } from "./Ligacoes";
 import { LinhaTempo } from "./LinhaTempo";
 import { Matriz } from "./Matriz";
 import { type Comparando, Mensagens, SEM_COMPARACAO } from "./Mensagens";
@@ -26,6 +27,7 @@ const POR_PAGINA = 100;
 const ABAS = [
   { valor: "chaves", rotulo: "Tabela" },
   { valor: "matriz", rotulo: "Matriz" },
+  { valor: "ligacoes", rotulo: "Ligações" },
   { valor: "tempo", rotulo: "Linha do tempo" },
   { valor: "mensagens", rotulo: "Mensagens em comum" },
 ] as const;
@@ -45,7 +47,7 @@ export function Mesa() {
   const casosQ = useQuery({ queryKey: ["entre-casos-casos"], queryFn: () => api.get<CasoDoCruzamento[]>("/entre-casos/casos") });
   const casos = casosQ.data ?? [];
   const participantes = casos.filter((c) => c.participa);
-  // a tabela, a matriz e a linha do tempo leem a mesma consulta: trocar de aba não cruza (nem audita) de novo
+  // a tabela, a matriz, as ligações e a linha do tempo leem a mesma consulta: trocar de aba não cruza (nem audita) de novo
   const cruzamento = e.ver !== "mensagens";
   const escolhidos = casosEscolhidos(
     e,
@@ -89,9 +91,11 @@ export function Mesa() {
     if (alem) setSp((p) => comEscolhas(p, { pagina: ultima }), { replace: true });
   }, [alem, ultima, setSp]);
   const nomeDoFoco = participantes.find((c) => c.slug === foco)?.nome;
-  // na matriz, um par pode ter em comum o que o cruzamento de todos oculta
-  const vazio = !!r && (e.ver === "matriz" ? !r.matriz?.length : r.chaves.length === 0);
-  /** Da matriz para a tabela só com aqueles dois casos; o par que é o conjunto inteiro é o mesmo que todos. */
+  // as visões por par não têm páginas nem provas
+  const porPar = e.ver === "matriz" || e.ver === "ligacoes";
+  // nelas, um par pode ter em comum o que o cruzamento de todos oculta
+  const vazio = !!r && (porPar ? !r.matriz?.length : r.chaves.length === 0);
+  /** Da matriz (ou das ligações) para a tabela só com aqueles dois casos; o par que é o conjunto inteiro é o mesmo que todos. */
   const escolherPar = (par: string[], tipo?: string) =>
     mudar({
       casos: par.length === participantes.length ? [] : par,
@@ -216,6 +220,14 @@ export function Mesa() {
                           r &&
                           (e.ver === "matriz" ? (
                             <Matriz r={r} casos={casos} foco={foco} onPar={escolherPar} />
+                          ) : e.ver === "ligacoes" ? (
+                            <Ligacoes
+                              r={r}
+                              casos={casos}
+                              foco={foco}
+                              onPar={escolherPar}
+                              onCaso={(slug) => mudar({ casos: [slug], fora: [], chave: null, ver: "chaves" })}
+                            />
                           ) : e.ver === "tempo" ? (
                             <LinhaTempo r={r} casos={casos} e={e} mudar={mudar} />
                           ) : (
@@ -223,7 +235,7 @@ export function Mesa() {
                           ))
                         )}
                       </div>
-                      {e.ver !== "matriz" && r && r.total > POR_PAGINA && (
+                      {!porPar && r && r.total > POR_PAGINA && (
                         <nav className="flex flex-none items-center justify-center gap-3 border-t border-border py-1 text-xs" aria-label="Páginas">
                           <button type="button" className="btn py-1 text-xs" disabled={e.pagina <= 1} onClick={() => mudar({ pagina: e.pagina - 1 })}>
                             Anterior
@@ -242,7 +254,7 @@ export function Mesa() {
                         </nav>
                       )}
                     </div>
-                    {e.ver !== "matriz" && (
+                    {!porPar && (
                       <Provas
                         consulta={e.chave ? { chave: e.chave, casos: escolha, sugestoes: e.sugestoes, versao } : null}
                         escrita={new Set(casos.filter((c) => c.nivel === "escrita").map((c) => c.slug))}

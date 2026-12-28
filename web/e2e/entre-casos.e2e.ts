@@ -183,7 +183,7 @@ test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, desc
   await expect(chave).toBeVisible();
 });
 
-test("mesa no computador: matriz e linha do tempo", async ({ page }) => {
+test("mesa no computador: matriz, ligações e linha do tempo", async ({ page }) => {
   test.skip(noCelular(), "a mesa é só do computador");
   const cruzamentos: string[] = [];
   page.on("request", (r) => {
@@ -210,6 +210,18 @@ test("mesa no computador: matriz e linha do tempo", async ({ page }) => {
   await expect(page).not.toHaveURL(/ver=|casos=/);
   await expect(estado).toHaveText(total!);
   await expect(page.locator("[data-chave]")).toHaveCount(n);
+
+  await page.getByRole("button", { name: "Ligações" }).click();
+  await expect(page).toHaveURL(/ver=ligacoes/);
+  await expect(page.locator("[data-no]")).toHaveCount(2);
+  const ligacao = page.locator('[data-par="vizinho-alfa,vizinho-beta"]');
+  await expect(ligacao).toHaveText(String(n));
+  await expect(page.getByRole("region", { name: "Provas lado a lado" })).toHaveCount(0);
+  await semSobra(page);
+  await fotoNosTemas(page, "ligacoes");
+  await ligacao.click();
+  await expect(page).not.toHaveURL(/ver=|casos=/);
+  await expect(estado).toHaveText(total!);
 
   await page.getByRole("button", { name: "Linha do tempo" }).click();
   await expect(page).toHaveURL(/ver=tempo/);
