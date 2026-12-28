@@ -291,6 +291,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Selo digital de cartório deixa de ser lido como placa.** O trecho do meio de um selo de certidão (número, três letras e quatro dígitos, número) aparecia em **Identificadores citados** e no **Cruzamento entre casos** como placa de veículo. Para sair dos casos já lidos, rode a leitura de identificadores de novo (Central de processamento, etapa **Identificadores**) e depois **Indexar para o cruzamento entre casos**, em cada caso.
 - **Planilhas: texto apreendido não vira mais fórmula.** Na planilha do relatório e na exportação em XLSX da lista de itens, uma mensagem que começasse com `=` era gravada como fórmula, e o Excel mostrava um resultado ou um erro no lugar do que foi escrito. Agora sai sempre o texto original, sem nenhum caractere a mais.
 - **Claude (MCP): um caso em disco desligado não derruba mais a lista de casos.** Antes, `listar_casos` falhava inteira; agora o caso é pulado e a resposta diz quantos estão indisponíveis, sem mostrar pastas.
 - **Leitor no celular: voltaram a Relevância e as ações de copiar e exportar.** A folha de ajustes da conversa não mostrava o seletor de relevância nem **Copiar para o Word**, **Salvar em PDF** e **Exportar…**. E, com um filtro ligado, o rodapé passa a avisar quantas mensagens estão à mostra, com um botão para tirar o filtro. No computador nada muda.

@@ -49,6 +49,37 @@ def test_falsos_positivos(texto):
     assert _tipos(texto) == []
 
 
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Selo Digital: 123456.ABC1234.56789 Consulte a autenticidade",
+        "certidão: 123456. ABC1234. 56789",
+        "123456.ABC1234,56789",
+        "Selo Digital:\n12345 6.ABC1D23.56789",
+        "Selo Digital: 123456. ABC1234. 008:",
+        "Selo Digital: 123456.ABC1234\nEmolumentos: R$ 5,00",
+        "selo 123456 ABC1234 56789",
+    ],
+)
+def test_selo_de_cartorio_nao_e_placa(texto):
+    assert "placa" not in {t for t, _ in _tipos(texto)}
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "BA00123456, ABC1234, 65992",
+        "BA00123456 ABC1234\n65992",
+        "AIT 123456 - ABC1D23 - 7030",
+        "1. ABC1234 liberado",
+        "placa 1.ABC1234.56789",
+        "Selo de vistoria do carro ABC1234",
+    ],
+)
+def test_placa_entre_numeros_continua_placa(texto):
+    assert [v for t, v in _tipos(texto) if t == "placa"] in (["ABC1234"], ["ABC1D23"])
+
+
 def test_cada_tipo():
     t = (
         "fixo (27) 3322-1100 · CPF 529.982.247-25 · CNPJ 11.222.333/0001-81 · "

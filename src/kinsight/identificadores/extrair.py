@@ -11,7 +11,8 @@ protocolos, linhas digitáveis de boleto, códigos de pedido. Por isso:
 - **telefone** só com DDD que existe; fixo só quando vem formatado (com parênteses, espaço ou hífen) — dez
   dígitos colados são mais vezes conta ou protocolo; celular colado vale (começa por 9 depois do DDD);
 - **placa** em maiúsculas ou com hífen, ou com "placa"/"carro"/"moto"/"veículo" logo antes (em minúsculas e
-  colada, "abc1234" é mais vezes senha ou código);
+  colada, "abc1234" é mais vezes senha ou código). O miolo de **selo digital de cartório**
+  (``123456.ABC1234.56789``, lido por OCR em certidões) tem o desenho de uma placa e não é uma;
 - **chave aleatória** (UUID) fora de link;
 - nenhum número colado em outro número (``(?<!\\d)``/``(?!\\d)``) e nada dentro de um link além do próprio link —
   menos o ``wa.me/<número>``, que é um telefone;
@@ -29,7 +30,7 @@ from dataclasses import dataclass
 from kinsight.ingest.paths import format_phone, uf_from_number
 from kinsight.ingest.sobreposicao import chave_telefone
 
-VERSAO = "2"
+VERSAO = "3"
 
 TIPOS = ("telefone", "cpf", "cnpj", "chave_aleatoria", "email", "placa", "rastreio", "link", "imei")
 ROTULOS = {
@@ -124,6 +125,14 @@ _TEL = re.compile(
 )
 _PLACA = re.compile(r"(?i)(?<![\w-])([a-z]{3})(-?)(\d[a-z0-9]\d{2})(?![\w-])")
 _CONTEXTO_PLACA = re.compile(r"(?i)(placa|carro|moto|ve[ií]culo|caminh[aã]o|pickup|picape)\W{0,3}(\w+\W+){0,2}$")
+# Selo digital: número e ponto antes, pontuação e número depois. Vírgula antes não serve de sinal, nem só espaço:
+# as listas de autuações e de pátio trazem placas de verdade entre outros números. Quando o OCR quebra o formato
+# (ponto perdido, final cortado), vale a palavra "selo" pouco antes com um número colado ao trecho.
+_SELO_ANTES = re.compile(r"\d ?\. ?$")
+_SELO_DEPOIS = re.compile(r" ?[.,] ?\d{3}")
+_CONTEXTO_SELO = re.compile(r"(?i)\bselo\b")
+_NUMERO_ANTES = re.compile(r"\d[^\w\n]{0,3}$")
+_NUMERO_DEPOIS = re.compile(r"[^\w\n]{0,3}\d")
 _RASTREIO = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}\d{9}[A-Z]{2})(?![A-Za-z0-9])")
 _IMEI = re.compile(r"(?<![\d-])(\d{2})[\s-]?(\d{6})[\s-]?(\d{6})[\s-]?(\d)(?![\d-])")
 _CONTEXTO_IMEI = re.compile(r"(?i)imei\W{0,5}(\w+\W+){0,2}$")
@@ -153,6 +162,13 @@ def _telefone(m: re.Match) -> str | None:
     elif numero[0] not in "2345" or not formatado:  # fixo: só formatado
         return None
     return chave_telefone("55" + ddd + numero)
+
+
+def _selo_de_cartorio(texto: str, ini: int, fim: int) -> bool:
+    antes = texto[max(0, ini - 60) : ini]
+    if _SELO_ANTES.search(antes) and _SELO_DEPOIS.match(texto, fim):
+        return True
+    return bool(_CONTEXTO_SELO.search(antes) and (_NUMERO_ANTES.search(antes) or _NUMERO_DEPOIS.match(texto, fim)))
 
 
 def extrair(texto: str | None) -> list[Achado]:
@@ -211,7 +227,7 @@ def extrair(texto: str | None) -> list[Achado]:
             continue
         maiuscula = m.group(1).isupper() and m.group(3).upper() == m.group(3)
         contexto = _CONTEXTO_PLACA.search(texto[max(0, m.start() - 40) : m.start()])
-        if maiuscula or m.group(2) or contexto:
+        if contexto or ((maiuscula or m.group(2)) and not _selo_de_cartorio(texto, *m.span())):
             out.append(Achado("placa", bruto, (m.group(1) + m.group(3)).upper(), *m.span()))
     for m in _RASTREIO.finditer(texto):
         if _fora(ocupado, *m.span()):
