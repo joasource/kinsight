@@ -143,29 +143,44 @@ def _examinar_chaves(
     sugestoes: bool,
     ignoradas: set,
     decididos: dict,
-) -> tuple[list[Achado], Counter]:
-    """A varredura dos índices: os achados na ordem padrão e, contadas por ``(tipo, força, força sem ocultar,
-    sinal)``, as chaves de que algo foi ocultado."""
+    por_par: bool = False,
+) -> tuple[list[Achado], Counter, Counter]:
+    """A varredura dos índices: os achados na ordem padrão; contadas por ``(tipo, força, força sem ocultar,
+    sinal)``, as chaves de que algo foi ocultado; e, com ``por_par``, o que cada par de casos teria se fosse
+    cruzado sozinho, contado por ``(i, j, tipo, força, papéis, confirmada)``."""
     ids = [s.caso.id for s in dentro]
     achados: list[Achado] = []
     escondidas: Counter = Counter()
+    pares: Counter = Counter()
     decididas = {k[2:] for k in decididos}
     # fora as chaves com decisão, o julgamento só depende do tipo e de (caso, papel, sinal) de cada linha, que se
     # repetem aos milhares: julgar uma vez por combinação poupa a maior parte do tempo em casos grandes
     julgados: dict[tuple, tuple] = {}
+
+    def julgar(tipo: str, chave: str, linhas: list[tuple]) -> tuple:
+        if (tipo, chave) in decididas:
+            return _julgar(tipo, chave, linhas, ids, decididos, circulacao, sugestoes)
+        padrao = (tipo, *[(x[2], x[3][0], x[3][5]) for x in linhas])
+        if (v := julgados.get(padrao)) is None:
+            v = julgados[padrao] = _julgar(tipo, chave, linhas, ids, decididos, circulacao, sugestoes)
+        return v
+
     juntas = heapq.merge(*(_linhas(s.conn, i, tipos) for i, s in enumerate(dentro)))
     for par, grupo in groupby(juntas, key=itemgetter(0, 1)):
         linhas = list(grupo)
         if linhas[0][2] == linhas[-1][2] or par in ignoradas:  # de um caso só (a ordem é por caso)
             continue
         tipo, chave = par
-        padrao = (tipo, *[(x[2], x[3][0], x[3][5]) for x in linhas])
-        v = None if par in decididas else julgados.get(padrao)
-        if v is None:
-            v = _julgar(tipo, chave, linhas, ids, decididos, circulacao, sugestoes)
-            if par not in decididas:
-                julgados[padrao] = v
+        v = julgar(tipo, chave, linhas)
         rank, casos, contam, papeis, confirmado, bruto, sinal = v
+        if por_par:
+            # cada par é julgado só com as linhas dos dois: sem os demais, a força, os papéis, a decisão e o que se
+            # oculta podem ser outros (e a chave oculta no conjunto pode aparecer no par)
+            presentes = sorted({x[2] for x in linhas})
+            for i, j in combinations(presentes, 2):
+                do_par = v if len(presentes) == 2 else julgar(tipo, chave, [x for x in linhas if x[2] in (i, j)])
+                if do_par[0] is not None:
+                    pares[i, j, tipo, do_par[0], do_par[3], do_par[4]] += 1
         if bruto is not None:
             escondidas[tipo, rank, bruto, sinal] += 1
         if rank is None:
@@ -180,7 +195,7 @@ def _examinar_chaves(
                 ultima = u_
         achados.append(Achado(tipo, chave, rank, casos, itens, papeis, confirmado, primeira, ultima))
     achados.sort(key=_ordem_padrao)
-    return achados, escondidas
+    return achados, escondidas, pares
 
 
 def _contar(achados: list[Achado], escondidas: Counter, tipos: tuple[str, ...], minimo: int) -> tuple[dict, dict]:
@@ -206,7 +221,7 @@ def _varrer(
     decididos: dict,
 ) -> tuple[list[tuple], dict, dict]:
     """Para a planilha: ``(ordem, totais, ocultos)`` sem os filtros da tela; cada ``ordem`` termina em tipo e chave."""
-    achados, escondidas = _examinar_chaves(dentro, tipos, circulacao, sugestoes, ignoradas, decididos)
+    achados, escondidas, _ = _examinar_chaves(dentro, tipos, circulacao, sugestoes, ignoradas, decididos)
     totais, ocultos = _contar(achados, escondidas, tipos, minimo)
     return [_ordem_padrao(a) for a in achados if a.forca >= minimo], totais, ocultos
 
@@ -249,6 +264,50 @@ def _facetas(achados: list[Achado], filtros: dict) -> dict:
         "papeis": contar("papeis", PAPEIS, lambda a: a.papeis, False),
         "decisoes": contar("decisoes", DECISOES_FILTRO, lambda a: (DECISOES_FILTRO[a.confirmado],), True),
     }
+
+
+def _matriz(
+    dentro: list[Situacao],
+    pares: Counter,
+    ranks: set[int],
+    tipos: tuple[str, ...],
+    papeis: list[str] | None,
+    decisao: str | None,
+    foco: str | None,
+) -> list[dict]:
+    """Por par de casos, quantas chaves o cruzamento só dos dois traria com os mesmos filtros, e de que tipos."""
+    por_par: dict[tuple[int, int], Counter] = {}
+    for (i, j, tipo, rank, papeis_par, confirmado), n in pares.items():
+        if (
+            rank in ranks
+            and (not tipos or tipo in tipos)
+            and (not papeis or not papeis_par.isdisjoint(papeis))
+            and (not decisao or DECISOES_FILTRO[confirmado] == decisao)
+            and (not foco or foco in (dentro[i].caso.slug, dentro[j].caso.slug))
+        ):
+            por_par.setdefault((i, j), Counter())[tipo] += n
+    return [
+        {
+            "casos": [dentro[i].caso.slug, dentro[j].caso.slug],
+            "n": sum(c.values()),
+            "tipos": [{"valor": t, "n": c[t]} for t in TIPOS if c[t]],
+        }
+        for (i, j), c in sorted(por_par.items())
+    ]
+
+
+def _periodo(achados: list[Achado]) -> dict:
+    """De quando a quando vai o resultado. ``inicio``/``fim`` deixam fora 2% de cada ponta: datas absurdas de
+    arquivos (1970, 1980) espremeriam o gráfico."""
+    primeiras = sorted(a.primeira for a in achados if a.primeira is not None)
+    ultimas = sorted(a.ultima for a in achados if a.ultima is not None)
+    if not primeiras or not ultimas:
+        return dict.fromkeys(("inicio", "fim", "primeira", "ultima"))
+    inicio = primeiras[(len(primeiras) - 1) * 2 // 100]
+    fim = ultimas[-((len(ultimas) - 1) * 2 // 100) - 1]
+    if inicio >= fim:  # um instante só: um dia para cada lado
+        inicio, fim = inicio - 86_400, max(inicio, fim) + 86_400
+    return {"inicio": inicio, "fim": fim, "primeira": primeiras[0], "ultima": ultimas[-1]}
 
 
 def _mesma_extracao(dentro: list[Situacao]) -> list[dict]:
@@ -329,7 +388,8 @@ def cruzar(
 
     ``forcas`` (lista exata) substitui ``forca_min``; ``papeis``, ``decisao``, ``foco`` (só o que este caso tem em
     comum com outros) e a ordenação agem sobre o resultado, sem varrer os índices de novo. ``facetas``: quantas
-    chaves cada valor de filtro daria. ``totais`` e ``ocultos`` não mudam com esses filtros.
+    chaves cada valor de filtro daria, a ``matriz`` de cada par de casos e o ``periodo`` do resultado inteiro.
+    ``totais`` e ``ocultos`` não mudam com esses filtros.
 
     ``escopo`` e ``barreira``: ver ``elegiveis.participantes``. ``podar`` encurta a resposta no lugar antes da
     auditoria, para ela registrar só o que de fato sai."""
@@ -374,7 +434,7 @@ def cruzar(
         ids = [s.caso.id for s in dentro]
         ignoradas = decisoes.chaves_ignoradas(inst)
         decididos = decisoes.decisoes_entre(inst, ids) if ids else {}
-        achados, escondidas = [], Counter()
+        achados, escondidas, pares = [], Counter(), Counter()
         if len(dentro) > 1:
             opcoes = (incluir_circulacao, incluir_sugestoes)
             memo = (
@@ -388,12 +448,12 @@ def cruzar(
                 if guardado:
                     _cache.move_to_end(memo)
             if not guardado:
-                guardado = _examinar_chaves(dentro, (), *opcoes, ignoradas, decididos)
+                guardado = _examinar_chaves(dentro, (), *opcoes, ignoradas, decididos, True)
                 with _trava:
                     _cache[memo] = guardado
                     while len(_cache) > MAX_CACHE:
                         _cache.popitem(last=False)
-            achados, escondidas = guardado
+            achados, escondidas, pares = guardado
         totais, ocultos = _contar(achados, escondidas, tipos_, min(ranks))
         if foco:
             posicao = next((i for i, s in enumerate(dentro) if s.caso.slug == foco), None)
@@ -450,6 +510,8 @@ def cruzar(
         }
         if facetas:
             resposta["facetas"] = _facetas(achados, por_campo)
+            resposta["matriz"] = _matriz(dentro, pares, ranks, tipos_, papeis, decisao, foco)
+            resposta["periodo"] = _periodo(ordem)
         if podar:
             podar(resposta)
         saiu = {s.caso.slug: [] for s in dentro}

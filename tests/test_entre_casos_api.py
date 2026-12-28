@@ -77,6 +77,7 @@ def test_filtros_da_mesa(api, cena):
     r = api.get("/api/entre-casos", params=params)
     assert r.status_code == 200, r.text
     assert r.json()["total"] >= 1 and r.json()["facetas"]["tipos"]
+    assert r.json()["matriz"][0]["casos"] == ["alfa", "beta"] and r.json()["periodo"]["inicio"]
     for errado in ("forcas", "papeis", "decisao", "ordenar", "direcao"):
         r = api.get("/api/entre-casos", params={errado: "outro"})
         assert r.status_code == 400 and "inválid" in r.json()["detail"], errado

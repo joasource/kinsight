@@ -16185,6 +16185,20 @@
             "title": "Limite",
             "type": "integer"
           },
+          "matriz": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ParNaMatriz"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matriz"
+          },
           "ocultos": {
             "$ref": "#/components/schemas/Ocultos"
           },
@@ -16198,6 +16212,16 @@
             },
             "title": "Pares Mesma Extracao",
             "type": "array"
+          },
+          "periodo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodoDoCruzamento"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "totais": {
             "$ref": "#/components/schemas/TotaisPorForca"
@@ -44410,6 +44434,35 @@
         "title": "ParFontes",
         "type": "object"
       },
+      "ParNaMatriz": {
+        "properties": {
+          "casos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "tipos": {
+            "items": {
+              "$ref": "#/components/schemas/ContagemDoFiltro"
+            },
+            "title": "Tipos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "casos",
+          "n",
+          "tipos"
+        ],
+        "title": "ParNaMatriz",
+        "type": "object"
+      },
       "ParaRotular": {
         "description": "Item a rotular, sem a nota da IA.",
         "properties": {
@@ -46414,6 +46467,62 @@
           "ate"
         ],
         "title": "Periodo",
+        "type": "object"
+      },
+      "PeriodoDoCruzamento": {
+        "properties": {
+          "fim": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "primeira": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeira"
+          },
+          "ultima": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima"
+          }
+        },
+        "required": [
+          "inicio",
+          "fim",
+          "primeira",
+          "ultima"
+        ],
+        "title": "PeriodoDoCruzamento",
         "type": "object"
       },
       "PeriodoRede": {
@@ -89043,13 +89152,13 @@
             }
           },
           {
-            "description": "Também quantas chaves cada filtro daria",
+            "description": "Também quantas chaves cada filtro daria, a matriz e o período",
             "in": "query",
             "name": "facetas",
             "required": false,
             "schema": {
               "default": false,
-              "description": "Também quantas chaves cada filtro daria",
+              "description": "Também quantas chaves cada filtro daria, a matriz e o período",
               "title": "Facetas",
               "type": "boolean"
             }

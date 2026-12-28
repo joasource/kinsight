@@ -65,7 +65,9 @@ def cruzar(
     foco: Annotated[str | None, Query(description="Só o que este caso tem em comum com outros")] = None,
     ordenar: Annotated[str, Query(description="forca, dado, tipo, itens, casos, primeira ou ultima")] = "forca",
     direcao: Annotated[str | None, Query(description="asc ou desc")] = None,
-    facetas: Annotated[bool, Query(description="Também quantas chaves cada filtro daria")] = False,
+    facetas: Annotated[
+        bool, Query(description="Também quantas chaves cada filtro daria, a matriz e o período")
+    ] = False,
 ) -> dict:
     """O que os casos têm em comum, da coincidência mais forte para a mais fraca."""
     return _executar(

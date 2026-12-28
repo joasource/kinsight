@@ -33,7 +33,9 @@ function Avisos({ r }: { r: CruzamentoEntreCasos }) {
 export function Celular() {
   const { admin } = useAuth();
   const [sp, setSp] = useSearchParams();
-  const e = lerEscolhas(sp);
+  const lido = lerEscolhas(sp);
+  // link vindo do computador: a matriz e a linha do tempo não existem aqui
+  const e: Escolhas = { ...lido, ver: lido.ver === "mensagens" ? "mensagens" : "chaves" };
   const mudar = (m: Partial<Escolhas>) => setSp((p) => comEscolhas(p, m), { replace: true });
   const [texto, setTexto] = useState("");
   const [verIgnorados, setVerIgnorados] = useState(false);

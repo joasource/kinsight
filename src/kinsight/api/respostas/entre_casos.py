@@ -104,6 +104,19 @@ class FacetasDoCruzamento(Resposta):
     decisoes: list[ContagemDoFiltro]
 
 
+class ParNaMatriz(Resposta):
+    casos: list[str]  # os dois slugs
+    n: int  # o total do cruzamento só destes dois, com os mesmos filtros
+    tipos: list[ContagemDoFiltro]
+
+
+class PeriodoDoCruzamento(Resposta):
+    inicio: int | None  # sem os 2% de datas mais antigas
+    fim: int | None  # sem os 2% mais recentes
+    primeira: int | None
+    ultima: int | None
+
+
 class CruzamentoEntreCasos(Resposta):
     aviso: str
     casos: list[CasoParticipante]
@@ -116,6 +129,8 @@ class CruzamentoEntreCasos(Resposta):
     offset: int
     chaves: list[ChaveCruzada]
     facetas: FacetasDoCruzamento | None = None
+    matriz: list[ParNaMatriz] | None = None
+    periodo: PeriodoDoCruzamento | None = None
 
 
 class AnexoDaProva(Resposta):

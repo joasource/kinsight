@@ -13,6 +13,8 @@ import { AVISO, casosEscolhidos, comEscolhas, type Escolhas, lerEscolhas, plural
 import { Descartados } from "./Descartados";
 import { Filtros } from "./Filtros";
 import { Ignorados } from "./Ignorados";
+import { LinhaTempo } from "./LinhaTempo";
+import { Matriz } from "./Matriz";
 import { type Comparando, Mensagens, SEM_COMPARACAO } from "./Mensagens";
 import { Planilha } from "./Planilha";
 import { Provas } from "./Provas";
@@ -23,10 +25,12 @@ import { Tabela } from "./Tabela";
 const POR_PAGINA = 100;
 const ABAS = [
   { valor: "chaves", rotulo: "Tabela" },
+  { valor: "matriz", rotulo: "Matriz" },
+  { valor: "tempo", rotulo: "Linha do tempo" },
   { valor: "mensagens", rotulo: "Mensagens em comum" },
 ] as const;
 
-/** A mesa do computador: filtros à esquerda, a tabela no meio e as provas embaixo. A página não rola. */
+/** A mesa do computador: filtros à esquerda, o resultado no meio e as provas embaixo. A página não rola. */
 export function Mesa() {
   const { admin } = useAuth();
   const [sp, setSp] = useSearchParams();
@@ -41,6 +45,8 @@ export function Mesa() {
   const casosQ = useQuery({ queryKey: ["entre-casos-casos"], queryFn: () => api.get<CasoDoCruzamento[]>("/entre-casos/casos") });
   const casos = casosQ.data ?? [];
   const participantes = casos.filter((c) => c.participa);
+  // a tabela, a matriz e a linha do tempo leem a mesma consulta: trocar de aba não cruza (nem audita) de novo
+  const cruzamento = e.ver !== "mensagens";
   const escolhidos = casosEscolhidos(
     e,
     participantes.map((c) => c.slug),
@@ -70,7 +76,7 @@ export function Mesa() {
   const q = useQuery({
     queryKey: ["entre-casos-cruzar", versao, params],
     queryFn: () => api.get<CruzamentoEntreCasos>("/entre-casos", params),
-    enabled: cruzar && e.ver === "chaves",
+    enabled: cruzar && cruzamento,
     staleTime: Infinity,
     retry: false,
     placeholderData: keepPreviousData,
@@ -83,6 +89,17 @@ export function Mesa() {
     if (alem) setSp((p) => comEscolhas(p, { pagina: ultima }), { replace: true });
   }, [alem, ultima, setSp]);
   const nomeDoFoco = participantes.find((c) => c.slug === foco)?.nome;
+  // na matriz, um par pode ter em comum o que o cruzamento de todos oculta
+  const vazio = !!r && (e.ver === "matriz" ? !r.matriz?.length : r.chaves.length === 0);
+  /** Da matriz para a tabela só com aqueles dois casos; o par que é o conjunto inteiro é o mesmo que todos. */
+  const escolherPar = (par: string[], tipo?: string) =>
+    mudar({
+      casos: par.length === participantes.length ? [] : par,
+      fora: [],
+      chave: null,
+      ver: "chaves",
+      ...(tipo ? { tipos: [tipo] } : {}),
+    });
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -147,7 +164,7 @@ export function Mesa() {
             </div>
           ) : (
             <div className="flex min-h-0 flex-1">
-              {e.ver === "chaves" && <Filtros e={e} r={r} mudar={mudar} />}
+              {cruzamento && <Filtros e={e} r={r} mudar={mudar} />}
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="flex flex-none flex-wrap items-center gap-1 border-b border-border px-3 py-1">
                   {ABAS.map((a) => (
@@ -161,7 +178,7 @@ export function Mesa() {
                       {a.rotulo}
                     </button>
                   ))}
-                  {e.ver === "chaves" && r && (
+                  {cruzamento && r && (
                     <span className="ml-auto text-xs text-muted" role="status">
                       {plural(r.total, "chave em comum", "chaves em comum")}
                       {nomeDoFoco && ` entre ${nomeDoFoco} e os outros`}
@@ -191,15 +208,22 @@ export function Mesa() {
                           <div className="p-4">
                             <Erro erro={q.error} />
                           </div>
-                        ) : r && r.chaves.length === 0 ? (
+                        ) : r && vazio ? (
                           <Vazio titulo="Nada em comum com esses filtros">
                             {!e.forcas.includes("fraca") && r.totais.fraca > 0 && "Há coincidências fracas: marque Fraca para vê-las."}
                           </Vazio>
                         ) : (
-                          r && <Tabela r={r} casos={casos} e={e} mudar={mudar} />
+                          r &&
+                          (e.ver === "matriz" ? (
+                            <Matriz r={r} casos={casos} foco={foco} onPar={escolherPar} />
+                          ) : e.ver === "tempo" ? (
+                            <LinhaTempo r={r} casos={casos} e={e} mudar={mudar} />
+                          ) : (
+                            <Tabela r={r} casos={casos} e={e} mudar={mudar} />
+                          ))
                         )}
                       </div>
-                      {r && r.total > POR_PAGINA && (
+                      {e.ver !== "matriz" && r && r.total > POR_PAGINA && (
                         <nav className="flex flex-none items-center justify-center gap-3 border-t border-border py-1 text-xs" aria-label="Páginas">
                           <button type="button" className="btn py-1 text-xs" disabled={e.pagina <= 1} onClick={() => mudar({ pagina: e.pagina - 1 })}>
                             Anterior
@@ -218,12 +242,14 @@ export function Mesa() {
                         </nav>
                       )}
                     </div>
-                    <Provas
-                      consulta={e.chave ? { chave: e.chave, casos: escolha, sugestoes: e.sugestoes, versao } : null}
-                      escrita={new Set(casos.filter((c) => c.nivel === "escrita").map((c) => c.slug))}
-                      admin={admin}
-                      onFechar={() => mudar({ chave: null })}
-                    />
+                    {e.ver !== "matriz" && (
+                      <Provas
+                        consulta={e.chave ? { chave: e.chave, casos: escolha, sugestoes: e.sugestoes, versao } : null}
+                        escrita={new Set(casos.filter((c) => c.nivel === "escrita").map((c) => c.slug))}
+                        admin={admin}
+                        onFechar={() => mudar({ chave: null })}
+                      />
+                    )}
                   </>
                 )}
               </div>
