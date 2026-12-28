@@ -157,7 +157,10 @@ function UmaChave({ c, r, escrita, admin }: { c: ChaveComProvas; r: OndeAparece;
   const [motivo, setMotivo] = useState("");
   const info = new Map(r.casos.map((x) => [x.slug, x]));
   const nome = (s: string) => info.get(s)?.nome ?? s;
-  const refazer = () => Promise.all(["entre-casos-cruzar", "entre-casos-chave", "entre-casos-ignorados"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+  const refazer = () =>
+    Promise.all(
+      ["entre-casos-cruzar", "entre-casos-chave", "entre-casos-ignorados", "entre-casos-descartados"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+    );
   const erro = (e: unknown) => toast(e instanceof Error ? e.message : "Erro", "erro");
   const decidir = useMutation({
     mutationFn: (b: { casos: string[]; decisao: "confirmado" | "descartado" | null; nota: string | null }) =>

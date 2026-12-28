@@ -3056,6 +3056,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/entre-casos/descartados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descartados
+         * @description O que foi descartado entre dois casos que o usuário acessa.
+         */
+        get: operations["descartados_api_entre_casos_descartados_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/entre-casos/ignorados": {
         parameters: {
             query?: never;
@@ -9194,6 +9214,13 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** CasoDoPar */
+        CasoDoPar: {
+            /** Nome */
+            nome: string;
+            /** Slug */
+            slug: string;
+        };
         /** CasoFora */
         CasoFora: {
             /** Nome */
@@ -9436,6 +9463,25 @@ export interface components {
             tipo: string;
             /** Uso */
             uso: string;
+        };
+        /** ChaveDescartada */
+        ChaveDescartada: {
+            /** Casos */
+            casos: components["schemas"]["CasoDoPar"][];
+            /** Chave */
+            chave: string;
+            /** Decidido Em */
+            decidido_em: string;
+            /** Decidido Por */
+            decidido_por: string | null;
+            /** Exibir */
+            exibir: string;
+            /** Nota */
+            nota: string | null;
+            /** Pode Desfazer */
+            pode_desfazer: boolean;
+            /** Tipo */
+            tipo: string;
         };
         /** ChaveIgnorada */
         ChaveIgnorada: {
@@ -32962,6 +33008,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    descartados_api_entre_casos_descartados_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaveDescartada"][];
                 };
             };
         };

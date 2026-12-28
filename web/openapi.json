@@ -9183,6 +9183,24 @@
         "title": "CasoDoPainel",
         "type": "object"
       },
+      "CasoDoPar": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "nome"
+        ],
+        "title": "CasoDoPar",
+        "type": "object"
+      },
       "CasoFora": {
         "properties": {
           "nome": {
@@ -9831,6 +9849,71 @@
           "pares"
         ],
         "title": "ChaveCruzada",
+        "type": "object"
+      },
+      "ChaveDescartada": {
+        "properties": {
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoDoPar"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "decidido_em": {
+            "title": "Decidido Em",
+            "type": "string"
+          },
+          "decidido_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decidido Por"
+          },
+          "exibir": {
+            "title": "Exibir",
+            "type": "string"
+          },
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "pode_desfazer": {
+            "title": "Pode Desfazer",
+            "type": "boolean"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "chave",
+          "exibir",
+          "casos",
+          "nota",
+          "decidido_por",
+          "decidido_em",
+          "pode_desfazer"
+        ],
+        "title": "ChaveDescartada",
         "type": "object"
       },
       "ChaveIgnorada": {
@@ -88964,6 +89047,31 @@
           }
         },
         "summary": "Decidir",
+        "tags": [
+          "entre-casos"
+        ]
+      }
+    },
+    "/api/entre-casos/descartados": {
+      "get": {
+        "description": "O que foi descartado entre dois casos que o usuário acessa.",
+        "operationId": "descartados_api_entre_casos_descartados_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChaveDescartada"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Descartados",
         "tags": [
           "entre-casos"
         ]

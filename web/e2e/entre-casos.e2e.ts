@@ -87,6 +87,27 @@ test("cruzamento entre casos: lista, provas, abrir no caso, decidir, ignorar e e
   await par.getByRole("button", { name: "Desfazer" }).click();
   await expect(par.getByRole("button", { name: "Confirmar" })).toBeVisible();
 
+  // Descartar tira da lista; a janela Descartados mostra a nota, leva às provas e devolve.
+  await par.getByRole("textbox").fill("Homônimo");
+  await par.getByRole("button", { name: "Descartar" }).click();
+  await expect(par).toContainText("Descartado pelo analista");
+  await janela.getByRole("button", { name: "Fechar" }).click();
+  await expect(chave).toHaveCount(0);
+  await page.getByRole("button", { name: "Descartados" }).click();
+  const descartado = janela.locator("[data-descartado^=telefone]");
+  await expect(descartado).toContainText("Vizinho Alfa e Vizinho Beta");
+  await expect(descartado).toContainText("Nota: Homônimo");
+  await semSobra(page);
+  await foto(page, "descartados");
+  await descartado.getByRole("button", { name: "Ver provas" }).click();
+  await expect(par).toContainText("Descartado pelo analista");
+  await janela.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Descartados" }).click();
+  await descartado.getByRole("button", { name: "Desfazer" }).click();
+  await expect(janela).toContainText("Nada descartado");
+  await janela.getByRole("button", { name: "Fechar" }).click();
+  await chave.getByRole("button", { name: "Ver provas" }).click();
+
   await janela.getByRole("button", { name: "Ignorar em todos os casos" }).click();
   await janela.getByRole("textbox", { name: "Motivo para ignorar" }).fill("Número de teste do órgão");
   await janela.getByRole("button", { name: "Ignorar", exact: true }).click();

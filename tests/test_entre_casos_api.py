@@ -71,6 +71,8 @@ def test_escrita(api, cena, inst):
     _entrar(api, "analista")
     assert api.post("/api/entre-casos/decisao", json=decisao, headers={"X-Kinsight": ""}).status_code == 403
     assert api.post("/api/entre-casos/decisao", json=decisao).json() == {"ok": True}
+    [d] = api.get("/api/entre-casos/descartados").json()
+    assert (f"{d['tipo']}:{d['chave']}", [c["slug"] for c in d["casos"]]) == (COMUM, ["alfa", "beta"])
     assert api.post("/api/entre-casos/decisao", json=decisao | {"decisao": None}).json() == {"ok": True}
     assert api.post("/api/entre-casos/decisao", json=decisao | {"decisao": None}).status_code == 404
     assert api.post("/api/entre-casos/decisao", json=decisao | {"casos": ["alfa", "gama"]}).status_code == 404
