@@ -15,7 +15,7 @@ from kinsight.entre_casos import auditoria, consulta, decisoes, elegiveis, mensa
 from kinsight.entre_casos.chaves import exibir
 from kinsight.entre_casos.forca import FORCAS
 from kinsight.entre_casos.prova import provas as ler_provas
-from kinsight.export import _limpa_xlsx
+from kinsight.export import _limpa_xlsx, so_texto
 from kinsight.export.markdown.formato import hora_local
 from kinsight.identificadores import ROTULOS as ROTULOS_IDENTIFICADOR
 from kinsight.versao import VERSAO_COMPLETA
@@ -47,7 +47,6 @@ DIFERENCAS = {
     "midia": "mídia num lado só",
     "transcricao": "transcrição num lado só",
 }
-_FORMULA = ("=", "+", "-", "@")
 _DATA_FIXA = datetime(1980, 1, 1)
 
 
@@ -64,9 +63,7 @@ def _aba(wb, titulo: str, cabecalho: list[str], linhas: list[list], larguras: li
     for n, linha in enumerate([cabecalho, *(linhas or [["(sem itens)"]])], 1):
         for col, valor in enumerate(linha, 1):
             c = ws.cell(row=n, column=col, value=_limpa_xlsx(valor))
-            if isinstance(c.value, str) and c.value.startswith(_FORMULA):
-                c.data_type = "s"  # texto apreendido nunca vira fórmula
-                c.quotePrefix = True
+            so_texto(c)
             if n == 1:
                 c.font = Font(bold=True, color="FFFFFF")
                 c.fill = PatternFill("solid", fgColor="1F2937")

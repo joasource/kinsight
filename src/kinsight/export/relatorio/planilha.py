@@ -8,7 +8,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from kinsight.export import _limpa_xlsx
+from kinsight.export import valor_celula
 from kinsight.export.relatorio.coleta import TELEMATICOS, Dados, onde_no_zip, partes_texto, rotulo_fato, texto_ajustes
 from kinsight.export.relatorio.copias import copias_do_item
 from kinsight.identificadores import ROTULOS as ROTULOS_IDENTIFICADOR
@@ -59,7 +59,7 @@ def _aba(
         c.fill = PatternFill("solid", fgColor="1F2937")
         ws.column_dimensions[get_column_letter(i)].width = (larguras or {}).get(nome, 16)
     for linha in linhas:
-        ws.append([_limpa_xlsx(v) for v in linha.values()])
+        ws.append([valor_celula(ws, v) for v in linha.values()])
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
     for nome in quebra:
