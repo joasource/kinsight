@@ -6,10 +6,13 @@ import { Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api } from "@/api/client";
 import type { CasoDoPainel, ChaveToken, PainelTokens, TokenAcesso, UsoToken } from "@/api/types";
+import { BotaoAdmin } from "@/components/AdminAcoes";
+import { useModoAdmin } from "@/components/ModoAdmin";
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { copiarTexto } from "@/lib/copiar";
 import { data, dataHora, dicaUtc, fusoInstalacao } from "@/lib/format";
+import { inativo, useApagar } from "./tokensApagar";
+import { ChaveNova, GuiaLigar } from "./tokensLigar";
 
 const CURTO: Record<string, string> = {
   ler: "mensagens",
@@ -284,33 +287,6 @@ function FormToken({
   );
 }
 
-/** A chave aparece só aqui, uma vez: fica no estado da janela, nunca no cache de consultas. */
-function ChaveNova({ chave, onClose }: { chave: string; onClose: () => void }) {
-  const toast = useToast();
-  return (
-    <Modal titulo="Chave do token" onClose={onClose} largura="max-w-xl">
-      <div className="space-y-3">
-        <div className="text-sm">Copie agora. Por segurança, a chave não aparece de novo.</div>
-        <div data-chave className="select-all break-all rounded-lg border border-border-strong bg-surface-2 p-3 font-mono text-sm">
-          {chave}
-        </div>
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn" onClick={onClose}>
-            Já copiei
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={async () => ((await copiarTexto(chave)) ? toast("Chave copiada.") : toast("Não foi possível copiar: selecione a chave.", "erro"))}
-          >
-            Copiar
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 function Confirmar({
   titulo,
   texto,
@@ -416,7 +392,7 @@ function Autorizar({ caso, onClose }: { caso: CasoDoPainel; onClose: () => void 
 
 // ─── Seções ──────────────────────────────────────────────────────────────────
 
-const Titulo = ({ titulo, sub, children }: { titulo: string; sub: string; children?: ReactNode }) => (
+const Titulo = ({ titulo, sub, children }: { titulo: string; sub: ReactNode; children?: ReactNode }) => (
   <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
     <div className="min-w-0 flex-[1_1_280px]">
       <h2 className="text-base font-semibold">{titulo}</h2>
@@ -429,16 +405,34 @@ const Titulo = ({ titulo, sub, children }: { titulo: string; sub: string; childr
 type Janela =
   | { tipo: "form"; token: TokenAcesso | null }
   | { tipo: "chave"; chave: string }
+  | { tipo: "guia" }
   | { tipo: "revogar" | "trocar"; token: TokenAcesso }
   | { tipo: "autorizar"; caso: CasoDoPainel };
 
 function ListaTokens({ painel, abrir }: { painel: PainelTokens; abrir: (j: Janela) => void }) {
   const { mutacao } = useMudar();
   const suspensos = !!painel.mcp.suspensos_em;
+  const { apagar, janela } = useApagar();
+  const inativos = painel.tokens.filter(inativo);
   return (
     <section aria-label="Tokens">
-      <Titulo titulo="Tokens" sub="Mudar casos ou permissões vale na hora: o token continua o mesmo no Claude.">
+      <Titulo
+        titulo="Tokens"
+        sub={
+          <>
+            Mudar casos ou permissões vale na hora: o token continua o mesmo no Claude.{" "}
+            <button type="button" className="text-accent underline underline-offset-4" onClick={() => abrir({ tipo: "guia" })}>
+              Como ligar no Claude e no agy
+            </button>
+          </>
+        }
+      >
         <div className="flex flex-wrap gap-2">
+          {inativos.length > 0 && (
+            <BotaoAdmin perigo onClick={() => apagar({ tipo: "inativos", tokens: inativos })}>
+              Apagar todos os revogados e expirados
+            </BotaoAdmin>
+          )}
           <button className="btn" disabled={mutacao.isPending} onClick={() => mutacao.mutate(() => api.post("/tokens/suspender", { suspender: !suspensos }))}>
             {suspensos ? "Retomar todos" : "Suspender todos"}
           </button>
@@ -487,7 +481,12 @@ function ListaTokens({ painel, abrir }: { painel: PainelTokens; abrir: (j: Janel
                   </td>
                   <td>
                     {t.estado === "revogado" ? (
-                      <span className="text-muted">Não volta a funcionar</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-muted">Não volta a funcionar</span>
+                        <BotaoAdmin perigo onClick={() => apagar({ tipo: "token", token: t })}>
+                          Apagar
+                        </BotaoAdmin>
+                      </div>
                     ) : (
                       <div className="flex flex-wrap gap-1.5 xl:flex-nowrap">
                         <button className="btn text-xs" onClick={() => abrir({ tipo: "form", token: t })}>
@@ -506,6 +505,9 @@ function ListaTokens({ painel, abrir }: { painel: PainelTokens; abrir: (j: Janel
                         <button className="btn text-xs text-danger" onClick={() => abrir({ tipo: "revogar", token: t })}>
                           Revogar
                         </button>
+                        <BotaoAdmin perigo onClick={() => apagar({ tipo: "token", token: t })}>
+                          Apagar
+                        </BotaoAdmin>
                       </div>
                     )}
                   </td>
@@ -515,6 +517,7 @@ function ListaTokens({ painel, abrir }: { painel: PainelTokens; abrir: (j: Janel
           </table>
         )}
       </div>
+      {janela}
     </section>
   );
 }
@@ -623,7 +626,12 @@ function QuemLe({ painel, abrir }: { painel: PainelTokens; abrir: (j: Janela) =>
 }
 
 function Uso({ tokens }: { tokens: TokenAcesso[] }) {
-  const [filtro, setFiltro] = useState("todos");
+  const [escolhido, setFiltro] = useState("todos");
+  const { ativo } = useModoAdmin();
+  const { apagar, janela } = useApagar();
+  const doToken = tokens.find((t) => String(t.id) === escolhido);
+  // O token escolhido pode ter sido apagado: volta para todos.
+  const filtro = doToken || escolhido === "recusados" ? escolhido : "todos";
   const { data: uso, error } = useQuery({
     queryKey: ["tokens-uso", filtro],
     queryFn: () => api.get<UsoToken[]>("/tokens/uso", filtro === "recusados" ? { recusados: true } : filtro === "todos" ? {} : { token: filtro }),
@@ -631,18 +639,30 @@ function Uso({ tokens }: { tokens: TokenAcesso[] }) {
   return (
     <section aria-label="O que cada token leu">
       <Titulo titulo="O que cada token leu" sub="Os 100 registros mais recentes. Também fica na auditoria de cada caso consultado.">
-        <label className="flex-[0_1_240px] space-y-1">
-          <span className="label">Mostrar</span>
-          <select className="input w-full" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
-            <option value="todos">Todos os tokens</option>
-            <option value="recusados">Só recusas</option>
-            {tokens.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nome}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-end gap-2">
+          {filtro !== "todos" && !!uso?.length && (
+            <BotaoAdmin perigo onClick={() => apagar({ tipo: "registros", token: doToken, recusados: filtro === "recusados" })}>
+              Apagar os deste filtro
+            </BotaoAdmin>
+          )}
+          {(filtro !== "todos" || !!uso?.length) && (
+            <BotaoAdmin perigo onClick={() => apagar({ tipo: "registros" })}>
+              Apagar todos os registros
+            </BotaoAdmin>
+          )}
+          <label className="w-60 space-y-1">
+            <span className="label">Mostrar</span>
+            <select className="input w-full" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+              <option value="todos">Todos os tokens</option>
+              <option value="recusados">Só recusas</option>
+              {tokens.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </Titulo>
       {error ? (
         <Erro erro={error} />
@@ -661,6 +681,7 @@ function Uso({ tokens }: { tokens: TokenAcesso[] }) {
                   <th>Caso</th>
                   <th>O que fez</th>
                   <th>Itens lidos</th>
+                  {ativo && <th />}
                 </tr>
               </thead>
               <tbody>
@@ -682,6 +703,13 @@ function Uso({ tokens }: { tokens: TokenAcesso[] }) {
                       )}
                     </td>
                     <td>{u.n_itens}</td>
+                    {ativo && (
+                      <td className="text-right">
+                        <BotaoAdmin perigo onClick={() => apagar({ tipo: "registro", id: u.id })}>
+                          Apagar
+                        </BotaoAdmin>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -689,6 +717,7 @@ function Uso({ tokens }: { tokens: TokenAcesso[] }) {
           )}
         </div>
       )}
+      {janela}
     </section>
   );
 }
@@ -714,6 +743,7 @@ export function TokensTab() {
       <Uso tokens={painel.tokens} />
       {janela?.tipo === "form" && <FormToken painel={painel} token={janela.token} onClose={fechar} onChave={(chave) => setJanela({ tipo: "chave", chave })} />}
       {janela?.tipo === "chave" && <ChaveNova chave={janela.chave} onClose={fechar} />}
+      {janela?.tipo === "guia" && <GuiaLigar onClose={fechar} />}
       {janela?.tipo === "autorizar" && <Autorizar caso={janela.caso} onClose={fechar} />}
       {janela?.tipo === "revogar" && (
         <Confirmar

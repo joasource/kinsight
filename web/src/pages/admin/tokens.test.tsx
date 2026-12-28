@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PainelTokens, TokenAcesso } from "@/api/types";
 import { ToastProvider } from "@/components/ui";
@@ -7,6 +7,10 @@ import { Envoltorio, resposta } from "@/test/util";
 import { celula, TokensTab } from "./tokens";
 
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: { id: 1, login: "admin", papel: "admin" } }) }));
+const modo = vi.hoisted(() => ({ ativo: false }));
+vi.mock("@/components/ModoAdmin", () => ({
+  useModoAdmin: () => ({ ativo: modo.ativo, estado: { motivo: "limpeza" }, executar: (fn: (forcar: boolean) => Promise<unknown>) => fn(false) }),
+}));
 
 const TOKEN: TokenAcesso = {
   id: 2,
@@ -36,7 +40,11 @@ const PAINEL: PainelTokens = {
   tokens: [TOKEN],
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  cleanup();
+  modo.ativo = false;
+  vi.unstubAllGlobals();
+});
 
 describe("célula caso × token", () => {
   it("limitado alterna o caso; admin é fixo; sem autorização fica bloqueado", () => {
@@ -80,5 +88,56 @@ describe("aba Tokens", () => {
     fireEvent.click(screen.getByText("Criar token"));
     expect(await screen.findByText("kst_chave_de_teste")).toBeTruthy();
     expect(enviados).toEqual([{ nome: "Claude", tipo: "admin", dias: null, senha: "senha-forte-123", usuario: "admin" }]);
+  });
+
+  it("o guia abre pelo link, troca de programa e usa SUA_CHAVE", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => resposta(url.split("?")[0] === "/api/tokens" ? PAINEL : [])),
+    );
+    render(
+      <ToastProvider>
+        <TokensTab />
+      </ToastProvider>,
+      { wrapper: Envoltorio },
+    );
+    fireEvent.click(await screen.findByText("Como ligar no Claude e no agy"));
+    expect(screen.getByText(/claude mcp add -s user .*SUA_CHAVE/)).toBeTruthy();
+    fireEvent.click(screen.getByText("agy"));
+    expect(screen.getByText("agy mcp remove kinsight")).toBeTruthy();
+  });
+
+  it("apagar só aparece no modo administrador e envia o motivo", async () => {
+    const enviados: [string, unknown][] = [];
+    const painel = { ...PAINEL, tokens: [{ ...TOKEN, estado: "revogado" as const }] };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const caminho = url.split("?")[0];
+        if (init?.method === "POST") {
+          enviados.push([caminho, JSON.parse(init.body as string)]);
+          return resposta({ apagados: 1, registros: 0 });
+        }
+        return resposta(caminho === "/api/tokens" ? painel : caminho === "/api/tokens/uso/total" ? { registros: 3 } : []);
+      }),
+    );
+    const tela = () => (
+      <ToastProvider>
+        <TokensTab />
+      </ToastProvider>
+    );
+    render(tela(), { wrapper: Envoltorio });
+    await screen.findByText("Não volta a funcionar");
+    expect(screen.queryByText("Apagar")).toBeNull();
+    expect(screen.queryByText("Apagar todos os revogados e expirados")).toBeNull();
+    cleanup();
+
+    modo.ativo = true;
+    render(tela(), { wrapper: Envoltorio });
+    fireEvent.click(await screen.findByText("Apagar"));
+    expect(await screen.findByText(/3 registros/)).toBeTruthy();
+    expect(screen.getByText(/não dá para desfazer/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Apagar de vez"));
+    await waitFor(() => expect(enviados).toEqual([["/api/tokens/2/apagar", { motivo: "limpeza", sem_rastro: false }]]));
   });
 });

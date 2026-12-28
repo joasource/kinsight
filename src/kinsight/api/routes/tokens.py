@@ -11,14 +11,25 @@ from pydantic import BaseModel, Field
 
 from kinsight.api.deps import AuditGlobal, AuditorGlobal, Cfg, Inst, SoAdmin, client_ip
 from kinsight.api.respostas import Ok, contrato
-from kinsight.api.respostas.tokens import ChaveToken, PainelTokens, UsoToken
+from kinsight.api.respostas.tokens import (
+    ChaveToken,
+    PainelTokens,
+    TokensApagados,
+    TotalUso,
+    UsoApagado,
+    UsoToken,
+)
 from kinsight.api.routes.auth import _bloqueado, _falhou
+from kinsight.api.routes.controle import Acao, Modo
 from kinsight.auth import (
     MANTER,
     PERMISSOES_TOKEN,
     acessos_visiveis,
+    apagar_tokens,
+    apagar_uso,
     autenticar,
     casos_do_token,
+    contar_uso,
     criar_token,
     editar_token,
     listar_tokens,
@@ -138,6 +149,45 @@ def uso(
     limite: int = Query(100, ge=1, le=1000),
 ) -> list[dict]:
     return listar_uso(inst, token, recusados, limite)
+
+
+@router.get("/uso/total", **contrato(TotalUso))
+def total_uso(inst: Inst, _u=SoAdmin, token: int | None = None, recusados: bool = False) -> dict:
+    """Quantos registros há no filtro (a lista mostra só os mais recentes)."""
+    return {"registros": contar_uso(inst, token, recusados)}
+
+
+# ─── Apagar de vez (modo administrador) ──────────────────────────────────────
+# Estas rotas vêm antes de "/{token_id}/…": senão "uso" seria lido como número de token.
+
+
+class ApagarUso(Acao):
+    ids: list[int] | None = Field(default=None, min_length=1, max_length=1000)
+    token: int | None = None
+    recusados: bool = False
+
+
+def _apagar(fn, inst: sqlite3.Connection, m: Modo, body: Acao, **kw):
+    try:
+        return fn(inst, usuario=m.login, motivo=m.motivo(body.motivo), ip=m.ip, sem_rastro=body.sem_rastro, **kw)
+    except (LookupError, ValueError) as e:
+        raise _erro(e) from e
+
+
+@router.post("/uso/apagar", **contrato(UsoApagado))
+def apagar_registros(body: ApagarUso, inst: Inst, m: Modo) -> dict:
+    return {"apagados": _apagar(apagar_uso, inst, m, body, ids=body.ids, token_id=body.token, recusados=body.recusados)}
+
+
+@router.post("/apagar-inativos", **contrato(TokensApagados))
+def apagar_inativos(body: Acao, inst: Inst, m: Modo) -> dict:
+    """Todos os revogados e expirados."""
+    return _apagar(apagar_tokens, inst, m, body)
+
+
+@router.post("/{token_id}/apagar", **contrato(TokensApagados))
+def apagar(token_id: int, body: Acao, inst: Inst, m: Modo) -> dict:
+    return _apagar(apagar_tokens, inst, m, body, token_id=token_id)
 
 
 class NovoToken(BaseModel):

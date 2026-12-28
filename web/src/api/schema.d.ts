@@ -5758,6 +5758,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tokens/apagar-inativos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apagar Inativos
+         * @description Todos os revogados e expirados.
+         */
+        post: operations["apagar_inativos_api_tokens_apagar_inativos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tokens/casos/{slug}/autorizacao": {
         parameters: {
             query?: never;
@@ -5809,6 +5829,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tokens/uso/apagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apagar Registros */
+        post: operations["apagar_registros_api_tokens_uso_apagar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/uso/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Total Uso
+         * @description Quantos registros há no filtro (a lista mostra só os mais recentes).
+         */
+        get: operations["total_uso_api_tokens_uso_total_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tokens/{token_id}": {
         parameters: {
             query?: never;
@@ -5824,6 +5881,23 @@ export interface paths {
         head?: never;
         /** Editar */
         patch: operations["editar_api_tokens__token_id__patch"];
+        trace?: never;
+    };
+    "/api/tokens/{token_id}/apagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apagar */
+        post: operations["apagar_api_tokens__token_id__apagar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/tokens/{token_id}/pausar": {
@@ -7128,6 +7202,33 @@ export interface components {
              * @default false
              */
             sem_rastro: boolean;
+        };
+        /** ApagarUso */
+        ApagarUso: {
+            /**
+             * Forcar
+             * @default false
+             */
+            forcar: boolean;
+            /** Ids */
+            ids?: number[] | null;
+            /**
+             * Motivo
+             * @description Vazio = motivo da sessão.
+             */
+            motivo?: string | null;
+            /**
+             * Recusados
+             * @default false
+             */
+            recusados: boolean;
+            /**
+             * Sem Rastro
+             * @default false
+             */
+            sem_rastro: boolean;
+            /** Token */
+            token?: number | null;
         };
         /** ApagarVersao */
         ApagarVersao: {
@@ -23435,6 +23536,13 @@ export interface components {
             /** Ultimo Uso Em */
             ultimo_uso_em: string | null;
         };
+        /** TokensApagados */
+        TokensApagados: {
+            /** Apagados */
+            apagados: number;
+            /** Registros */
+            registros: number;
+        };
         /** TotaisComparacao */
         TotaisComparacao: {
             /** Chamadas */
@@ -23509,6 +23617,11 @@ export interface components {
         TotaisLados: {
             atual: components["schemas"]["TotaisComparacao"];
             candidata: components["schemas"]["TotaisComparacao"];
+        };
+        /** TotalUso */
+        TotalUso: {
+            /** Registros */
+            registros: number;
         };
         /** TransacaoPainel */
         TransacaoPainel: {
@@ -23814,6 +23927,11 @@ export interface components {
             normal: number | null;
             /** Rotulo */
             rotulo: string;
+        };
+        /** UsoApagado */
+        UsoApagado: {
+            /** Apagados */
+            apagados: number;
         };
         /** UsoIa */
         UsoIa: {
@@ -38627,6 +38745,39 @@ export interface operations {
             };
         };
     };
+    apagar_inativos_api_tokens_apagar_inativos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokensApagados"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     autorizar_api_tokens_casos__slug__autorizacao_post: {
         parameters: {
             query?: never;
@@ -38728,6 +38879,71 @@ export interface operations {
             };
         };
     };
+    apagar_registros_api_tokens_uso_apagar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApagarUso"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsoApagado"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    total_uso_api_tokens_uso_total_get: {
+        parameters: {
+            query?: {
+                token?: number | null;
+                recusados?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotalUso"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     editar_api_tokens__token_id__patch: {
         parameters: {
             query?: never;
@@ -38750,6 +38966,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apagar_api_tokens__token_id__apagar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Acao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokensApagados"];
                 };
             };
             /** @description Validation Error */
