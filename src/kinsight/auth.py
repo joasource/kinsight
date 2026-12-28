@@ -273,7 +273,7 @@ def acao_acesso(antes: str | None, depois: str | None) -> str:
 PREFIXO_TOKEN = "kst_"
 VALIDADE_TOKEN_DIAS = 90
 TIPOS_TOKEN = ("admin", "limitado")  # admin: tudo, em todos os casos, inclusive os que ainda vão existir
-# O que um token limitado pode fazer. "cruzar" ainda não tem ferramenta: a escolha fica guardada.
+# O que um token limitado pode fazer.
 PERMISSOES_TOKEN = {
     "ler": "Ler mensagens e itens",
     "imagens": "Ver imagens e vídeos",

@@ -6,11 +6,11 @@ from __future__ import annotations
 import contextlib
 import json
 import sqlite3
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass
 
 from kinsight.auth import nivel_acesso
-from kinsight.casos import Caso, CasoErro, abrir_caso_leitura, ler_config, listar_casos
+from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso_leitura, ler_config, listar_casos
 from kinsight.db import get_meta
 from kinsight.entre_casos import indice
 
@@ -29,13 +29,22 @@ class Situacao:
     fuso: str | None = None
     versao_indice: tuple = ()
     conn: sqlite3.Connection | None = None
+    config: ConfigCaso | None = None
+    esquema: int = 0
 
-    def motivo_fora(self, dispensar_autorizacao: bool = False) -> str | None:
+    def motivo_fora(
+        self,
+        dispensar_autorizacao: bool = False,
+        barreira: Callable[[ConfigCaso], bool] | None = None,
+        precisa_indice: bool = True,
+    ) -> str | None:
         if self.situacao == "indisponivel":
             return "indisponivel"
+        if barreira is not None and not barreira(self.config):
+            return "sem_llm_externo"
         if not self.autorizado and not dispensar_autorizacao:
             return "sem_autorizacao"
-        return "sem_indice" if self.situacao == "sem_indice" else None
+        return "sem_indice" if precisa_indice and self.situacao == "sem_indice" else None
 
     def publico(self) -> dict:
         return {
@@ -48,12 +57,17 @@ class Situacao:
         }
 
 
-def casos_visiveis(inst: sqlite3.Connection, usuario: Mapping, slugs: list[str] | None = None) -> list[tuple]:
+def casos_visiveis(
+    inst: sqlite3.Connection,
+    usuario: Mapping,
+    slugs: list[str] | None = None,
+    escopo: Collection[str] | None = None,
+) -> list[tuple]:
     """``(caso, nível)`` dos casos ativos que o usuário enxerga, por slug. Pedido pelo nome, o caso sem acesso
-    responde o mesmo que o inexistente."""
+    responde o mesmo que o inexistente. ``escopo`` restringe mais (os casos de um token): fora dele, idem."""
     todos = {}
     for c in listar_casos(inst, incluir_arquivados=False):
-        if nivel := nivel_acesso(inst, usuario, c.id):
+        if (escopo is None or c.slug in escopo) and (nivel := nivel_acesso(inst, usuario, c.id)):
             todos[c.slug] = (c, nivel)
     for slug in slugs or ():
         if slug not in todos:
@@ -69,7 +83,8 @@ def examinar(caso: Caso, nivel: str) -> Situacao:
         s.conn = conn
         conn.execute("BEGIN")
         versao = conn.execute("PRAGMA user_version").fetchone()[0]
-        cc = ler_config(conn, caso.nome)
+        s.config, s.esquema = ler_config(conn, caso.nome), versao
+        cc = s.config
         s.fuso = cc.timezone
         s.autorizado = bool((cc.autorizacao_entre_casos or "").strip())
         estado = json.loads(get_meta(conn, indice.META) or "null") if versao >= ESQUEMA_MINIMO else None
@@ -117,17 +132,23 @@ def participantes(
     slugs: list[str] | None = None,
     *,
     dispensar_autorizacao: bool = False,
+    escopo: Collection[str] | None = None,
+    barreira: Callable[[ConfigCaso], bool] | None = None,
+    precisa_indice: bool = True,
 ) -> Iterator[tuple[list[Situacao], dict[str, list[dict]]]]:
     """``(casos que participam, fora)``: ``fora`` lista, por motivo, os casos do próprio usuário que não entraram.
 
-    ``dispensar_autorizacao`` existe só para o token admin do MCP; API e CLI não o usam."""
-    visiveis = casos_visiveis(inst, usuario, slugs)
+    O resto é do MCP; API e CLI não usam: ``dispensar_autorizacao`` (token admin), ``escopo`` (casos do token),
+    ``barreira`` (envio a LLM externo; quem não passa sai em ``fora["sem_llm_externo"]``) e ``precisa_indice``."""
+    visiveis = casos_visiveis(inst, usuario, slugs, escopo)
     abertos: list[Situacao] = []
     try:
         dentro, fora = [], {m: [] for m in MOTIVOS_FORA}
+        if barreira is not None:
+            fora["sem_llm_externo"] = []
         for caso, nivel in visiveis:
             abertos.append(s := examinar(caso, nivel))
-            if motivo := s.motivo_fora(dispensar_autorizacao):
+            if motivo := s.motivo_fora(dispensar_autorizacao, barreira, precisa_indice):
                 fora[motivo].append({"slug": caso.slug, "nome": caso.nome})
             else:
                 dentro.append(s)

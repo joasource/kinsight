@@ -12,10 +12,11 @@ import heapq
 import sqlite3
 import threading
 from collections import OrderedDict
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from itertools import combinations, groupby
 from operator import itemgetter
 
+from kinsight.casos import ConfigCaso
 from kinsight.db import get_meta
 from kinsight.entre_casos import auditoria, decisoes, elegiveis
 from kinsight.entre_casos.chaves import TIPOS, exibir, gravados, ler_chave
@@ -208,13 +209,19 @@ def cruzar(
     limite: int = 30,
     offset: int = 0,
     dispensar_autorizacao: bool = False,
+    escopo: Collection[str] | None = None,
+    barreira: Callable[[ConfigCaso], bool] | None = None,
+    podar: Callable[[dict], None] | None = None,
     acao: str = "entre_casos_cruzar",
     extra: dict | None = None,
     ip: str | None = None,
 ) -> dict:
     """As chaves em comum entre dois ou mais casos, da mais forte para a mais fraca. ``limite=0``: só os totais.
 
-    ``incluir_circulacao`` traz também o que foi oculto como serviço ou em circulação."""
+    ``incluir_circulacao`` traz também o que foi oculto como serviço ou em circulação.
+
+    ``escopo`` e ``barreira``: ver ``elegiveis.participantes``. ``podar`` encurta a resposta no lugar antes da
+    auditoria, para ela registrar só o que de fato sai."""
     if forca_min not in FORCAS:
         raise ValueError(f"Força inválida: {forca_min}. Use: {', '.join(FORCAS)}.")
     if invalidos := sorted(set(tipos or ()) - set(TIPOS)):
@@ -229,7 +236,9 @@ def cruzar(
         "limite": limite,
         "offset": offset,
     }
-    with elegiveis.participantes(inst, usuario, casos, dispensar_autorizacao=dispensar_autorizacao) as (dentro, fora):
+    with elegiveis.participantes(
+        inst, usuario, casos, dispensar_autorizacao=dispensar_autorizacao, escopo=escopo, barreira=barreira
+    ) as (dentro, fora):
         ids = [s.caso.id for s in dentro]
         ignoradas = decisoes.chaves_ignoradas(inst)
         decididos = decisoes.decisoes_entre(inst, ids) if ids else {}
@@ -260,7 +269,7 @@ def cruzar(
         for i, s in enumerate(dentro):
             for tipo in sorted({t for t, _ in pagina}):
                 formas[i, tipo] = gravados(s.conn, tipo, [c for t, c in pagina if t == tipo])
-        chaves, saiu = [], [[] for _ in dentro]
+        chaves = []
         for tipo, chave in pagina:
             por_caso = _do_indice(dentro, tipo, chave)
             if not incluir_sugestoes:
@@ -269,8 +278,6 @@ def cruzar(
             r = _avaliar(tipo, chave, por_caso, ids, decididos)
             if not r:
                 continue
-            for i in r[1]:
-                saiu[i].append(f"{tipo}:{chave}")
             chaves.append(
                 _chave(tipo, chave)
                 | {
@@ -298,12 +305,18 @@ def cruzar(
             "offset": offset,
             "chaves": chaves,
         }
+        if podar:
+            podar(resposta)
+        saiu = {s.caso.slug: [] for s in dentro}
+        for c in resposta["chaves"]:
+            for k in c["casos"]:
+                saiu[k["slug"]].append(c["uso"])
         auditoria.registrar(
             inst,
             usuario["login"],
             acao,
-            [(s.caso, {"chaves": saiu[i]}) for i, s in enumerate(dentro)],
-            {"filtros": filtros, "total": len(ordem), "chaves": [c["uso"] for c in chaves]},
+            [(s.caso, {"chaves": saiu[s.caso.slug]}) for s in dentro],
+            {"filtros": filtros, "total": len(ordem), "chaves": [c["uso"] for c in resposta["chaves"]]},
             extra=extra,
             ip=ip,
         )
@@ -319,6 +332,9 @@ def onde_aparece(
     provas: int = 3,
     incluir_sugestoes: bool = False,
     dispensar_autorizacao: bool = False,
+    escopo: Collection[str] | None = None,
+    barreira: Callable[[ConfigCaso], bool] | None = None,
+    podar: Callable[[dict], None] | None = None,
     acao: str = "entre_casos_chave",
     extra: dict | None = None,
     ip: str | None = None,
@@ -330,11 +346,13 @@ def onde_aparece(
     com a decisão, para poder ser desfeita."""
     candidatas = ler_chave(consulta)
     provas = max(0, min(provas, 10))
-    with elegiveis.participantes(inst, usuario, casos, dispensar_autorizacao=dispensar_autorizacao) as (dentro, fora):
+    with elegiveis.participantes(
+        inst, usuario, casos, dispensar_autorizacao=dispensar_autorizacao, escopo=escopo, barreira=barreira
+    ) as (dentro, fora):
         ids = [s.caso.id for s in dentro]
         ignoradas = decisoes.chaves_ignoradas(inst)
         decididos = decisoes.decisoes_entre(inst, ids) if ids else {}
-        chaves, saiu = [], [{"chaves": [], "itens": set()} for _ in dentro]
+        chaves = []
         for tipo, chave in candidatas:
             por_caso = _do_indice(dentro, tipo, chave)
             if not incluir_sugestoes:
@@ -351,11 +369,9 @@ def onde_aparece(
                     if provas:
                         p["provas"] = ler_provas(s.conn, tipo, chave, x[0], tz=s.fuso, limite=provas)
                         p["vivo"] = bool(p["provas"])
-                        saiu[i]["itens"].update(v["item"] for v in p["provas"] if v["item"])
                     if p["vivo"] is not False:
                         vivos.setdefault(i, []).append(x)
                     papeis.append(p)
-                saiu[i]["chaves"].append(f"{tipo}:{chave}")
                 blocos.append(
                     {
                         "slug": s.caso.slug,
@@ -384,12 +400,23 @@ def onde_aparece(
             "pares_mesma_extracao": _mesma_extracao(dentro),
             "chaves": chaves,
         }
+        if podar:
+            podar(resposta)
+        saiu = {s.caso.slug: {"chaves": [], "itens": set()} for s in dentro}
+        for c in resposta["chaves"]:
+            for bloco in c["casos"]:
+                x = saiu[bloco["slug"]]
+                x["chaves"].append(c["uso"])
+                x["itens"].update(v["item"] for p in bloco["papeis"] for v in p["provas"] if v["item"])
         auditoria.registrar(
             inst,
             usuario["login"],
             acao,
-            [(s.caso, {"chaves": x["chaves"], "itens": sorted(x["itens"])}) for s, x in zip(dentro, saiu, strict=True)],
-            {"pesquisa": consulta, "encontradas": [c["uso"] for c in chaves]},
+            [
+                (s.caso, {"chaves": saiu[s.caso.slug]["chaves"], "itens": sorted(saiu[s.caso.slug]["itens"])})
+                for s in dentro
+            ],
+            {"pesquisa": consulta, "encontradas": [c["uso"] for c in resposta["chaves"]]},
             extra=extra,
             ip=ip,
         )
