@@ -36,7 +36,7 @@ test("fonte cadastral: selo, últimos acessos e pedidos que chegaram à conta", 
   await semSobra(page);
 });
 
-test("cruzamentos entre as contas: no caso, Cruzamento e Identificadores abrem", async ({ page }) => {
+test("cruzamentos entre as contas: no caso, Cruzamento e Identificadores abrem", async ({ page }, info) => {
   await page.goto("/fontes");
   await assentar(page);
   await expect(page.getByText("No caso", { exact: true }).first()).toBeVisible();
@@ -44,6 +44,8 @@ test("cruzamentos entre as contas: no caso, Cruzamento e Identificadores abrem",
   await semSobra(page);
   await page.goto("/cruzamento");
   await assentar(page);
+  // no computador os avisos são uma aba da mesa, com a contagem no nome
+  if (info.project.name === "pc") await page.locator(".k-aba", { hasText: /^Avisos\d+$/ }).click();
   const quadro = page.getByTestId("dados-google");
   await expect(quadro.getByText(/E-mail de recuperação que é outra conta do caso/)).toBeVisible();
   await expect(quadro.getByText(/Mesmo telefone em contas diferentes/)).toBeVisible();
