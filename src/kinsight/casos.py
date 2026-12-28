@@ -129,6 +129,12 @@ class ConfigCaso(BaseModel):
         description="Registro da autorização para enviar conteúdo do caso a provedor externo (quem autorizou, "
         "documento, data). Vazio: só provedores locais.",
     )
+    autorizacao_entre_casos: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Registro da autorização para comparar este caso com outros (quem autorizou, documento, data). "
+        "Vazio: o caso não entra no cruzamento entre casos.",
+    )
     # ─── relatório (capa) ────────────────────────────────────────────────────
     orgao: str | None = Field(default=None, max_length=200, description="Órgão ou unidade responsável.")
     procedimento: str | None = Field(
@@ -377,6 +383,11 @@ def anexar_caso(inst: sqlite3.Connection, pasta: Path, *, usuario: str | None = 
         init_db(conn)
         ajustar_pasta(conn, pasta)
         cc = ler_config(conn, padrao_nome=pasta.name)
+        if cc.autorizacao_entre_casos:  # valia na instalação de origem: aqui precisa ser registrada de novo
+            cc.autorizacao_entre_casos = None
+            salvar_config(conn, cc)
+            alterado = json.dumps({"autorizacao_entre_casos": None})
+            audit(conn, usuario or "cli", "caso_configurar", pasta.name, alterado, ip)
     finally:
         conn.close()
     caso = _registrar(inst, _slug_livre(inst, slugify(cc.nome)), cc, pasta, usuario)
@@ -455,6 +466,16 @@ def abrir_caso(caso: Caso) -> sqlite3.Connection:
         raise CasoErro(f"Banco do caso não encontrado em {caso.db_path} (pasta movida ou disco desconectado?)")
     conn = connect(caso.db_path)
     init_db(conn)
+    return conn
+
+
+def abrir_caso_leitura(caso: Caso) -> sqlite3.Connection:
+    """Só leitura e **sem migrar**: para consultar vários casos de uma vez sem subir o esquema de nenhum. O banco pode
+    estar numa versão antiga; quem consulta não pode contar com as tabelas novas."""
+    if not caso.db_path.is_file():
+        raise CasoErro(f"Banco do caso não encontrado em {caso.db_path} (pasta movida ou disco desconectado?)")
+    conn = sqlite3.connect(f"{caso.db_path.resolve().as_uri()}?mode=ro", uri=True, timeout=5)
+    conn.row_factory = sqlite3.Row
     return conn
 
 

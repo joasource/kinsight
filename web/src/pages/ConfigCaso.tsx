@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cpu, Download, Gauge, FileText, Scale, FolderOutput, Plus, RefreshCw, Save, ShieldAlert, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { Cpu, Download, Gauge, FileText, Scale, FolderOutput, Plus, RefreshCw, Save, Share2, ShieldAlert, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "@/api/client";
@@ -212,6 +212,23 @@ export default function ConfigCaso() {
                     value={f.conclusao ?? ""}
                     maxLength={10000}
                     onChange={(e) => setF({ ...f, conclusao: e.target.value || null })}
+                  />
+                </Campo>
+              </div>
+              <div className="space-y-4 border-t border-border pt-5">
+                <div className="flex items-center gap-2 font-semibold">
+                  <Share2 className="size-4 text-accent" /> Cruzamento entre casos
+                </div>
+                <Campo
+                  titulo="Autorização para o cruzamento entre casos"
+                  ajuda="Obrigatória para comparar este caso com outros. Registre quem autorizou, o documento e a data. Toda alteração fica na auditoria."
+                >
+                  <textarea
+                    className="input h-24 w-full resize-y text-sm"
+                    value={f.autorizacao_entre_casos ?? ""}
+                    onChange={(e) => setF({ ...f, autorizacao_entre_casos: e.target.value || null })}
+                    maxLength={2000}
+                    placeholder="Vazio: o caso não entra no cruzamento entre casos."
                   />
                 </Campo>
               </div>

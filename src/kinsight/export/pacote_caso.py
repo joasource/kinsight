@@ -683,9 +683,11 @@ def importar(
                 etapa("Procurando os zips do retorno (Apple ou Google)")
                 alterados += _religar_zips(tmp, procurar_zips(pasta_zips, meta["zips"]))
             set_meta(tmp, "pasta_caso", str(pasta))
-            # A pasta de saída escolhida era da instalação de origem; as saídas vieram para exports/.
-            if (cfg := json.loads(get_meta(tmp, "config") or "{}")).get("pasta_saida"):
-                set_meta(tmp, "config", json.dumps(cfg | {"pasta_saida": None}, ensure_ascii=False))
+            # A pasta de saída escolhida era da instalação de origem (as saídas vieram para exports/), e a autorização
+            # para o cruzamento entre casos valia lá.
+            cfg = json.loads(get_meta(tmp, "config") or "{}")
+            if locais := {k: None for k in ("pasta_saida", "autorizacao_entre_casos") if cfg.get(k)}:
+                set_meta(tmp, "config", json.dumps(cfg | locais, ensure_ascii=False))
             tmp.commit()
             if any(r[1] == "adm" for r in tmp.execute("PRAGMA database_list")):
                 tmp.execute("DETACH DATABASE adm")

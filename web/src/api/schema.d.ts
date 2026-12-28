@@ -9297,6 +9297,11 @@ export interface components {
          */
         ConfigCaso: {
             /**
+             * Autorizacao Entre Casos
+             * @description Registro da autorização para comparar este caso com outros (quem autorizou, documento, data). Vazio: o caso não entra no cruzamento entre casos.
+             */
+            autorizacao_entre_casos: string | null;
+            /**
              * Autorizacao Llm Externo
              * @description Registro da autorização para enviar conteúdo do caso a provedor externo (quem autorizou, documento, data). Vazio: só provedores locais.
              */
@@ -16187,6 +16192,7 @@ export interface components {
             importar_transcricoes: components["schemas"]["PreviaTranscricoes"];
             importar_ufdr: components["schemas"]["PreviaUfdr"];
             indexar_busca: components["schemas"]["EtapaBusca"];
+            indexar_cruzamento: components["schemas"]["PreviaIndiceCruzamento"];
             leitor: components["schemas"]["PreviaLeitor"];
             ler_formatos: components["schemas"]["PreviaFormatos"];
             montar_fios_email: components["schemas"]["PreviaFios"];
@@ -16232,6 +16238,7 @@ export interface components {
             importar_transcricoes: components["schemas"]["ResultadoTranscricoesIped"];
             importar_ufdr: components["schemas"]["ResultadoUfdr"];
             indexar_busca: components["schemas"]["ResultadoIndexacao"];
+            indexar_cruzamento: components["schemas"]["ResultadoIndiceCruzamento"];
             leitor: components["schemas"]["ResultadoLeitor"];
             ler_dados_google: components["schemas"]["ResultadoDadosGoogle"];
             ler_formatos: components["schemas"]["ResultadoFormatos"];
@@ -17173,6 +17180,8 @@ export interface components {
         };
         /** MudancaConfig */
         MudancaConfig: {
+            /** Autorizacao Entre Casos */
+            autorizacao_entre_casos?: string | null;
             /** Autorizacao Llm Externo */
             autorizacao_llm_externo?: string | null;
             /** Autos */
@@ -19752,6 +19761,19 @@ export interface components {
             /** Sem Sha */
             sem_sha: number;
         };
+        /** PreviaIndiceCruzamento */
+        PreviaIndiceCruzamento: {
+            /** Atualizado Em */
+            atualizado_em: string | null;
+            /** Identificadores Pendentes */
+            identificadores_pendentes: number;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "sem_indice" | "atualizado" | "desatualizado";
+            totais: components["schemas"]["TotaisIndiceCruzamento"] | null;
+        };
         /**
          * PreviaLeitor
          * @description Sem nenhuma conversa ou coleção no pacote, só os contadores (zerados).
@@ -21452,6 +21474,19 @@ export interface components {
             total_indexado: number;
             /** Trechos */
             trechos: number;
+        };
+        /** ResultadoIndiceCruzamento */
+        ResultadoIndiceCruzamento: {
+            /** Chaves */
+            chaves: number;
+            /** Identificadores Lidos Agora */
+            identificadores_lidos_agora: number;
+            /** Linhas */
+            linhas: number;
+            /** Por Papel */
+            por_papel: {
+                [key: string]: number;
+            };
         };
         /** ResultadoIngestaoUfdr */
         ResultadoIngestaoUfdr: {
@@ -23458,6 +23493,17 @@ export interface components {
             fatos: number;
             /** Sugerido */
             sugerido: number | null;
+        };
+        /** TotaisIndiceCruzamento */
+        TotaisIndiceCruzamento: {
+            /** Chaves */
+            chaves: number;
+            /** Linhas */
+            linhas: number;
+            /** Por Papel */
+            por_papel: {
+                [key: string]: number;
+            };
         };
         /** TotaisLados */
         TotaisLados: {
@@ -34539,7 +34585,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */

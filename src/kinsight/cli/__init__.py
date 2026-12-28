@@ -11,7 +11,7 @@ Um módulo por domínio; cada um registra seus comandos no `app` (comum.py) ou n
 from kinsight.cli.comum import app
 from kinsight.cli import gerais, casos, fontes, fontes_apple, fontes_google, fontes_grupos, fontes_conteudo  # noqa: F401
 from kinsight.cli import llm, analise, entregas, markdown, vozes, midia, rostos, processamento  # noqa: F401
-from kinsight.cli import tarefas, servidor, usuarios, admin, calibracao, rede, contas  # noqa: F401
+from kinsight.cli import tarefas, servidor, usuarios, admin, calibracao, rede, contas, entre_casos  # noqa: F401
 # isort: on
 
 app.add_typer(casos.caso_app, name="caso")
@@ -28,5 +28,6 @@ app.add_typer(rede.rede_app, name="rede")
 app.add_typer(entregas.portatil_app, name="portatil")
 app.add_typer(markdown.markdown_app, name="markdown")
 app.add_typer(contas.contas_app, name="contas")
+app.add_typer(entre_casos.entre_casos_app, name="entre-casos")
 
 __all__ = ["app"]

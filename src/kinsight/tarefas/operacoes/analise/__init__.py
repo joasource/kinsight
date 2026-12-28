@@ -18,6 +18,7 @@ from kinsight.tarefas.operacoes.analise.busca import (
     ParamsIdentificadores,
     ParamsIndexacao,
 )
+from kinsight.tarefas.operacoes.analise.entre_casos import IndexarCruzamento, ParamsIndiceCruzamento
 from kinsight.tarefas.operacoes.analise.pessoas import IdentificarPessoas, ParamsIdentificacao
 from kinsight.tarefas.operacoes.analise.sintese import SEG_CHAMADA, ParamsSintese, Sintetizar
 from kinsight.tarefas.operacoes.analise.rede import ParamsRedeIA, RedeIA, _alvos_rede, _rede_ia
@@ -29,10 +30,12 @@ __all__ = [
     "ExtrairIdentificadores",
     "IdentificarPessoas",
     "IndexarBusca",
+    "IndexarCruzamento",
     "ParamsAnalise",
     "ParamsIdentificacao",
     "ParamsIdentificadores",
     "ParamsIndexacao",
+    "ParamsIndiceCruzamento",
     "ParamsRedeIA",
     "ParamsSintese",
     "RedeIA",

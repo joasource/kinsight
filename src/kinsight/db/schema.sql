@@ -1499,3 +1499,17 @@ CREATE TABLE IF NOT EXISTS atividade_aparelho (
 );
 CREATE INDEX IF NOT EXISTS ix_atividade_aparelho_fonte ON atividade_aparelho(fonte_id, tipo, ts_epoch);
 CREATE INDEX IF NOT EXISTS ix_atividade_aparelho_app ON atividade_aparelho(fonte_id, app);
+
+-- v48: índice de chaves do caso para o cruzamento entre casos (kinsight.entre_casos.indice). Derivada: a operação
+-- "Indexar para o cruzamento entre casos" refaz tudo. Estado em meta['cruz_indice'].
+CREATE TABLE IF NOT EXISTS cruz_chaves (
+    tipo      TEXT NOT NULL,               -- os de identificadores.TIPOS, grupo ou arquivo
+    chave     TEXT NOT NULL,
+    papel     TEXT NOT NULL,               -- titular | aparelho | grupo | conversa | pessoa | ... (por que está no caso)
+    itens     INTEGER NOT NULL DEFAULT 0,
+    conversas INTEGER NOT NULL DEFAULT 0,
+    primeira  INTEGER,                     -- epoch UTC
+    ultima    INTEGER,
+    sinal     TEXT,                        -- servico | circulacao | grupo_grande
+    PRIMARY KEY (tipo, chave, papel)
+) WITHOUT ROWID;

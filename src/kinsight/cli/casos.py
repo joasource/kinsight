@@ -456,7 +456,8 @@ def caso_definir(
         typer.Argument(
             help="chave=valor (nome, descricao, timezone, "
             "sessao_gap_minutos, confianca_baixa, briefing, "
-            "categorias, llm_perfil, autorizacao_llm_externo). "
+            "categorias, llm_perfil, autorizacao_llm_externo, "
+            "autorizacao_entre_casos). "
             "Use chave=@arquivo para ler o valor de um arquivo; "
             "categorias em JSON."
         ),
