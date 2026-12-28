@@ -19,6 +19,9 @@ O kinsight oferece, na rota `/mcp`, um servidor no padrão MCP: o Claude consult
 | `rede_caminho` | Os caminhos mais curtos entre duas pessoas, com a prova de cada passo |
 | `listar_identificadores` | Identificadores que o caso cita (telefone, CPF/CNPJ, PIX, e-mail, placa, link, IMEI), com itens, conversas, fontes, decisão do analista e a que se ligam; `uso` entra em `buscar_itens(identificador=…)` |
 | `listar_pessoas` | Pessoas e organizações confirmadas |
+| `cruzar_casos` | O que dois ou mais casos têm em comum, por força (`forca_min`, padrão `media`), com o papel em cada caso; `tipos`, `limite` (até 100; 0: só casos e totais), `offset`; `incluir_circulacao` traz serviço e arquivo em circulação |
+| `onde_aparece` | Em quais casos está um número, CPF/CNPJ, e-mail, placa, IMEI, grupo ou SHA-256, com o papel e as provas lidas na hora (`provas` por papel, até 10) |
+| `buscar_entre_casos` | A busca exata de `buscar_itens` em vários casos: total e primeiros itens de cada um (`limite_por_caso` até 20, `de`, `ate`); falha num caso não derruba os outros |
 | `listar_vozes` | Grupos de voz, inclusive os não confirmados (sem nome, `Voz N`): itens, conversas, período, semelhança média, áudios que divergem do remetente; filtros `conversa_id`, `entidade_id`, `confirmadas`; `voz=N` detalha por conversa. `incluir_sugestoes` acrescenta `identidade_sugerida` e `rotulo_do_analista` |
 | `listar_rostos` | Grupos de rosto, inclusive os não confirmados (sem nome, `Rosto N`): itens, fotos, vídeos, fotos de perfil; filtros `conversa_id`, `entidade_id`, `confirmados`; `rosto=N` detalha por conversa e dá os `foto_id`. `incluir_sugestoes` como em `listar_vozes` |
 | `listar_fotos_perfil` | Lista e mapeia fotos de perfil do WhatsApp em cache no aparelho (`por_chave` e `fotos`, só fontes ativas com arquivo); filtra por `conversa_id`, `chaves` ou `busca` |
@@ -36,6 +39,16 @@ Todo item traz `#id`, SHA-256, origem no relatório de extração e anexos com S
 4. **Túnel**: com `aceitar_via_tunel: true` (padrão), o `/mcp` atende pelo Cloudflare, sempre exigindo o token. Se o túnel usa Cloudflare Access, é preciso uma regra de bypass (ou service token) só para o caminho `/mcp`, senão o login interativo barra o Claude.
 5. Limites: 60 mil caracteres por resposta (`mcp.max_caracteres`), 50 resultados por busca, 500 itens por página de conversa, imagens sempre reencodadas em JPEG dentro de `mcp.max_bytes_imagem` (padrão 1,5 MB) e `mcp.max_lado_imagem` (padrão 2048 px). Na auditoria, ferramentas de imagem registram também `bytes_imagem`.
 
+## Entre casos
+
+`cruzar_casos`, `onde_aparece` e `buscar_entre_casos` (`mcp/entre_casos.py`) escolhem os casos nesta ordem: escopo do token → acesso do usuário → autorização para LLM externo do caso (**vale também para o token admin**) → autorização para o cruzamento entre casos (o token admin é dispensado; o limitado não). Caso arquivado, fora do escopo ou sem acesso não aparece, nem em contagem, e pedido pelo nome responde como caso inexistente.
+
+O que está no escopo e ficou de fora vem em `fora`: os sem autorização para LLM externo e os indisponíveis só contados (como em `listar_casos`); os sem autorização de cruzamento, sem índice (`kinsight entre-casos indexar`) ou, na busca, com banco de versão antiga, pelo nome. Nenhum caso é migrado por essas ferramentas.
+
+Cada papel vem rotulado: observado no material, achado por regra (citado), confirmado pelo analista ou sugestão não confirmada. **Coincidência não prova relação.** O número do item se repete entre casos: cite caso + `#N`.
+
+Na auditoria (`mcp_cruzar_casos`, `mcp_onde_aparece`, `mcp_buscar_entre_casos`), cada caso guarda só o que saiu dele; o texto pesquisado só vai para o caso em que algo foi achado; a lista dos casos consultados fica na auditoria da instância. `tokens_uso` ganha uma linha por caso consultado e uma de recusa por caso do token que ficou de fora.
+
 ## Tokens
 
 Geridos em **Administração › Tokens** (só administradores) ou por `kinsight usuario token`.
@@ -52,7 +65,7 @@ Geridos em **Administração › Tokens** (só administradores) ou por `kinsight
 | `rede` | `rede_vinculos`, `rede_caminho`, `listar_identificadores`, `resumo_analise`, `listar_fatos`, `ler_dossie` |
 | `biometria` | `listar_vozes`, `listar_rostos`, os filtros `voz=`/`rosto=` e as linhas de voz e de rosto nos itens (sem ela, os itens saem sem essas linhas) |
 | `sugestoes` | `incluir_sugestoes=true` em qualquer ferramenta |
-| `cruzar` | Ainda sem ferramenta; a escolha fica guardada |
+| `cruzar` | `cruzar_casos`, `onde_aparece` e `buscar_entre_casos`; as duas últimas trazem trechos e pedem também `ler` |
 
 `listar_casos` não pede permissão. O mapa está em `mcp/nucleo.py` (`PERMISSAO_DA_FERRAMENTA`): ferramenta fora dele é recusada ao token limitado, e um teste cobra que toda ferramenta registrada esteja nele. Token criado antes da instância v5 é limitado com todas as permissões menos `cruzar`.
 

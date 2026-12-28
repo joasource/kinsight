@@ -44,6 +44,14 @@ PERMISSAO_DA_FERRAMENTA: dict[str, str | None] = {
     "ler_dossie": "rede",
     "listar_vozes": "biometria",
     "listar_rostos": "biometria",
+    "cruzar_casos": "cruzar",
+    "onde_aparece": "cruzar",
+    "buscar_entre_casos": "cruzar",
+}
+# Ferramentas que pedem mais de uma: as que trazem trechos das mensagens pedem também a leitura.
+PERMISSOES_ADICIONAIS: dict[str, tuple[str, ...]] = {
+    "onde_aparece": ("ler",),
+    "buscar_entre_casos": ("ler",),
 }
 
 
@@ -99,7 +107,7 @@ def conferir_permissao(ctx: Contexto, ferramenta: str, params: dict) -> None:
         return
     if ferramenta not in PERMISSAO_DA_FERRAMENTA:
         raise Recusa(f"Este token não tem permissão para usar {ferramenta}.")
-    pedidas = [PERMISSAO_DA_FERRAMENTA[ferramenta]]
+    pedidas = [PERMISSAO_DA_FERRAMENTA[ferramenta], *PERMISSOES_ADICIONAIS.get(ferramenta, ())]
     if params.get("incluir_sugestoes"):
         pedidas.append("sugestoes")
     if params.get("voz") is not None or params.get("rosto") is not None:

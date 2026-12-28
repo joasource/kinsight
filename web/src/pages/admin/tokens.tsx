@@ -43,6 +43,9 @@ const ACOES: Record<string, string> = {
   ler_dossie: "Leu um dossiê",
   listar_vozes: "Listou as vozes",
   listar_rostos: "Listou os rostos",
+  cruzar_casos: "Cruzou com outros casos",
+  onde_aparece: "Procurou uma chave entre os casos",
+  buscar_entre_casos: "Buscou em vários casos",
 };
 export const nomeFerramenta = (f: string) => ACOES[f] ?? f;
 
