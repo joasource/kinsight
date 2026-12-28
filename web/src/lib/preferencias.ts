@@ -148,6 +148,8 @@ const CHAVES = {
     valido: (v: unknown) => Number.isInteger(v) && (v as number) >= COLUNAS_GALERIA[0] && (v as number) <= COLUNAS_GALERIA[1],
     onde: "aparelho",
   },
+  // Árvore de pastas (aba Fontes): clicar numa pasta leva também o que está abaixo dela.
+  "analise.pastas.subpastas": { padrao: true as boolean, valido: (v: unknown) => typeof v === "boolean", onde: "aparelho" },
   "analise.desfoque": { padrao: false as boolean, valido: (v: unknown) => typeof v === "boolean", onde: "aparelho" },
   "analise.cinza": { padrao: false as boolean, valido: (v: unknown) => typeof v === "boolean", onde: "aparelho" },
   // Painel de Informações na mídia aberta em tela cheia: fica como o analista deixou.

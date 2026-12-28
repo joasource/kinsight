@@ -427,3 +427,24 @@ class EstadoVideo(Resposta):
     situacao: Literal["original", "pronto", "pendente", "preparando", "falhou", "sem_arquivo"]
     codec: str | None = None
     detalhe: str | None = None  # o que pede a cópia (codec, 10 bits, HDR…) ou o erro
+
+
+class NoPasta(Resposta):
+    """Pasta da árvore. O caminho completo é a junção dos nomes desde a raiz da fonte, com "/" no fim de cada um."""
+
+    nome: str
+    n: int  # itens nela e abaixo dela
+    diretos: int  # só nela
+    filhos: list[NoPasta]
+
+
+class PastasFonte(Resposta):
+    fonte_id: int
+    n: int
+    diretos: int
+    filhos: list[NoPasta]
+
+
+class Pastas(Resposta):
+    fontes: list[PastasFonte]
+    sem_busca: bool

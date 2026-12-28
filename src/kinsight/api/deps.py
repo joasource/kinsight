@@ -16,7 +16,7 @@ from kinsight.auth import nivel_acesso, usuario_da_sessao
 from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, obter_caso
 from kinsight.config import Config, get_config
 from kinsight.db import audit, connect
-from kinsight.query import MAX_TEXTO, ROTINA_RE, CombinadoInvalido, Filtros, ler_combinado
+from kinsight.query import MAX_TEXTO, ROTINA_RE, CombinadoInvalido, Filtros, ler_combinado, ler_pastas
 
 ROTINA_PADRAO = f"^{ROTINA_RE.pattern}$"
 
@@ -186,6 +186,14 @@ def get_filtros(
     conversas: Annotated[str | None, Query()] = None,
     fontes: Annotated[str | None, Query(description="IDs de fontes separados por vírgula")] = None,
     tipos: Annotated[str | None, Query(description="individual,grupo,lid,…")] = None,
+    pastas: Annotated[
+        str | None,
+        Query(
+            max_length=8000,
+            description="Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou "
+            "<fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+        ),
+    ] = None,
     itens: Annotated[
         str | None, Query(description="Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente")
     ] = None,
@@ -320,6 +328,10 @@ def get_filtros(
             expressao = ler_combinado(combinado)
         except CombinadoInvalido as e:
             raise HTTPException(422, str(e)) from None
+    try:
+        lista_pastas = ler_pastas(pastas or "")
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from None
     ids = None
     if pendente:
         from kinsight.processamento import pendentes
@@ -329,6 +341,7 @@ def get_filtros(
         contas=lista_int(contas),
         conversas=lista_int(conversas),
         fontes=lista_int(fontes),
+        pastas=lista_pastas,
         tipos_conversa=_lista_str(tipos),
         tipos_item=_lista_str(itens),
         conteudo=_lista_str(conteudo),

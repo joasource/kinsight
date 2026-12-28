@@ -213,7 +213,7 @@ def _agenda(r: _Rede, f: Filtros) -> None:
     salvo por dois titulares (a agenda inteira de cada aparelho encheria o gráfico)."""
     usados = {x for e in r.arestas.values() for x in (e.a, e.b)}
     salvos: dict[str, dict[str, list[dict]]] = defaultdict(lambda: defaultdict(list))  # contato → titular → nomes
-    fontes_filtro = set(f.fontes)
+    fontes_filtro = set(f.fontes_do_recorte())
     for c in r.conn.execute(
         f"""SELECT c.fonte_id, c.app, c.nome, i.tipo, i.valor FROM contatos c JOIN contato_ids i ON i.contato_id = c.id
             WHERE i.tipo IN ('telefone', 'usuario') AND {ativa("c.fonte_id")}"""
@@ -381,7 +381,7 @@ def _google(r: _Rede, f: Filtros) -> None:
     **Entra só o que toca o resto da rede**: o pedaço só de Google (a conta com o aparelho dela, o aparelho de dois
     chips que nenhuma conta usa) fica fora, e está em Retornos do Google. É aviso, nada é juntado: a conta não vira a
     pessoa, e fica fora das comunidades, dos caminhos, da intermediação e da IA. Respeita o filtro de fontes."""
-    filtro = set(f.fontes)
+    filtro = set(f.fontes_do_recorte())
 
     def no_filtro(fid: int) -> bool:
         return not filtro or fid in filtro

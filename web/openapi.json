@@ -40096,6 +40096,38 @@
         "title": "NoMiniRede",
         "type": "object"
       },
+      "NoPasta": {
+        "description": "Pasta da árvore. O caminho completo é a junção dos nomes desde a raiz da fonte, com \"/\" no fim de cada um.",
+        "properties": {
+          "diretos": {
+            "title": "Diretos",
+            "type": "integer"
+          },
+          "filhos": {
+            "items": {
+              "$ref": "#/components/schemas/NoPasta"
+            },
+            "title": "Filhos",
+            "type": "array"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "n",
+          "diretos",
+          "filhos"
+        ],
+        "title": "NoPasta",
+        "type": "object"
+      },
       "NoRede": {
         "properties": {
           "alvo": {
@@ -45518,6 +45550,58 @@
           "marcadores"
         ],
         "title": "PastaArquivos",
+        "type": "object"
+      },
+      "Pastas": {
+        "properties": {
+          "fontes": {
+            "items": {
+              "$ref": "#/components/schemas/PastasFonte"
+            },
+            "title": "Fontes",
+            "type": "array"
+          },
+          "sem_busca": {
+            "title": "Sem Busca",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fontes",
+          "sem_busca"
+        ],
+        "title": "Pastas",
+        "type": "object"
+      },
+      "PastasFonte": {
+        "properties": {
+          "diretos": {
+            "title": "Diretos",
+            "type": "integer"
+          },
+          "filhos": {
+            "items": {
+              "$ref": "#/components/schemas/NoPasta"
+            },
+            "title": "Filhos",
+            "type": "array"
+          },
+          "fonte_id": {
+            "title": "Fonte Id",
+            "type": "integer"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fonte_id",
+          "n",
+          "diretos",
+          "filhos"
+        ],
+        "title": "PastasFonte",
         "type": "object"
       },
       "Pausa": {
@@ -65650,6 +65734,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -66794,6 +66897,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -67935,6 +68057,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -75358,6 +75499,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -76556,6 +76716,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -77740,6 +77919,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -78970,6 +79168,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -80148,6 +80365,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -81347,6 +81583,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -82388,6 +82643,1175 @@
         ]
       }
     },
+    "/api/audios/pastas": {
+      "get": {
+        "description": "A árvore de pastas de cada fonte (página Análise, aba Fontes), com quantos itens do resultado atual há em cada\nnó. Como em ``_faceta_fontes``, conta sem o filtro de fontes/pastas e cada fonte como se só ela estivesse marcada:\no número de um nó é o total da lista ao filtrar por ele.",
+        "operationId": "pastas_api_audios_pastas_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "modo",
+            "required": false,
+            "schema": {
+              "default": "exata",
+              "enum": [
+                "exata",
+                "semantica",
+                "hibrida"
+              ],
+              "title": "Modo",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          },
+          {
+            "description": "IDs separados por vírgula",
+            "in": "query",
+            "name": "contas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IDs separados por vírgula",
+              "title": "Contas"
+            }
+          },
+          {
+            "in": "query",
+            "name": "conversas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conversas"
+            }
+          },
+          {
+            "description": "IDs de fontes separados por vírgula",
+            "in": "query",
+            "name": "fontes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IDs de fontes separados por vírgula",
+              "title": "Fontes"
+            }
+          },
+          {
+            "description": "individual,grupo,lid,…",
+            "in": "query",
+            "name": "tipos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "individual,grupo,lid,…",
+              "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
+            "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
+            "in": "query",
+            "name": "itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
+              "title": "Itens"
+            }
+          },
+          {
+            "description": "Natureza: conversa,email,ligacao,arquivos,fotos,…",
+            "in": "query",
+            "name": "conteudo",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Natureza: conversa,email,ligacao,arquivos,fotos,…",
+              "title": "Conteudo"
+            }
+          },
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ate"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origem"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dur_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dur Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "dur_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dur Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "espelhado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Espelhado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "localizado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Localizado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verificado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verificado"
+            }
+          },
+          {
+            "in": "query",
+            "name": "relevancia_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 3,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Relevancia Min"
+            }
+          },
+          {
+            "description": "Marcadores separados por vírgula (qualquer um)",
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores separados por vírgula (qualquer um)",
+              "title": "Tag"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hora_de",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 23,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hora De"
+            }
+          },
+          {
+            "in": "query",
+            "name": "hora_ate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 23,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hora Ate"
+            }
+          },
+          {
+            "description": "0=domingo … 6=sábado, vírgula: qualquer um",
+            "in": "query",
+            "name": "dia_semana",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-6](,[0-6])*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "0=domingo … 6=sábado, vírgula: qualquer um",
+              "title": "Dia Semana"
+            }
+          },
+          {
+            "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+            "in": "query",
+            "name": "rotina",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "pattern": "^(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?(?:;(?:[0-6](?:,[0-6])*)?:(?:(?:[01]?\\d|2[0-3])-(?:[01]?\\d|2[0-3]))?){0,29}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Recortes dia×hora do mapa da Rotina, \"dias:de-até;…\" (qualquer um deles)",
+              "title": "Rotina"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sha256",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sha256"
+            }
+          },
+          {
+            "in": "query",
+            "name": "llm_rel_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 3,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Llm Rel Min"
+            }
+          },
+          {
+            "description": "Categorias da IA (vírgula: qualquer)",
+            "in": "query",
+            "name": "categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA (vírgula: qualquer)",
+              "title": "Categoria"
+            }
+          },
+          {
+            "description": "Decisão da triagem, vírgula: qualquer uma",
+            "in": "query",
+            "name": "triagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(pendente|confirmado|ajustado|descartado)(,(pendente|confirmado|ajustado|descartado))*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Decisão da triagem, vírgula: qualquer uma",
+              "title": "Triagem"
+            }
+          },
+          {
+            "in": "query",
+            "name": "analisado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Analisado"
+            }
+          },
+          {
+            "description": "Áudios que citam a entidade ou com ela conversam",
+            "in": "query",
+            "name": "entidade",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Áudios que citam a entidade ou com ela conversam",
+              "title": "Entidade"
+            }
+          },
+          {
+            "description": "Itens que citam o identificador, como tipo:valor normalizado",
+            "in": "query",
+            "name": "identificador",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Itens que citam o identificador, como tipo:valor normalizado",
+              "title": "Identificador"
+            }
+          },
+          {
+            "description": "Com texto extraído das mídias anexadas",
+            "in": "query",
+            "name": "com_midia",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Com texto extraído das mídias anexadas",
+              "title": "Com Midia"
+            }
+          },
+          {
+            "description": "Voz igual (ou diferente) à do remetente",
+            "in": "query",
+            "name": "voz_remetente",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(confere|diverge)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Voz igual (ou diferente) à do remetente",
+              "title": "Voz Remetente"
+            }
+          },
+          {
+            "description": "Com transcrição do analista",
+            "in": "query",
+            "name": "transcricao_manual",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Com transcrição do analista",
+              "title": "Transcricao Manual"
+            }
+          },
+          {
+            "description": "Arquivo do Drive com link público ou compartilhado com pessoas ou grupos",
+            "in": "query",
+            "name": "compartilhado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Arquivo do Drive com link público ou compartilhado com pessoas ou grupos",
+              "title": "Compartilhado"
+            }
+          },
+          {
+            "description": "Apagado no aparelho (recuperado pela extração)",
+            "in": "query",
+            "name": "apagado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Apagado no aparelho (recuperado pela extração)",
+              "title": "Apagado"
+            }
+          },
+          {
+            "description": "Só a miniatura veio no backup do WhatsApp (false: sem essas miniaturas)",
+            "in": "query",
+            "name": "so_miniatura",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só a miniatura veio no backup do WhatsApp (false: sem essas miniaturas)",
+              "title": "So Miniatura"
+            }
+          },
+          {
+            "description": "Chaves dos remetentes ou titular (vírgula: qualquer um)",
+            "in": "query",
+            "name": "remetentes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Chaves dos remetentes ou titular (vírgula: qualquer um)",
+              "title": "Remetentes"
+            }
+          },
+          {
+            "description": "Tem remetente (ou é do titular)",
+            "in": "query",
+            "name": "com_remetente",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tem remetente (ou é do titular)",
+              "title": "Com Remetente"
+            }
+          },
+          {
+            "description": "Tem algum marcador",
+            "in": "query",
+            "name": "com_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tem algum marcador",
+              "title": "Com Tag"
+            }
+          },
+          {
+            "description": "O analista deu relevância",
+            "in": "query",
+            "name": "com_relevancia",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "O analista deu relevância",
+              "title": "Com Relevancia"
+            }
+          },
+          {
+            "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+            "in": "query",
+            "name": "possivel_menor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula)",
+              "title": "Possivel Menor"
+            }
+          },
+          {
+            "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
+            "in": "query",
+            "name": "na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma)",
+              "title": "Na Imagem"
+            }
+          },
+          {
+            "description": "Na imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: tem que ter cada um (vírgula)",
+              "title": "E Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+            "in": "query",
+            "name": "e_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: tem que ter cada uma (vírgula)",
+              "title": "E Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: tem que ter cada um (vírgula)",
+              "title": "E Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: tem que ter cada um (vírgula)",
+              "title": "E Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Na imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_na_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Na imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+            "in": "query",
+            "name": "nao_categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 400,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias da IA: não pode ter nenhuma (vírgula)",
+              "title": "Nao Categoria"
+            }
+          },
+          {
+            "description": "Marcadores: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Marcadores: não pode ter nenhum (vírgula)",
+              "title": "Nao Tag"
+            }
+          },
+          {
+            "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Lugares reconhecidos: não pode ter nenhum (vírgula)",
+              "title": "Nao Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Tipos de item que ficam de fora (vírgula)",
+            "in": "query",
+            "name": "nao_itens",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipos de item que ficam de fora (vírgula)",
+              "title": "Nao Itens"
+            }
+          },
+          {
+            "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "categoria_gmail",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Categorias do Gmail ou Enviados (vírgula: qualquer uma)",
+              "title": "Categoria Gmail"
+            }
+          },
+          {
+            "description": "Minha Atividade do Google: grupos da ação (vírgula: qualquer um)",
+            "in": "query",
+            "name": "atividade",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minha Atividade do Google: grupos da ação (vírgula: qualquer um)",
+              "title": "Atividade"
+            }
+          },
+          {
+            "description": "Atividade do Google com um lugar consultado",
+            "in": "query",
+            "name": "lugar_consultado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Atividade do Google com um lugar consultado",
+              "title": "Lugar Consultado"
+            }
+          },
+          {
+            "description": "Google Fotos: lugares reconhecidos na imagem (vírgula: qualquer um)",
+            "in": "query",
+            "name": "lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Google Fotos: lugares reconhecidos na imagem (vírgula: qualquer um)",
+              "title": "Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Google Fotos: com lugar reconhecido na imagem (palpite, não localização)",
+            "in": "query",
+            "name": "com_lugar_reconhecido",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Google Fotos: com lugar reconhecido na imagem (palpite, não localização)",
+              "title": "Com Lugar Reconhecido"
+            }
+          },
+          {
+            "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
+            "in": "query",
+            "name": "fora_da_triagem",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Sem análise de texto ou com relevância < 2 (não aparece na Triagem)",
+              "title": "Fora Da Triagem",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+            "in": "query",
+            "name": "rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: ids de buscas (vírgula: qualquer uma)",
+              "title": "Rostos"
+            }
+          },
+          {
+            "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+            "in": "query",
+            "name": "e_rostos",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 600,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro por rosto: tem que ter cada um (ids de buscas)",
+              "title": "E Rostos"
+            }
+          },
+          {
+            "description": "Só os itens que faltam nesta etapa da central de processamento",
+            "in": "query",
+            "name": "pendente",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(transcricao|midia|texto_imagens|texto_documentos|fala_videos|descricao|classificacao)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só os itens que faltam nesta etapa da central de processamento",
+              "title": "Pendente"
+            }
+          },
+          {
+            "description": "Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas",
+            "in": "query",
+            "name": "duplicatas",
+            "required": false,
+            "schema": {
+              "default": "ocultar",
+              "description": "Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas",
+              "pattern": "^(ocultar|so|todas)$",
+              "title": "Duplicatas",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filtro combinado: E/OU/NÃO entre blocos de filtros (JSON)",
+            "in": "query",
+            "name": "combinado",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 12000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtro combinado: E/OU/NÃO entre blocos de filtros (JSON)",
+              "title": "Combinado"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pastas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pastas",
+        "tags": [
+          "audios"
+        ]
+      }
+    },
     "/api/audios/posicao": {
       "get": {
         "description": "Posição (a partir de 0) do item na listagem com estes filtros e esta ordem, para a tabela rolar até ele sem\ncarregar o que vem antes; null se ele não está no resultado ou na busca por significado (a ordem é a da\nproximidade, calculada na hora).",
@@ -82531,6 +83955,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -83681,6 +85124,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -89996,6 +91458,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -97347,6 +98828,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -98577,6 +100077,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -99878,6 +101397,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -101190,6 +102728,25 @@
             }
           },
           {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
+            }
+          },
+          {
             "description": "Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente",
             "in": "query",
             "name": "itens",
@@ -102370,6 +103927,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -103918,6 +105494,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {
@@ -108423,6 +110018,25 @@
               ],
               "description": "individual,grupo,lid,…",
               "title": "Tipos"
+            }
+          },
+          {
+            "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+            "in": "query",
+            "name": "pastas",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio",
+              "title": "Pastas"
             }
           },
           {

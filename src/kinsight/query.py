@@ -7,6 +7,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
 from kinsight.anexos_io import tem_arquivo_sql
@@ -121,6 +122,106 @@ SQL_GOOGLE_FOTOS = "coalesce(a.app, '') = 'google_fotos'"
 SQL_ANEXO_LIVE = "coalesce(x.vinculo, '') = 'live'"
 
 
+# ─── Pastas dentro da fonte (árvore da página Análise) ──────────────────────
+# Item que não traz caminho nem o arquivo de onde saiu: vai para uma pasta própria, para não se confundir com o que
+# está direto na raiz da fonte (pasta vazia).
+SEM_CAMINHO = "(sem caminho no relatório)/"
+
+
+def sql_pasta(alias: str = "a") -> str:
+    """Expressão SQL com a pasta do item dentro da fonte, sem "/" inicial e terminada em "/" ("" = direto na raiz).
+
+    Com caminho, é a pasta do arquivo, precedida do zip onde ele está (``container``, retornos da Apple e do Google);
+    o ``.mbox`` guarda muitos e-mails e entra como pasta. Sem caminho (a mensagem de texto do UFDR), é o arquivo de
+    onde o registro saiu (o banco do aplicativo), que também aparece como pasta, com as mensagens dentro. Nas fontes
+    antigas do IPED o caminho já vem inteiro, com ">>" entre os contêineres."""
+    # o "\\" de relatórios gerados no Windows e o ">>" do IPED separam pastas como o "/"
+    caminho = f"replace(replace(coalesce({alias}.path, ''), '\\', '/'), '>>', '/')"
+    # CASE antes do json_extract: só quem não tem caminho lê o JSON dos detalhes
+    registro = f"coalesce(json_extract({alias}.detalhes, '$.origem[0].arquivo'), '')"
+    zip_ = (
+        f"CASE WHEN instr({alias}.path, '>>') = 0 THEN coalesce(nullif({alias}.container, '') || '/', '') ELSE '' END"
+    )
+    # rtrim com "todos os caracteres menos a barra" corta o nome do arquivo e deixa o caminho até a última "/"
+    pasta_do_arquivo = (
+        f"CASE WHEN lower(substr({alias}.path, -5)) = '.mbox' THEN {caminho} || '/' "
+        f"ELSE rtrim({caminho}, replace({caminho}, '/', '')) END"
+    )
+
+    def arrumar(x: str) -> str:
+        return f"ltrim(replace(replace(replace({x}, ' › ', '/'), '//', '/'), '//', '/'), '/')"
+
+    com_caminho = arrumar(f"{zip_} || {pasta_do_arquivo}")
+    barra_invertida = "'\\'"
+    pelo_registro = arrumar(f"replace({registro}, {barra_invertida}, '/') || '/'")
+    return (
+        f"(CASE WHEN coalesce({alias}.path, '') != '' THEN {com_caminho} "
+        f"WHEN {registro} != '' THEN {pelo_registro} "
+        f"ELSE '{SEM_CAMINHO}' END)"
+    )
+
+
+SQL_PASTA = sql_pasta("a")
+
+_PASTA_RE = re.compile(r"(\d{1,18})([:=])(.*)", re.DOTALL)
+
+
+def ler_pastas(texto: str) -> list[str]:
+    """O parâmetro ``pastas`` da URL: entradas separadas por vírgula, cada uma codificada por conta própria (o caminho
+    pode ter vírgula). ``<fonte>:<pasta>`` é a pasta com tudo abaixo e ``<fonte>=<pasta>``, só o que está direto nela.
+    Levanta ``ValueError`` se uma entrada não tiver essa forma."""
+    saida = []
+    for parte in texto.split(","):
+        if not parte.strip():
+            continue
+        entrada = unquote(parte)
+        m = _PASTA_RE.fullmatch(entrada)
+        if not m:
+            raise ValueError(f"Pasta inválida: {entrada[:60]}")
+        fonte, modo, pasta = m.groups()
+        # a barra no fim é o que impede "abc" de pegar "abcd"
+        if pasta and not pasta.endswith("/"):
+            pasta += "/"
+        saida.append(f"{int(fonte)}{modo}{pasta}")
+    return saida
+
+
+def cond_fontes(alias: str, fontes: list[int], pastas: list[str]) -> tuple[str, list]:
+    """Fontes e pastas são um filtro só (OU): o item é de uma das fontes ou está numa das pastas. "" sem nenhum."""
+    partes: list[str] = []
+    params: list = []
+    if fontes:
+        partes.append(f"{alias}.fonte_id IN ({','.join('?' * len(fontes))})")
+        params.extend(fontes)
+    por_fonte: dict[int, tuple[set[str], set[str]]] = {}  # fonte → (com subpastas, só a pasta)
+    for entrada in pastas:
+        m = _PASTA_RE.fullmatch(entrada)
+        if m:
+            fonte, modo, pasta = m.groups()
+            por_fonte.setdefault(int(fonte), (set(), set()))[modo == "="].add(pasta)
+    for fonte, (abaixo, diretas) in sorted(por_fonte.items()):
+        if "" in abaixo:  # a fonte inteira
+            partes.append(f"{alias}.fonte_id = ?")
+            params.append(fonte)
+            continue
+        conds = []
+        params.append(fonte)
+        if abaixo:
+            # substr, e não LIKE: maiúsculas contam, e "%" e "_" são caracteres comuns de nome de pasta
+            pasta_do_item = sql_pasta(alias)
+            conds.append(
+                f"EXISTS (SELECT 1 FROM json_each(?) jp WHERE substr({pasta_do_item}, 1, length(jp.value)) = jp.value)"
+            )
+            params.append(json.dumps(sorted(abaixo)))
+        if diretas:
+            conds.append(f"{sql_pasta(alias)} IN (SELECT value FROM json_each(?))")
+            params.append(json.dumps(sorted(diretas)))
+        partes.append(f"({alias}.fonte_id = ? AND ({' OR '.join(conds)}))")
+    if not partes:
+        return "", []
+    return (partes[0] if len(partes) == 1 else f"({' OR '.join(partes)})"), params
+
+
 def principal(alias: str = "a") -> str:
     """Condição SQL: o item conta como a mensagem (não é cópia de outra fonte). A cópia cuja principal é de uma
     fonte fora do caso (decisão do analista, que a remarcação não refaz) passa a contar no lugar dela."""
@@ -214,6 +315,8 @@ class Filtros:
     contas: list[int] = field(default_factory=list)
     conversas: list[int] = field(default_factory=list)
     fontes: list[int] = field(default_factory=list)
+    # Pastas dentro das fontes (``ler_pastas``): somam-se a ``fontes`` (OU), são o mesmo filtro.
+    pastas: list[str] = field(default_factory=list)
     tipos_conversa: list[str] = field(default_factory=list)
     tipos_item: list[str] = field(default_factory=list)  # audio | texto | imagem | … (coluna audios.tipo)
     conteudo: list[str] = field(default_factory=list)  # conversa | email | ligacao | … (``SQL_CONTEUDO``)
@@ -294,6 +397,12 @@ class Filtros:
     # Filtro combinado (E/OU/NÃO entre blocos de filtros; ver ``ler_combinado``): vale junto com os demais (E).
     combinado: dict | None = None
 
+    def fontes_do_recorte(self) -> list[int]:
+        """As fontes que o filtro de fontes/pastas alcança, para o que só se separa por fonte (camadas da rede sem
+        item, avisos do painel). Vazia = sem esse filtro."""
+        ids = {int(m.group(1)) for x in self.pastas if (m := _PASTA_RE.fullmatch(x))}
+        return sorted(ids | set(self.fontes))
+
     def sql(self, tz: str) -> tuple[str, list]:
         """Devolve (where, params). Tabelas esperadas: audios a, conversas c, revisoes r."""
         w: list[str] = []
@@ -327,7 +436,10 @@ class Filtros:
             w.append(ativa())
         em("a.conta_id", self.contas)
         em("a.conversa_id", self.conversas)
-        em("a.fonte_id", self.fontes)
+        cond, ps = cond_fontes("a", self.fontes, self.pastas)
+        if cond:
+            w.append(cond)
+            p.extend(ps)
         em("c.tipo", self.tipos_conversa)
         if self.tipos_item:
             cond, ps = _cond_itens(self.tipos_item)
@@ -519,10 +631,13 @@ class Filtros:
             if self.principal_so_nos_ids and self.ids is not None:
                 cond.append("dp.id IN (SELECT value FROM json_each(?))")
                 ps.append(json.dumps(self.ids))
-            for col, vals in (("dp.conversa_id", self.conversas), ("dp.fonte_id", self.fontes)):
-                if vals:
-                    cond.append(f"{col} IN ({','.join('?' * len(vals))})")
-                    ps.extend(vals)
+            if self.conversas:
+                cond.append(f"dp.conversa_id IN ({','.join('?' * len(self.conversas))})")
+                ps.extend(self.conversas)
+            recorte, params_recorte = cond_fontes("dp", self.fontes, self.pastas)
+            if recorte:
+                cond.append(recorte)
+                ps.extend(params_recorte)
             w.append(f"(a.duplicata_de IS NULL OR NOT EXISTS (SELECT 1 FROM audios dp WHERE {' AND '.join(cond)}))")
             p.extend(ps)
         return (" AND ".join(w) if w else "1=1"), p
@@ -533,6 +648,7 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
     "contas": ("contas", "ints"),
     "conversas": ("conversas", "ints"),
     "fontes": ("fontes", "ints"),
+    "pastas": ("pastas", "pastas"),
     "tipos": ("tipos_conversa", "strs"),
     "itens": ("tipos_item", "strs"),
     "conteudo": ("conteudo", "strs"),
@@ -615,7 +731,9 @@ def filtros_de_parametros(params: dict[str, str]) -> Filtros:
         campo, tipo = _PARAMETROS[k]
         s = str(v).strip()
         try:
-            if tipo == "ints":
+            if tipo == "pastas":
+                valor = ler_pastas(s)
+            elif tipo == "ints":
                 valor = [int(x) for x in s.split(",") if x.strip().isdigit()]
             elif tipo == "strs":
                 valor = [x.strip() for x in s.split(",") if x.strip()]
@@ -668,6 +786,8 @@ def _valor_ok(k: str, s: str) -> bool:
             return lo <= int(s) <= hi
         if tipo == "float":
             return float(s) == float(s)
+        if tipo == "pastas":
+            ler_pastas(s)
         if tipo == "ints":
             return all(x.strip().isdigit() for x in s.split(",") if x.strip())
         if tipo == "bool":

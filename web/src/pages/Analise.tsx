@@ -5,7 +5,7 @@ import { AudioLines, ChevronDown, ChevronUp, Columns2, Eye, EyeOff, ListChecks, 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, ApiError } from "@/api/client";
-import type { AudioDetalhe, AudioItem, Facetas, IdentificadoresDoItem, Momento } from "@/api/types";
+import type { AudioDetalhe, AudioItem, Facetas, IdentificadoresDoItem, Momento, Pastas } from "@/api/types";
 import { AcoesLote } from "@/components/AcoesLote";
 import { ComboFiltro } from "@/components/ComboFiltro";
 import { BotaoFiltroRapido } from "@/components/BotaoFiltroRapido";
@@ -39,7 +39,10 @@ import { useFontes } from "@/lib/fontes";
 import { CATEGORIA_IMAGEM, PRIORIDADE_REVISAO, CONTEUDO, num, RELEVANCIA, termosBusca, TIPO_ITEM, nomeDoLugar } from "@/lib/format";
 import { rotuloChave, TRIAGEM, useCategorias } from "@/lib/llm";
 import { alvoDasAcoes, COR_SEM, useMarcadores } from "@/lib/marcadores";
+import { emPacote } from "@/lib/pacote";
+import { ARVORE_FECHADA } from "@/lib/pastas";
 import { APARELHO, definir, lerPreferencias, usePreferencias } from "@/lib/preferencias";
+import { ArvoreFontes } from "./analise/ArvoreFontes";
 import { alternar, comContagem, lerLista, ListaFaceta, ListaNivel } from "./analise/Facetas";
 import { ativosDe, BotaoLimpar, PainelFiltros } from "./analise/PainelFiltros";
 import { ABAS_REL, relacionados, Relacionamentos, useDetalhe, Visualizador, type AbaRel, type AbaVer, type Parecido } from "./analise/Item";
@@ -427,7 +430,9 @@ function Mesa() {
   };
 
   // ── Coluna da esquerda: contagens sobre o resultado atual, cada campo sem o próprio filtro ──
-  const campos = Object.entries(CAMPOS_ABA).flatMap(([id, c]) => (ve(id) ? c : []));
+  // No computador a aba Fontes é a árvore de pastas, com contagem própria; o Caso portátil fica com a lista de fontes.
+  const comArvore = !emPacote();
+  const campos = Object.entries(CAMPOS_ABA).flatMap(([id, c]) => (ve(id) && !(id === "fontes" && comArvore) ? c : []));
   const fq = useQuery({
     queryKey: ["audios", "facetas", filtros, campos],
     queryFn: () => api.get<Facetas>("/audios/facetas", { ...filtros, campos: campos.join(",") }),
@@ -435,6 +440,17 @@ function Mesa() {
     placeholderData: keepPreviousData,
     staleTime: 30_000,
   });
+  // As contagens da árvore não dependem das pastas marcadas: fora da chave, clicar numa pasta não as refaz.
+  const semPastas = { ...filtros };
+  delete semPastas.pastas;
+  const pq = useQuery({
+    queryKey: ["audios", "pastas", semPastas],
+    queryFn: () => api.get<Pastas>("/audios/pastas", { ...semPastas }),
+    enabled: comArvore && ve("fontes"),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  });
+  const [arvore, setArvore] = useState(ARVORE_FECHADA);
   const contagem = (nome: string) => {
     const l = fq.data?.campos[nome];
     return l ? new Map(l.map((c) => [c.valor, c.n])) : undefined;
@@ -688,7 +704,7 @@ function Mesa() {
       case "tipos":
         return { nome, rotulo: nome, filtrando: filtra("itens", "nao_itens", "conteudo") };
       case "fontes":
-        return { nome, rotulo: nome, filtrando: filtra("fontes") };
+        return { nome, rotulo: nome, filtrando: filtra("fontes", "pastas") };
       case "ia":
         return { nome, rotulo: nome, dica: "O que a análise por IA atribuiu", filtrando: filtra(...FILTROS_IA) };
       case "minha":
@@ -827,6 +843,7 @@ function Mesa() {
           </>
         );
       case "fontes":
+        if (comArvore) return <ArvoreFontes dados={pq.data} erro={pq.error} filtros={filtros} set={set} estado={arvore} setEstado={setArvore} />;
         return (
           <ListaFaceta
             titulo="Fontes"

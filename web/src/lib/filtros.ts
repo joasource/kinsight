@@ -84,6 +84,8 @@ export interface Filtros {
   fora_da_triagem?: string;
   /** IDs das fontes, separados por vírgula. */
   fontes?: string;
+  /** Pastas dentro das fontes (árvore da Análise; ver lib/pastas.ts), somadas a ``fontes``. */
+  pastas?: string;
   /** Mesma mensagem em mais de uma fonte: ocultar (padrão da API) | so | todas. */
   duplicatas?: string;
   /** Filtro combinado: E/OU/NÃO entre blocos de filtros (JSON; ver lib/combinado.ts). Vale junto com os demais. */
@@ -143,6 +145,7 @@ export const CHAVES: (keyof Filtros)[] = [
   "com_lugar_reconhecido",
   "fora_da_triagem",
   "fontes",
+  "pastas",
   "duplicatas",
   "combinado",
   "e_na_imagem",
@@ -275,6 +278,7 @@ const DO_CASO: (keyof Filtros)[] = [
   "conversas",
   "entidade",
   "fontes",
+  "pastas",
   "tag",
   "sha256",
   "categoria",

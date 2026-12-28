@@ -83,6 +83,7 @@ export type AnaliseExec = Schemas["AnaliseExec"];
 export type LlmResumo = Schemas["LlmResumo"];
 export type NaImagem = Schemas["NaImagem"];
 export type Facetas = Schemas["Facetas"];
+export type Pastas = Schemas["Pastas"];
 export type LinhaTempo = Schemas["LinhaTempo"];
 export type Rotina = Schemas["Rotina"];
 export type Marcador = Schemas["Marcador"];
