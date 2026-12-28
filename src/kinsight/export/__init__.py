@@ -120,7 +120,7 @@ def xlsx_bytes(linhas: Iterator[dict], titulo: str = "Áudios") -> bytes:
                 c.font = Font(bold=True, color="FFFFFF")
                 c.fill = PatternFill("solid", fgColor="1F2937")
                 ws.column_dimensions[get_column_letter(i)].width = larguras.get(nome, 16)
-        ws.append([_limpa_xlsx(v) for v in linha.values()])
+        ws.append([valor_celula(ws, v) for v in linha.values()])
     if cab:
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
@@ -138,6 +138,31 @@ _ILEGAL_XLSX = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 def _limpa_xlsx(v):
     return _ILEGAL_XLSX.sub("", v) if isinstance(v, str) else v
+
+
+_PARECE_FORMULA = ("=", "+", "-", "@")
+
+
+def so_texto(celula) -> None:
+    """Texto apreendido nunca vira fórmula: o openpyxl grava como fórmula o que começa com "=" (e como erro um
+    "#N/A" escrito na mensagem). O ``quotePrefix`` mantém o texto como está também se alguém editar a célula no
+    Excel, sem acrescentar nada ao conteúdo."""
+    if isinstance(celula.value, str):
+        celula.data_type = "s"
+        if celula.value.startswith(_PARECE_FORMULA):
+            celula.quotePrefix = True
+
+
+def valor_celula(ws, v):
+    """O valor pronto para ``ws.append``: texto entra como texto, número e data seguem como estão."""
+    v = _limpa_xlsx(v)
+    if not (isinstance(v, str) and v.startswith((*_PARECE_FORMULA, "#"))):
+        return v
+    from openpyxl.cell import Cell
+
+    c = Cell(ws, row=1, column=1, value=v)  # o append põe a linha e a coluna certas
+    so_texto(c)
+    return c
 
 
 def _nome_seguro(s: str) -> str:
