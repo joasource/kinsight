@@ -71,10 +71,22 @@ O token admin **continua sujeito às três liberações** acima. Mudar casos, pe
 docker compose exec kinsight kinsight usuario token criar SEU_LOGIN --nome claude-code --casos slug-do-caso
 ```
 
-**Claude Code** (na máquina onde ele roda):
+A tela já dá os comandos prontos, com o endereço e a chave: **Administração › Tokens › Como ligar no Claude e no agy** (e na janela da chave recém-criada).
+
+**Claude Code** (na máquina onde ele roda; o `remove` só é preciso para trocar uma ligação antiga):
 
 ```bash
-claude mcp add --transport http kinsight http://127.0.0.1:8765/mcp --header "Authorization: Bearer kst_..."
+claude mcp remove -s user kinsight
+claude mcp add -s user --transport http kinsight http://127.0.0.1:8765/mcp --header "Authorization: Bearer kst_..."
+claude mcp list
+```
+
+**agy**:
+
+```bash
+agy mcp remove kinsight
+agy mcp add --header "Authorization: Bearer kst_..." kinsight http://127.0.0.1:8765/mcp
+agy mcp list
 ```
 
 **Claude Desktop** (só fala stdio): use a ponte, que apenas repassa ao servidor HTTP:
@@ -83,7 +95,11 @@ claude mcp add --transport http kinsight http://127.0.0.1:8765/mcp --header "Aut
 { "mcpServers": { "kinsight": { "command": "kinsight", "args": ["mcp"], "env": { "KINSIGHT_MCP_TOKEN": "kst_..." } } } }
 ```
 
+Se o servidor não estiver em `http://127.0.0.1:8765`, a ponte precisa do endereço: `"args": ["mcp", "--url", "https://seu-endereco/mcp/"]`.
+
 Para um token que alcança tudo, troque `--casos …` por `--admin`. Gerenciar: Administração › Tokens, ou `kinsight usuario token listar | editar | pausar | retomar | trocar-chave | revogar ID`.
+
+**Apagar de vez** (na tela, só com o modo administrador; na linha de comando, `kinsight usuario token apagar ID | --inativos` e `apagar-uso --token ID | --recusados | --tudo`, com `--motivo`): o token sai com o registro de uso dele, sem desfazer. Fica uma linha na auditoria da instância (nunca a chave nem o hash), salvo com "sem rastro"; a auditoria dos casos não é tocada. Como ela cita o número do token, número apagado não é reaproveitado (o maior já usado fica em `meta`, chave `tokens_maior_id`).
 
 ## Desenho
 

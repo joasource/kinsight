@@ -14,6 +14,8 @@ import pytest
 from kinsight.auth import (
     PERMISSOES_PADRAO,
     PERMISSOES_TOKEN,
+    apagar_uso,
+    apagar_usuario,
     criar_token,
     criar_usuario,
     editar_token,
@@ -21,6 +23,7 @@ from kinsight.auth import (
     listar_tokens,
     listar_uso,
     pausar_token,
+    registrar_uso,
     revogar_token,
     suspender_tokens,
     trocar_chave,
@@ -345,6 +348,125 @@ def test_api_ciclo_do_token_senha_e_segredos_fora_das_respostas(api, inst, caso)
     acoes = {r[0] for r in inst.execute("SELECT acao FROM auditoria")}
     assert {"token_criar", "token_editar", "token_pausar", "token_trocar_chave", "token_revogar"} <= acoes
     assert {"token_senha_falhou", "tokens_suspender", "tokens_retomar"} <= acoes
+
+
+# ─── apagar de vez (modo administrador) ──────────────────────────────────────
+
+
+def _modo(api):
+    assert api.post("/api/admin/modo", json={"senha": SENHA, "motivo": "limpeza de teste"}).status_code == 200
+
+
+def _auditoria_instancia(inst) -> list[dict]:
+    return [dict(r) for r in inst.execute("SELECT acao, alvo, detalhes FROM auditoria WHERE acao LIKE '%apagar%'")]
+
+
+def test_apagar_exige_o_modo_administrador_e_usuario_comum_fica_de_fora(api, inst):
+    tid, _ = criar_token(inst, "analista", "x")
+    revogar_token(inst, tid)
+    registrar_uso(inst, tid, None, "listar_casos")
+    rotas = (f"/api/tokens/{tid}/apagar", "/api/tokens/apagar-inativos", "/api/tokens/uso/apagar")
+    for rota in rotas:
+        assert api.post(rota, json={}).status_code == 423, rota
+    assert api.get("/api/tokens/uso/total").json() == {"registros": 1}
+    api.post("/api/auth/logout")
+    assert api.post("/api/auth/login", json={"login": "analista", "senha": SENHA}).status_code == 200
+    for rota in rotas:
+        assert api.post(rota, json={}).status_code == 403, rota
+    assert api.get("/api/tokens/uso/total").status_code == 403
+    assert len(listar_tokens(inst)) == 1 and len(listar_uso(inst)) == 1
+
+
+def test_apagar_token_leva_o_uso_nao_reaproveita_o_id_e_audita_sem_a_chave(api, inst):
+    a, _ = criar_token(inst, "analista", "fica")
+    b, chave = criar_token(inst, "analista", "sai")
+    for t in (a, b, b):
+        registrar_uso(inst, t, None, "listar_casos")
+    hashes = [r[0] for r in inst.execute("SELECT token_hash FROM tokens_acesso")]
+    _modo(api)
+    # o ativo também sai, e para na hora
+    r = api.post(f"/api/tokens/{b}/apagar", json={})
+    assert r.status_code == 200 and r.json() == {"apagados": 1, "registros": 2}
+    assert usuario_do_token(inst, chave) is None
+    assert [u["token_id"] for u in listar_uso(inst)] == [a]
+    assert api.post(f"/api/tokens/{b}/apagar", json={}).status_code == 404
+    assert criar_token(inst, "analista", "novo")[0] == b + 1
+
+    linha = _auditoria_instancia(inst)[0]
+    assert linha["acao"] == "token_apagar" and linha["alvo"] == "analista"
+    assert json.loads(linha["detalhes"]) == {
+        "quantidade": 1,
+        "registros_de_uso": 2,
+        "tokens": [{"id": b, "nome": "sai", "login": "analista"}],
+        "motivo": "limpeza de teste",
+    }
+    for segredo in (chave, *hashes):
+        assert segredo not in linha["detalhes"]
+
+
+def test_apagar_inativos_e_sem_rastro(api, inst):
+    revogado, _ = criar_token(inst, "analista", "revogado")
+    vencido, _ = criar_token(inst, "analista", "vencido")
+    vivo, _ = criar_token(inst, "analista", "vivo", dias=None)
+    revogar_token(inst, revogado)
+    inst.execute("UPDATE tokens_acesso SET expira_em='2020-01-01T00:00:00Z' WHERE id=?", (vencido,))
+    inst.commit()
+    _modo(api)
+    r = api.post("/api/tokens/apagar-inativos", json={"sem_rastro": True})
+    assert r.json() == {"apagados": 2, "registros": 0}
+    assert [t["id"] for t in listar_tokens(inst)] == [vivo]
+    assert _auditoria_instancia(inst) == []
+    assert api.post("/api/tokens/apagar-inativos", json={}).status_code == 404
+
+
+def test_apagar_uso_um_filtro_e_tudo_sem_tocar_a_auditoria_do_caso(api, inst, caso):
+    a, _ = criar_token(inst, "analista", "a")
+    b, _ = criar_token(inst, "analista", "b")
+    for t, motivo in ((a, None), (a, "sem autorização"), (b, None), (b, None)):
+        registrar_uso(inst, t, caso.slug, "painel_caso", motivo=motivo)
+    antes = _auditoria(caso, "caso_configurar")
+    _modo(api)
+    apagar = lambda corpo: api.post("/api/tokens/uso/apagar", json=corpo)  # noqa: E731
+    um = listar_uso(inst, b)[0]["id"]
+    assert apagar({"ids": []}).status_code == 422
+    assert apagar({"ids": [um]}).json() == {"apagados": 1}
+    assert apagar({"ids": [um]}).status_code == 404
+    assert apagar({"recusados": True}).json() == {"apagados": 1}
+    assert apagar({"token": a}).json() == {"apagados": 1}
+    assert [u["token_id"] for u in listar_uso(inst)] == [b]
+    assert apagar({}).json() == {"apagados": 1}
+    assert listar_uso(inst) == [] and len(listar_tokens(inst)) == 2
+    assert [x["acao"] for x in _auditoria_instancia(inst)] == ["tokens_uso_apagar"] * 4
+    assert _auditoria(caso, "caso_configurar") == antes
+
+
+def test_apagar_usuario_nao_libera_o_id_do_token_dele(inst):
+    _admin(inst)
+    usuario_id = criar_usuario(inst, "comum", SENHA, "usuario")
+    tid, _ = criar_token(inst, "comum", "x")
+    apagar_usuario(inst, usuario_id)
+    assert listar_tokens(inst) == []
+    assert criar_token(inst, "chefe", "y", tipo="admin")[0] == tid + 1
+
+
+def test_cli_apagar_token_e_uso(cfg, inst, caso):
+    from typer.testing import CliRunner
+
+    from kinsight.cli import app
+
+    _admin(inst)
+    tid, _ = criar_token(inst, "chefe", "tudo", tipo="admin")
+    registrar_uso(inst, tid, None, "listar_casos")
+    with pytest.raises(ValueError, match="motivo"):
+        apagar_uso(inst, usuario="chefe", motivo=" ")
+    roda = CliRunner().invoke
+    base = ["usuario", "token"]
+    assert roda(app, [*base, "apagar-uso", "-m", "teste"]).exit_code != 0
+    r = roda(app, [*base, "apagar-uso", "--tudo", "-m", "teste"])
+    assert r.exit_code == 0 and listar_uso(inst) == [], r.output
+    assert roda(app, [*base, "apagar", "-m", "teste"]).exit_code != 0
+    r = roda(app, [*base, "apagar", str(tid), "-m", "teste"])
+    assert r.exit_code == 0 and listar_tokens(inst) == [], r.output
 
 
 def test_api_autorizacao_do_caso_e_disco_desligado(api, cfg, inst, caso):

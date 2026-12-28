@@ -2471,6 +2471,67 @@
         "title": "ApagarTarefas",
         "type": "object"
       },
+      "ApagarUso": {
+        "properties": {
+          "forcar": {
+            "default": false,
+            "title": "Forcar",
+            "type": "boolean"
+          },
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Vazio = motivo da sessão.",
+            "title": "Motivo"
+          },
+          "recusados": {
+            "default": false,
+            "title": "Recusados",
+            "type": "boolean"
+          },
+          "sem_rastro": {
+            "default": false,
+            "title": "Sem Rastro",
+            "type": "boolean"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "ApagarUso",
+        "type": "object"
+      },
       "ApagarVersao": {
         "properties": {
           "audio_ids": {
@@ -58883,6 +58944,24 @@
         "title": "TokenAcesso",
         "type": "object"
       },
+      "TokensApagados": {
+        "properties": {
+          "apagados": {
+            "title": "Apagados",
+            "type": "integer"
+          },
+          "registros": {
+            "title": "Registros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "apagados",
+          "registros"
+        ],
+        "title": "TokensApagados",
+        "type": "object"
+      },
       "TotaisComparacao": {
         "properties": {
           "chamadas": {
@@ -59120,6 +59199,19 @@
           "candidata"
         ],
         "title": "TotaisLados",
+        "type": "object"
+      },
+      "TotalUso": {
+        "properties": {
+          "registros": {
+            "title": "Registros",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "registros"
+        ],
+        "title": "TotalUso",
         "type": "object"
       },
       "TransacaoPainel": {
@@ -60168,6 +60260,19 @@
           "conversa_id"
         ],
         "title": "UnidadeMomento",
+        "type": "object"
+      },
+      "UsoApagado": {
+        "properties": {
+          "apagados": {
+            "title": "Apagados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "apagados"
+        ],
+        "title": "UsoApagado",
         "type": "object"
       },
       "UsoIa": {
@@ -106893,6 +106998,48 @@
         ]
       }
     },
+    "/api/tokens/apagar-inativos": {
+      "post": {
+        "description": "Todos os revogados e expirados.",
+        "operationId": "apagar_inativos_api_tokens_apagar_inativos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensApagados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Inativos",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
     "/api/tokens/casos/{slug}/autorizacao": {
       "post": {
         "operationId": "autorizar_api_tokens_casos__slug__autorizacao_post",
@@ -107060,6 +107207,107 @@
         ]
       }
     },
+    "/api/tokens/uso/apagar": {
+      "post": {
+        "operationId": "apagar_registros_api_tokens_uso_apagar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApagarUso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsoApagado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Registros",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/uso/total": {
+      "get": {
+        "description": "Quantos registros há no filtro (a lista mostra só os mais recentes).",
+        "operationId": "total_uso_api_tokens_uso_total_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Token"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recusados",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Recusados",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotalUso"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Total Uso",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
     "/api/tokens/{token_id}": {
       "patch": {
         "operationId": "editar_api_tokens__token_id__patch",
@@ -107107,6 +107355,58 @@
           }
         },
         "summary": "Editar",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/{token_id}/apagar": {
+      "post": {
+        "operationId": "apagar_api_tokens__token_id__apagar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokensApagados"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar",
         "tags": [
           "tokens"
         ]

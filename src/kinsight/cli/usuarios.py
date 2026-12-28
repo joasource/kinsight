@@ -382,3 +382,53 @@ def token_revogar(token_id: int, config: ConfigOpt = None) -> None:
         raise _erro("Token não encontrado ou já revogado.")
     audit(inst, _usuario_cli(), "token_revogar", str(token_id))
     console.print(f"[green]Token #{token_id} revogado.[/green]")
+
+
+@token_app.command("apagar")
+def token_apagar(
+    motivo: Annotated[str, typer.Option("--motivo", "-m", help="Motivo (fica na auditoria da instância).")],
+    token_id: Annotated[int | None, typer.Argument(help="Token a apagar.")] = None,
+    inativos: Annotated[bool, typer.Option("--inativos", help="Todos os revogados e expirados.")] = False,
+    sem_rastro: Annotated[bool, typer.Option("--sem-rastro", help="Não registra nem na auditoria.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Apaga de vez um token e o registro de uso dele. Não tem volta."""
+    from kinsight.auth import apagar_tokens
+
+    if (token_id is None) != inativos:
+        raise _erro("Informe o número do token ou use --inativos.")
+    _, inst = _inst(config)
+    try:
+        r = apagar_tokens(inst, token_id, usuario=_usuario_cli(), motivo=motivo, sem_rastro=sem_rastro)
+    except (LookupError, ValueError) as e:
+        raise _erro(str(e)) from e
+    console.print(f"[green]{r['apagados']} token(s) e {r['registros']} registro(s) de uso apagados.[/green]")
+
+
+@token_app.command("apagar-uso")
+def token_apagar_uso(
+    motivo: Annotated[str, typer.Option("--motivo", "-m", help="Motivo (fica na auditoria da instância).")],
+    token_id: Annotated[int | None, typer.Option("--token", help="Só os registros deste token.")] = None,
+    recusados: Annotated[bool, typer.Option("--recusados", help="Só as recusas.")] = False,
+    tudo: Annotated[bool, typer.Option("--tudo", help="Todos os registros.")] = False,
+    sem_rastro: Annotated[bool, typer.Option("--sem-rastro", help="Não registra nem na auditoria.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Apaga de vez o registro do que os tokens leram (a auditoria dos casos fica). Não tem volta."""
+    from kinsight.auth import apagar_uso
+
+    if tudo == (token_id is not None or recusados):
+        raise _erro("Diga o que apagar: --token N, --recusados ou --tudo.")
+    _, inst = _inst(config)
+    try:
+        n = apagar_uso(
+            inst,
+            token_id=token_id,
+            recusados=recusados,
+            usuario=_usuario_cli(),
+            motivo=motivo,
+            sem_rastro=sem_rastro,
+        )
+    except (LookupError, ValueError) as e:
+        raise _erro(str(e)) from e
+    console.print(f"[green]{n} registro(s) apagado(s).[/green]")

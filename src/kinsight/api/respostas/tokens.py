@@ -77,3 +77,16 @@ class UsoToken(Resposta):
     n_itens: int
     recusado: bool
     motivo: str | None
+
+
+class TokensApagados(Resposta):
+    apagados: int
+    registros: int  # de uso, que saíram junto
+
+
+class TotalUso(Resposta):
+    registros: int
+
+
+class UsoApagado(Resposta):
+    apagados: int

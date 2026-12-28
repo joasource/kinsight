@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
-from kinsight.db import get_meta, now_iso, set_meta
+from kinsight.db import audit, get_meta, now_iso, set_meta
 
 PAPEIS = ("admin", "usuario")  # admin acessa todos os casos; usuario, só os de acessos_caso
 NIVEIS = ("leitura", "escrita")
@@ -210,6 +210,7 @@ def apagar_usuario(conn: sqlite3.Connection, uid: int, *, ator_id: int | None = 
         raise LookupError("Usuário não encontrado.")
     _checar_perda_admin(conn, alvo, ator_id, "apagar")
     conn.execute("DELETE FROM sessoes WHERE usuario_id=?", (uid,))
+    _guardar_maior_id(conn)  # os tokens do usuário caem junto, em cascata
     conn.execute("DELETE FROM usuarios WHERE id=?", (uid,))
     conn.commit()
     return alvo
@@ -284,6 +285,7 @@ PERMISSOES_TOKEN = {
 # Token sem a lista gravada (criado antes da v5) faz o que já fazia: tudo, menos o que veio depois.
 PERMISSOES_PADRAO = tuple(p for p in PERMISSOES_TOKEN if p != "cruzar")
 _SUSPENSOS = "tokens_suspensos_em"  # chave em meta: "Suspender todos"
+_MAIOR_ID = "tokens_maior_id"  # chave em meta: maior id de token que já existiu
 MANTER = object()  # editar_token: campo que não muda (None tem sentido próprio em casos e dias)
 
 
@@ -373,10 +375,13 @@ def criar_token(
             )
         casos_json, permissoes_json = _casos_json(conn, casos), _permissoes_json(permissoes)
     token = _nova_chave()
+    # O id vem daqui, e não do SQLite: ele reusaria o de um token apagado, e a auditoria dos casos cita o id.
     cur = conn.execute(
-        "INSERT INTO tokens_acesso(usuario_id, nome, token_hash, casos, criado_em, criado_por, expira_em, tipo, "
-        "permissoes, final) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO tokens_acesso(id, usuario_id, nome, token_hash, casos, criado_em, criado_por, expira_em, tipo, "
+        "permissoes, final) VALUES (1 + MAX(COALESCE((SELECT MAX(id) FROM tokens_acesso), 0), "
+        "COALESCE((SELECT CAST(valor AS INTEGER) FROM meta WHERE chave=?), 0)), ?,?,?,?,?,?,?,?,?,?)",
         (
+            _MAIOR_ID,
             u["id"],
             nome,
             _hash_token(token),
@@ -484,6 +489,121 @@ def revogar_token(conn: sqlite3.Connection, token_id: int) -> bool:
     return bool(n)
 
 
+def _guardar_maior_id(conn: sqlite3.Connection) -> None:
+    """Antes de qualquer exclusão de token. Sem commit: vai junto com ela."""
+    maior = max(
+        conn.execute("SELECT COALESCE(MAX(id), 0) FROM tokens_acesso").fetchone()[0],
+        int(get_meta(conn, _MAIOR_ID) or 0),
+    )
+    set_meta(conn, _MAIOR_ID, str(maior))
+
+
+def _exigir_motivo(motivo: str) -> str:
+    if not motivo.strip():
+        raise ValueError("Informe o motivo.")
+    return motivo.strip()
+
+
+def apagar_tokens(
+    conn: sqlite3.Connection,
+    token_id: int | None = None,
+    *,
+    usuario: str,
+    motivo: str,
+    sem_rastro: bool = False,
+    ip: str | None = None,
+) -> dict:
+    """Apaga de vez um token e o registro de uso dele (``token_id=None``: todos os revogados e expirados).
+
+    Não há como desfazer, de propósito: guardar cópia manteria o hash da chave. Fica uma linha na auditoria da
+    instância, menos com ``sem_rastro``; a auditoria dos casos não é tocada."""
+    motivo = _exigir_motivo(motivo)
+    if token_id is None:
+        onde, p = "revogado_em IS NOT NULL OR (expira_em IS NOT NULL AND expira_em <= ?)", (now_iso(),)
+    else:
+        onde, p = "t.id = ?", (token_id,)
+    alvos = conn.execute(
+        f"SELECT t.id, t.nome, u.login, (SELECT count(*) FROM tokens_uso s WHERE s.token_id = t.id) AS usos "
+        f"FROM tokens_acesso t JOIN usuarios u ON u.id = t.usuario_id WHERE {onde} ORDER BY t.id",
+        p,
+    ).fetchall()
+    if not alvos:
+        raise LookupError("Nenhum token revogado ou vencido." if token_id is None else "Token não encontrado.")
+    _guardar_maior_id(conn)
+    conn.executemany("DELETE FROM tokens_acesso WHERE id=?", [(t["id"],) for t in alvos])
+    resultado = {"apagados": len(alvos), "registros": sum(t["usos"] for t in alvos)}
+    if sem_rastro:
+        conn.commit()
+    else:
+        detalhes = {
+            "quantidade": len(alvos),
+            "registros_de_uso": resultado["registros"],
+            "tokens": [{"id": t["id"], "nome": t["nome"], "login": t["login"]} for t in alvos],
+            "motivo": motivo,
+        }
+        acao, alvo = ("tokens_apagar_inativos", f"{len(alvos)} token(s)")
+        if token_id is not None:
+            acao, alvo = "token_apagar", alvos[0]["login"]
+        audit(conn, usuario, acao, alvo, json.dumps(detalhes, ensure_ascii=False), ip)
+    return resultado
+
+
+def _filtro_uso(token_id: int | None, recusados: bool) -> tuple[list[str], list]:
+    onde, p = [], []
+    if token_id is not None:
+        onde.append("s.token_id = ?")
+        p.append(token_id)
+    if recusados:
+        onde.append("s.recusado = 1")
+    return onde, p
+
+
+def contar_uso(conn: sqlite3.Connection, token_id: int | None = None, recusados: bool = False) -> int:
+    onde, p = _filtro_uso(token_id, recusados)
+    filtro = f"WHERE {' AND '.join(onde)}" if onde else ""
+    return conn.execute(f"SELECT count(*) FROM tokens_uso s {filtro}", p).fetchone()[0]
+
+
+def apagar_uso(
+    conn: sqlite3.Connection,
+    *,
+    ids: list[int] | None = None,
+    token_id: int | None = None,
+    recusados: bool = False,
+    usuario: str,
+    motivo: str,
+    sem_rastro: bool = False,
+    ip: str | None = None,
+) -> int:
+    """Apaga de vez registros do que os tokens leram: os ``ids``, os de um filtro ou, sem nada, todos. A auditoria
+    dos casos não é tocada. Devolve quantos saíram."""
+    motivo = _exigir_motivo(motivo)
+    onde, p = _filtro_uso(token_id, recusados)
+    if ids is not None:
+        onde.append(f"s.id IN ({','.join('?' * len(ids))})")
+        p += ids
+    filtro = f"WHERE {' AND '.join(onde)}" if onde else ""
+    n = conn.execute(f"DELETE FROM tokens_uso AS s {filtro}", p).rowcount
+    if not n:
+        raise LookupError("Nenhum registro corresponde à seleção.")
+    if sem_rastro:
+        conn.commit()
+        return n
+    detalhes: dict = {"quantidade": n, "motivo": motivo}
+    if ids is not None:
+        detalhes["registros"] = sorted(ids)
+    if recusados:
+        detalhes["so_recusas"] = True
+    alvo = "todos os tokens"
+    if token_id is not None:
+        t = conn.execute("SELECT nome FROM tokens_acesso WHERE id=?", (token_id,)).fetchone()
+        detalhes |= {"id": token_id, "nome": t["nome"] if t else None}
+    if ids is not None or token_id is not None or recusados:
+        alvo = f"{n} registro(s)"
+    audit(conn, usuario, "tokens_uso_apagar", alvo, json.dumps(detalhes, ensure_ascii=False), ip)
+    return n
+
+
 def tokens_suspensos_em(conn: sqlite3.Connection) -> str | None:
     return get_meta(conn, _SUSPENSOS)
 
@@ -566,12 +686,7 @@ def listar_uso(
     conn: sqlite3.Connection, token_id: int | None = None, recusados: bool = False, limite: int = 200
 ) -> list[dict]:
     """Os usos mais recentes primeiro."""
-    onde, p = [], []
-    if token_id is not None:
-        onde.append("s.token_id = ?")
-        p.append(token_id)
-    if recusados:
-        onde.append("s.recusado = 1")
+    onde, p = _filtro_uso(token_id, recusados)
     filtro = f"WHERE {' AND '.join(onde)}" if onde else ""
     return [
         dict(r) | {"recusado": bool(r["recusado"])}
