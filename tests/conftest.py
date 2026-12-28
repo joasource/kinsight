@@ -24,6 +24,18 @@ from tests.iped_sintetico import (  # noqa: F401 — CONTA_* são importados daq
 
 
 @pytest.fixture(autouse=True)
+def _longe_dos_dados_reais(tmp_path_factory, monkeypatch):
+    """Teste que monta o app ou a CLI sem a fixture ``cfg`` lia o config.yaml da raiz do projeto e abria a
+    instalação de verdade: uma mudança de versão do esquema migrava o banco em uso só por rodar os testes."""
+    from kinsight import config
+
+    monkeypatch.setenv("KINSIGHT_CONFIG", str(tmp_path_factory.mktemp("sem_config") / "config.yaml"))
+    config.get_config.cache_clear()
+    yield
+    config.get_config.cache_clear()
+
+
+@pytest.fixture(autouse=True)
 def _sem_liberar_ollama(monkeypatch):
     """Os testes não descarregam os modelos do Ollama real da máquina (o config de teste cai no padrão
     127.0.0.1:11434, e isso tirava da GPU o modelo de uma tarefa em execução)."""
