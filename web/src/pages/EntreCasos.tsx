@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Ban, Download, Search, TriangleAlert } from "lucide-react";
+import { Ban, CircleX, Download, Search, TriangleAlert } from "lucide-react";
 import { api } from "@/api/client";
 import type { CasoDoCruzamento, CruzamentoEntreCasos } from "@/api/types";
 import { Cabecalho } from "@/components/Layout";
@@ -11,6 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { num } from "@/lib/format";
 import { Casos } from "./entreCasos/Casos";
 import { AVISO, comEscolhas, type Escolhas, lerEscolhas, plural, rotuloTipo, TIPOS } from "./entreCasos/comum";
+import { Descartados } from "./entreCasos/Descartados";
 import { Detalhe } from "./entreCasos/Detalhe";
 import { Ignorados } from "./entreCasos/Ignorados";
 import { Chave } from "./entreCasos/Lista";
@@ -57,6 +58,7 @@ export default function EntreCasos() {
   const mudar = (m: Partial<Escolhas>) => setSp((p) => comEscolhas(p, m), { replace: true });
   const [texto, setTexto] = useState("");
   const [verIgnorados, setVerIgnorados] = useState(false);
+  const [verDescartados, setVerDescartados] = useState(false);
   const [verPlanilha, setVerPlanilha] = useState(false);
   const [comparando, setComparando] = useState<Comparando>(SEM_COMPARACAO);
 
@@ -106,6 +108,9 @@ export default function EntreCasos() {
           onClick={() => setVerPlanilha(true)}
         >
           <Download className="size-3.5" /> Baixar planilha
+        </button>
+        <button type="button" className="btn text-xs" onClick={() => setVerDescartados(true)}>
+          <CircleX className="size-3.5" /> Descartados
         </button>
         {admin && (
           <button type="button" className="btn text-xs" onClick={() => setVerIgnorados(true)}>
@@ -260,6 +265,19 @@ export default function EntreCasos() {
           escrita={new Set(casos.filter((c) => c.nivel === "escrita").map((c) => c.slug))}
           admin={admin}
           onClose={() => mudar({ chave: null })}
+        />
+      )}
+      {verDescartados && (
+        <Descartados
+          onAbrir={
+            participantes.length > 0
+              ? (chave) => {
+                  setVerDescartados(false);
+                  mudar({ chave });
+                }
+              : undefined
+          }
+          onClose={() => setVerDescartados(false)}
         />
       )}
       {verIgnorados && <Ignorados onClose={() => setVerIgnorados(false)} />}

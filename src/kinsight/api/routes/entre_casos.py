@@ -224,6 +224,12 @@ def decidir(body: PedidoDecisao, request: Request, inst: Inst, u: User) -> dict:
     return {"ok": True}
 
 
+@router.get("/descartados", **contrato(list[resp.ChaveDescartada]))
+def descartados(inst: Inst, u: User) -> list[dict]:
+    """O que foi descartado entre dois casos que o usuário acessa."""
+    return decisoes.descartados(inst, u)
+
+
 @router.get("/ignorados", dependencies=[SoAdmin], **contrato(list[resp.ChaveIgnorada]))
 def ignorados(inst: Inst) -> list[dict]:
     return decisoes.ignorados(inst)

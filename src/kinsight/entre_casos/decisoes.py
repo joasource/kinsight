@@ -55,6 +55,30 @@ def decisoes_entre(inst: sqlite3.Connection, ids: list[int]) -> dict[tuple[int, 
     return {tuple(r)[:4]: tuple(r)[4:] for r in linhas}
 
 
+def descartados(inst: sqlite3.Connection, usuario: Mapping) -> list[dict]:
+    """O que foi descartado entre os casos que o usuário acessa, do mais recente para o mais antigo. Lê só a instância:
+    aparece mesmo com o disco de um caso desligado. Par com um caso sem acesso fica de fora, sem aviso."""
+    casos = {c.id: (c, nivel) for c, nivel in elegiveis.casos_visiveis(inst, usuario)}
+    linhas = inst.execute(
+        "SELECT caso_a, caso_b, tipo, chave, nota, decidido_por, decidido_em FROM cruz_decisoes "
+        "WHERE decisao = 'descartado' ORDER BY decidido_em DESC, tipo, chave, caso_a, caso_b"
+    )
+    saida = []
+    for r in linhas:
+        if r["caso_a"] not in casos or r["caso_b"] not in casos:
+            continue
+        par = sorted((casos[r["caso_a"]], casos[r["caso_b"]]), key=lambda x: x[0].slug)
+        saida.append(
+            {k: r[k] for k in ("tipo", "chave", "nota", "decidido_por", "decidido_em")}
+            | {
+                "exibir": exibir(r["tipo"], r["chave"]),
+                "casos": [{"slug": c.slug, "nome": c.nome} for c, _ in par],
+                "pode_desfazer": all(nivel == "escrita" for _, nivel in par),
+            }
+        )
+    return saida
+
+
 def decidir(
     inst: sqlite3.Connection,
     usuario: Mapping,

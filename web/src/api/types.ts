@@ -497,6 +497,7 @@ export type ChaveComProvas = Schemas["ChaveComProvas"];
 export type PapelComProvas = Schemas["PapelComProvas"];
 export type Prova = Schemas["Prova"];
 export type ChaveIgnorada = Schemas["ChaveIgnorada"];
+export type ChaveDescartada = Schemas["ChaveDescartada"];
 export type IndexacaoPedida = Schemas["IndexacaoPedida"];
 export type MensagensEmComum = Schemas["MensagensEmComum"];
 export type ConversasEmComum = MensagensEmComum["conversas"][number];

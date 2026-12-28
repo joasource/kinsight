@@ -269,3 +269,19 @@ class ChaveIgnorada(Resposta):
     motivo: str
     criado_por: str | None
     criado_em: str
+
+
+class CasoDoPar(Resposta):
+    slug: str
+    nome: str
+
+
+class ChaveDescartada(Resposta):
+    tipo: str
+    chave: str
+    exibir: str
+    casos: list[CasoDoPar]
+    nota: str | None
+    decidido_por: str | None
+    decidido_em: str
+    pode_desfazer: bool

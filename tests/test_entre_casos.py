@@ -264,6 +264,22 @@ def test_descartar_um_par_entre_tres(inst, cena):
     assert _por_uso(_cruzar(inst, cena))[uso]["pares"][0]["decisao"] == "confirmado"
 
 
+def test_descartados(inst, cena):
+    uso = f"telefone:{COMUM}"
+    decisoes.decidir(inst, cena["analista"], ["beta", "alfa"], uso, "descartado", "homônimo")
+    [d] = decisoes.descartados(inst, cena["analista"])
+    assert (d["tipo"], d["chave"], d["nota"]) == ("telefone", COMUM, "homônimo")
+    assert [c["slug"] for c in d["casos"]] == ["alfa", "beta"] and d["decidido_por"] == cena["analista"]["login"]
+    assert d["pode_desfazer"] is True
+    # quem não acessa os dois casos não fica sabendo; quem só lê vê, mas não desfaz
+    assert decisoes.descartados(inst, cena["leitora"]) == [d | {"pode_desfazer": False}]
+    inst.execute("DELETE FROM acessos_caso WHERE usuario_id = ?", (cena["leitora"]["id"],))
+    assert decisoes.descartados(inst, cena["leitora"]) == []
+    # confirmar no lugar, ou desfazer, tira da lista
+    decisoes.decidir(inst, cena["analista"], ["alfa", "beta"], uso, "confirmado")
+    assert decisoes.descartados(inst, cena["analista"]) == []
+
+
 def test_decisao_recusas(inst, cena):
     with pytest.raises(PermissionError):
         decisoes.decidir(inst, cena["leitora"], ["alfa", "beta"], f"telefone:{COMUM}", "confirmado")
