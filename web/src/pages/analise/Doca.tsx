@@ -130,10 +130,9 @@ const ABAS = { aba: Aba };
 /** Os painéis de cada grupo da mesa (o Caso portátil leva só alguns). */
 export type Grupos = Record<keyof typeof GRUPOS_PADRAO, readonly string[]>;
 
-/** Monta a disposição padrão (horizontal ou vertical) do zero. */
-export function montarPadrao(api: DockviewApi, disposicao: Disposicao, titulo: (id: string) => string, grupos: Grupos = GRUPOS_PADRAO) {
-  api.clear();
-  const grupo = (ids: readonly string[], position?: AddPanelPositionOptions) => {
+/** Cria um grupo da mesa: o primeiro painel à vista e os demais como abas dele. */
+export function criadorDeGrupo(api: DockviewApi, titulo: (id: string) => string) {
+  return (ids: readonly string[], position?: AddPanelPositionOptions): DockviewGroupPanel => {
     const [primeiro, ...resto] = ids;
     const p = api.addPanel({ id: primeiro, component: "painel", tabComponent: "aba", title: titulo(primeiro), position });
     for (const id of resto)
@@ -147,6 +146,12 @@ export function montarPadrao(api: DockviewApi, disposicao: Disposicao, titulo: (
       });
     return p.group;
   };
+}
+
+/** Monta a disposição padrão (horizontal ou vertical) do zero. */
+export function montarPadrao(api: DockviewApi, disposicao: Disposicao, titulo: (id: string) => string, grupos: Grupos = GRUPOS_PADRAO) {
+  api.clear();
+  const grupo = criadorDeGrupo(api, titulo);
   const vis = grupo(grupos.vis);
   let rel: DockviewGroupPanel, ver: DockviewGroupPanel;
   if (disposicao === "vertical") {
@@ -191,8 +196,23 @@ export type EstadoMesa = {
   desfazer: (a: SerializedDockview) => void;
 };
 
+/** O que muda de uma página para outra: onde o arranjo é guardado e como se monta a disposição padrão. A Análise é o padrão. */
+export type OpcoesMesa<G> = {
+  arranjo?: "analise.layout" | "entre_casos.layout";
+  disposicao?: "analise.disposicao" | "entre_casos.disposicao";
+  montar?: (api: DockviewApi, disposicao: Disposicao, titulo: (id: string) => string, grupos: G) => void;
+};
+
 /** Estado da mesa para a página: o que está à vista e o que está minimizado, recalculado a cada mudança no arranjo. */
-export function useEstadoMesa(titulo: (id: string) => string, grupos: Grupos = GRUPOS_PADRAO): EstadoMesa & { aoPronto: (api: DockviewApi) => void } {
+export function useEstadoMesa<G extends Record<string, readonly string[]> = Grupos>(
+  titulo: (id: string) => string,
+  grupos: G = GRUPOS_PADRAO as Grupos as unknown as G,
+  {
+    arranjo = "analise.layout",
+    disposicao = "analise.disposicao",
+    montar = montarPadrao as unknown as NonNullable<OpcoesMesa<G>["montar"]>,
+  }: OpcoesMesa<G> = {},
+): EstadoMesa & { aoPronto: (api: DockviewApi) => void } {
   const [api, setApi] = useState<DockviewApi | null>(null);
   const [versao, mudou] = useReducer((x: number) => x + 1, 0);
   // Depois de montar ou desfazer, o dockview avisa das mudanças com atraso: até este instante, não grava.
@@ -208,14 +228,14 @@ export function useEstadoMesa(titulo: (id: string) => string, grupos: Grupos = G
       // Grava depois de uma pausa (arrastar a divisória não vira dezenas de gravações).
       clearTimeout(timer);
       if (Date.now() < semGravarAte.current) return;
-      timer = setTimeout(() => definir("analise.layout", guardarArranjo(api.toJSON())), 500);
+      timer = setTimeout(() => definir(arranjo, guardarArranjo(api.toJSON())), 500);
     };
     const parar = juntar([api.onDidLayoutChange(aoMudar), api.onDidActivePanelChange(mudou), api.onDidMaximizedGroupChange(mudou)]);
     return () => {
       parar();
       clearTimeout(timer);
     };
-  }, [api]);
+  }, [api, arranjo]);
 
   // Com um grupo maximizado, os outros também ficam escondidos: a lista de minimizados é a de antes de maximizar.
   const minimizadosAntes = useRef<EstadoMesa["minimizados"]>([]);
@@ -243,7 +263,7 @@ export function useEstadoMesa(titulo: (id: string) => string, grupos: Grupos = G
     api,
     ...derivado,
     aoPronto: (a) => {
-      const guardado = lerArranjo(lerPreferencias()["analise.layout"], tituloRef.current, Object.values(grupos).flat()) as SerializedDockview | null;
+      const guardado = lerArranjo(lerPreferencias()[arranjo], tituloRef.current, Object.values(grupos).flat()) as SerializedDockview | null;
       semGravar(() => {
         try {
           if (guardado) {
@@ -266,7 +286,7 @@ export function useEstadoMesa(titulo: (id: string) => string, grupos: Grupos = G
         } catch {
           /* arranjo de outra versão do dockview: volta ao padrão */
         }
-        montarPadrao(a, lerPreferencias()["analise.disposicao"], tituloRef.current, grupos);
+        montar(a, lerPreferencias()[disposicao], tituloRef.current, grupos);
       });
       setApi(a);
     },
@@ -279,14 +299,14 @@ export function useEstadoMesa(titulo: (id: string) => string, grupos: Grupos = G
     restaurar: (d) => {
       if (!api) return null;
       const antes = api.toJSON();
-      semGravar(() => montarPadrao(api, d, tituloRef.current, grupos));
-      definir("analise.layout", []);
+      semGravar(() => montar(api, d, tituloRef.current, grupos));
+      definir(arranjo, []);
       return antes;
     },
     desfazer: (a) => {
       if (!api) return;
       semGravar(() => api.fromJSON(a));
-      definir("analise.layout", guardarArranjo(api.toJSON()));
+      definir(arranjo, guardarArranjo(api.toJSON()));
     },
   };
 }

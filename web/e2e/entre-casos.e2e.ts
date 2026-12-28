@@ -63,6 +63,19 @@ async function ampliarFoto(page: Page, bloco: Locator) {
 
 const noCelular = () => test.info().project.name === "celular";
 
+/** Uma aba da mesa (as do dockview não são botões). */
+const abaDaMesa = (page: Page, nome: string) => page.locator(".k-aba", { hasText: new RegExp(`^${nome}$`) });
+
+/** O arranjo da mesa fica no servidor, que é dividido: cada teste deixa o padrão para o seguinte. */
+test.afterEach(async ({ page }) => {
+  if (noCelular()) return;
+  // fecha a página antes, para uma gravação atrasada do arranjo não vir depois da limpeza
+  await page.goto("about:blank");
+  const prefs = (await (await page.request.get("/api/preferencias")).json()) as { pc: Record<string, unknown> };
+  const dados = Object.fromEntries(Object.entries(prefs.pc).filter(([k]) => !k.startsWith("entre_casos.")));
+  expect((await page.request.put("/api/preferencias/pc", { data: { dados }, headers: { "X-Kinsight": "1" } })).ok()).toBe(true);
+});
+
 /** Foto nos temas claro, escuro e de alto contraste, trocando só a classe da página (a preferência fica no servidor, que é dividido). */
 async function fotoNosTemas(page: Page, nome: string) {
   for (const tema of ["light", "dark", "contraste"]) {
@@ -106,13 +119,14 @@ test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, desc
   await page.keyboard.press("Escape");
   await expect(page).not.toHaveURL(/casos=/);
 
-  const filtros = page.getByRole("complementary", { name: "Filtros" });
-  const tipo = filtros.getByRole("group", { name: "Tipo de dado" });
-  await tipo.getByRole("checkbox", { name: /CPF/ }).check();
+  const filtros = page.locator(".dv-groupview").getByRole("group", { name: /^(Tipo de dado|Força|Decisão)$/ });
+  const tipo = page.getByRole("group", { name: "Tipo de dado" });
+  await expect(filtros).toHaveCount(3);
+  await tipo.getByRole("button", { name: /CPF/ }).click();
   await expect(page).toHaveURL(/tipos=cpf/);
   await expect(chave).toHaveCount(0);
   await expect(page.locator('[data-chave="cpf:52998224725"]')).toBeVisible();
-  await filtros.getByRole("button", { name: "Limpar filtros" }).click();
+  await page.getByRole("button", { name: "Limpar filtro" }).click();
   await expect(page).not.toHaveURL(/tipos=/);
   await page.getByRole("columnheader", { name: "Dado em comum" }).getByRole("button").click();
   await expect(page.getByRole("columnheader", { name: "Dado em comum" })).toHaveAttribute("aria-sort", "ascending");
@@ -121,8 +135,6 @@ test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, desc
   // Só o clique (ou Enter) lê provas: as setas não.
   const faixa = page.getByRole("region", { name: "Provas lado a lado" });
   await expect(faixa).toHaveText("Clique numa linha para ver as provas de cada caso");
-  // Sem chave aberta, a tabela fica com a altura e o aviso é só uma faixa no rodapé.
-  expect((await faixa.boundingBox())!.height).toBeLessThan(40);
   await foto(page, "mesa-sem-chave");
   await page.locator("[data-chave]").first().focus();
   await page.keyboard.press("ArrowDown");
@@ -240,13 +252,14 @@ test("mesa no computador: matriz, ligações e linha do tempo", async ({ page })
   const total = await estado.textContent();
   expect(cruzamentos).toHaveLength(1);
 
-  await page.getByRole("button", { name: "Matriz" }).click();
+  await abaDaMesa(page, "Matriz").click();
   await expect(page).toHaveURL(/ver=matriz/);
   const matriz = page.getByRole("table", { name: "Matriz de casos" });
   const numeros = matriz.locator('[data-par="vizinho-alfa,vizinho-beta"]');
   await expect(numeros).toHaveCount(2); // simétrica
   await expect(page.getByRole("table", { name: "Por tipo de dado" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Provas lado a lado" })).toHaveCount(0);
+  // o painel das provas continua à vista, sem ler nada
+  await expect(page.getByRole("region", { name: "Provas lado a lado" })).toHaveText("Clique numa linha para ver as provas de cada caso");
   await semSobra(page);
   await fotoNosTemas(page, "matriz");
   const n = Number(await numeros.first().textContent());
@@ -256,19 +269,19 @@ test("mesa no computador: matriz, ligações e linha do tempo", async ({ page })
   await expect(estado).toHaveText(total!);
   await expect(page.locator("[data-chave]")).toHaveCount(n);
 
-  await page.getByRole("button", { name: "Ligações" }).click();
+  await abaDaMesa(page, "Ligações").click();
   await expect(page).toHaveURL(/ver=ligacoes/);
   await expect(page.locator("[data-no]")).toHaveCount(2);
   const ligacao = page.locator('[data-par="vizinho-alfa,vizinho-beta"]');
   await expect(ligacao).toHaveText(String(n));
-  await expect(page.getByRole("region", { name: "Provas lado a lado" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Provas lado a lado" })).toHaveText("Clique numa linha para ver as provas de cada caso");
   await semSobra(page);
   await fotoNosTemas(page, "ligacoes");
   await ligacao.click();
   await expect(page).not.toHaveURL(/ver=|casos=/);
   await expect(estado).toHaveText(total!);
 
-  await page.getByRole("button", { name: "Linha do tempo" }).click();
+  await abaDaMesa(page, "Linha do tempo").click();
   await expect(page).toHaveURL(/ver=tempo/);
   const linha = page.locator(`[data-chave="${COMUM}"]`);
   await expect(linha.locator('[data-barra="vizinho-alfa"]')).toHaveAttribute("aria-label", /Vizinho Alfa: .*\d{2}\/\d{2}\/\d{4}/);
@@ -288,6 +301,86 @@ test("mesa no computador: matriz, ligações e linha do tempo", async ({ page })
   await expect(page).toHaveURL(/ordenar=primeira/);
   await assentar(page);
   await expect(linha).toBeVisible();
+});
+
+test("mesa no computador: arrumar os painéis não consulta de novo, e o arranjo fica", async ({ page }) => {
+  test.skip(noCelular(), "a mesa é só do computador");
+  const consultas: string[] = [];
+  page.on("request", (r) => {
+    const caminho = new URL(r.url()).pathname;
+    if (caminho === "/api/entre-casos" || caminho === "/api/entre-casos/chave") consultas.push(caminho);
+  });
+  await page.goto("/entre-casos");
+  await assentar(page);
+  // os filtros são linhas clicáveis, como as da Análise
+  await expect(page.getByRole("group", { name: "Tipo de dado" }).getByRole("button").first()).toBeVisible();
+  await expect(page.locator(".dv-groupview input[type=checkbox]")).toHaveCount(0);
+  const chave = page.locator(`[data-chave="${COMUM}"]`);
+  await chave.focus();
+  await page.keyboard.press("Enter");
+  const provas = page.getByRole("region", { name: "Provas lado a lado" });
+  await expect(provas.locator('[data-bloco="vizinho-alfa"]')).toContainText(/#\d+/);
+  // abrir as provas não tira o foco da linha
+  await expect(chave).toBeFocused();
+  await assentar(page);
+  expect(consultas).toEqual(["/api/entre-casos", "/api/entre-casos/chave"]);
+
+  const grupo = (nome: string) => page.locator(".dv-groupview").filter({ has: abaDaMesa(page, nome) });
+  await grupo("Provas")
+    .getByTitle(/^Minimizar/)
+    .click();
+  await expect(provas).toBeHidden();
+  await page.getByRole("button", { name: "Provas", exact: true }).click();
+  await expect(provas.locator('[data-bloco="vizinho-alfa"]')).toBeVisible();
+  // com a tabela maximizada, abrir uma chave mostra as provas
+  await grupo("Tabela")
+    .getByTitle(/^Maximizar/)
+    .click();
+  await expect(provas).toBeHidden();
+  await chave.click();
+  await expect(provas.locator('[data-bloco="vizinho-alfa"]')).toBeVisible();
+
+  await page.getByRole("button", { name: "Horizontal" }).click();
+  await expect(page.getByRole("button", { name: "Vertical" })).toBeVisible();
+  const [tabela, direita] = [(await grupo("Tabela").boundingBox())!, (await grupo("Provas").boundingBox())!];
+  expect(direita.x).toBeGreaterThan(tabela.x + tabela.width - 2);
+  // estreitas, as provas empilham os casos em vez de rolar para o lado
+  await expect(provas.locator('[data-bloco="vizinho-alfa"]')).toBeVisible();
+  const [alfa, beta] = [
+    (await provas.locator('[data-bloco="vizinho-alfa"]').boundingBox())!,
+    (await provas.locator('[data-bloco="vizinho-beta"]').boundingBox())!,
+  ];
+  expect(beta.y).toBeGreaterThan(alfa.y + alfa.height - 2);
+  await semSobra(page);
+  await foto(page, "mesa-vertical");
+
+  await grupo("Provas")
+    .getByTitle(/^Minimizar/)
+    .click();
+  await expect(page.getByText("Minimizados:")).toBeVisible();
+  // a gravação espera uma pausa
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await assentar(page);
+  await expect(page.getByText("Minimizados:")).toBeHidden(); // o link traz a chave: as provas aparecem
+  await expect(page.getByRole("button", { name: "Vertical" })).toBeVisible();
+  await page.getByRole("button", { name: "Fechar as provas" }).click();
+  await grupo("Provas")
+    .getByTitle(/^Minimizar/)
+    .click();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await assentar(page);
+  await expect(page.getByText("Minimizados:")).toBeVisible();
+  const depoisDeRecarregar = consultas.length;
+  await page.getByRole("button", { name: "Provas", exact: true }).click();
+  await page.getByRole("button", { name: "Restaurar" }).click();
+  await page.getByRole("button", { name: "Vertical" }).click();
+  await expect(page.getByRole("button", { name: "Horizontal" })).toBeVisible();
+  await abaDaMesa(page, "Matriz").click();
+  await abaDaMesa(page, "Tabela").click();
+  await assentar(page);
+  expect(consultas).toHaveLength(depoisDeRecarregar);
 });
 
 test("miniaturas do arquivo em comum: tabela, linha do tempo, provas e ampliada", async ({ page }) => {
@@ -315,7 +408,7 @@ test("miniaturas do arquivo em comum: tabela, linha do tempo, provas e ampliada"
     await semSobra(page);
     await fotoNosTemas(page, "provas-foto");
     await ampliarFoto(page, painel.locator('[data-bloco="vizinho-beta"]'));
-    await page.getByRole("button", { name: "Linha do tempo" }).click();
+    await abaDaMesa(page, "Linha do tempo").click();
     await carregada(linha.locator("img"));
     await foto(page, "tempo-foto");
   }
@@ -437,7 +530,8 @@ test("cruzamento entre casos no telefone: lista, provas, abrir no caso, decidir,
 test("link para um caso sem acesso mostra o aviso e fica no caso anterior", async ({ page }) => {
   await page.goto("/entre-casos?caso=nao-existe");
   await assentar(page);
-  await expect(page.getByRole("alert")).toContainText("não existe ou você não tem acesso");
+  // a mesa (dockview) tem uma região de anúncios vazia, também com role="alert"
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toContainText("não existe ou você não tem acesso");
   await expect(page).not.toHaveURL(/caso=/);
   if (noCelular()) await expect(page.locator('[data-caso="vizinho-alfa"]')).toBeVisible();
   else await expect(page.getByRole("button", { name: "Casos: todos (2)" })).toBeVisible();
@@ -451,7 +545,8 @@ test("mensagens em comum lado a lado e a planilha do cruzamento", async ({ page,
     const caminho = new URL(r.url()).pathname;
     if (caminho.startsWith("/api/entre-casos/mensagens")) pedidos.push(caminho);
   });
-  await page.getByRole("button", { name: "Mensagens em comum" }).click();
+  // no computador é uma aba da mesa; no telefone, um botão
+  await (noCelular() ? page.getByRole("button", { name: "Mensagens em comum" }) : abaDaMesa(page, "Mensagens em comum")).click();
   // Só os dois vizinhos participam: vêm preenchidos, mas a consulta (que vai para a auditoria) espera o pedido.
   await expect(page.getByLabel("Primeiro caso")).toHaveValue("vizinho-alfa");
   await expect(page.getByLabel("Segundo caso")).toHaveValue("vizinho-beta");

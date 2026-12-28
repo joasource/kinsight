@@ -1,7 +1,8 @@
 import clsx from "clsx";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos } from "@/api/types";
-import { DadoDaChave, emPalavras, type Escolhas, FORCA, type Ordem, ORDENS_DESCENDENTES, resumoDoPapel, SINAIS } from "./comum";
+import { num } from "@/lib/format";
+import { CABECALHO, DadoDaChave, emPalavras, type Escolhas, FORCA, type Ordem, ORDENS_DESCENDENTES, resumoDoPapel, SINAIS } from "./comum";
 import { Bolinha, corDoCaso } from "./SeletorCasos";
 import { CLASSE_DA_LINHA, useLinhas } from "./useLinhas";
 
@@ -29,14 +30,11 @@ function Titulo({
   const sentido = e.direcao ?? (ORDENS_DESCENDENTES.includes(ordem) ? "desc" : "asc");
   const Seta = sentido === "asc" ? ArrowUp : ArrowDown;
   return (
-    <th
-      scope="col"
-      aria-sort={ativa ? (sentido === "asc" ? "ascending" : "descending") : undefined}
-      className="sticky top-0 z-10 border-b border-border-strong bg-surface px-2.5 py-1.5 text-left font-semibold"
-    >
+    <th scope="col" aria-sort={ativa ? (sentido === "asc" ? "ascending" : "descending") : undefined} className={clsx(CABECALHO, "h-px")}>
       <button
         type="button"
-        className={clsx("inline-flex items-center gap-1.5 text-left hover:text-text", ativa && "text-text")}
+        // o fundo da coluna ordenada vai no botão: translúcido no próprio cabeçalho fixo, deixaria ver as linhas
+        className={clsx("flex size-full items-center gap-1.5 px-2 py-1.5 text-left hover:text-text", ativa && "bg-accent-soft text-text")}
         onClick={() => mudar(e.ordenar === ordem ? { direcao: sentido === "asc" ? "desc" : "asc" } : { ordenar: ordem, direcao: null })}
       >
         {children}
@@ -52,9 +50,12 @@ export function Tabela({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; casos:
   const nome = (s: string) => info.get(s)?.nome ?? s;
   const emColunas = r.casos.length <= MAX_COLUNAS;
   return (
-    <table className="w-full border-separate border-spacing-0 text-xs">
-      <thead className="text-muted">
+    <table className="w-full border-separate border-spacing-0 text-[0.8125rem]">
+      <thead className="text-xs text-muted">
         <tr>
+          <th scope="col" className={clsx(CABECALHO, "w-px px-2 py-1.5 text-right text-text tabular-nums")} title="Chaves no resultado">
+            {num(r.total)}
+          </th>
           <Titulo ordem="dado" e={e} mudar={mudar}>
             Dado em comum
           </Titulo>
@@ -73,13 +74,13 @@ export function Tabela({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; casos:
               Aparece em
             </Titulo>
           )}
-          <th scope="col" className="sticky top-0 z-10 border-b border-border-strong bg-surface px-2.5 py-1.5 text-left font-semibold">
+          <th scope="col" className={clsx(CABECALHO, "px-2 py-1.5")}>
             Decisão
           </th>
         </tr>
       </thead>
       <tbody>
-        {r.chaves.map((c) => {
+        {r.chaves.map((c, i) => {
           const porCaso = new Map(c.casos.map((b) => [b.slug, b]));
           const confirmados = c.pares.filter((p) => p.decisao === "confirmado");
           return (
@@ -88,10 +89,11 @@ export function Tabela({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; casos:
               {...linha(c.uso)}
               className={clsx(
                 CLASSE_DA_LINHA,
-                "[&>td]:border-b [&>td]:border-border [&>td]:px-2.5 [&>td]:py-1.5",
-                c.uso === e.chave ? "bg-accent-soft" : "hover:bg-surface-2",
+                "[&>td]:border-b [&>td]:border-border/50 [&>td]:px-2 [&>td]:py-1.5",
+                c.uso === e.chave ? "bg-accent-soft" : "hover:bg-surface-2/70",
               )}
             >
+              <td className="text-right text-xs text-faint tabular-nums">{num(r.offset + i + 1)}</td>
               <td className="min-w-48">
                 <DadoDaChave c={c} />
               </td>

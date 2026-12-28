@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { useState } from "react";
 import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos } from "@/api/types";
 import { data, fusoInstalacao } from "@/lib/format";
-import { DadoDaChave, emPalavras, type Escolhas, type Ordem } from "./comum";
+import { CABECALHO, DadoDaChave, emPalavras, type Escolhas, type Ordem } from "./comum";
 import { marcas } from "./eixo";
 import { Bolinha, corDoCaso } from "./SeletorCasos";
 import { CLASSE_DA_LINHA, useLinhas } from "./useLinhas";
@@ -109,10 +109,10 @@ export function LinhaTempo({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; ca
         <table className="w-full table-fixed border-separate border-spacing-0 text-xs" aria-label="Linha do tempo">
           <thead className="text-muted">
             <tr>
-              <th scope="col" className="sticky top-0 z-10 w-64 border-b border-border-strong bg-surface px-2.5 py-1.5 text-left font-semibold">
+              <th scope="col" className={clsx(CABECALHO, "w-64 px-2 py-1.5")}>
                 Dado em comum
               </th>
-              <th scope="col" className="sticky top-0 z-10 border-b border-border-strong bg-surface px-4 py-1.5 font-normal">
+              <th scope="col" className={clsx(CABECALHO, "px-4 py-1.5 !font-normal")}>
                 <span className="sr-only">Período</span>
                 <div className="relative h-4 text-[0.6875rem] tabular-nums">
                   {eixo.map((m) => (
@@ -139,8 +139,8 @@ export function LinhaTempo({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; ca
                   {...linha(c.uso)}
                   className={clsx(
                     CLASSE_DA_LINHA,
-                    "[&>td]:border-b [&>td]:border-border [&>td]:py-1.5",
-                    c.uso === e.chave ? "bg-accent-soft" : "hover:bg-surface-2",
+                    "[&>td]:border-b [&>td]:border-border/50 [&>td]:py-1.5",
+                    c.uso === e.chave ? "bg-accent-soft" : "hover:bg-surface-2/70",
                   )}
                 >
                   <td className="px-2.5">

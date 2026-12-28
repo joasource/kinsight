@@ -94,6 +94,9 @@ export function valorDaChave(c: { tipo: string; exibir: string; casos: { gravado
 }
 export const curto = (hash: string) => (hash.length > 20 ? `${hash.slice(0, 10)}…${hash.slice(-6)}` : hash);
 
+/** Cabeçalho fixo das tabelas da mesa, como o da tabela da Análise. */
+export const CABECALHO = "sticky top-0 z-10 border-b border-r border-b-border-strong border-r-border bg-surface-2 text-left font-semibold";
+
 /** O dado em comum como a primeira coluna das linhas da mesa o mostra. */
 export function DadoDaChave({ c }: { c: ChaveCruzada }) {
   const v = valorDaChave(c);

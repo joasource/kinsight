@@ -67,7 +67,7 @@ const listaCombinados = (v: unknown) =>
 const listaHistorico = (v: unknown) =>
   Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === "string" && /^[a-z0-9_-]{0,80}\|[^\n]{1,200}$/.test(x));
 
-/** Arranjo dos painéis da Análise (JSON do dockview em pedaços); ver lib/analise.ts. */
+/** Arranjo dos painéis da Análise e do Cruzamento entre casos (JSON do dockview em pedaços); ver lib/analise.ts. */
 const listaArranjo = (v: unknown) => Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === "string" && x.length <= 2000);
 
 /** Teclas trocadas, como "id=tecla|outra" (vazio depois do "=" = sem tecla); ver lib/atalhos.ts. */
@@ -131,6 +131,9 @@ const CHAVES = {
   // (só existe no PC).
   "analise.disposicao": { padrao: "horizontal" as Disposicao, valido: umDe(DISPOSICOES), onde: "aparelho" },
   "analise.layout": { padrao: [] as readonly string[], valido: listaArranjo, onde: "aparelho" },
+  // Cruzamento entre casos no PC: a mesa com os mesmos painéis móveis da Análise, com arranjo próprio.
+  "entre_casos.disposicao": { padrao: "horizontal" as Disposicao, valido: umDe(DISPOSICOES), onde: "aparelho" },
+  "entre_casos.layout": { padrao: [] as readonly string[], valido: listaArranjo, onde: "aparelho" },
   // Exportar (Caso portátil e Leitor): a última pasta de destino escolhida na hora de gerar ("" = o padrão do caso).
   "exportar.pasta": { padrao: "" as string, valido: (v: unknown) => typeof v === "string" && v.length <= 1000, onde: "aparelho" },
   // Cabeçalho (barra de filtros + barra da Análise) recolhido numa linha fina, para dar espaço às regiões.
