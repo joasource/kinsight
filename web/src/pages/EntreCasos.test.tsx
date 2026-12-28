@@ -11,6 +11,7 @@ import EntreCasos, { SemOQueCruzar } from "./EntreCasos";
 import { casosEscolhidos, comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
 import { Detalhe, linksDaProva } from "./entreCasos/Detalhe";
 import { marcas } from "./entreCasos/eixo";
+import { Ligacoes } from "./entreCasos/Ligacoes";
 import { LinhaTempo } from "./entreCasos/LinhaTempo";
 import { Chave } from "./entreCasos/Lista";
 import { Matriz } from "./entreCasos/Matriz";
@@ -432,6 +433,34 @@ describe("mesa do computador", () => {
     expect(onPar).toHaveBeenLastCalledWith(["a", "b"], "cpf");
   });
 
+  it("ligações: um número por par, linha mais grossa com mais dados; o par e o caso respondem ao clique", () => {
+    const onPar = vi.fn();
+    const onCaso = vi.fn();
+    const r = comMatriz();
+    r.casos = chaves(0, ["a", "b", "c", "d"]).casos;
+    const casos = ["a", "b", "c", "d"].map((s) => caso(s));
+    const { container } = render(<Ligacoes r={r} casos={casos} foco={undefined} onPar={onPar} onCaso={onCaso} />);
+    expect([...container.querySelectorAll("[data-par]")].map((x) => x.textContent)).toEqual(["2", "1"]);
+    const linha = (par: string) => container.querySelectorAll(`[data-linha="${par}"] line`);
+    const espessura = (par: string) => Number(linha(par)[0].getAttribute("stroke-width"));
+    expect(espessura("a,b")).toBeGreaterThan(espessura("a,c"));
+    const numero = screen.getByRole("button", { name: "A e C: 1 em comum" });
+    expect(numero.getAttribute("title")).toContain("Telefone: 1");
+    fireEvent.click(numero);
+    expect(onPar).toHaveBeenLastCalledWith(["a", "c"]);
+    fireEvent.click(linha("a,b")[1]);
+    expect(onPar).toHaveBeenLastCalledWith(["a", "b"]);
+    const no = (slug: string) => container.querySelector<HTMLButtonElement>(`[data-no="${slug}"]`)!;
+    fireEvent.mouseEnter(no("b"));
+    expect(screen.getByRole("button", { name: "A e C: 1 em comum" }).className).toContain("opacity-15");
+    expect(screen.getByRole("button", { name: "A e B: 2 em comum" }).className).not.toContain("opacity-15");
+    fireEvent.click(no("b"));
+    expect(onCaso).toHaveBeenLastCalledWith("b");
+    expect([no("d").disabled, no("d").title]).toEqual([true, "D: nada em comum com os outros com esses filtros"]);
+    fireEvent.click(no("d"));
+    expect(onCaso).toHaveBeenCalledTimes(1);
+  });
+
   it("linha do tempo: posição pela data, corte na borda, período inteiro e sem data", () => {
     const mudar = vi.fn();
     const r = comMatriz();
@@ -491,12 +520,16 @@ describe("mesa do computador", () => {
     return { get, consultas, url: () => new URLSearchParams(screen.getByTestId("url").textContent ?? "") };
   };
 
-  it("trocar entre tabela, matriz e linha do tempo não cruza de novo; o número escolhe o par", async () => {
+  it("trocar entre tabela, matriz, ligações e linha do tempo não cruza de novo; o número escolhe o par", async () => {
     const p = await pagina("/?tipos=cpf");
     await screen.findByText("CPF 1");
     fireEvent.click(screen.getByRole("button", { name: "Matriz" }));
     expect(screen.getByRole("table", { name: "Matriz de casos" })).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Filtros" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Provas lado a lado" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ligações" }));
+    expect(p.url().get("ver")).toBe("ligacoes");
+    expect(screen.getByRole("button", { name: "A e B: 2 em comum" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Provas lado a lado" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Linha do tempo" }));
     expect(screen.getByRole("table", { name: "Linha do tempo" })).toBeTruthy();
@@ -517,6 +550,13 @@ describe("mesa do computador", () => {
     expect([p.url().get("casos"), p.url().get("ver")]).toEqual([null, null]);
     expect(screen.getByRole("table")).toBeTruthy();
     expect(p.consultas()).toBe(1);
+  });
+
+  it("nas ligações, o clique num caso vira o foco na tabela", async () => {
+    const p = await pagina("/?ver=ligacoes");
+    fireEvent.click(await screen.findByRole("button", { name: "B: ver só o que este caso tem em comum" }));
+    expect([p.url().get("casos"), p.url().get("ver")]).toEqual(["b", null]);
+    await waitFor(() => expect(p.get.mock.calls.at(-1)?.[1]).toMatchObject({ foco: "b" }));
   });
 
   it("no telefone, o link da matriz mostra as chaves em comum", async () => {

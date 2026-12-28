@@ -137,7 +137,7 @@ export interface Escolhas {
   sugestoes: boolean;
   pagina: number;
   chave: string | null;
-  /** ``matriz`` e ``tempo`` são só da mesa; o telefone as trata como ``chaves``. */
+  /** ``matriz``, ``ligacoes`` e ``tempo`` são só da mesa; o telefone as trata como ``chaves``. */
   ver: (typeof VISOES)[number];
   // Daqui para baixo, só a mesa do computador.
   /** Casos escolhidos no seletor (vazio: todos). */
@@ -151,7 +151,7 @@ export interface Escolhas {
 }
 
 export type Decisao = "sem_decisao" | "confirmado";
-const VISOES = ["chaves", "matriz", "tempo", "mensagens"] as const;
+const VISOES = ["chaves", "matriz", "ligacoes", "tempo", "mensagens"] as const;
 const ORDENS = ["forca", "dado", "tipo", "itens", "casos", "primeira", "ultima"] as const;
 export type Ordem = (typeof ORDENS)[number];
 export const ORDENS_DESCENDENTES: Ordem[] = ["forca", "itens", "casos", "ultima"];
