@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import os
 import re
 import sqlite3
@@ -118,6 +119,27 @@ def _gerar_capa(origem: Origem, destino: Path) -> Path | None:
     return destino
 
 
+def _webp_no_pillow(origem: Origem, destino: Path) -> bool:
+    """O ffmpeg 6 do Ubuntu 24.04 não decodifica WebP animado (figurinha): o Pillow reduz o primeiro quadro."""
+    try:
+        from PIL import Image
+
+        with origem.abrir() as f:
+            cabeca = f.read(12)
+            if cabeca[:4] != b"RIFF" or cabeca[8:] != b"WEBP":
+                return False
+            dados = cabeca + f.read()
+        with Image.open(io.BytesIO(dados)) as im:
+            quadro = im.convert("RGBA")
+        fundo = Image.new("RGB", quadro.size, "white")
+        fundo.paste(quadro, mask=quadro)
+        fundo.thumbnail((LADO_MINIATURA, LADO_MINIATURA))
+        fundo.save(destino, "JPEG", quality=85)
+    except Exception:  # como em ``legivel``: o Pillow tem muitas formas de recusar um arquivo
+        return False
+    return True
+
+
 def gerar_miniatura(origem: Origem, tipo: str, chave: str, base: Path, *, guardar_heic: bool = True) -> Path | None:
     """A parte que não toca no banco (pode rodar numa thread): ``origem`` já resolvida, ``base`` = pasta do caso."""
     pdf = _eh_pdf(origem)
@@ -159,8 +181,10 @@ def gerar_miniatura(origem: Origem, tipo: str, chave: str, base: Path, *, guarda
             raise OSError("ffmpeg não gerou a miniatura")
         temp.replace(destino)
     except (RuntimeError, OSError, motores.FaltaPrograma, subprocess.TimeoutExpired):
-        temp.unlink(missing_ok=True)
-        return None
+        if not _webp_no_pillow(origem, temp):
+            temp.unlink(missing_ok=True)
+            return None
+        temp.replace(destino)
     return destino
 
 

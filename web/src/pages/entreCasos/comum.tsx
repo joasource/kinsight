@@ -1,8 +1,9 @@
 import clsx from "clsx";
 import { Car, File, IdCard, KeyRound, Link2, Mail, Package, Phone, Smartphone, Users } from "lucide-react";
-import type { CasoDoCruzamento, CruzamentoEntreCasos, ForcaCruzada } from "@/api/types";
+import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos, ForcaCruzada } from "@/api/types";
 import { data } from "@/lib/format";
 import { ROTULO_TIPO } from "@/lib/identificadores";
+import { Miniatura } from "./Miniaturas";
 
 export const AVISO = "Coincidência não prova relação: confira cada chave nas provas de cada caso.";
 
@@ -89,11 +90,16 @@ export function valorDaChave(c: { tipo: string; exibir: string; casos: { gravado
 export const curto = (hash: string) => (hash.length > 20 ? `${hash.slice(0, 10)}…${hash.slice(-6)}` : hash);
 
 /** O dado em comum como a primeira coluna das linhas da mesa o mostra. */
-export function DadoDaChave({ c }: { c: { tipo: string; exibir: string; casos: { gravado: string[] }[] } }) {
+export function DadoDaChave({ c }: { c: ChaveCruzada }) {
   const v = valorDaChave(c);
+  const com = c.casos.find((x) => x.miniatura != null);
   return (
     <div className="flex items-start gap-2">
-      <IconeTipo tipo={c.tipo} className="mt-0.5 size-3.5 flex-none text-accent" />
+      {com ? (
+        <Miniatura id={com.miniatura!} caso={com.slug} className="size-11" />
+      ) : (
+        <IconeTipo tipo={c.tipo} className="mt-0.5 size-3.5 flex-none text-accent" />
+      )}
       <div className="min-w-0">
         <div className="text-[0.8125rem] font-semibold [overflow-wrap:anywhere]">{v.titulo}</div>
         <div className="text-[0.6875rem] text-muted [overflow-wrap:anywhere]">

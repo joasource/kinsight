@@ -487,6 +487,30 @@ def test_api_miniatura(api, rico, arquivos):
     assert api.get("/api/anexos/999999/miniatura").status_code == 404
 
 
+def test_miniatura_de_webp_animado(api, rico, tmp_path, monkeypatch):
+    from PIL import Image
+
+    figurinha = tmp_path / "figurinha.webp"
+    quadros = [Image.new("RGBA", (512, 512), cor) for cor in ((0, 0, 0, 0), (200, 0, 0, 255))]
+    quadros[0].save(figurinha, save_all=True, append_images=quadros[1:], duration=100, lossless=True)
+
+    def falhar(*a, **k):
+        raise RuntimeError("o ffmpeg 6 não decodifica WebP animado")
+
+    monkeypatch.setattr(motores, "_rodar", falhar)
+    anexo = _anexo(rico, 1, 1, "figurinha", figurinha, "figurinha.webp")
+    jpeg_ruim = tmp_path / "ruim.jpg"
+    jpeg_ruim.write_bytes(b"isto nao e imagem")
+    ruim = _anexo(rico, 1, 2, "imagem", jpeg_ruim)
+    rico.commit()
+    r = api.get(f"/api/anexos/{anexo}/miniatura")
+    assert r.status_code == 200
+    with Image.open(midia.miniatura(rico, anexo)) as im:  # o 1º quadro, transparente, sobre branco
+        assert im.size == (midia.LADO_MINIATURA,) * 2 and min(im.getpixel((10, 10))) > 250
+    assert api.get(f"/api/anexos/{ruim}/miniatura").status_code == 404
+    assert not list((midia.pasta_do_caso(rico) / midia.PASTA_MINIATURAS).rglob(".*"))
+
+
 def test_api_item_do_anexo(api, rico, arquivos):
     c = rico
     img = _anexo(c, 2, 1, "imagem", arquivos["jpeg"])

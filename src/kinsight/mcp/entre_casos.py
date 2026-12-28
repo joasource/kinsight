@@ -281,7 +281,8 @@ def cruzar_casos(
 
 
 def _prova(p: dict) -> dict:
-    saida = {k: v for k, v in p.items() if v not in (None, [], "")}
+    # ``visuais`` é das miniaturas da tela
+    saida = {k: v for k, v in p.items() if k != "visuais" and v not in (None, [], "")}
     if fonte := saida.get("fonte"):
         saida["fonte"] = {k: v for k, v in fonte.items() if v is not None}
     return saida

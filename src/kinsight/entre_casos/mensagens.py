@@ -20,7 +20,7 @@ from operator import itemgetter
 
 from kinsight.anexos_io import tem_arquivo_sql
 from kinsight.casos import CasoErro, ConfigCaso
-from kinsight.entre_casos import auditoria, elegiveis
+from kinsight.entre_casos import auditoria, elegiveis, visuais
 from kinsight.entre_casos.consulta import _mesma_extracao
 from kinsight.entre_casos.elegiveis import Situacao
 from kinsight.export.markdown.formato import hora_local
@@ -244,6 +244,7 @@ def lados(s: Situacao, ids: list[int], n: int = TRECHO) -> dict[int, dict]:
     saida = {}
     for i in range(0, len(ids), 500):
         lote = ids[i : i + 500]
+        com_miniatura = visuais.dos_itens(s.conn, lote)
         for r in s.conn.execute(
             "SELECT a.id, a.sha256, a.tipo, a.ts_utc, a.de_titular, a.remetente, a.remetente_nome, a.texto, "
             f"a.transcricao, a.deleted, {_MIDIA} AS tem_midia, a.conversa_id, "
@@ -264,6 +265,7 @@ def lados(s: Situacao, ids: list[int], n: int = TRECHO) -> dict[int, dict]:
                 "transcricao": trecho(r["transcricao"], n),
                 "apagada": bool(r["deleted"]),
                 "tem_midia": bool(r["tem_midia"]),
+                "visuais": com_miniatura.get(r["id"], []),
                 "link": f"/analise?audio={r['id']}&caso={s.caso.slug}",
                 "fonte": None
                 if r["fonte_id"] is None

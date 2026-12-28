@@ -9228,6 +9228,17 @@
             "title": "Gravado",
             "type": "array"
           },
+          "miniatura": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Miniatura"
+          },
           "papeis": {
             "items": {
               "$ref": "#/components/schemas/PapelNoCaso"
@@ -9243,7 +9254,8 @@
         "required": [
           "slug",
           "gravado",
-          "papeis"
+          "papeis",
+          "miniatura"
         ],
         "title": "CasoNaChave",
         "type": "object"
@@ -33849,6 +33861,13 @@
               }
             ],
             "title": "Transcricao"
+          },
+          "visuais": {
+            "items": {
+              "$ref": "#/components/schemas/AnexoDaProva"
+            },
+            "title": "Visuais",
+            "type": "array"
           }
         },
         "required": [
@@ -33863,6 +33882,7 @@
           "transcricao",
           "apagada",
           "tem_midia",
+          "visuais",
           "link",
           "fonte"
         ],
@@ -50547,6 +50567,13 @@
               }
             ],
             "title": "Trecho"
+          },
+          "visuais": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Visuais",
+            "type": "array"
           }
         },
         "required": [
@@ -50560,6 +50587,7 @@
           "trecho",
           "origem",
           "anexos",
+          "visuais",
           "link",
           "fonte",
           "registro"

@@ -7,6 +7,7 @@ import { APARELHO } from "@/lib/preferencias";
 import type { ChaveComProvas, OndeAparece, ParDeCasos, Prova } from "@/api/types";
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { AVISO, ChipForca, curto, emPalavras, IconeTipo, resumoDoPapel, rotuloTipo, SINAIS, valorDaChave } from "./comum";
+import { Miniaturas } from "./Miniaturas";
 
 type Alvo = { item: number | null; conversa_id: number | null };
 
@@ -50,7 +51,7 @@ export function AoItem({ link, className, children }: { link: string | null; cla
   );
 }
 
-function UmaProva({ p, slug }: { p: Prova; slug: string }) {
+export function UmaProva({ p, slug, nomeDoCaso = slug }: { p: Prova; slug: string; nomeDoCaso?: string }) {
   const link = linksDaProva(p, slug)[0]?.href ?? null;
   const origem = [p.origem?.contentor, p.origem?.caminho, p.origem?.msg_uid].filter(Boolean).join(" · ");
   return (
@@ -65,6 +66,8 @@ function UmaProva({ p, slug }: { p: Prova; slug: string }) {
         {p.quando && <span className="text-muted tabular-nums">{p.quando}</span>}
         <LinksDaProva p={p} slug={slug} />
       </div>
+      {/* logo no alto: o painel das provas é baixo, e a imagem ficava cortada */}
+      <Miniaturas anexos={p.visuais.flatMap((id) => p.anexos.filter((a) => a.id === id))} item={p.item} caso={slug} nomeDoCaso={nomeDoCaso} />
       {(p.conversa || p.remetente) && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted">
           {p.conversa && <span>Conversa: {p.conversa}</span>}
@@ -213,7 +216,7 @@ export function BlocoDoCaso({ c, b, r, className }: { c: ChaveComProvas; b: Chav
           {p.vivo === false && <div className="mt-1 text-xs text-muted">Nada encontrado agora: o índice deste papel está velho.</div>}
           <ul className="mt-1 space-y-1.5">
             {p.provas.map((prova, i) => (
-              <UmaProva key={prova.item ?? i} p={prova} slug={b.slug} />
+              <UmaProva key={prova.item ?? i} p={prova} slug={b.slug} nomeDoCaso={info?.nome} />
             ))}
           </ul>
         </div>

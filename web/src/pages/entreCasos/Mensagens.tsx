@@ -17,6 +17,7 @@ import { Carregando, Erro, Vazio } from "@/components/ui";
 import { data, num } from "@/lib/format";
 import { plural } from "./comum";
 import { AoItem, LinksDaProva, linksDaProva } from "./Detalhe";
+import { Miniaturas } from "./Miniaturas";
 
 export const DIFERENCAS: Record<Diferenca, string> = {
   apagada: "apagada num lado só",
@@ -85,6 +86,7 @@ function Lado({ lado, slug, nome, difere }: { lado: LadoDaMensagem; slug: string
           {lado.transcricao ?? <span className="italic text-faint">não há</span>}
         </div>
       )}
+      <Miniaturas anexos={lado.visuais} item={lado.item} caso={slug} nomeDoCaso={nome} />
       {lado.sha256 && (
         <div className="mt-1 text-faint" title={lado.sha256}>
           SHA-256 {lado.sha256.slice(0, 10)}…{lado.sha256.slice(-6)}

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { assentar, expect, test, vigiar } from "./apoio";
 
 // Dois casos sintéticos com chaves em comum (scripts/servidor_e2e.py, _casos_vizinhos). O servidor é dividido com os
@@ -19,6 +19,27 @@ async function fotoDaPagina(page: Page, nome: string) {
   await page.setViewportSize({ width: antes.width, height: Math.min(4000, altura + 200) });
   await foto(page, nome);
   await page.setViewportSize(antes);
+}
+
+const FOTO = `arquivo:${"CD".repeat(32)}`;
+const carregada = (imagem: Locator) => expect.poll(() => imagem.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
+
+/** Nas provas da foto em comum: a miniatura de cada caso carrega, amplia e Escape fecha só a janela de cima. */
+async function ampliarFoto(page: Page, bloco: Locator) {
+  await carregada(bloco.getByRole("button", { name: "Ampliar foto.jpg" }).locator("img"));
+  const originais: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/anexos\/\d+\/arquivo/.test(r.url())) originais.push(r.url());
+  });
+  expect(originais).toEqual([]);
+  await bloco.getByRole("button", { name: "Ampliar foto.jpg" }).click();
+  const janela = page.locator(".k-modal").filter({ hasText: /foto\.jpg · #\d+ · Vizinho Beta/ });
+  await carregada(janela.getByRole("img", { name: "foto.jpg" }));
+  expect(originais).toEqual([expect.stringContaining("caso=vizinho-beta")]);
+  await semSobra(page);
+  await foto(page, "ampliada");
+  await page.keyboard.press("Escape");
+  await expect(janela).toHaveCount(0);
 }
 
 const noCelular = () => test.info().project.name === "celular";
@@ -243,6 +264,37 @@ test("mesa no computador: matriz, ligações e linha do tempo", async ({ page })
   await expect(page).toHaveURL(/ordenar=primeira/);
   await assentar(page);
   await expect(linha).toBeVisible();
+});
+
+test("miniaturas do arquivo em comum: tabela, linha do tempo, provas e ampliada", async ({ page }) => {
+  await page.goto("/entre-casos?fora=caso-e2e");
+  await assentar(page);
+  const linha = page.locator(`[data-chave="${FOTO}"]`);
+  if (noCelular()) {
+    await linha.getByRole("button", { name: "Ver provas" }).click();
+    const janela = page.locator(".k-modal");
+    const bloco = janela.locator('[data-bloco="vizinho-beta"]');
+    await carregada(bloco.getByRole("button", { name: "Ampliar foto.jpg" }).locator("img"));
+    await semSobra(page);
+    await fotoNosTemas(page, "provas-foto");
+    await ampliarFoto(page, bloco);
+    // Escape fechou só a ampliada: as provas seguem abertas.
+    await expect(bloco).toBeVisible();
+  } else {
+    await carregada(linha.locator("img"));
+    await semSobra(page);
+    await fotoNosTemas(page, "tabela-foto");
+    await linha.click();
+    const painel = page.getByRole("region", { name: "Provas lado a lado" });
+    await carregada(painel.locator('[data-bloco="vizinho-alfa"]').getByRole("button", { name: "Ampliar foto.jpg" }).locator("img"));
+    await assentar(page);
+    await semSobra(page);
+    await fotoNosTemas(page, "provas-foto");
+    await ampliarFoto(page, painel.locator('[data-bloco="vizinho-beta"]'));
+    await page.getByRole("button", { name: "Linha do tempo" }).click();
+    await carregada(linha.locator("img"));
+    await foto(page, "tempo-foto");
+  }
 });
 
 test("cruzamento entre casos no telefone: lista, provas, abrir no caso, decidir, ignorar e estado vazio", async ({ page, context }) => {

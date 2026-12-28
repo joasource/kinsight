@@ -498,6 +498,7 @@ export type OndeAparece = Schemas["OndeAparece"];
 export type ChaveComProvas = Schemas["ChaveComProvas"];
 export type PapelComProvas = Schemas["PapelComProvas"];
 export type Prova = Schemas["Prova"];
+export type AnexoDaProva = Schemas["AnexoDaProva"];
 export type ChaveIgnorada = Schemas["ChaveIgnorada"];
 export type ChaveDescartada = Schemas["ChaveDescartada"];
 export type IndexacaoPedida = Schemas["IndexacaoPedida"];

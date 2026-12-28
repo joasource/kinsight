@@ -8,7 +8,7 @@ import re
 import sqlite3
 
 from kinsight.cruzamento import _ocorrencia_de_arquivo
-from kinsight.entre_casos import indice
+from kinsight.entre_casos import indice, visuais
 from kinsight.ingest.google.cruzar import imei14, imeis_ufdr, valores_contas
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
 from kinsight.mcp.formato import referencias, trecho, trecho_em
@@ -22,7 +22,7 @@ def _prova(registro: str | None = None, fonte: dict | None = None, **item) -> di
     vazio = dict.fromkeys(
         ("item", "sha256", "tipo_item", "quando", "conversa_id", "conversa", "remetente", "trecho", "origem", "link")
     )
-    return vazio | {"anexos": [], "fonte": fonte, "registro": registro} | item
+    return vazio | {"anexos": [], "visuais": [], "fonte": fonte, "registro": registro} | item
 
 
 def _fonte(conn: sqlite3.Connection, fonte_id: int | None) -> dict | None:
@@ -51,6 +51,7 @@ def _itens(
         )
     ]
     refs = referencias(conn, ids, tz)
+    com_miniatura = visuais.dos_itens(conn, ids)
     saida = []
     for i in ids:
         r = conn.execute(
@@ -74,6 +75,7 @@ def _itens(
                 trecho=(trechos or {}).get(i) or trecho(r["texto"] or r["transcricao"] or r["midia"], TRECHO),
                 origem=ref["origem"],
                 anexos=ref["anexos"],
+                visuais=[x["id"] for x in com_miniatura.get(i, [])],
                 link=ref["link"],
             )
         )
@@ -176,7 +178,11 @@ def _arquivo(conn, tipo, chave, limite, tz) -> list[dict]:
         "SELECT x.audio_id FROM anexos x WHERE x.sha256 IN (?, ?) AND x.tipo != 'figurinha' "
         f"AND coalesce(x.tamanho, 1) > 0 AND NOT ({email} AND x.tipo = 'imagem')))"
     )
-    return _itens(conn, tz, onde, hashes * 2, limite)
+    saida = _itens(conn, tz, onde, hashes * 2, limite)
+    da_chave = {x["id"] for p in saida for x in p["anexos"] if (x["sha256"] or "").upper() == chave}
+    for p in saida:
+        p["visuais"].sort(key=lambda i: i not in da_chave)  # estável: os demais seguem na ordem do item
+    return saida
 
 
 def _citado(conn, tipo, chave, limite, tz) -> list[dict]:

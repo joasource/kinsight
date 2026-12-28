@@ -150,6 +150,16 @@ def test_fonte_inativa_e_duplicata(cena):
     assert r["comparado"] and r["total"] == 0 and r["mensagens"] == []
 
 
+def test_miniaturas_dos_dois_lados(cena):
+    conn = abrir_caso(cena["alfa"][0])
+    item = cena["a"]["midia"]
+    anexo = s.inserir(conn, "anexos", audio_id=item, seq=9, tipo="imagem", nome="f.jpg", arquivo_local="/x/f.jpg")
+    conn.commit()
+    conn.close()
+    lados = {m["a"]["item"]: m for m in _listar(cena)["mensagens"]}
+    assert [v["id"] for v in lados[item]["a"]["visuais"]] == [anexo] and lados[item]["b"]["visuais"] == []
+
+
 def test_paginacao_deterministica(cena):
     inteira = _pares(_listar(cena))
     juntas, offset = [], 0
@@ -241,6 +251,7 @@ def test_mcp(cena):
     assert r["conversas"][0]["primeira"] == "14/11/2023 19:13"
     r = fc.mensagens_em_comum(ctx, "alfa", "beta", listar=True, limite=2)
     assert len(r["mensagens"]) == 2 and r["proximo_offset"] == 2 and r["mensagens"][0]["a"]["item"]
+    assert not any("visuais" in m[x] for m in r["mensagens"] for x in ("a", "b"))
     with pytest.raises(Recusa, match="gama"):
         fc.mensagens_em_comum(ctx, "alfa", "gama")
     assert ("alfa", "mensagens_em_comum", 2, 0) in _usos(cena)

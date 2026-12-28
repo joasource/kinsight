@@ -12,7 +12,7 @@ import pytest
 from kinsight import entre_casos
 from kinsight.casos import abrir_caso, arquivar_caso, atualizar_config, caso_bloqueado
 from kinsight.db import INSTANCIA_VERSION, init_instancia
-from kinsight.entre_casos import consulta, decisoes
+from kinsight.entre_casos import consulta, decisoes, visuais
 from kinsight.entre_casos.forca import forca, peso
 from tests import entre_casos_sintetico as s
 
@@ -662,3 +662,42 @@ def test_periodo():
     p = consulta._periodo(muitas + absurdas)
     assert (p["primeira"], p["ultima"]) == (0, 5000 * dia)
     assert (p["inicio"], p["fim"]) == (1001 * dia, 1098 * dia)
+
+
+def test_visuais_e_miniatura(inst, cena):
+    foto = f"arquivo:{s.FOTO}"
+    alfa, ids = cena["alfa"]
+    item = ids[s.FOTO]
+
+    def provas(chave=foto):
+        consulta._cache.clear()
+        [k] = entre_casos.onde_aparece(inst, cena["analista"], chave)["chaves"]
+        return k["casos"][0]["papeis"][0]["provas"]
+
+    def miniaturas():
+        consulta._cache.clear()
+        return [c["miniatura"] for c in _por_uso(_cruzar(inst, cena))[foto]["casos"]]
+
+    conn = abrir_caso(alfa)
+    assert miniaturas() == [None, None] and provas()[0]["visuais"] == []
+
+    def anexo(seq, tipo, sha, arquivo="/x/a", **mais):
+        return s.inserir(conn, "anexos", audio_id=item, seq=seq, tipo=tipo, sha256=sha, arquivo_local=arquivo, **mais)
+
+    anexo(0, "imagem", s.FOTO, None)  # sem os bytes
+    outro = anexo(1, "documento", "EE" * 32, mime="application/pdf")
+    anexo(2, "audio", "EF" * 32)
+    da_chave = anexo(3, "figurinha", s.FOTO.lower())  # o hash como a fonte trouxe
+    conn.commit()
+    # o anexo da chave vem primeiro
+    assert provas()[0]["visuais"] == [da_chave, outro] and miniaturas() == [da_chave, None]
+    [cpf] = provas(f"cpf:{s.CPF}")
+    assert cpf["visuais"] == []
+    assert all(v["visuais"] == [] for v in provas(f"telefone:{s.AGENDA}"))  # registro
+    so_cpf = _por_uso(_cruzar(inst, cena))[f"cpf:{s.CPF}"]
+    assert [c["miniatura"] for c in so_cpf["casos"]] == [None, None]
+
+    conn.execute("UPDATE fontes SET fora_em = '2024-01-01T00:00:00Z'")
+    conn.commit()
+    assert visuais.dos_arquivos(conn, [s.FOTO]) == {}
+    conn.close()
