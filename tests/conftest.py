@@ -23,16 +23,13 @@ from tests.iped_sintetico import (  # noqa: F401 — CONTA_* são importados daq
 )
 
 
-@pytest.fixture(autouse=True)
-def _longe_dos_dados_reais(tmp_path_factory, monkeypatch):
+@pytest.fixture(autouse=True, scope="session")
+def _longe_dos_dados_reais(tmp_path_factory):
     """Teste que monta o app ou a CLI sem a fixture ``cfg`` lia o config.yaml da raiz do projeto e abria a
     instalação de verdade: uma mudança de versão do esquema migrava o banco em uso só por rodar os testes."""
-    from kinsight import config
-
-    monkeypatch.setenv("KINSIGHT_CONFIG", str(tmp_path_factory.mktemp("sem_config") / "config.yaml"))
-    config.get_config.cache_clear()
-    yield
-    config.get_config.cache_clear()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setenv("KINSIGHT_CONFIG", str(tmp_path_factory.mktemp("sem_config") / "config.yaml"))
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -57,6 +54,8 @@ def cfg(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("KINSIGHT_CONFIG", str(tmp_path / "config.yaml"))
     monkeypatch.delenv("KINSIGHT_CASO", raising=False)
     config.get_config.cache_clear()
+    # já preenchido: a tarefa que o teste anterior deixou rodando não guarda aqui a configuração dela
+    config.get_config()
     yield config.load_config(tmp_path / "config.yaml")
     config.get_config.cache_clear()
 
