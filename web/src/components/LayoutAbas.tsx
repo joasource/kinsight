@@ -126,7 +126,7 @@ function ChipTarefas() {
 
 const classeSub = ({ isActive }: { isActive: boolean }) =>
   clsx(
-    "flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm transition",
+    "flex shrink-0 scroll-mx-12 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm transition",
     isActive ? "bg-accent-soft font-medium text-accent" : "text-muted hover:bg-surface-2 hover:text-text",
   );
 
@@ -142,6 +142,13 @@ export default function LayoutAbas() {
   const contem = (g: Grupo) => g.paginas.some((p) => !p.externo && daPagina(pathname, p.to));
   const atual = grupos.find((g) => g.id === escolhido && contem(g)) ?? grupos.find((g) => g.id !== "favoritos" && contem(g)) ?? grupos.find(contem);
   const paginas = atual?.paginas ?? [];
+  // A fila de sub-abas rola sem mostrar barra: quem chega por link ou atalho a uma página do fim (ou, no celular, a
+  // quase qualquer uma) não via onde estava. A chave inclui as páginas porque as preferências chegam depois.
+  const fila = useRef<HTMLElement>(null);
+  const chaveFila = `${pathname} ${paginas.map((p) => p.id).join()}`;
+  useEffect(() => {
+    fila.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [chaveFila]);
 
   return (
     <ToastProvider>
@@ -158,7 +165,7 @@ export default function LayoutAbas() {
               <ChipTarefas />
               <MenuUsuario onSenha={() => setSenha(true)} />
             </div>
-            {/* Celular: os 6 grupos em colunas iguais (ícone em cima, nome embaixo), todos visíveis. */}
+            {/* Celular: os grupos em colunas iguais (ícone em cima, nome embaixo), todos visíveis. */}
             <nav
               className="mt-2 grid px-1 sm:flex sm:gap-1 sm:px-5"
               style={{ gridTemplateColumns: `repeat(${grupos.length}, minmax(0, 1fr))` }}
@@ -186,7 +193,7 @@ export default function LayoutAbas() {
             </nav>
           </header>
           {paginas.length > 1 && (
-            <nav className="k-sem-barra flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 py-1.5 sm:px-5" aria-label={atual?.rotulo}>
+            <nav ref={fila} className="k-sem-barra flex shrink-0 gap-1 overflow-x-auto border-b border-border px-3 py-1.5 sm:px-5" aria-label={atual?.rotulo}>
               {paginas.map((p) => {
                 const { to, icone: I, externo } = p;
                 return externo ? (

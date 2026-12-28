@@ -56,7 +56,7 @@ export type Pagina = {
   externo?: boolean;
   dica?: string;
 };
-export type GrupoId = "painel" | "conversas" | "pessoas" | "ia" | "rede" | "caso";
+export type GrupoId = "painel" | "conversas" | "acervos" | "pessoas" | "ia" | "rede" | "caso";
 
 /** Na ordem padrão do Clássico (seção por seção). */
 export const PAGINAS: Pagina[] = [
@@ -104,7 +104,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "E-mails",
     icone: Mail,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "Leitor de e-mails: caixas, fios e anexos, com os marcadores do caso",
   },
   {
@@ -113,7 +113,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Fotos",
     icone: Images,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "Fotos e vídeos do iCloud e do Google Fotos: galeria por mês, com visualizador e os marcadores do caso",
   },
   {
@@ -122,7 +122,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Arquivos",
     icone: FolderTree,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "Drive do Google, iCloud Drive, Documents do backup e arquivos do aparelho: pastas e arquivos, com os marcadores do caso",
   },
   {
@@ -131,7 +131,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Notas",
     icone: StickyNote,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "Notas do iCloud: lista e nota inteira, com anexos e os marcadores do caso",
   },
   {
@@ -140,7 +140,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Calendário",
     icone: CalendarDays,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "Eventos do iCloud e do Google: agenda por dia ou mês, com os marcadores do caso",
   },
   {
@@ -149,7 +149,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Atividade",
     icone: Activity,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "Minha Atividade do Google: linha do tempo por dia, com filtro por produto e os marcadores do caso",
   },
   {
@@ -159,7 +159,7 @@ export const PAGINAS: Pagina[] = [
     curto: "Aparelho",
     icone: Smartphone,
     secao: "acervos",
-    grupo: "conversas",
+    grupo: "acervos",
     dica: "O que o próprio aparelho registrou: ligar e desligar, uso de apps, notificações, Bluetooth e tráfego de rede, com lacunas",
   },
   { id: "triagem", to: "/triagem", rotulo: "Triagem por IA", curto: "Triagem", icone: Sparkles, secao: "ia", grupo: "ia" },
@@ -222,7 +222,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Conteúdo repetido",
     icone: Copy,
     secao: "vinculos",
-    grupo: "conversas",
+    grupo: "rede",
     dica: "O mesmo arquivo (SHA-256 igual) em mais de um lugar: por onde passou e a quem chegou",
   },
   {
@@ -231,7 +231,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Caso portátil",
     icone: Package,
     secao: "entregas",
-    grupo: "conversas",
+    grupo: "caso",
     dica: "O caso numa pasta que abre em qualquer navegador, sem servidor e sem o kinsight (prévia, recorte e download)",
   },
   {
@@ -240,7 +240,7 @@ export const PAGINAS: Pagina[] = [
     rotulo: "Pacote para IA",
     icone: FileCode2,
     secao: "entregas",
-    grupo: "conversas",
+    grupo: "caso",
     dica: "Textos, transcrições e texto de imagens do caso em markdown, para outra IA generativa ler (escolha o que entra)",
   },
   { id: "fontes", to: "/fontes", rotulo: "Fontes de dados", icone: Database, secao: "caso", grupo: "caso" },
@@ -277,9 +277,11 @@ export const SECOES: { id: NonNullable<Pagina["secao"]>; rotulo: string }[] = [
   { id: "admin", rotulo: "Administração" },
 ];
 
+// Acervos é grupo próprio porque, dentro de Conversas, a fila de sub-abas passava da largura da tela e as últimas sumiam.
 export const GRUPOS: { id: GrupoId; rotulo: string; icone: Icone }[] = [
   { id: "painel", rotulo: "Painel", icone: LayoutDashboard },
   { id: "conversas", rotulo: "Conversas", icone: MessagesSquare },
+  { id: "acervos", rotulo: "Acervos", icone: FolderTree },
   { id: "pessoas", rotulo: "Pessoas", icone: Users },
   { id: "ia", rotulo: "Análise IA", icone: Sparkles },
   { id: "rede", rotulo: "Rede", icone: Network },
@@ -290,6 +292,9 @@ export const GRUPOS: { id: GrupoId; rotulo: string; icone: Icone }[] = [
 const ORDEM_ABAS = [
   "painel",
   "conversas",
+  "leitor",
+  "explorar",
+  "analise",
   "emails",
   "arquivos",
   "notas",
@@ -297,12 +302,6 @@ const ORDEM_ABAS = [
   "fotos",
   "atividade",
   "atividade-aparelho",
-  "explorar",
-  "analise",
-  "espelhos",
-  "leitor",
-  "portatil",
-  "pacote-ia",
   "pessoas",
   "participantes",
   "vozes",
@@ -315,9 +314,12 @@ const ORDEM_ABAS = [
   "cruzamento",
   "entre-casos",
   "identificadores",
+  "espelhos",
   "fontes",
   "processamento",
   "tarefas",
+  "portatil",
+  "pacote-ia",
   "caso",
   "casos",
   "admin",
