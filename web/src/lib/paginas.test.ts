@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { montarMenu, PAGINAS, SECOES } from "./paginas";
+import { GRUPOS, montarMenu, PAGINAS, SECOES } from "./paginas";
 import type { Valores } from "./preferencias";
 
 const base = {
@@ -16,7 +16,7 @@ const ids = (m: ReturnType<typeof montarMenu>) => m.todas.map((p) => p.id);
 describe("menu", () => {
   it("sem escolhas: ordem padrão de cada layout e Administração só para admin", () => {
     expect(ids(montarMenu(base, "classico", false)).slice(0, 5)).toEqual(["painel", "analise", "leitor", "conversas", "explorar"]);
-    expect(ids(montarMenu(base, "abas", false)).slice(0, 3)).toEqual(["painel", "conversas", "emails"]);
+    expect(ids(montarMenu(base, "abas", false)).slice(0, 3)).toEqual(["painel", "conversas", "leitor"]);
     expect(ids(montarMenu(base, "classico", false))).not.toContain("admin");
     expect(ids(montarMenu(base, "classico", true))).toContain("admin");
   });
@@ -67,9 +67,17 @@ describe("menu", () => {
   it("ordem padrão do layout em abas", () => {
     // prettier-ignore
     expect(ids(montarMenu(base, "abas", true))).toEqual([
-      "painel", "conversas", "emails", "arquivos", "notas", "calendario", "fotos", "atividade", "atividade-aparelho", "explorar", "analise",
-      "espelhos", "leitor", "portatil", "pacote-ia", "pessoas", "participantes", "vozes", "rostos", "triagem", "sintese", "calibracao",
-      "consumo", "rede", "cruzamento", "entre-casos", "identificadores", "fontes", "processamento", "tarefas", "caso", "casos", "admin",
+      "painel", "conversas", "leitor", "explorar", "analise", "emails", "arquivos", "notas", "calendario", "fotos", "atividade",
+      "atividade-aparelho", "pessoas", "participantes", "vozes", "rostos", "triagem", "sintese", "calibracao", "consumo", "rede",
+      "cruzamento", "entre-casos", "identificadores", "espelhos", "fontes", "processamento", "tarefas", "portatil", "pacote-ia", "caso",
+      "casos", "admin",
     ]);
+  });
+
+  it("grupos do layout em abas: na ordem padrão, sem fila longa demais para a tela", () => {
+    const { todas } = montarMenu(base, "abas", true);
+    const blocos = todas.map((p) => p.grupo).filter((g, i, l) => g !== l[i - 1]);
+    expect(blocos).toEqual(GRUPOS.map((g) => g.id));
+    for (const g of GRUPOS) expect(todas.filter((p) => p.grupo === g.id).length, g.id).toBeLessThanOrEqual(8);
   });
 });

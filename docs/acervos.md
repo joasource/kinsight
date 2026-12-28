@@ -32,7 +32,7 @@ No código: `query.sql_dialogo('c')` (condição SQL), `query.conteudo_do_acervo
 
 ## Arquivos (etapa 2)
 
-Página `/arquivos` (grupo Conversas, ao lado de E-mails): `src/kinsight/arquivos.py`, `api/routes/arquivos.py` (`/api/arquivos/raizes`, `/pasta`, `/localizar`), modelos em `api/respostas/acervo_arquivos.py` (o nome `arquivos.py` já é das fotos de perfil) e `web/src/pages/Arquivos.tsx` + `pages/arquivos/`. Só os cinco apps de `conteudo = arquivos`; o critério é `conversas.app`, nunca `tipo = 'arquivos'` (o backup do WhatsApp tem esse tipo e é conversa).
+Página `/arquivos` (grupo Acervos, ao lado de E-mails): `src/kinsight/arquivos.py`, `api/routes/arquivos.py` (`/api/arquivos/raizes`, `/pasta`, `/localizar`), modelos em `api/respostas/acervo_arquivos.py` (o nome `arquivos.py` já é das fotos de perfil) e `web/src/pages/Arquivos.tsx` + `pages/arquivos/`. Só os cinco apps de `conteudo = arquivos`; o critério é `conversas.app`, nunca `tipo = 'arquivos'` (o backup do WhatsApp tem esse tipo e é conversa).
 
 **De onde vem o caminho** (sem mudar o esquema): a árvore sai das **conversas**, que cada ingestor já grava uma por pasta; a pasta de um arquivo é o `jid` da conversa dele depois do primeiro `:`, e a contagem vem de um `GROUP BY conversa_id` (a lista usa `ix_audios_conv_ts`).
 
@@ -52,7 +52,7 @@ Raiz = conta (iCloud, Google), fonte (arquivos do aparelho: duas extrações do 
 
 ## Notas e Calendário (etapa 3)
 
-Páginas `/notas` e `/calendario` (grupo Conversas, depois de Arquivos): `src/kinsight/notas.py` e `calendario.py`, rotas `api/routes/notas.py` e `calendario.py`, modelos em `api/respostas/acervo_notas.py` e `acervo_calendario.py`, interface em `web/src/pages/Notas.tsx` + `pages/notas/` e `Calendario.tsx` + `pages/calendario/`. Sem mudar o esquema. O link "Abrir em Arquivos / Notas / Calendário" é um componente só (`components/LinkAcervo.tsx`, regra em `lib/acervos.ts::paginaDoItem`) usado pela gaveta do item, pelo item da conversa e pelo painel de informações da Análise.
+Páginas `/notas` e `/calendario` (grupo Acervos, depois de Arquivos): `src/kinsight/notas.py` e `calendario.py`, rotas `api/routes/notas.py` e `calendario.py`, modelos em `api/respostas/acervo_notas.py` e `acervo_calendario.py`, interface em `web/src/pages/Notas.tsx` + `pages/notas/` e `Calendario.tsx` + `pages/calendario/`. Sem mudar o esquema. O link "Abrir em Arquivos / Notas / Calendário" é um componente só (`components/LinkAcervo.tsx`, regra em `lib/acervos.ts::paginaDoItem`) usado pela gaveta do item, pelo item da conversa e pelo painel de informações da Análise.
 
 **Notas** (`app='notas'`, Notas do iCloud). O ingestor grava uma conversa `notas` por conta; `audios.nome` = título (primeira linha, até 80 caracteres), `texto` = corpo inteiro, `ts_fonte='data_no_zip'` (a data é a do arquivo no zip, aproximada e sem fuso: a tela avisa), anexos em `anexos` (`vinculo='pasta'`, lidos do zip). **Não há pasta de nota**: o diretório no zip é o identificador da nota, e por isso a página não tem filtro por pasta (só por conta, quando há mais de uma). `GET /api/notas` (conta, q, página; traz só o trecho), `GET /api/notas/{id}` (texto inteiro, anexos, origem), `/contas`, `/localizar`. Lista pela data mais recente, `id` desempata.
 
@@ -62,7 +62,7 @@ Páginas `/notas` e `/calendario` (grupo Conversas, depois de Arquivos): `src/ki
 
 ## Fotos e Atividade (etapa 4)
 
-Páginas `/fotos` e `/atividade` (grupo Conversas, depois de Calendário). Sem mudar o esquema.
+Páginas `/fotos` e `/atividade` (grupo Acervos, depois de Calendário). Sem mudar o esquema.
 
 **Fotos** (`src/kinsight/fotos_acervo.py`, `api/routes/fotos_acervo.py`, `api/respostas/acervo_fotos.py`, `web/src/pages/Fotos.tsx` + `pages/fotos/`). O prefixo é `/api/fotos-acervo` (`/api/fotos` é das fotos de perfil do WhatsApp): `/filtros` (contas, álbuns, contagens), a galeria em páginas (`origem`, `conta`, `album`, `tipo` = foto|video|live, `de`/`ate` no fuso do caso, `com_gps`, `com_lugar`, `apagadas`, `q` no nome, `ordem`; o resumo por mês vem só na primeira página), `/itens?ids=` (os itens no formato da Análise que o visualizador abre, na ordem pedida) e `/localizar`.
 
