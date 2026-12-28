@@ -137,6 +137,7 @@ class MudancaConfig(BaseModel):
     glossario_na_analise: bool | None = None
     glossario_na_transcricao: bool | None = None
     autorizacao_llm_externo: str | None = Field(default=None, max_length=2000)
+    autorizacao_entre_casos: str | None = Field(default=None, max_length=2000)
     orgao: str | None = Field(default=None, max_length=200)
     procedimento: str | None = Field(default=None, max_length=200)
     responsavel: str | None = Field(default=None, max_length=200)

@@ -10310,6 +10310,19 @@
       "ConfigCaso": {
         "description": "A configuração gravada sai sempre completa (``model_dump``): na resposta, nenhum campo é opcional.",
         "properties": {
+          "autorizacao_entre_casos": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Registro da autorização para comparar este caso com outros (quem autorizou, documento, data). Vazio: o caso não entra no cruzamento entre casos.",
+            "title": "Autorizacao Entre Casos"
+          },
           "autorizacao_llm_externo": {
             "anyOf": [
               {
@@ -10564,6 +10577,7 @@
           "glossario_na_transcricao",
           "llm_perfil",
           "autorizacao_llm_externo",
+          "autorizacao_entre_casos",
           "orgao",
           "procedimento",
           "responsavel",
@@ -34887,6 +34901,9 @@
           "indexar_busca": {
             "$ref": "#/components/schemas/EtapaBusca"
           },
+          "indexar_cruzamento": {
+            "$ref": "#/components/schemas/PreviaIndiceCruzamento"
+          },
           "leitor": {
             "$ref": "#/components/schemas/PreviaLeitor"
           },
@@ -34946,6 +34963,7 @@
           "importar_transcricoes",
           "importar_ufdr",
           "indexar_busca",
+          "indexar_cruzamento",
           "leitor",
           "ler_formatos",
           "montar_fios_email",
@@ -35056,6 +35074,9 @@
           "indexar_busca": {
             "$ref": "#/components/schemas/ResultadoIndexacao"
           },
+          "indexar_cruzamento": {
+            "$ref": "#/components/schemas/ResultadoIndiceCruzamento"
+          },
           "leitor": {
             "$ref": "#/components/schemas/ResultadoLeitor"
           },
@@ -35149,6 +35170,7 @@
           "importar_transcricoes",
           "importar_ufdr",
           "indexar_busca",
+          "indexar_cruzamento",
           "leitor",
           "ler_dados_google",
           "ler_formatos",
@@ -38130,6 +38152,18 @@
       },
       "MudancaConfig": {
         "properties": {
+          "autorizacao_entre_casos": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autorizacao Entre Casos"
+          },
           "autorizacao_llm_externo": {
             "anyOf": [
               {
@@ -46844,6 +46878,52 @@
         "title": "PreviaImportarTranscricoes",
         "type": "object"
       },
+      "PreviaIndiceCruzamento": {
+        "properties": {
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "identificadores_pendentes": {
+            "title": "Identificadores Pendentes",
+            "type": "integer"
+          },
+          "situacao": {
+            "enum": [
+              "sem_indice",
+              "atualizado",
+              "desatualizado"
+            ],
+            "title": "Situacao",
+            "type": "string"
+          },
+          "totais": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TotaisIndiceCruzamento"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "situacao",
+          "atualizado_em",
+          "totais",
+          "identificadores_pendentes"
+        ],
+        "title": "PreviaIndiceCruzamento",
+        "type": "object"
+      },
       "PreviaLeitor": {
         "description": "Sem nenhuma conversa ou coleção no pacote, só os contadores (zerados).",
         "properties": {
@@ -52165,6 +52245,37 @@
           "total_indexado"
         ],
         "title": "ResultadoIndexacao",
+        "type": "object"
+      },
+      "ResultadoIndiceCruzamento": {
+        "properties": {
+          "chaves": {
+            "title": "Chaves",
+            "type": "integer"
+          },
+          "identificadores_lidos_agora": {
+            "title": "Identificadores Lidos Agora",
+            "type": "integer"
+          },
+          "linhas": {
+            "title": "Linhas",
+            "type": "integer"
+          },
+          "por_papel": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Por Papel",
+            "type": "object"
+          }
+        },
+        "required": [
+          "chaves",
+          "linhas",
+          "por_papel",
+          "identificadores_lidos_agora"
+        ],
+        "title": "ResultadoIndiceCruzamento",
         "type": "object"
       },
       "ResultadoIngestaoUfdr": {
@@ -58967,6 +59078,32 @@
           "fatos"
         ],
         "title": "TotaisDinheiro",
+        "type": "object"
+      },
+      "TotaisIndiceCruzamento": {
+        "properties": {
+          "chaves": {
+            "title": "Chaves",
+            "type": "integer"
+          },
+          "linhas": {
+            "title": "Linhas",
+            "type": "integer"
+          },
+          "por_papel": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Por Papel",
+            "type": "object"
+          }
+        },
+        "required": [
+          "chaves",
+          "linhas",
+          "por_papel"
+        ],
+        "title": "TotaisIndiceCruzamento",
         "type": "object"
       },
       "TotaisLados": {
@@ -92563,6 +92700,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/EtapaBusca"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaIndiceCruzamento"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaLeitor"

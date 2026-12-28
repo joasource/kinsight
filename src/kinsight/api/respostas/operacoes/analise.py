@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from kinsight.api.respostas import Resposta
 
 # ─── Análise por LLM ─────────────────────────────────────────────────────────
@@ -48,6 +50,26 @@ class ResultadoAnalise(Resposta):
     tokens_entrada: int
     tokens_saida: int
     custo_usd: float | None
+
+
+# ─── Cruzamento entre casos ──────────────────────────────────────────────────
+
+
+class TotaisIndiceCruzamento(Resposta):
+    chaves: int  # tipo + chave distintos
+    linhas: int  # uma por chave e papel
+    por_papel: dict[str, int]
+
+
+class PreviaIndiceCruzamento(Resposta):
+    situacao: Literal["sem_indice", "atualizado", "desatualizado"]
+    atualizado_em: str | None
+    totais: TotaisIndiceCruzamento | None
+    identificadores_pendentes: int  # itens cujos identificadores serão lidos antes
+
+
+class ResultadoIndiceCruzamento(TotaisIndiceCruzamento):
+    identificadores_lidos_agora: int
 
 
 # ─── Busca semântica ─────────────────────────────────────────────────────────
