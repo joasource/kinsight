@@ -3,7 +3,7 @@ import { Mic, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { AudioDetalhe } from "@/api/types";
 import LlmPainel from "@/components/LlmPainel";
-import { motor, QuadrosVideo } from "@/components/TextoMidia";
+import { ChipTipoImagem, motor, QuadrosVideo } from "@/components/TextoMidia";
 import { Vazio } from "@/components/ui";
 import { CATEGORIA_IMAGEM } from "@/lib/format";
 
@@ -41,6 +41,11 @@ export function PainelIa({ detalhe: a }: { detalhe: AudioDetalhe }) {
                     ? "Sem marca de prioridade: não quer dizer descartado"
                     : "Prioridade de revisão não avaliada"}
               </span>
+            </p>
+          )}
+          {e.dados?.tipo_imagem && (
+            <p className="mb-2 text-xs">
+              <ChipTipoImagem tipo={e.dados.tipo_imagem} />
             </p>
           )}
           {e.texto && <p className="whitespace-pre-wrap text-sm leading-relaxed">{e.texto}</p>}

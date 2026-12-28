@@ -234,6 +234,16 @@ export const CATEGORIA_IMAGEM: Record<string, string> = {
   outro: "outro",
 };
 
+/** Tipo de imagem dado pela IA de visão (kinsight.midia.TIPOS_IMAGEM), na ordem de lá. */
+export const TIPO_IMAGEM: Record<string, string> = {
+  foto: "foto",
+  captura_de_tela: "captura de tela",
+  documento: "documento",
+  comprovante: "comprovante",
+  arte_ou_meme: "arte ou meme",
+  outro: "outro",
+};
+
 /** Prioridade de revisão ("possível menor") que a IA local dá a itens com nudez. */
 export const PRIORIDADE_REVISAO: Record<string, string> = {
   marcado: "possível menor (IA)",

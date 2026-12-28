@@ -553,6 +553,25 @@ def _texto_enorme(conn) -> None:
     conn.execute("UPDATE audios SET midia = ? WHERE id = ?", (texto, anexo["audio_id"]))
 
 
+def _tipo_de_imagem(conn) -> None:
+    """Uma imagem descrita pela IA de visão como captura de tela, para o filtro "Tipo de imagem". Só a extração: sem
+    mexer em ``audios.midia``, a busca e as contagens de texto dos outros testes não mudam."""
+    from kinsight.db import now_iso
+
+    anexo = conn.execute(
+        "SELECT x.id FROM anexos x JOIN audios a ON a.id = x.audio_id WHERE x.tipo = 'imagem' AND a.tipo = 'imagem' "
+        "AND a.conversa_id IS NOT NULL AND a.duplicata_de IS NULL "
+        "AND NOT EXISTS (SELECT 1 FROM extracoes e WHERE e.anexo_id = x.id AND e.tipo = 'descricao') "
+        "ORDER BY x.id LIMIT 1"
+    ).fetchone()
+    conn.execute(
+        "INSERT INTO extracoes (anexo_id, tipo, versao, status, texto, dados, em_uso, criado_em) "
+        "VALUES (?, 'descricao', 'ollama:visao:e2e', 'ok', 'Tela sintética de um aplicativo.', ?, 1, ?)",
+        (anexo["id"], '{"tipo_imagem": "captura_de_tela", "itens": []}', now_iso()),
+    )
+    conn.commit()
+
+
 def _fonte_google(cfg, inst, caso, pasta: Path) -> None:
     """Retorno do Google só com os dados cadastrais (sem itens: as contagens dos outros testes não mudam). O Gmail
     vai num caso à parte (``_caso_gmail``)."""
@@ -788,6 +807,11 @@ def montar(
         preparar_pacote_resultados(caso, pacote_resultados)
     if portatil:
         preparar_portatil(caso, portatil)
+    conn = abrir_caso(caso)
+    try:
+        _tipo_de_imagem(conn)  # depois dos pacotes, que não levam o tipo
+    finally:
+        conn.close()
     _fonte_google(cfg, inst, caso, pasta)  # depois dos pacotes, que não a levam
     _caso_gmail(cfg, inst, pasta, leitor_google)
     _caso_cadastral(cfg, inst, pasta)

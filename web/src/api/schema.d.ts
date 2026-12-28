@@ -25869,6 +25869,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -26012,6 +26014,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -26155,6 +26159,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -29685,6 +29691,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -29857,6 +29865,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30001,6 +30011,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30175,6 +30187,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30317,6 +30331,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30492,6 +30508,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30632,6 +30650,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30776,6 +30796,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -30916,6 +30938,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -33637,6 +33661,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -36948,6 +36974,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -37098,6 +37126,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -37254,6 +37284,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -37464,6 +37496,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -37609,6 +37643,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -37906,6 +37942,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
@@ -39801,6 +39839,8 @@ export interface operations {
                 possivel_menor?: string | null;
                 /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
                 na_imagem?: string | null;
+                /** @description Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula) */
+                tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */

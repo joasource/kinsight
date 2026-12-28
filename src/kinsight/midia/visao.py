@@ -43,8 +43,9 @@ TIPOS_IMAGEM = ("foto", "captura_de_tela", "documento", "comprovante", "arte_ou_
 # v6: simulacro só com sinal claro (pistola real virava simulacro por uma peça colorida do carregador).
 # v7: haxixe e outras formas além de crack/cocaína/erva (bloco de haxixe partido em filme plástico, ao lado de uma
 # etiqueta com o nome da variedade, virava "objeto arredondado com interior granular" e a etiqueta nem era lida).
-# v8: categoria nudez. v9: marca de prioridade de revisão (só com modelo local).
-ROTEIRO_VERSAO = "descricao-v9"
+# v8: categoria nudez. v9: marca de prioridade de revisão (só com modelo local). v10: o que é captura de tela (sem
+# definição, o print de um comprovante cabia em "captura_de_tela" e em "comprovante").
+ROTEIRO_VERSAO = "descricao-v10"
 # Vale também para os vídeos (midia.video). O aspecto é indício para o analista conferir, nunca afirmação.
 REGRA_DROGA = (
     "Material com aspecto de entorpecente vai na categoria droga, dizendo o aspecto e com o que é compatível, sem "
@@ -87,6 +88,12 @@ REGRA_PRIORIDADE = (
     "marca de prioridade de revisão: não escreva idade nem faixa etária, não descreva o corpo e não mencione esta "
     "marca em nenhum outro campo."
 )
+# Só para imagem: o vídeo não recebe tipo_imagem.
+REGRA_CAPTURA = (
+    "Em tipo_imagem, captura_de_tela é a imagem gerada pelo próprio aparelho com o que estava na tela (barra de "
+    "status, botões ou janela de aplicativo, bordas retas), mesmo que mostre conversa, documento ou comprovante. Foto "
+    "de uma tela tirada com outro aparelho (moldura, reflexo, ângulo, ambiente em volta) é foto."
+)
 SISTEMA_DESCRICAO = (
     "Você descreve imagens apreendidas em uma investigação, para triagem por um analista. Seja objetivo e factual: "
     "descreva o que é visível, em português do Brasil, sem supor identidade nem intenção. "
@@ -100,6 +107,8 @@ SISTEMA_DESCRICAO = (
     + REGRA_ARMA
     + " "
     + REGRA_NUDEZ
+    + " "
+    + REGRA_CAPTURA
 )
 # Os tetos (maxLength/maxItems) viram gramática no Ollama: mesmo se o modelo entrar em repetição, o JSON fecha
 # antes do limite de tokens de saída. Estão bem acima do que uma resposta normal usa; o texto completo da imagem

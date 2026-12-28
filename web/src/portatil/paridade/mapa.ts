@@ -73,6 +73,7 @@ export const FILTROS: Record<keyof Filtros, Entrada> = {
   atividade: { classe: "B", nota: 'grupo da Minha Atividade (camada "origem")' },
   lugar_consultado: { classe: "B", nota: 'lugar consultado na Minha Atividade (camada "origem")' },
   possivel_menor: { classe: "D", nota: "sugestão de prioridade de revisão: fora do pacote por decisão" },
+  tipo_imagem: { classe: "D", nota: "tipo de imagem da IA de visão: o pacote não leva o dado" },
   lugar_reconhecido: { classe: "D", nota: "palpite do Google pela imagem: fora do pacote por decisão (plano do Google, 11.2)" },
   com_lugar_reconhecido: { classe: "D", nota: "palpite do Google pela imagem: fora do pacote por decisão (plano do Google, 11.2)" },
   fora_da_triagem: { classe: "B", nota: "fora da triagem" },

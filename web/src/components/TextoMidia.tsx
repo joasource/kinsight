@@ -7,7 +7,7 @@ import type { Anexo, Extracao, QuadroVideo, TipoExtracao } from "@/api/types";
 import { TextoCortado } from "@/components/TextoCortado";
 import { Carregando, Destaque, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { CATEGORIA_IMAGEM, dataHora } from "@/lib/format";
+import { CATEGORIA_IMAGEM, dataHora, TIPO_IMAGEM } from "@/lib/format";
 
 export const ROTULO_EXTRACAO: Record<TipoExtracao, string> = {
   ocr: "Texto na imagem",
@@ -103,6 +103,15 @@ export function QuadrosVideo({ anexoId, quadros, detalhe = false }: { anexoId: n
   );
 }
 
+/** O que a IA de visão disse que a imagem é (foto, captura de tela…): sempre sugestão. */
+export function ChipTipoImagem({ tipo, className }: { tipo: string; className?: string }) {
+  return (
+    <span className={clsx("chip", className)} title="Tipo de imagem: sugestão da IA, confira com a imagem">
+      {TIPO_IMAGEM[tipo] ?? tipo}
+    </span>
+  );
+}
+
 /** Texto extraído de um anexo, recolhível, no balão da conversa. */
 function Bloco({ e, termos }: { e: Extracao; termos: string[] }) {
   const [aberto, setAberto] = useState(false);
@@ -163,9 +172,10 @@ function Bloco({ e, termos }: { e: Extracao; termos: string[] }) {
           }}
         />
       )}
-      {e.tipo === "descricao" && !!e.dados?.itens?.length && (
+      {e.tipo === "descricao" && !!(e.dados?.itens?.length || e.dados?.tipo_imagem) && (
         <div className="mt-1 flex flex-wrap gap-1">
-          {e.dados.itens.map((i, k) => (
+          {e.dados.tipo_imagem && <ChipTipoImagem tipo={e.dados.tipo_imagem} className="text-[0.625rem]" />}
+          {e.dados.itens?.map((i, k) => (
             <span
               key={k}
               className={clsx("chip text-[0.625rem]", i.instantes?.length && "cursor-pointer")}
@@ -272,6 +282,8 @@ function Tipo({ anexoId, audioId, tipo, versoes }: { anexoId: number; audioId: n
   });
   const Icone = ICONE[tipo];
   const resto = versoes.filter((v) => v.id !== atual.id);
+  // Da versão do modelo (a em uso vem primeiro), como no filtro: o texto corrigido pelo analista não tem o tipo.
+  const tipoImagem = tipo === "descricao" ? versoes.find((v) => !ehAnalista(v) && v.status === "ok")?.dados?.tipo_imagem : null;
   return (
     <div className="space-y-1.5 border-t border-border/60 pt-2">
       <div className="flex items-center gap-1.5 text-[0.6875rem] font-medium text-muted">
@@ -304,6 +316,7 @@ function Tipo({ anexoId, audioId, tipo, versoes }: { anexoId: number; audioId: n
       ) : atual.texto ? (
         <div className="max-h-60 overflow-y-auto whitespace-pre-wrap rounded bg-surface-2/60 px-2 py-1.5 text-xs leading-relaxed">{atual.texto}</div>
       ) : null}
+      {tipoImagem && <div className="text-[0.6875rem] text-muted">Tipo de imagem (sugestão da IA): {TIPO_IMAGEM[tipoImagem] ?? tipoImagem}</div>}
       <Proveniencia e={atual} />
       {(() => {
         const comQuadros = versoes.find((v) => v.dados?.video && v.dados.quadros?.length);

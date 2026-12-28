@@ -67,6 +67,8 @@ export interface Filtros {
   na_imagem?: string;
   /** Prioridade de revisão da IA local: marcado | sem_marca | nao_avaliado. */
   possivel_menor?: string;
+  /** Tipo de imagem dado pela IA de visão (foto, captura_de_tela…), separados por vírgula: qualquer um deles. */
+  tipo_imagem?: string;
   /** Marcação por valor nas listas (ver `MARCAVEIS`): o campo sem prefixo é o OU; `e_`, o item tem que ter cada um; `nao_`,
    *  nenhum deles. */
   e_na_imagem?: string;
@@ -138,6 +140,7 @@ export const CHAVES: (keyof Filtros)[] = [
   "so_miniatura",
   "na_imagem",
   "possivel_menor",
+  "tipo_imagem",
   "categoria_gmail",
   "atividade",
   "lugar_consultado",

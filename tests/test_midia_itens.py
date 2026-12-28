@@ -122,7 +122,7 @@ def test_roteiro_aponta_aspecto_de_droga():
         assert "Nunca diga marca nem modelo" in sistema
         # Haxixe em filme plástico virava "objeto arredondado" e a etiqueta com o nome da variedade nem era lida.
         assert "compatível com haxixe" in sistema and "filme plástico" in sistema and "Kush" in sistema
-    assert visao.ROTEIRO_VERSAO == "descricao-v9" and video.ROTEIRO_VIDEO == "video-v9"
+    assert visao.ROTEIRO_VERSAO == "descricao-v10" and video.ROTEIRO_VIDEO == "video-v9"
 
 
 def test_nudez_no_roteiro_e_na_interface():
@@ -265,3 +265,61 @@ def test_api_ou_e_nao(api, rico):
     # O NÃO e o OU do próprio campo saem da contagem (o excluído continua mostrando quantos tem); o E fica.
     assert contagem(nao_na_imagem="dinheiro") == {"arma": 2, "dinheiro": 1}
     assert contagem(e_na_imagem="dinheiro", na_imagem="arma") == {"arma": 1, "dinheiro": 1}
+
+
+def test_filtro_tipo_de_imagem(banco):
+    c = banco
+    captura = {"tipo_imagem": "captura_de_tela", "itens": []}
+    anexo = _descricao(c, 1, captura, "Tela de um aplicativo.")
+    _descricao(c, 2, {"tipo_imagem": "foto", "itens": []}, "Uma rua.")
+    _descricao(c, 3, {"video": True, "itens": []}, "Vídeo de uma sala.")  # vídeo não tem o campo
+
+    assert _ids(c, Filtros(tipo_imagem=["captura_de_tela"])) == {1}
+    assert _ids(c, Filtros(tipo_imagem=["captura_de_tela", "foto"])) == {1, 2}
+    assert not _ids(c, Filtros(tipo_imagem=["documento"]))
+    # O tipo não entra no texto pesquisado nem no que a análise de texto recebe.
+    assert c.execute("SELECT midia FROM audios WHERE id = 1").fetchone()[0] == "Tela de um aplicativo."
+
+    # Corrigido pelo analista: continua no filtro, e a tela recebe o tipo do modelo.
+    midia.corrigir(c, anexo, "descricao", "Tela de um banco.", "ana")
+    assert _ids(c, Filtros(tipo_imagem=["captura_de_tela"])) == {1}
+    e = midia.extracoes_de(c, [anexo])[anexo][0]
+    assert e["texto"] == "Tela de um banco."
+    assert e["dados"] == {"tipo_imagem": "captura_de_tela", "do_modelo": True}
+
+    # Outro modelo, agora em uso: vale o dele, e a versão antiga não conta junto.
+    midia.gravar(
+        c, anexo, midia.Registro("descricao", "ollama:outro:teste", "ok", texto="Foto.", dados={"tipo_imagem": "foto"})
+    )
+    assert _ids(c, Filtros(tipo_imagem=["foto"])) == {1, 2}
+    assert not _ids(c, Filtros(tipo_imagem=["captura_de_tela"]))
+    # De volta à versão do primeiro, pela escolha do analista.
+    midia.usar_versao(c, anexo, "descricao", "ollama:visao:teste")
+    assert _ids(c, Filtros(tipo_imagem=["captura_de_tela"])) == {1}
+
+
+def test_api_tipo_de_imagem(api, rico):
+    c = rico
+    _descricao(c, 1, {"tipo_imagem": "captura_de_tela", "itens": []}, "Tela de um aplicativo.")
+    _descricao(c, 2, {"tipo_imagem": "foto", "itens": []}, "Uma rua.")
+
+    def itens(**params) -> list[int]:
+        return sorted(i["id"] for i in api.get("/api/audios", params=params).json()["itens"])
+
+    assert itens(tipo_imagem="captura_de_tela") == [1]
+    assert itens(tipo_imagem="captura_de_tela,foto") == [1, 2]
+    bloco = {"o": "e", "i": [{"f": {"tipo_imagem": "captura_de_tela"}}]}
+    assert itens(combinado=json.dumps(bloco)) == [1]
+    # A contagem ignora o próprio filtro.
+    r = api.get("/api/audios/facetas", params={"campos": "tipo_imagem", "tipo_imagem": "foto"}).json()
+    assert {x["valor"]: x["n"] for x in r["campos"]["tipo_imagem"]} == {"captura_de_tela": 1, "foto": 1}
+
+
+def test_captura_de_tela_no_roteiro_e_na_interface():
+    from kinsight.midia import TIPOS_IMAGEM, video, visao
+
+    assert "captura_de_tela é a imagem gerada pelo próprio aparelho" in visao.SISTEMA_DESCRICAO
+    assert "captura_de_tela" not in video.SISTEMA_VIDEO
+    rotulos = (Path(__file__).parents[1] / "web" / "src" / "lib" / "format.ts").read_text(encoding="utf-8")
+    rotulos = rotulos.split("TIPO_IMAGEM: Record")[1].split("};")[0]
+    assert tuple(re.findall(r"^  (\w+):", rotulos, re.MULTILINE)) == TIPOS_IMAGEM

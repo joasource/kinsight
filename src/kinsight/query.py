@@ -281,6 +281,17 @@ _MARCA_MENOR = (
     "EXISTS (SELECT 1 FROM anexos x JOIN extracoes e ON e.anexo_id = x.id WHERE x.audio_id = a.id "
     "AND e.tipo = 'descricao' AND json_extract(e.dados, '$.possivel_menor') = {})"
 )
+# Tipo de imagem (foto, captura de tela…) que a IA de visão deu a cada anexo descrito, uma linha por anexo. Vale a
+# descrição do modelo que está em uso; com a do analista em uso (ela não tem ``dados``), a mais recente do modelo: sem
+# isso, corrigir o texto tiraria a imagem do filtro, e a versão antiga de outro modelo contaria junto.
+SQL_TIPO_IMAGEM = (
+    "SELECT x.audio_id AS audio_id, json_extract(e.dados, '$.tipo_imagem') AS tipo "
+    "FROM extracoes e JOIN anexos x ON x.id = e.anexo_id "
+    "WHERE e.tipo = 'descricao' AND e.status = 'ok' AND e.versao != 'analista' "
+    "AND NOT EXISTS (SELECT 1 FROM extracoes n WHERE n.anexo_id = e.anexo_id AND n.tipo = 'descricao' "
+    "AND n.status = 'ok' AND n.versao != 'analista' "
+    "AND (n.em_uso, n.criado_em, n.id) > (e.em_uso, e.criado_em, e.id))"
+)
 # Prioridade de revisão dada pela IA local a itens com nudez (midia.itens.marca_prioridade). NULL: não se aplica.
 # "sem_marca" não quer dizer descartado, e "nao_avaliado" é a nudez descrita sem a pergunta.
 SQL_PRIORIDADE = (
@@ -355,6 +366,7 @@ class Filtros:
     com_midia: bool | None = None  # tem texto extraído dos anexos (OCR, PDF, fala do vídeo, descrição)
     na_imagem: list[str] = field(default_factory=list)  # a IA de visão viu (arma, droga…; qualquer uma delas)
     possivel_menor: list[str] = field(default_factory=list)  # SQL_PRIORIDADE: marcado | sem_marca | nao_avaliado
+    tipo_imagem: list[str] = field(default_factory=list)  # SQL_TIPO_IMAGEM (midia.TIPOS_IMAGEM; qualquer um)
     # Marcação por valor nas listas: os campos sem prefixo são o OU (basta um); ``e_``: o item tem que ter cada um;
     # ``nao_``: não pode ter nenhum. Tipo de item só tem ``nao_`` (cada item é de um tipo só).
     e_na_imagem: list[str] = field(default_factory=list)
@@ -578,6 +590,10 @@ class Filtros:
         if self.possivel_menor:
             w.append(f"({SQL_PRIORIDADE}) IN ({','.join('?' * len(self.possivel_menor))})")
             p.extend(self.possivel_menor)
+        if self.tipo_imagem:
+            marcas = ",".join("?" * len(self.tipo_imagem))
+            w.append(f"a.id IN (SELECT audio_id FROM ({SQL_TIPO_IMAGEM}) WHERE tipo IN ({marcas}))")
+            p.extend(self.tipo_imagem)
         if self.fora_da_triagem:
             w.append("(l.audio_id IS NULL OR l.relevancia < 2)")
         if self.voz_remetente in ("confere", "diverge"):
@@ -654,6 +670,7 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
     "conteudo": ("conteudo", "strs"),
     "na_imagem": ("na_imagem", "strs"),
     "possivel_menor": ("possivel_menor", "strs"),
+    "tipo_imagem": ("tipo_imagem", "strs"),
     "categoria_gmail": ("categoria_gmail", "strs"),
     "atividade": ("atividade", "strs"),
     "lugar_consultado": ("lugar_consultado", "bool"),
