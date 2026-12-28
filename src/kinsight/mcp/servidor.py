@@ -57,7 +57,7 @@ def _sincrono(cfg: Config, fn, ident: dict, kw: dict) -> dict:
     try:
         achado = usuario_do_token(inst, ident["token"])
         if achado is None:
-            raise ToolError("Token inválido, expirado ou revogado.")
+            raise ToolError("Token inválido, expirado, revogado ou suspenso.")
         ctx = Contexto(cfg, inst, achado[0], achado[1], ident.get("ip"))
         try:
             return fn(ctx, **kw)
@@ -500,7 +500,7 @@ class AutenticacaoMCP:
         finally:
             inst.close()
         if achado is None:
-            return await self._negar(send, 401, "Token ausente, inválido, expirado ou revogado.")
+            return await self._negar(send, 401, "Token ausente, inválido, expirado, revogado ou suspenso.")
         cliente = scope.get("client")
         ip = cab.get("cf-connecting-ip") or (cliente[0] if cliente else None)
         marca = _IDENT.set({"token": token, "ip": ip})

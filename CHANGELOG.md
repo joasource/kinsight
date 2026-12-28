@@ -20,6 +20,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Novidades
 
+- **Administração › Tokens: controle do que o Claude lê.** Os tokens do MCP passam a ser criados e geridos na tela, além da linha de comando. O **token admin** faz tudo em todos os casos, inclusive os casos e as funções que ainda vão existir, sem precisar criar outro; o **token limitado** vale para os casos marcados e para o que ele pode fazer (ler mensagens, ver imagens e vídeos, rede e análise, vozes e rostos, sugestões da IA). Casos e permissões mudam **sem trocar a chave** e valem na hora; dá para pausar um token, suspender todos, trocar a chave ou revogar. **Quem lê o quê** cruza casos e tokens (um clique libera ou tira o caso) e registra ali mesmo a autorização para LLM externo que falta; **O que cada token leu** mostra cada consulta e cada recusa, sem o conteúdo nem o que foi pesquisado. Criar, editar ou trocar a chave de um token admin pede a sua senha, e mesmo ele só lê caso com a autorização para LLM externo e com o MCP ligado no `config.yaml`. Na linha de comando: `usuario token criar --admin | --permissoes`, `editar`, `pausar`, `retomar` e `trocar-chave`.
 - **Busca no Explorador e na Análise: modo inicial à sua escolha, dica do OU e saída quando a busca por significado falha.** Em **Personalizar › Listas e filtros**, "Modo inicial da busca" escolhe Híbrida, Palavras ou Significado para as buscas novas (vale em todos os seus aparelhos). Na Híbrida, a caixa lembra de separar as palavras-chave por **OU** e, se você digitar sem ele, aparece uma linha de dica. Se a busca por significado não responder (modelo local desligado ou caso sem a preparação), o botão **Buscar só por palavras** fica junto do aviso.
 
 - **Claude (MCP): grupos de voz e de rosto, inclusive os não confirmados.** O Claude passa a listar os grupos ("Voz 12", "Rosto 7"), a buscar os itens de um grupo (ou os que têm uma voz e um rosto juntos) e a ver, em cada imagem ou vídeo, quais rostos agrupados aparecem. Nome de pessoa só quando você confirmou o grupo; sugestões de identidade só quando pedidas, e marcadas como não confirmadas. Rosto marcado como "menor" sai como os demais, com a marca.
@@ -282,6 +283,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Claude (MCP): um caso em disco desligado não derruba mais a lista de casos.** Antes, `listar_casos` falhava inteira; agora o caso é pulado e a resposta diz quantos estão indisponíveis, sem mostrar pastas.
 - **Leitor no celular: voltaram a Relevância e as ações de copiar e exportar.** A folha de ajustes da conversa não mostrava o seletor de relevância nem **Copiar para o Word**, **Salvar em PDF** e **Exportar…**. E, com um filtro ligado, o rodapé passa a avisar quantas mensagens estão à mostra, com um botão para tirar o filtro. No computador nada muda.
 
 - **Claude (MCP): nome que não devia sair junto da voz.** Uma voz renomeada por você (o rótulo é texto livre) ou confirmada com uma pessoa depois descartada mostrava o nome. Agora o Claude vê "Voz N"; o seu rótulo só sai quando pede sugestões.
@@ -370,6 +372,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Banco de dados
 
+- **Banco da instância v5**: os tokens ganham tipo, permissões, pausa e o final da chave, e há o registro do que cada um usou. Migra sozinho ao abrir, com cópia `instancia.v4-<data>.bak` antes; os tokens já criados continuam funcionando como antes.
 - **Instância, versão 4:** tabela `tokens_acesso` (tokens pessoais do cliente MCP: só o hash, o escopo de casos, a validade e a revogação). O banco da instância é atualizado ao abrir; os casos não mudam.
 - **Versão 47:** tabela `atividade_aparelho` (um registro por evento do aparelho: ligar/desligar, app, notificação, conexão, janela de rede e rede Wi-Fi conhecida, com o id do modelo no relatório). O caso é migrado ao abrir (cópia `caso.v46-<data>.bak` antes); nada muda no que já foi importado, e a atividade só entra ao reimportar o UFDR ou rodar `importar_atividade_aparelho`.
 - **Versão 46:** tabelas `retornos_google` (um registro por ofício do retorno de dados cadastrais), `retorno_arquivos` (os zips do ofício com SHA-256, SHA-512 e o SHA-512 da carta) e `consultas_google` (cada identificador consultado: IMEI, e-mail, não localizados). O caso é migrado ao abrir (cópia `caso.v45-<data>.bak` antes); nada muda no que já foi importado.

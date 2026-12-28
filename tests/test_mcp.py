@@ -115,7 +115,7 @@ def test_usuario_sem_acesso_e_token_de_outro_caso_veem_nao_encontrado(mcp_ok, cf
         f.painel_caso(ctx, caso.slug)
     assert f.listar_casos(ctx)["casos"] == []
     usuario(inst, "restrito", caso, "leitura")
-    ctx2 = _ctx(cfg, inst, criar_token(inst, "restrito", "t", [])[1])  # sem lista = todos os que enxerga
+    ctx2 = _ctx(cfg, inst, criar_token(inst, "restrito", "t")[1])  # sem lista = todos os que enxerga
     assert f.listar_casos(ctx2)["casos"][0]["slug"] == caso.slug
 
 
@@ -345,12 +345,12 @@ def test_tunel_recusado_quando_nao_aceita(mcp_ok):
         assert _rpc(c, token, "tools/list").status_code != 403
 
 
-def test_instancia_v3_sobe_para_v4_com_tokens(tmp_path):
+def test_instancia_nova_nasce_com_tokens(tmp_path):
     import sqlite3
 
     from kinsight.db import INSTANCIA_VERSION, init_instancia
 
-    assert INSTANCIA_VERSION == 4
+    assert INSTANCIA_VERSION == 5
     c = sqlite3.connect(tmp_path / "i.db")
     c.row_factory = sqlite3.Row
     init_instancia(c)

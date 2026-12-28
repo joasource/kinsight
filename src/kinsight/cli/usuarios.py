@@ -225,14 +225,27 @@ token_app = typer.Typer(
 usuario_app.add_typer(token_app, name="token")
 
 
+def _lista(valor: str | None) -> list[str] | None:
+    """ "a,b" → ["a", "b"]; None quando a opção não veio ("" é a lista vazia)."""
+    return None if valor is None else [v.strip() for v in valor.split(",") if v.strip()]
+
+
+_AJUDA_PERMISSOES = "Do token limitado: ler,imagens,rede,biometria,sugestoes,cruzar (padrão: todas menos cruzar)."
+
+
 @token_app.command("criar")
 def token_criar(
     login: Annotated[str, typer.Argument(help="Usuário dono do token (ele nunca vale mais que o usuário).")],
     nome: Annotated[str, typer.Option("--nome", help="Para que serve (ex.: claude-code).")],
     casos: Annotated[
-        str | None, typer.Option("--casos", help="Slugs separados por vírgula; obrigatório para admin.")
+        str | None,
+        typer.Option("--casos", help="Slugs separados por vírgula; obrigatório no token limitado de admin."),
     ] = None,
     dias: Annotated[int, typer.Option("--dias", help="Validade em dias (0 = sem validade).")] = 90,
+    admin: Annotated[
+        bool, typer.Option("--admin", help="Tudo, em todos os casos, inclusive os novos (dono administrador).")
+    ] = False,
+    permissoes: Annotated[str | None, typer.Option("--permissoes", help=_AJUDA_PERMISSOES)] = None,
     config: ConfigOpt = None,
 ) -> None:
     """Cria um token. Ele aparece UMA vez: copie e guarde."""
@@ -240,31 +253,122 @@ def token_criar(
     from kinsight.db import audit
 
     _, inst = _inst(config)
-    lista = [c.strip() for c in casos.split(",") if c.strip()] if casos else None
+    lista, perms = _lista(casos) or None, _lista(permissoes)
+    if admin and (lista or perms):
+        raise _erro("Token admin alcança tudo: não use --casos nem --permissoes com --admin.")
+    tipo = "admin" if admin else "limitado"
     try:
-        tid, token = criar_token(inst, login, nome, lista, dias or None, _usuario_cli())
+        tid, token = criar_token(inst, login, nome, lista, dias or None, _usuario_cli(), tipo=tipo, permissoes=perms)
     except ValueError as e:
         raise _erro(str(e)) from e
-    audit(inst, _usuario_cli(), "token_criar", login, json.dumps({"id": tid, "nome": nome, "casos": lista}))
+    detalhes = {"id": tid, "nome": nome, "tipo": tipo, "casos": lista, "permissoes": perms}
+    audit(inst, _usuario_cli(), "token_criar", login, json.dumps(detalhes, ensure_ascii=False))
     console.print(f"[green]Token #{tid} criado para {login}.[/green] Copie agora; não será mostrado de novo:\n")
+    console.print(token, soft_wrap=True, highlight=False)
+
+
+@token_app.command("editar")
+def token_editar(
+    token_id: int,
+    nome: Annotated[str | None, typer.Option("--nome")] = None,
+    casos: Annotated[str | None, typer.Option("--casos", help='Slugs separados por vírgula ("" = nenhum).')] = None,
+    permissoes: Annotated[str | None, typer.Option("--permissoes", help=_AJUDA_PERMISSOES)] = None,
+    admin: Annotated[bool | None, typer.Option("--admin/--limitado", help="Muda o tipo do token.")] = None,
+    dias: Annotated[int | None, typer.Option("--dias", help="Nova validade a partir de hoje (0 = sem).")] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Muda casos, permissões, tipo, nome ou validade sem trocar a chave."""
+    from kinsight.auth import MANTER, editar_token
+    from kinsight.db import audit
+
+    _, inst = _inst(config)
+    if admin and (casos is not None or permissoes is not None):
+        raise _erro("Token admin alcança tudo: não use --casos nem --permissoes com --admin.")
+    try:
+        mud = editar_token(
+            inst,
+            token_id,
+            nome=nome,
+            tipo=None if admin is None else "admin" if admin else "limitado",
+            casos=MANTER if casos is None else _lista(casos),
+            permissoes=_lista(permissoes),
+            dias=MANTER if dias is None else dias or None,
+        )
+    except (LookupError, ValueError) as e:
+        raise _erro(str(e)) from e
+    if not mud:
+        console.print("Nada a alterar.")
+        return
+    audit(inst, _usuario_cli(), "token_editar", str(token_id), json.dumps(mud, ensure_ascii=False))
+    console.print(f"[green]Token #{token_id} atualizado; a chave continua a mesma.[/green]")
+
+
+def _pausar_cli(token_id: int, pausar: bool, config) -> None:
+    from kinsight.auth import pausar_token
+    from kinsight.db import audit
+
+    _, inst = _inst(config)
+    try:
+        mudou = pausar_token(inst, token_id, pausar)
+    except (LookupError, ValueError) as e:
+        raise _erro(str(e)) from e
+    if not mudou:
+        console.print("Nada a alterar.")
+        return
+    audit(inst, _usuario_cli(), "token_pausar" if pausar else "token_retomar", str(token_id))
+    console.print(f"[green]Token #{token_id} {'pausado' if pausar else 'retomado'}.[/green]")
+
+
+@token_app.command("pausar")
+def token_pausar(token_id: int, config: ConfigOpt = None) -> None:
+    """Para o token sem revogar."""
+    _pausar_cli(token_id, True, config)
+
+
+@token_app.command("retomar")
+def token_retomar(token_id: int, config: ConfigOpt = None) -> None:
+    """Retoma um token pausado."""
+    _pausar_cli(token_id, False, config)
+
+
+@token_app.command("trocar-chave")
+def token_trocar_chave(token_id: int, config: ConfigOpt = None) -> None:
+    """Gera uma chave nova para o mesmo token; a antiga para na hora."""
+    from kinsight.auth import trocar_chave
+    from kinsight.db import audit
+
+    _, inst = _inst(config)
+    try:
+        token = trocar_chave(inst, token_id)
+    except (LookupError, ValueError) as e:
+        raise _erro(str(e)) from e
+    audit(inst, _usuario_cli(), "token_trocar_chave", str(token_id))
+    console.print(f"[green]Chave nova do token #{token_id}.[/green] Copie agora; não será mostrada de novo:\n")
     console.print(token, soft_wrap=True, highlight=False)
 
 
 @token_app.command("listar")
 def token_listar(config: ConfigOpt = None) -> None:
     """Lista os tokens (nunca o valor)."""
-    from kinsight.auth import listar_tokens
+    from kinsight.auth import listar_tokens, permissoes_do_token, tokens_suspensos_em
 
     _, inst = _inst(config)
     t = Table()
-    for c in ("id", "usuário", "nome", "casos", "expira", "último uso", "estado"):
+    for c in ("id", "usuário", "nome", "tipo", "casos", "permissões", "expira", "último uso", "estado"):
         t.add_column(c)
     for r in listar_tokens(inst):
+        admin = r["tipo"] == "admin" and r["papel"] == "admin"
+        casos = None if r["casos"] is None else json.loads(r["casos"])
         t.add_row(
-            str(r["id"]), r["login"], r["nome"], ", ".join(json.loads(r["casos"])) if r["casos"] else "todos",
-            r["expira_em"] or "nunca", r["ultimo_uso_em"] or "", "revogado" if r["revogado_em"] else "ativo",
+            str(r["id"]), r["login"], r["nome"], r["tipo"],
+            "todos" if admin or casos is None else ", ".join(casos) or "nenhum",
+            "tudo" if admin else ", ".join(permissoes_do_token(r)),
+            r["expira_em"] or "nunca", r["ultimo_uso_em"] or "",
+            "revogado" if r["revogado_em"] else "pausado" if r["pausado_em"] else "ativo",
         )  # fmt: skip
     console.print(t)
+    if tokens_suspensos_em(inst):
+        console.print("[yellow]Todos os tokens estão suspensos.[/yellow]")
 
 
 @token_app.command("revogar")

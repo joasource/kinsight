@@ -58,6 +58,7 @@ from kinsight.api.routes import (
     rostos,
     sintese,
     tarefas,
+    tokens,
     transcricao,
     vozes,
 )
@@ -248,6 +249,7 @@ def create_app(despachar: bool = True) -> FastAPI:
         fotos_acervo,
         atividade,
         atividade_aparelho,
+        tokens,
     ):
         app.include_router(r.router)
     app.openapi = lambda: _openapi(app)

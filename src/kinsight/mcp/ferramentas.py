@@ -12,7 +12,7 @@ import sqlite3
 from kinsight import entidades, semantica
 from kinsight.api.routes.audios import listar as listar_itens_api
 from kinsight.api.routes.audios import resultado_llm
-from kinsight.casos import ler_config
+from kinsight.casos import CasoErro, ler_config
 from kinsight.casos import listar_casos as casos_da_instancia
 from kinsight.export.markdown.formato import hora_local
 from kinsight.export.markdown.pacote import _blocos
@@ -59,24 +59,28 @@ LIM_CONTEXTO = 10
 
 def listar_casos(ctx: Contexto) -> dict:
     """Casos que este token alcança e que o MCP pode devolver. Os sem autorização para LLM externo ficam de fora."""
-    from kinsight.auth import acessos_visiveis, casos_do_token
+    from kinsight.auth import acessos_visiveis, casos_do_token, registrar_uso
     from kinsight.casos import abrir_caso
 
     visiveis = acessos_visiveis(ctx.inst, ctx.usuario)
-    escopo = casos_do_token(ctx.token)
-    casos, ocultos = [], 0
+    escopo = None if ctx.admin else casos_do_token(ctx.token)
+    casos, ocultos, indisponiveis = [], 0, 0
     for caso in casos_da_instancia(ctx.inst, incluir_arquivados=False):
         if (escopo is not None and caso.slug not in escopo) or (visiveis is not None and caso.id not in visiveis):
             continue
-        conn = abrir_caso(caso)
-        try:
-            cc = ler_config(conn, caso.nome)
-            if not liberado(ctx.cfg, cc):
-                ocultos += 1
-                continue
-            n = conn.execute(f"SELECT count(*) FROM audios a WHERE {principal()} AND {ativa()}").fetchone()[0]
-        finally:
-            conn.close()
+        try:  # um caso em disco desligado não derruba a lista (o token admin alcança todos)
+            conn = abrir_caso(caso)
+            try:
+                cc = ler_config(conn, caso.nome)
+                if not liberado(ctx.cfg, cc):
+                    ocultos += 1
+                    continue
+                n = conn.execute(f"SELECT count(*) FROM audios a WHERE {principal()} AND {ativa()}").fetchone()[0]
+            finally:
+                conn.close()
+        except (CasoErro, sqlite3.Error, OSError):
+            indisponiveis += 1
+            continue
         casos.append(
             {
                 "slug": caso.slug,
@@ -95,7 +99,8 @@ def listar_casos(ctx: Contexto) -> dict:
         ctx.detalhes(casos=[c["slug"] for c in casos], ocultos=ocultos),
         ctx.ip,
     )
-    return {"aviso": AVISO, "casos": casos, "ocultos_sem_autorizacao": ocultos}
+    registrar_uso(ctx.inst, ctx.token["id"], None, "listar_casos")
+    return {"aviso": AVISO, "casos": casos, "ocultos_sem_autorizacao": ocultos, "indisponiveis": indisponiveis}
 
 
 def painel_caso(ctx: Contexto, caso: str) -> dict:
@@ -428,8 +433,7 @@ def _midia_dos_itens(conn: sqlite3.Connection, achados: list[dict]) -> dict[int,
 
 def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: bool = False) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
-    vozes = vozes_dos_itens(s.conn, ids)
-    rostos = rostos_dos_itens(s.conn, ids)
+    vozes, rostos = _biometria_dos_itens(s.conn, ids, s.biometria)
     marcas = _marcadores_dos_itens(s.conn, ids)
     herdados = _herdados_dos_itens(s.conn, ids) if incluir_sugestoes else {}
     midias = _midia_dos_itens(s.conn, achados)
@@ -461,6 +465,13 @@ def _marcadores_dos_itens(conn: sqlite3.Connection, ids: list[int]) -> dict[int,
     return out
 
 
+def _biometria_dos_itens(conn: sqlite3.Connection, ids: list[int], permitida: bool) -> tuple[dict, dict]:
+    """(vozes, rostos) dos itens; vazios para o token sem a permissão “Vozes e rostos”."""
+    if not permitida:
+        return {}, {}
+    return vozes_dos_itens(conn, ids), rostos_dos_itens(conn, ids)
+
+
 def _campo_voz(f: dict | None) -> dict:
     """``falante_voz`` só no item que tem voz: sem a chave nos demais, que poupa espaço no modo compacto."""
     return {"falante_voz": frase_voz(f)} if f else {}
@@ -482,8 +493,7 @@ def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str, incluir_
     """Só o que se precisa para contar e localizar: sem link, fonte, hashes, origem e anexos. Mensagem repetida na
     mesma página (a mesma lista reenviada a vários grupos) vira ``{"igual_a": <id da 1ª>}`` em vez do trecho."""
     base = basicos(s.conn, ids, s.cc.timezone)
-    vozes = vozes_dos_itens(s.conn, ids)
-    rostos = rostos_dos_itens(s.conn, ids)
+    vozes, rostos = _biometria_dos_itens(s.conn, ids, s.biometria)
     midias = _midia_dos_itens(s.conn, achados)
     vistos: dict[str, int] = {}
     itens = []
@@ -543,6 +553,7 @@ def _markdown_itens(
     rows: list[sqlite3.Row],
     cabecalho_email: bool,
     incluir_triagem_ia: bool = False,
+    biometria: bool = True,
 ):
     """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz voz, rosto ou triagem da IA.
 
@@ -554,8 +565,7 @@ def _markdown_itens(
     por_id = {b.id: b for b in blocos}
     escolhidos = [por_id[r["id"]] for r in rows if r["id"] in por_id]
     ids = [b.id for b in escolhidos]
-    vozes = vozes_dos_itens(conn, ids)
-    rostos = rostos_dos_itens(conn, ids)
+    vozes, rostos = _biometria_dos_itens(conn, ids, biometria)
     triagens = _triagem_ia_lote(conn, ids) if incluir_triagem_ia else {}
     for b in escolhidos:
         extras = []
@@ -608,7 +618,7 @@ def ler_conversa(
         ).fetchone()
         email = _tem_email(s.conn, conversa_id)
         blocos, tem_voz, tem_rosto, tem_triagem = _markdown_itens(
-            s.conn, s.cc, conversa_id, rows, email, incluir_triagem_ia=bool(incluir_sugestoes)
+            s.conn, s.cc, conversa_id, rows, email, incluir_triagem_ia=bool(incluir_sugestoes), biometria=s.biometria
         )
         pagina, usados, truncado, proximo = [], 0, False, None
         for k, b in enumerate(blocos[offset : offset + limite_itens]):
@@ -697,7 +707,13 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_
             raise ErroFerramenta(f"Item #{item_id} fora do recorte padrão (por exemplo, atividade do aparelho).")
         janela = rows[max(0, pos - contexto) : pos + contexto + 1]
         blocos, tem_voz, tem_rosto, tem_triagem = _markdown_itens(
-            s.conn, s.cc, cid, janela, _tem_email(s.conn, cid), incluir_triagem_ia=bool(incluir_sugestoes)
+            s.conn,
+            s.cc,
+            cid,
+            janela,
+            _tem_email(s.conn, cid),
+            incluir_triagem_ia=bool(incluir_sugestoes),
+            biometria=s.biometria,
         )
         ids = [b.id for b in blocos]
         refs = referencias(s.conn, [item_id], s.cc.timezone)
