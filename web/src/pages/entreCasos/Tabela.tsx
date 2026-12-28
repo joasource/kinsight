@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useState } from "react";
 import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos } from "@/api/types";
-import { emPalavras, type Escolhas, FORCA, IconeTipo, type Ordem, ORDENS_DESCENDENTES, resumoDoPapel, rotuloTipo, SINAIS, valorDaChave } from "./comum";
+import { DadoDaChave, emPalavras, type Escolhas, FORCA, type Ordem, ORDENS_DESCENDENTES, resumoDoPapel, SINAIS } from "./comum";
 import { Bolinha, corDoCaso } from "./SeletorCasos";
+import { CLASSE_DA_LINHA, useLinhas } from "./useLinhas";
 
 /** Até quantos casos comparados cada um ganha a sua coluna. */
 const MAX_COLUNAS = 4;
@@ -47,24 +47,10 @@ function Titulo({
 }
 
 export function Tabela({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; casos: CasoDoCruzamento[]; e: Escolhas; mudar: (m: Partial<Escolhas>) => void }) {
-  // O cursor das setas é só da tela: ler provas grava auditoria, então isso fica para o clique e o Enter.
-  const [cursor, setCursor] = useState<string | null>(null);
+  const linha = useLinhas(r, e, mudar);
   const info = new Map(r.casos.map((c) => [c.slug, c]));
   const nome = (s: string) => info.get(s)?.nome ?? s;
   const emColunas = r.casos.length <= MAX_COLUNAS;
-  const atual = [cursor, e.chave].find((u) => r.chaves.some((c) => c.uso === u)) ?? r.chaves[0]?.uso;
-  const abrir = (uso: string) => {
-    setCursor(uso);
-    mudar({ chave: uso });
-  };
-  const teclas = (ev: React.KeyboardEvent<HTMLTableRowElement>, uso: string) => {
-    if (ev.key === "Enter") abrir(uso);
-    else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-      const vizinha = (ev.key === "ArrowDown" ? ev.currentTarget.nextElementSibling : ev.currentTarget.previousElementSibling) as HTMLElement | null;
-      vizinha?.focus();
-    } else return;
-    ev.preventDefault();
-  };
   return (
     <table className="w-full border-separate border-spacing-0 text-xs">
       <thead className="text-muted">
@@ -94,34 +80,20 @@ export function Tabela({ r, casos, e, mudar }: { r: CruzamentoEntreCasos; casos:
       </thead>
       <tbody>
         {r.chaves.map((c) => {
-          const v = valorDaChave(c);
           const porCaso = new Map(c.casos.map((b) => [b.slug, b]));
           const confirmados = c.pares.filter((p) => p.decisao === "confirmado");
           return (
             <tr
               key={c.uso}
-              data-chave={c.uso}
-              tabIndex={c.uso === atual ? 0 : -1}
-              aria-current={c.uso === e.chave || undefined}
-              onClick={() => abrir(c.uso)}
-              onFocus={() => setCursor(c.uso)}
-              onKeyDown={(ev) => teclas(ev, c.uso)}
+              {...linha(c.uso)}
               className={clsx(
-                "cursor-pointer align-top focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&>td]:border-b [&>td]:border-border [&>td]:px-2.5 [&>td]:py-1.5",
+                CLASSE_DA_LINHA,
+                "[&>td]:border-b [&>td]:border-border [&>td]:px-2.5 [&>td]:py-1.5",
                 c.uso === e.chave ? "bg-accent-soft" : "hover:bg-surface-2",
               )}
             >
               <td className="min-w-48">
-                <div className="flex items-start gap-2">
-                  <IconeTipo tipo={c.tipo} className="mt-0.5 size-3.5 flex-none text-accent" />
-                  <div className="min-w-0">
-                    <div className="text-[0.8125rem] font-semibold [overflow-wrap:anywhere]">{v.titulo}</div>
-                    <div className="text-[0.6875rem] text-muted [overflow-wrap:anywhere]">
-                      {rotuloTipo(c.tipo)}
-                      {v.sub && ` · ${v.sub}`}
-                    </div>
-                  </div>
-                </div>
+                <DadoDaChave c={c} />
               </td>
               <td>
                 <span className={clsx("chip", FORCA[c.forca].cor)} title={FORCA[c.forca].dica}>

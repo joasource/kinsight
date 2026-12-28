@@ -11225,11 +11225,14 @@ export interface components {
             fora: components["schemas"]["CasosFora"];
             /** Limite */
             limite: number;
+            /** Matriz */
+            matriz?: components["schemas"]["ParNaMatriz"][] | null;
             ocultos: components["schemas"]["Ocultos"];
             /** Offset */
             offset: number;
             /** Pares Mesma Extracao */
             pares_mesma_extracao: components["schemas"]["MesmaExtracao"][];
+            periodo?: components["schemas"]["PeriodoDoCruzamento"] | null;
             totais: components["schemas"]["TotaisPorForca"];
             /** Total */
             total: number;
@@ -19235,6 +19238,15 @@ export interface components {
             /** Numeros Com Conversa */
             numeros_com_conversa: number;
         };
+        /** ParNaMatriz */
+        ParNaMatriz: {
+            /** Casos */
+            casos: string[];
+            /** N */
+            n: number;
+            /** Tipos */
+            tipos: components["schemas"]["ContagemDoFiltro"][];
+        };
         /**
          * ParaRotular
          * @description Item a rotular, sem a nota da IA.
@@ -19864,6 +19876,17 @@ export interface components {
             ate: string | null;
             /** De */
             de: string | null;
+        };
+        /** PeriodoDoCruzamento */
+        PeriodoDoCruzamento: {
+            /** Fim */
+            fim: number | null;
+            /** Inicio */
+            inicio: number | null;
+            /** Primeira */
+            primeira: number | null;
+            /** Ultima */
+            ultima: number | null;
         };
         /** PeriodoRede */
         PeriodoRede: {
@@ -32928,7 +32951,7 @@ export interface operations {
                 ordenar?: string;
                 /** @description asc ou desc */
                 direcao?: string | null;
-                /** @description Também quantas chaves cada filtro daria */
+                /** @description Também quantas chaves cada filtro daria, a matriz e o período */
                 facetas?: boolean;
             };
             header?: never;

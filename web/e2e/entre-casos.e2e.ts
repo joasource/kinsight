@@ -183,6 +183,56 @@ test("mesa no computador: seletor, filtros, provas, abrir no caso, decidir, desc
   await expect(chave).toBeVisible();
 });
 
+test("mesa no computador: matriz e linha do tempo", async ({ page }) => {
+  test.skip(noCelular(), "a mesa é só do computador");
+  const cruzamentos: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/entre-casos") cruzamentos.push(r.url());
+  });
+  await page.goto("/entre-casos");
+  await assentar(page);
+  const estado = page.getByRole("status").filter({ hasText: /em comum/ });
+  const total = await estado.textContent();
+  expect(cruzamentos).toHaveLength(1);
+
+  await page.getByRole("button", { name: "Matriz" }).click();
+  await expect(page).toHaveURL(/ver=matriz/);
+  const matriz = page.getByRole("table", { name: "Matriz de casos" });
+  const numeros = matriz.locator('[data-par="vizinho-alfa,vizinho-beta"]');
+  await expect(numeros).toHaveCount(2); // simétrica
+  await expect(page.getByRole("table", { name: "Por tipo de dado" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Provas lado a lado" })).toHaveCount(0);
+  await semSobra(page);
+  await fotoNosTemas(page, "matriz");
+  const n = Number(await numeros.first().textContent());
+  expect(total).toContain(`${n} chave`);
+  await numeros.first().click();
+  await expect(page).not.toHaveURL(/ver=|casos=/);
+  await expect(estado).toHaveText(total!);
+  await expect(page.locator("[data-chave]")).toHaveCount(n);
+
+  await page.getByRole("button", { name: "Linha do tempo" }).click();
+  await expect(page).toHaveURL(/ver=tempo/);
+  const linha = page.locator(`[data-chave="${COMUM}"]`);
+  await expect(linha.locator('[data-barra="vizinho-alfa"]')).toHaveAttribute("aria-label", /Vizinho Alfa: .*\d{2}\/\d{2}\/\d{4}/);
+  await expect(linha.locator("[data-barra]")).toHaveCount(2);
+  expect((await linha.locator('[data-barra="vizinho-alfa"] span').first().boundingBox())!.width).toBeGreaterThanOrEqual(5);
+  await expect(page.locator("[data-marca]").first()).toBeVisible();
+  // Trocar de visão não cruza (nem registra na auditoria) de novo.
+  expect(cruzamentos).toHaveLength(1);
+  await linha.click();
+  const painel = page.getByRole("region", { name: "Provas lado a lado" });
+  await expect(painel.locator('[data-bloco="vizinho-alfa"]')).toContainText(/#\d+/);
+  await assentar(page);
+  await semSobra(page);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  await fotoNosTemas(page, "tempo");
+  await page.getByRole("combobox", { name: "Ordem" }).selectOption("primeira");
+  await expect(page).toHaveURL(/ordenar=primeira/);
+  await assentar(page);
+  await expect(linha).toBeVisible();
+});
+
 test("cruzamento entre casos no telefone: lista, provas, abrir no caso, decidir, ignorar e estado vazio", async ({ page, context }) => {
   test.skip(!noCelular(), "a tela em coluna é a do telefone");
   await page.goto("/entre-casos");

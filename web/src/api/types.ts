@@ -493,6 +493,7 @@ export type ChaveCruzada = Schemas["ChaveCruzada"];
 export type ParDeCasos = Schemas["ParDeCasos"];
 export type ForcaCruzada = ParDeCasos["forca"];
 export type FacetasDoCruzamento = Schemas["FacetasDoCruzamento"];
+export type ParNaMatriz = Schemas["ParNaMatriz"];
 export type OndeAparece = Schemas["OndeAparece"];
 export type ChaveComProvas = Schemas["ChaveComProvas"];
 export type PapelComProvas = Schemas["PapelComProvas"];

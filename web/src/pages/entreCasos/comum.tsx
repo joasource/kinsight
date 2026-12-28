@@ -88,6 +88,23 @@ export function valorDaChave(c: { tipo: string; exibir: string; casos: { gravado
 }
 export const curto = (hash: string) => (hash.length > 20 ? `${hash.slice(0, 10)}…${hash.slice(-6)}` : hash);
 
+/** O dado em comum como a primeira coluna das linhas da mesa o mostra. */
+export function DadoDaChave({ c }: { c: { tipo: string; exibir: string; casos: { gravado: string[] }[] } }) {
+  const v = valorDaChave(c);
+  return (
+    <div className="flex items-start gap-2">
+      <IconeTipo tipo={c.tipo} className="mt-0.5 size-3.5 flex-none text-accent" />
+      <div className="min-w-0">
+        <div className="text-[0.8125rem] font-semibold [overflow-wrap:anywhere]">{v.titulo}</div>
+        <div className="text-[0.6875rem] text-muted [overflow-wrap:anywhere]">
+          {rotuloTipo(c.tipo)}
+          {v.sub && ` · ${v.sub}`}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** O que impede o caso de entrar no cruzamento, em palavras. */
 export function pendencias(c: CasoDoCruzamento): string[] {
   if (c.situacao === "indisponivel") return ["indisponível (disco ou pasta fora do ar)"];
@@ -120,7 +137,8 @@ export interface Escolhas {
   sugestoes: boolean;
   pagina: number;
   chave: string | null;
-  ver: "chaves" | "mensagens";
+  /** ``matriz`` e ``tempo`` são só da mesa; o telefone as trata como ``chaves``. */
+  ver: (typeof VISOES)[number];
   // Daqui para baixo, só a mesa do computador.
   /** Casos escolhidos no seletor (vazio: todos). */
   casos: string[];
@@ -133,6 +151,7 @@ export interface Escolhas {
 }
 
 export type Decisao = "sem_decisao" | "confirmado";
+const VISOES = ["chaves", "matriz", "tempo", "mensagens"] as const;
 const ORDENS = ["forca", "dado", "tipo", "itens", "casos", "primeira", "ultima"] as const;
 export type Ordem = (typeof ORDENS)[number];
 export const ORDENS_DESCENDENTES: Ordem[] = ["forca", "itens", "casos", "ultima"];
@@ -162,7 +181,7 @@ export function lerEscolhas(p: URLSearchParams): Escolhas {
     sugestoes: p.get("sugestoes") === "1",
     pagina: Math.max(1, Number.parseInt(p.get("pagina") ?? "1", 10) || 1),
     chave: p.get("chave"),
-    ver: p.get("ver") === "mensagens" ? "mensagens" : "chaves",
+    ver: VISOES.find((v) => v === p.get("ver")) ?? "chaves",
     casos: lista(p.get("casos")),
     // o ``forca=`` dos links antigos (e da tela do telefone) é o mínimo
     forcas: forcas.length ? forcas : forca === "forte" ? ["forte"] : forca === "fraca" ? FORCAS : FORCAS_PADRAO,

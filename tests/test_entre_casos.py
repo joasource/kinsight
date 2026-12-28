@@ -572,3 +572,93 @@ def test_todo_papel_tem_lugar_nos_filtros():
     from kinsight.entre_casos.forca import _PESOS, PAPEIS
 
     assert set(PAPEIS) == set(_PESOS) | {"citado"} and len(PAPEIS) == len(set(PAPEIS))
+
+
+# ─── matriz e período ────────────────────────────────────────────────────────
+
+
+def _circula_so_no_gama(cena) -> None:
+    gama = cena["gama"][0]
+    _sql(gama, "UPDATE audios SET encaminhada = 1 WHERE sha256 = ?", s.FOTO)
+    s.indexar(gama)
+
+
+def test_matriz_e_o_total_de_cada_par_sozinho(inst, cena):
+    _circula_so_no_gama(cena)
+    decisoes.decidir(inst, cena["admin"], ["alfa", "beta"], f"telefone:{COMUM}", "confirmado")
+    decisoes.decidir(inst, cena["admin"], ["alfa", "gama"], "cpf:52998224725", "descartado")
+    todas = ["forte", "media", "fraca"]
+    filtros = [
+        {},
+        {"forcas": todas},
+        {"forcas": ["fraca"]},
+        {"forca_min": "forte"},
+        {"forcas": todas, "incluir_circulacao": True},
+        {"forcas": todas, "incluir_sugestoes": True},
+        {"forcas": todas, "incluir_circulacao": True, "incluir_sugestoes": True},
+        {"tipos": ["cpf", "arquivo", "telefone"]},
+        {"forcas": todas, "papeis": ["agenda"]},
+        {"papeis": ["conversa", "arquivo"]},
+        {"decisao": "confirmado"},
+        {"decisao": "sem_decisao"},
+        {"forcas": todas, "foco": "beta"},
+    ]
+    for f in filtros:
+        r = _cruzar(inst, cena, "admin", facetas=True, **f)
+        matriz = {tuple(m["casos"]): m for m in r["matriz"]}
+        assert [list(p) for p in matriz] == sorted(list(p) for p in matriz), f
+        foco = f.get("foco")
+        sem_foco = {k: v for k, v in f.items() if k != "foco"}
+        for par in (("alfa", "beta"), ("alfa", "gama"), ("beta", "gama")):
+            if foco and foco not in par:
+                assert par not in matriz, (f, par)
+                continue
+            sozinho = _cruzar(inst, cena, "admin", casos=list(par), **sem_foco)
+            m = matriz.get(par, {"n": 0, "tipos": []})
+            assert m["n"] == sozinho["total"], (f, par)
+            tipos = [c["tipo"] for c in sozinho["chaves"]]
+            assert {t["valor"]: t["n"] for t in m["tipos"]} == {t: tipos.count(t) for t in tipos}, (f, par)
+            assert sum(t["n"] for t in m["tipos"]) == m["n"]
+
+
+def test_matriz_conta_no_par_o_que_o_conjunto_oculta(inst, cena):
+    _circula_so_no_gama(cena)
+    r = _cruzar(inst, cena, "admin", facetas=True, tipos=["arquivo"])
+    assert f"arquivo:{s.FOTO}" not in _usos(r) and r["total"] == 0
+    um = {"n": 1, "tipos": [{"valor": "arquivo", "n": 1}]}
+    # a foto, que circula no gama, aparece no par sem ele; o outro arquivo, que circula no alfa, no par sem o alfa
+    assert r["matriz"] == [{"casos": ["alfa", "beta"]} | um, {"casos": ["beta", "gama"]} | um]
+
+
+def test_matriz_e_periodo_so_com_facetas(inst, cena, monkeypatch):
+    vezes = []
+    original = consulta._examinar_chaves
+    monkeypatch.setattr(consulta, "_examinar_chaves", lambda *a: vezes.append(1) or original(*a))
+    assert not {"matriz", "periodo", "facetas"} & set(_cruzar(inst, cena))
+    r = _cruzar(inst, cena, facetas=True)  # o que a primeira chamada guardou já traz os pares
+    assert [m["casos"] for m in r["matriz"]] == [["alfa", "beta"]] and r["matriz"][0]["n"] == r["total"]
+    assert _cruzar(inst, cena, facetas=True, tipos=["cpf"])["matriz"][0]["n"] == 1
+    assert len(vezes) == 1
+    p = r["periodo"]
+    assert p["primeira"] == 1_700_000_000 and p["inicio"] < p["fim"] and p["ultima"] >= p["primeira"]
+    # o período é o do resultado inteiro, não o da página
+    assert _cruzar(inst, cena, facetas=True, limite=1)["periodo"] == p
+    assert _cruzar(inst, cena, casos=["alfa"], facetas=True)["matriz"] == []
+
+
+def _achado(primeira: int | None, ultima: int | None) -> consulta.Achado:
+    return consulta.Achado("cpf", "x", 1, frozenset(), 0, frozenset(), False, primeira, ultima)
+
+
+def test_periodo():
+    nada = {"inicio": None, "fim": None, "primeira": None, "ultima": None}
+    assert consulta._periodo([]) == consulta._periodo([_achado(None, None)]) == nada
+    dia = 86_400
+    um = consulta._periodo([_achado(10 * dia, 10 * dia), _achado(None, None)])
+    assert um == {"inicio": 9 * dia, "fim": 11 * dia, "primeira": 10 * dia, "ultima": 10 * dia}
+    # 101 datas: 2% de cada ponta (duas) ficam de fora do eixo, mas continuam nos extremos
+    muitas = [_achado(n * dia, (n + 1) * dia) for n in range(1000, 1099)]
+    absurdas = [_achado(0, 0), _achado(5000 * dia, 5000 * dia)]
+    p = consulta._periodo(muitas + absurdas)
+    assert (p["primeira"], p["ultima"]) == (0, 5000 * dia)
+    assert (p["inicio"], p["fim"]) == (1001 * dia, 1098 * dia)

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/client";
 import type { CasoDoCruzamento, ChaveCruzada, CruzamentoEntreCasos, MensagemCasada, OndeAparece } from "@/api/types";
@@ -9,7 +10,10 @@ import { Envoltorio, resposta } from "@/test/util";
 import EntreCasos, { SemOQueCruzar } from "./EntreCasos";
 import { casosEscolhidos, comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
 import { Detalhe, linksDaProva } from "./entreCasos/Detalhe";
+import { marcas } from "./entreCasos/eixo";
+import { LinhaTempo } from "./entreCasos/LinhaTempo";
 import { Chave } from "./entreCasos/Lista";
+import { Matriz } from "./entreCasos/Matriz";
 import { type Comparando, descreverDiferenca, Mensagem, Mensagens, SEM_COMPARACAO } from "./entreCasos/Mensagens";
 import { Planilha } from "./entreCasos/Planilha";
 import { SeletorCasos } from "./entreCasos/SeletorCasos";
@@ -384,6 +388,144 @@ describe("mesa do computador", () => {
     expect(mudar).toHaveBeenCalledWith({ chave: "cpf:1" });
     fireEvent.click(linhas[2]);
     expect(mudar).toHaveBeenLastCalledWith({ chave: "cpf:2" });
+  });
+
+  const DIA = 86_400;
+  const BASE = 1_700_000_000;
+  const comMatriz = (): CruzamentoEntreCasos => {
+    const r = chaves(2, ["a", "b", "c"]);
+    const papel = (primeira: number | null, ultima: number | null) => ({
+      papel: "conversa",
+      peso: 2,
+      itens: 1,
+      conversas: 1,
+      primeira,
+      ultima,
+      sinal: null,
+    });
+    r.chaves[0].casos = [
+      { slug: "a", gravado: [], papeis: [papel(BASE + 25 * DIA, BASE + 50 * DIA)] },
+      { slug: "b", gravado: [], papeis: [papel(BASE - 1000 * DIA, BASE + 100 * DIA)] },
+    ];
+    r.periodo = { inicio: BASE, fim: BASE + 100 * DIA, primeira: BASE - 1000 * DIA, ultima: BASE + 100 * DIA };
+    r.matriz = [
+      { casos: ["a", "b"], n: 2, tipos: [{ valor: "cpf", n: 2 }] },
+      { casos: ["a", "c"], n: 1, tipos: [{ valor: "telefone", n: 1 }] },
+    ];
+    return r;
+  };
+
+  it("matriz: simétrica, diagonal vazia, e o número leva ao par na tabela", () => {
+    const onPar = vi.fn();
+    render(<Matriz r={comMatriz()} casos={["a", "b", "c"].map((s) => caso(s))} foco={undefined} onPar={onPar} />);
+    const [grade, porTipo] = screen.getAllByRole("table");
+    const celulas = [...grade.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => td.textContent));
+    expect(celulas).toEqual([
+      ["", "2", "1"],
+      ["2", "", "0"],
+      ["1", "0", ""],
+    ]);
+    fireEvent.click(within(grade).getAllByRole("button", { name: "A e C: 1 em comum" })[1]);
+    expect(onPar).toHaveBeenLastCalledWith(["a", "c"]);
+    expect(porTipo.querySelectorAll("tbody tr")).toHaveLength(2);
+    fireEvent.click(within(porTipo).getByRole("button", { name: "A e B, CPF: 2 em comum" }));
+    expect(onPar).toHaveBeenLastCalledWith(["a", "b"], "cpf");
+  });
+
+  it("linha do tempo: posição pela data, corte na borda, período inteiro e sem data", () => {
+    const mudar = vi.fn();
+    const r = comMatriz();
+    const { container } = render(<LinhaTempo r={r} casos={[caso("a"), caso("b")]} e={lerEscolhas(new URLSearchParams())} mudar={mudar} />);
+    const linhas = screen.getAllByRole("row").slice(1);
+    const trecho = (slug: string) => linhas[0].querySelector<HTMLElement>(`[data-barra="${slug}"]`)!;
+    const barra = (slug: string) => trecho(slug).querySelector<HTMLElement>("span.rounded-full")!;
+    expect([barra("a").style.left, barra("a").style.width]).toEqual(["25%", "25%"]);
+    expect([barra("b").style.left, barra("b").style.width]).toEqual(["0%", "100%"]);
+    expect(trecho("b").querySelector('[data-corte="antes"]')).toBeTruthy();
+    expect(trecho("b").querySelector('[data-corte="depois"]')).toBeNull();
+    expect(trecho("a").title).toContain("A: conversou com · ");
+    expect(linhas[1].textContent).toContain("sem data: A, B");
+    expect(container.querySelectorAll("[data-marca]").length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole("button", { name: "Período inteiro" }));
+    expect(trecho("b").querySelector("[data-corte]")).toBeNull();
+    expect(parseFloat(barra("a").style.left)).toBeGreaterThan(90);
+    fireEvent.change(screen.getByLabelText("Ordem"), { target: { value: "primeira" } });
+    expect(mudar).toHaveBeenLastCalledWith({ ordenar: "primeira", direcao: null });
+    mudar.mockClear();
+    linhas[0].focus();
+    fireEvent.keyDown(linhas[0], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(linhas[1]);
+    expect(mudar).not.toHaveBeenCalled();
+    fireEvent.keyDown(linhas[1], { key: "Enter" });
+    expect(mudar).toHaveBeenCalledWith({ chave: "cpf:1" });
+  });
+
+  it("eixo em dias, meses ou anos conforme a duração", () => {
+    const de = Date.UTC(2023, 0, 10, 12) / 1000;
+    const rotulos = (dias: number) => marcas(de, de + dias * DIA, "America/Sao_Paulo").map((m) => m.rotulo);
+    expect(rotulos(5)).toEqual(["11/01/23", "12/01/23", "13/01/23", "14/01/23", "15/01/23"]);
+    expect(rotulos(200)).toEqual(["fev/2023", "mar/2023", "abr/2023", "mai/2023", "jun/2023", "jul/2023"]);
+    expect(rotulos(365 * 10)).toEqual(["2024", "2026", "2028", "2030", "2032"]);
+    // a marca é a meia-noite do fuso do caso
+    expect(marcas(de, de + 5 * DIA, "America/Sao_Paulo")[0].t).toBe(Date.UTC(2023, 0, 11, 3) / 1000);
+  });
+
+  function Endereco() {
+    return <output data-testid="url">{useLocation().search}</output>;
+  }
+  const pagina = async (url: string, participantes = ["a", "b", "c"]) => {
+    const get = vi.spyOn(api, "get").mockImplementation(async (path: string) => {
+      if (path === "/entre-casos/casos") return participantes.map((s) => caso(s)) as never;
+      if (path === "/entre-casos") return comMatriz() as never;
+      return { usuario: null } as never;
+    });
+    render(
+      <Envoltorio url={url}>
+        <AuthProvider>
+          <EntreCasos />
+          <Endereco />
+        </AuthProvider>
+      </Envoltorio>,
+    );
+    const consultas = () => get.mock.calls.filter((c) => c[0] === "/entre-casos").length;
+    return { get, consultas, url: () => new URLSearchParams(screen.getByTestId("url").textContent ?? "") };
+  };
+
+  it("trocar entre tabela, matriz e linha do tempo não cruza de novo; o número escolhe o par", async () => {
+    const p = await pagina("/?tipos=cpf");
+    await screen.findByText("CPF 1");
+    fireEvent.click(screen.getByRole("button", { name: "Matriz" }));
+    expect(screen.getByRole("table", { name: "Matriz de casos" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Filtros" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Provas lado a lado" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Linha do tempo" }));
+    expect(screen.getByRole("table", { name: "Linha do tempo" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Provas lado a lado" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tabela" }));
+    fireEvent.click(screen.getByRole("button", { name: "Matriz" }));
+    expect(p.consultas()).toBe(1);
+    expect(p.url().get("ver")).toBe("matriz");
+    fireEvent.click(screen.getAllByRole("button", { name: "A e B: 2 em comum" })[0]);
+    expect([p.url().get("casos"), p.url().get("ver"), p.url().get("tipos")]).toEqual(["a,b", null, "cpf"]);
+    await waitFor(() => expect(p.get.mock.calls.at(-1)?.[1]).toMatchObject({ casos: "a,b", tipos: "cpf", offset: 0 }));
+    expect(p.consultas()).toBe(2);
+  });
+
+  it("par que é o conjunto inteiro dos participantes fica como todos, sem cruzar de novo", async () => {
+    const p = await pagina("/?ver=matriz", ["a", "b"]);
+    fireEvent.click((await screen.findAllByRole("button", { name: "A e B: 2 em comum" }))[0]);
+    expect([p.url().get("casos"), p.url().get("ver")]).toEqual([null, null]);
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(p.consultas()).toBe(1);
+  });
+
+  it("no telefone, o link da matriz mostra as chaves em comum", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    await pagina("/?ver=matriz");
+    expect(await screen.findByText("CPF 1")).toBeTruthy();
+    expect(screen.getByText("Chaves em comum").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("Matriz")).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("na página, um caso marcado vira foco e só abre provas quem pede", async () => {
