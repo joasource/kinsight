@@ -9,7 +9,7 @@ from pathlib import Path
 
 from kinsight import midia
 from kinsight.db import now_iso
-from kinsight.query import BASE_FROM, Filtros
+from kinsight.query import BASE_FROM, SQL_TIPO_IMAGEM, Filtros
 
 # Como a descrição chegava antes do roteiro v2: o modelo preenchia categorias ausentes.
 DADOS = {
@@ -318,8 +318,63 @@ def test_api_tipo_de_imagem(api, rico):
 def test_captura_de_tela_no_roteiro_e_na_interface():
     from kinsight.midia import TIPOS_IMAGEM, video, visao
 
-    assert "captura_de_tela é a imagem gerada pelo próprio aparelho" in visao.SISTEMA_DESCRICAO
+    assert "captura_de_tela diz, à parte" in visao.SISTEMA_DESCRICAO
+    assert "tipo_imagem comprovante e captura_de_tela true" in visao.SISTEMA_DESCRICAO
+    assert "captura_de_tela" in visao.SCHEMA_DESCRICAO["required"]
+    assert visao.SCHEMA_DESCRICAO["properties"]["captura_de_tela"] == {"type": "boolean"}
     assert "captura_de_tela" not in video.SISTEMA_VIDEO
     rotulos = (Path(__file__).parents[1] / "web" / "src" / "lib" / "format.ts").read_text(encoding="utf-8")
     rotulos = rotulos.split("TIPO_IMAGEM: Record")[1].split("};")[0]
     assert tuple(re.findall(r"^  (\w+):", rotulos, re.MULTILINE)) == TIPOS_IMAGEM
+
+
+def test_comprovante_que_e_captura_de_tela(api, rico):
+    c = rico
+    print_pix = {"tipo_imagem": "comprovante", "captura_de_tela": True, "itens": []}
+    anexo = _descricao(c, 1, print_pix, "Comprovante de Pix.")
+    _descricao(c, 2, {"tipo_imagem": "captura_de_tela", "captura_de_tela": True, "itens": []}, "Tela de um app.")
+    _descricao(c, 3, {"tipo_imagem": "comprovante", "captura_de_tela": False, "itens": []}, "Papel na mesa.")
+    _descricao(c, 4, {"tipo_imagem": "comprovante", "itens": []}, "Descrita antes do campo.")
+
+    assert _ids(c, Filtros(tipo_imagem=["captura_de_tela"])) == {1, 2}
+    assert _ids(c, Filtros(tipo_imagem=["comprovante"])) == {1, 3, 4}
+    assert _ids(c, Filtros(tipo_imagem=["comprovante", "captura_de_tela"])) == {1, 2, 3, 4}
+
+    def facetas() -> dict[str, int]:
+        r = api.get("/api/audios/facetas", params={"campos": "tipo_imagem"}).json()
+        return {x["valor"]: x["n"] for x in r["campos"]["tipo_imagem"]}
+
+    assert facetas() == {"comprovante": 3, "captura_de_tela": 2}
+    assert api.get("/api/audios", params={"tipo_imagem": "captura_de_tela"}).json()["total"] == 2
+    # Tipo que já é captura de tela: uma linha só.
+    linhas = c.execute(f"SELECT tipo FROM ({SQL_TIPO_IMAGEM}) WHERE audio_id = 2").fetchall()
+    assert [r[0] for r in linhas] == ["captura_de_tela"]
+
+    # Texto corrigido pelo analista: os dois continuam.
+    midia.corrigir(c, anexo, "descricao", "Pix de um banco.", "ana")
+    c.commit()
+    assert 1 in _ids(c, Filtros(tipo_imagem=["captura_de_tela"])) & _ids(c, Filtros(tipo_imagem=["comprovante"]))
+    assert midia.extracoes_de(c, [anexo])[anexo][0]["dados"] == {**_so_tipos(print_pix), "do_modelo": True}
+    dados = api.get("/api/audios/1").json()["anexos"][-1]["extracoes"][0]["dados"]
+    assert dados["captura_de_tela"] is True
+
+    # Outro modelo em uso, sem a marca: a da versão antiga não conta.
+    midia.gravar(
+        c, anexo, midia.Registro("descricao", "ollama:outro:teste", "ok", texto="Foto.", dados={"tipo_imagem": "foto"})
+    )
+    c.commit()
+    assert _ids(c, Filtros(tipo_imagem=["captura_de_tela"])) == {2}
+    assert 1 in _ids(c, Filtros(tipo_imagem=["foto"]))
+
+
+def _so_tipos(dados: dict) -> dict:
+    return {k: dados[k] for k in ("tipo_imagem", "captura_de_tela")}
+
+
+def test_captura_de_tela_gravada_da_resposta():
+    from kinsight.midia.visao import _captura
+
+    assert _captura({"tipo_imagem": "comprovante", "captura_de_tela": True}) == {"captura_de_tela": True}
+    assert _captura({"tipo_imagem": "comprovante", "captura_de_tela": False}) == {"captura_de_tela": False}
+    assert _captura({"tipo_imagem": "captura_de_tela", "captura_de_tela": False}) == {"captura_de_tela": True}
+    assert _captura({"tipo_imagem": "foto"}) == {}  # resposta sem o campo: nada inventado

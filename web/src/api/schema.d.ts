@@ -11355,6 +11355,8 @@ export interface components {
         DadosExtracao: {
             /** Altura */
             altura?: number | null;
+            /** Captura De Tela */
+            captura_de_tela?: boolean | null;
             /** Coerencia */
             coerencia?: string | null;
             /** Conclusao */

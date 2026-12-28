@@ -281,12 +281,18 @@ _MARCA_MENOR = (
     "EXISTS (SELECT 1 FROM anexos x JOIN extracoes e ON e.anexo_id = x.id WHERE x.audio_id = a.id "
     "AND e.tipo = 'descricao' AND json_extract(e.dados, '$.possivel_menor') = {})"
 )
-# Tipo de imagem (foto, captura de tela…) que a IA de visão deu a cada anexo descrito, uma linha por anexo. Vale a
-# descrição do modelo que está em uso; com a do analista em uso (ela não tem ``dados``), a mais recente do modelo: sem
-# isso, corrigir o texto tiraria a imagem do filtro, e a versão antiga de outro modelo contaria junto.
+# Tipos de imagem (foto, comprovante…) que a IA de visão deu a cada anexo descrito: uma linha por anexo, ou duas quando
+# ela também o marcou como captura de tela e o tipo é outro (o print de um comprovante conta nos dois filtros). O
+# ``json_each`` abre as linhas numa passada só. Vale a descrição do modelo que está em uso; com a do analista em uso
+# (ela não tem ``dados``), a mais recente do modelo: sem isso, corrigir o texto tiraria a imagem do filtro, e a versão
+# antiga de outro modelo contaria junto.
 SQL_TIPO_IMAGEM = (
-    "SELECT x.audio_id AS audio_id, json_extract(e.dados, '$.tipo_imagem') AS tipo "
+    "SELECT x.audio_id AS audio_id, j.value AS tipo "
     "FROM extracoes e JOIN anexos x ON x.id = e.anexo_id "
+    "JOIN json_each(CASE WHEN json_extract(e.dados, '$.captura_de_tela') = 1 "
+    "AND json_extract(e.dados, '$.tipo_imagem') IS NOT 'captura_de_tela' "
+    "THEN json_array(json_extract(e.dados, '$.tipo_imagem'), 'captura_de_tela') "
+    "ELSE json_array(json_extract(e.dados, '$.tipo_imagem')) END) j "
     "WHERE e.tipo = 'descricao' AND e.status = 'ok' AND e.versao != 'analista' "
     "AND NOT EXISTS (SELECT 1 FROM extracoes n WHERE n.anexo_id = e.anexo_id AND n.tipo = 'descricao' "
     "AND n.status = 'ok' AND n.versao != 'analista' "

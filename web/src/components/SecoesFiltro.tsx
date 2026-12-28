@@ -365,7 +365,7 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
           {mostrar.tipo_imagem && (
             <Campo
               rotulo="Tipo de imagem"
-              dica="Como a IA de visão classificou a imagem (sugestão, a conferir). Só imagens já descritas; vídeos em geral ficam de fora."
+              dica="Como a IA de visão classificou a imagem (sugestão, a conferir). Uma imagem pode estar em dois tipos: o print de um comprovante é comprovante e captura de tela. Só imagens já descritas; vídeos em geral ficam de fora."
               vazio={vazio("tipo_imagem")}
             >
               <Opcoes

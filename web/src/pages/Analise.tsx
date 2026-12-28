@@ -535,7 +535,7 @@ function Mesa() {
             contagem("tipo_imagem"),
           ).filter((o) => o.n !== 0 || lerLista(filtros.tipo_imagem).includes(o.valor))}
           {...lista("tipo_imagem")}
-          rodape="A conferir com a imagem. Só imagens já descritas; fora do filtro não quer dizer que não seja daquele tipo."
+          rodape="A conferir com a imagem. Uma imagem pode estar em dois tipos (comprovante e captura de tela). Só imagens já descritas; fora do filtro não quer dizer que não seja daquele tipo."
         />
       )}
       {(!!filtros.possivel_menor || !!contagem("possivel_menor")?.size) && (

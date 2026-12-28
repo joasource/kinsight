@@ -406,7 +406,7 @@ def extracoes_de(conn: sqlite3.Connection, anexo_ids: list[int], *, todas: bool 
             if dm and dm.get("video"):
                 d["dados"] = {"video": True, "quadros": dm.get("quadros") or [], "do_modelo": True}
             elif dm and dm.get("tipo_imagem"):
-                d["dados"] = {"tipo_imagem": dm["tipo_imagem"], "do_modelo": True}
+                d["dados"] = {k: dm[k] for k in ("tipo_imagem", "captura_de_tela") if k in dm} | {"do_modelo": True}
     return out
 
 

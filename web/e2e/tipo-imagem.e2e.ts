@@ -1,8 +1,8 @@
 import { assentar, celular, expect, test } from "./apoio";
 
-// O caso sintético tem uma imagem que a IA de visão classificou como captura de tela (servidor_e2e.py).
+// O caso sintético tem uma imagem que a IA de visão classificou como comprovante e captura de tela (servidor_e2e.py).
 const FILTRADO = /tipo_imagem=captura_de_tela/;
-const LINHA = "Tipo de imagem (sugestão da IA): captura de tela";
+const LINHA = "Tipo de imagem (sugestão da IA): comprovante · captura de tela";
 
 test("Explorador: filtrar por captura de tela e ver o tipo no item", async ({ page }) => {
   await page.goto("/explorar");
@@ -22,6 +22,11 @@ test("Explorador: filtrar por captura de tela e ver o tipo no item", async ({ pa
   await page.goto(`/explorar?tipo_imagem=captura_de_tela&audio=${item.id}`);
   await assentar(page);
   await expect(page.getByText(LINHA)).toBeVisible();
+
+  // O mesmo item está também no outro tipo.
+  await page.goto("/explorar?tipo_imagem=comprovante");
+  await assentar(page);
+  await expect(page.locator("main").getByText(/^1 itens?$/)).toBeVisible();
 });
 
 test("Análise: a lista Tipo de imagem filtra e a aba do item mostra o tipo", async ({ page }) => {
@@ -41,5 +46,7 @@ test("Análise: a lista Tipo de imagem filtra e a aba do item mostra o tipo", as
   await page.getByText("foto do local", { exact: true }).click(); // a linha do único resultado
   await assentar(page);
   await page.getByRole("tab", { name: "IA do item" }).click();
-  await expect(page.getByTitle("Tipo de imagem: sugestão da IA, confira com a imagem").first()).toBeVisible();
+  const chips = page.getByTitle("Tipo de imagem: sugestão da IA, confira com a imagem");
+  await expect(chips.filter({ hasText: "comprovante" }).first()).toBeVisible();
+  await expect(chips.filter({ hasText: "captura de tela" }).first()).toBeVisible();
 });

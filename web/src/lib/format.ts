@@ -244,6 +244,12 @@ export const TIPO_IMAGEM: Record<string, string> = {
   outro: "outro",
 };
 
+/** Os tipos de uma imagem descrita: o do conteúdo e, se a IA disse que é captura de tela, mais esse (sem repetir). */
+export function tiposDaImagem(dados?: { tipo_imagem?: string | null; captura_de_tela?: boolean | null } | null): string[] {
+  const tipos = [dados?.tipo_imagem, dados?.captura_de_tela ? "captura_de_tela" : null];
+  return [...new Set(tipos.filter((t): t is string => !!t))];
+}
+
 /** Prioridade de revisão ("possível menor") que a IA local dá a itens com nudez. */
 export const PRIORIDADE_REVISAO: Record<string, string> = {
   marcado: "possível menor (IA)",

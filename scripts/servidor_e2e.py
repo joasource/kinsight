@@ -554,8 +554,8 @@ def _texto_enorme(conn) -> None:
 
 
 def _tipo_de_imagem(conn) -> None:
-    """Uma imagem descrita pela IA de visão como captura de tela, para o filtro "Tipo de imagem". Só a extração: sem
-    mexer em ``audios.midia``, a busca e as contagens de texto dos outros testes não mudam."""
+    """Uma imagem descrita pela IA de visão como comprovante e captura de tela, para o filtro "Tipo de imagem".
+    Só a extração: sem mexer em ``audios.midia``, a busca e as contagens de texto dos outros testes não mudam."""
     from kinsight.db import now_iso
 
     anexo = conn.execute(
@@ -566,8 +566,8 @@ def _tipo_de_imagem(conn) -> None:
     ).fetchone()
     conn.execute(
         "INSERT INTO extracoes (anexo_id, tipo, versao, status, texto, dados, em_uso, criado_em) "
-        "VALUES (?, 'descricao', 'ollama:visao:e2e', 'ok', 'Tela sintética de um aplicativo.', ?, 1, ?)",
-        (anexo["id"], '{"tipo_imagem": "captura_de_tela", "itens": []}', now_iso()),
+        "VALUES (?, 'descricao', 'ollama:visao:e2e', 'ok', 'Comprovante sintético na tela de um aplicativo.', ?, 1, ?)",
+        (anexo["id"], '{"tipo_imagem": "comprovante", "captura_de_tela": true, "itens": []}', now_iso()),
     )
     conn.commit()
 

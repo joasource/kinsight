@@ -16629,6 +16629,17 @@
             ],
             "title": "Altura"
           },
+          "captura_de_tela": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captura De Tela"
+          },
           "coerencia": {
             "anyOf": [
               {

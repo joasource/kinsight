@@ -50,6 +50,24 @@ describe("tipo de imagem", () => {
     }
   });
 
+  it("comprovante que é captura de tela leva as duas etiquetas, no balão, na aba IA e na gaveta", async () => {
+    const dois = extracao({ dados: { tipo_imagem: "comprovante", captura_de_tela: true, itens: [] } as never });
+    const rotulos = () => screen.getAllByTitle(TITULO).map((c) => c.textContent);
+    for (const no of [<TextoExtraido n={anexo(dois)} />, <PainelIa detalhe={{ id: 1, anexos: [anexo(dois)] } as unknown as AudioDetalhe} />]) {
+      const { unmount } = montar(no);
+      expect(rotulos()).toEqual(["comprovante", "captura de tela"]);
+      unmount();
+    }
+    fetchFalso({ "/api/anexos/9/extracoes": { extracoes: [dois] } });
+    montar(<ExtracoesAnexo n={anexo(dois)} audioId={1} />);
+    expect(await screen.findByText("Tipo de imagem (sugestão da IA): comprovante · captura de tela")).toBeTruthy();
+  });
+
+  it("não repete quando o tipo já é captura de tela", () => {
+    montar(<TextoExtraido n={anexo(extracao({ dados: { tipo_imagem: "captura_de_tela", captura_de_tela: true, itens: [] } as never }))} />);
+    expect(screen.getAllByTitle(TITULO)).toHaveLength(1);
+  });
+
   it("sem o tipo, não há chip", () => {
     montar(<TextoExtraido n={anexo(extracao({ dados: { itens: [] } as never }))} />);
     expect(screen.queryByTitle(TITULO)).toBeNull();
