@@ -170,6 +170,14 @@ describe("mesa do cruzamento de fontes", () => {
     expect(url).toBe("");
   });
 
+  it("com uma fonte só marcada, ela vem primeiro e as outras continuam nas colunas", async () => {
+    montar(DADOS, "/cruzamento?fontes=3");
+    await screen.findByLabelText("Buscar nome ou telefone");
+    expect(linhas("numeros")).toHaveLength(2);
+    const colunas = within(painel("numeros")).getAllByRole("columnheader");
+    expect(colunas.map((c) => c.textContent)).toEqual(["2", "Número", "Celular 3", "Celular 1", "Celular 2", "Itens"]);
+  });
+
   it("a busca traz os números à vista e o filtro leva à visão dele", async () => {
     montar(DADOS, "/cruzamento?ver=grupos");
     await screen.findByLabelText("Buscar nome ou telefone");

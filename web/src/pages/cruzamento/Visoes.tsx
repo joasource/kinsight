@@ -78,7 +78,8 @@ export function VisaoNumeros({
   fontes: Fontes;
   grade: EstadoDaGrade;
 }) {
-  const ids = marcadas.length ? marcadas : c.fontes.map((f) => f.id);
+  // com uma só marcada, as outras continuam à vista (depois dela): é por elas que se vê com quem o número é comum
+  const ids = marcadas.length > 1 ? marcadas : [...marcadas, ...c.fontes.map((f) => f.id).filter((f) => !marcadas.includes(f))];
   const porFonte: Coluna<NumeroCruzado>[] =
     ids.length <= MAX_COLUNAS
       ? ids.map((f) => ({
