@@ -8,7 +8,7 @@ import { AuthProvider } from "@/lib/auth";
 import { Envoltorio, resposta } from "@/test/util";
 import EntreCasos, { SemOQueCruzar } from "./EntreCasos";
 import { comEscolhas, emPalavras, lerEscolhas, resumoDoPapel } from "./entreCasos/comum";
-import { Detalhe, linkDaProva } from "./entreCasos/Detalhe";
+import { Detalhe, linksDaProva } from "./entreCasos/Detalhe";
 import { Chave } from "./entreCasos/Lista";
 import { type Comparando, descreverDiferenca, Mensagem, Mensagens, SEM_COMPARACAO } from "./entreCasos/Mensagens";
 import { Planilha } from "./entreCasos/Planilha";
@@ -63,11 +63,13 @@ describe("cruzamento entre casos", () => {
     expect(comEscolhas(p, { tipos: [], forca: "media", circulacao: false }).toString()).toBe("x=1");
   });
 
-  it("abre a prova no caso dela", () => {
+  it("abre a prova no caso dela: conversa, explorador e análise", () => {
     const prova = { item: 7, conversa_id: 2 } as OndeAparece["chaves"][number]["casos"][number]["papeis"][number]["provas"][number];
-    expect(linkDaProva(prova, "alfa")).toBe("/explorar?audio=7&caso=alfa");
-    expect(linkDaProva({ ...prova, item: null }, "alfa")).toBe("/conversas/2?caso=alfa");
-    expect(linkDaProva({ ...prova, item: null, conversa_id: null }, "alfa")).toBeNull();
+    const enderecos = (p: typeof prova) => linksDaProva(p, "alfa").map((l) => l.href);
+    expect(enderecos(prova)).toEqual(["/conversas/2?audio=7&caso=alfa", "/explorar?audio=7&caso=alfa", "/analise?audio=7&caso=alfa"]);
+    expect(enderecos({ ...prova, conversa_id: null })).toEqual(["/explorar?audio=7&caso=alfa", "/analise?audio=7&caso=alfa"]);
+    expect(enderecos({ ...prova, item: null })).toEqual(["/conversas/2?caso=alfa"]);
+    expect(enderecos({ ...prova, item: null, conversa_id: null })).toEqual([]);
   });
 
   it("estado vazio diz o que fazer", () => {
@@ -203,9 +205,13 @@ describe("mensagens em comum", () => {
       </ul>,
     );
     // o endereço leva o caso uma vez só
-    expect(screen.getAllByText("Abrir no caso").map((x) => x.closest("a")!.getAttribute("href"))).toEqual([
+    expect(screen.getAllByRole("link", { name: /^Abrir em / }).map((x) => x.getAttribute("href"))).toEqual([
+      "/conversas/1?audio=1&caso=a",
       "/explorar?audio=1&caso=a",
+      "/analise?audio=1&caso=a",
+      "/conversas/1?audio=9&caso=b",
       "/explorar?audio=9&caso=b",
+      "/analise?audio=9&caso=b",
     ]);
     expect(screen.getByText("conservada")).toBeTruthy();
   });

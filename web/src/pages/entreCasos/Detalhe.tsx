@@ -2,31 +2,67 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Ban, Check, ExternalLink, TriangleAlert, Undo2, X } from "lucide-react";
 import { api } from "@/api/client";
+import { APARELHO } from "@/lib/preferencias";
 import type { ChaveComProvas, OndeAparece, ParDeCasos, Prova } from "@/api/types";
 import { Carregando, Erro, Modal, useToast } from "@/components/ui";
 import { AVISO, ChipForca, curto, emPalavras, IconeTipo, resumoDoPapel, rotuloTipo, SINAIS, valorDaChave } from "./comum";
 
-/** O endereço da prova na aplicação, já no caso dela (a aba nova não troca o caso das outras). */
-export function linkDaProva(p: { item: number | null; conversa_id: number | null }, slug: string): string | null {
+type Alvo = { item: number | null; conversa_id: number | null };
+
+/** Onde a prova se abre na aplicação, já no caso dela (a aba nova não troca o caso das outras). A conversa vem primeiro: é onde se lê o que veio
+ *  antes e depois. E-mail e item de acervo saem dali para a página própria (a de Conversas redireciona). */
+export function linksDaProva(p: Alvo, slug: string): { rotulo: "Conversa" | "Explorador" | "Análise"; href: string }[] {
   const caso = `caso=${encodeURIComponent(slug)}`;
-  if (p.item != null) return `/explorar?audio=${p.item}&${caso}`;
-  return p.conversa_id != null ? `/conversas/${p.conversa_id}?${caso}` : null;
+  const links: ReturnType<typeof linksDaProva> = [];
+  if (p.conversa_id != null) links.push({ rotulo: "Conversa", href: `/conversas/${p.conversa_id}?${p.item != null ? `audio=${p.item}&` : ""}${caso}` });
+  if (p.item != null) {
+    links.push({ rotulo: "Explorador", href: `/explorar?audio=${p.item}&${caso}` });
+    // a Análise é só do computador: no celular o link levaria a um aviso
+    if (APARELHO !== "celular") links.push({ rotulo: "Análise", href: `/analise?audio=${p.item}&${caso}` });
+  }
+  return links;
+}
+
+export function LinksDaProva({ p, slug }: { p: Alvo; slug: string }) {
+  const links = linksDaProva(p, slug);
+  if (!links.length) return null;
+  return (
+    <span className="ml-auto inline-flex flex-wrap items-center gap-x-2">
+      <ExternalLink className="size-3.5 text-muted" />
+      <span className="text-muted">Abrir:</span>
+      {links.map((l) => (
+        <a key={l.rotulo} className="text-accent hover:underline" href={l.href} target="_blank" rel="noopener" aria-label={`Abrir em ${l.rotulo}`}>
+          {l.rotulo}
+        </a>
+      ))}
+    </span>
+  );
+}
+
+/** O número e o trecho também abrem o item: é neles que se clica. */
+export function AoItem({ link, className, children }: { link: string | null; className?: string; children: React.ReactNode }) {
+  if (!link) return <>{children}</>;
+  return (
+    <a className={className} href={link} target="_blank" rel="noopener">
+      {children}
+    </a>
+  );
 }
 
 function UmaProva({ p, slug }: { p: Prova; slug: string }) {
-  const link = linkDaProva(p, slug);
+  const link = linksDaProva(p, slug)[0]?.href ?? null;
   const origem = [p.origem?.contentor, p.origem?.caminho, p.origem?.msg_uid].filter(Boolean).join(" · ");
   return (
     <li className="rounded-lg border border-border px-2.5 py-2 text-xs">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        {p.item != null && <b className="text-sm">#{p.item}</b>}
+        {p.item != null && (
+          <AoItem link={link} className="text-accent hover:underline">
+            <b className="text-sm">#{p.item}</b>
+          </AoItem>
+        )}
         {p.registro && <span className="font-medium">{p.registro}</span>}
         {p.quando && <span className="text-muted tabular-nums">{p.quando}</span>}
-        {link && (
-          <a className="ml-auto inline-flex items-center gap-1 text-accent hover:underline" href={link} target="_blank" rel="noopener">
-            <ExternalLink className="size-3.5" /> Abrir no caso
-          </a>
-        )}
+        <LinksDaProva p={p} slug={slug} />
       </div>
       {(p.conversa || p.remetente) && (
         <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted">
@@ -34,7 +70,11 @@ function UmaProva({ p, slug }: { p: Prova; slug: string }) {
           {p.remetente && <span>Remetente: {p.remetente}</span>}
         </div>
       )}
-      {p.trecho && <blockquote className="mt-1 break-words border-l-2 border-border-strong pl-2 text-sm">{p.trecho}</blockquote>}
+      {p.trecho && (
+        <AoItem link={link} className="block rounded hover:bg-surface-2">
+          <blockquote className="mt-1 break-words border-l-2 border-border-strong pl-2 text-sm">{p.trecho}</blockquote>
+        </AoItem>
+      )}
       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-faint">
         {p.sha256 && <span title={p.sha256}>SHA-256 {curto(p.sha256)}</span>}
         {p.anexos.map((a) => (

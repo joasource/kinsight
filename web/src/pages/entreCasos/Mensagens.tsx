@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronRight, TriangleAlert } from "lucide-react";
 import { api } from "@/api/client";
 import type {
   CasoDoCruzamento,
@@ -16,7 +16,7 @@ import type {
 import { Carregando, Erro, Vazio } from "@/components/ui";
 import { data, num } from "@/lib/format";
 import { plural } from "./comum";
-import { linkDaProva } from "./Detalhe";
+import { AoItem, LinksDaProva, linksDaProva } from "./Detalhe";
 
 export const DIFERENCAS: Record<Diferenca, string> = {
   apagada: "apagada num lado só",
@@ -62,10 +62,10 @@ function Lado({ lado, slug, nome, difere }: { lado: LadoDaMensagem; slug: string
     <div className="min-w-0 rounded-lg border border-border bg-surface-2/40 px-2.5 py-2 text-xs" data-lado={slug}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <span className="font-semibold">{nome}</span>
-        <b className="text-sm">#{lado.item}</b>
-        <a className="ml-auto inline-flex items-center gap-1 text-accent hover:underline" href={linkDaProva(lado, slug)!} target="_blank" rel="noopener">
-          <ExternalLink className="size-3.5" /> Abrir no caso
-        </a>
+        <AoItem link={linksDaProva(lado, slug)[0]?.href ?? null} className="text-accent hover:underline">
+          <b className="text-sm">#{lado.item}</b>
+        </AoItem>
+        <LinksDaProva p={lado} slug={slug} />
       </div>
       <div className="mt-0.5 flex flex-wrap gap-x-3 text-muted">
         <span className="tabular-nums">{lado.quando ?? "sem data"}</span>
