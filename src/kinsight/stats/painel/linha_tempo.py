@@ -110,5 +110,5 @@ def tempo(conn: sqlite3.Connection, tz: str, f: Filtros | None = None) -> dict:
         "apagados_conversas": apagados_conversas,
         "direcao": direcao,
         "faixas": faixas,
-        "exclusoes_massa": exclusoes_em_massa(conn, f.fontes if f else None),
+        "exclusoes_massa": exclusoes_em_massa(conn, f.fontes_do_recorte() if f else None),
     }

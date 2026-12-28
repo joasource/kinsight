@@ -5,6 +5,7 @@ import { nomeFonte, useFontes } from "@/lib/fontes";
 import { rotuloChave, TRIAGEM } from "@/lib/llm";
 import { lerRotina, rotuloRetangulo } from "@/lib/rotina";
 import { identificadorLegivel } from "@/lib/identificadores";
+import { lerPastas } from "@/lib/pastas";
 import { useMeta } from "./Layout";
 
 // Nome e valor legível de cada filtro ativo: os chips da barra de filtros e o painel Filtros da Análise.
@@ -68,6 +69,7 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   apagado: "Apagado no aparelho",
   so_miniatura: "Só miniatura do backup",
   fontes: "Fonte",
+  pastas: "Pasta",
   duplicatas: "Entre fontes",
   combinado: "Combinado",
   rostos: "Rosto",
@@ -215,6 +217,13 @@ export function useNomeFiltro() {
         .split(",")
         .map((id) => nomeFonte(fontePorId.get(Number(id)), Number(id)))
         .join(", ");
+    if (k === "pastas")
+      return lerPastas(v)
+        .map((m) => {
+          const ultima = m.pasta.split("/").at(-2);
+          return `${nomeFonte(fontePorId.get(m.fonte), m.fonte)}${ultima ? ` › ${ultima}` : ""}${m.so ? " (só a pasta)" : ""}`;
+        })
+        .join(" ou ");
     if (k === "duplicatas") return v === "so" ? "só as repetidas" : "todas as cópias";
     return v;
   };

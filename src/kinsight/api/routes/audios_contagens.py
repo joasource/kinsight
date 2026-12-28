@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Query
 from kinsight import midia
 from kinsight.api.deps import CfgCaso, Conn, Filt, User
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.itens import Facetas, LinhaTempo, NaImagem, Rotina
+from kinsight.api.respostas.itens import Facetas, LinhaTempo, NaImagem, Pastas, Rotina
 from kinsight.api.respostas.marcadores import ContagemCombinado, FiltrosProntos
 from kinsight.ingest.paths import format_phone
 from kinsight.query import (
@@ -26,16 +26,20 @@ from kinsight.query import (
     FONTES_FORA,
     JSON_LUGAR_RECONHECIDO,
     MIDIA_AUSENTE,
+    SEM_CAMINHO,
     SQL_CONTEUDO,
     SQL_LUGAR_RECONHECIDO,
     SQL_MIDIA_AUSENTE,
+    SQL_PASTA,
     SQL_PRIORIDADE,
     SQL_TRANSCRICAO_MANUAL,
     Filtros,
     ativa,
     blocos_do_combinado,
+    cond_fontes,
     filtros_de_parametros,
     sql_nome_lugar,
+    sql_pasta,
 )
 
 router = APIRouter()
@@ -233,9 +237,10 @@ def _faceta_conversas(conn, cc, f, busca: str) -> list[dict]:
         cond = ["dp.id = a.duplicata_de", "dp.conversa_id = a.conversa_id"]
         if not f.fora_do_caso:
             cond.append(ativa("dp.fonte_id"))
-        if f.fontes:
-            cond.append(f"dp.fonte_id IN ({','.join('?' * len(f.fontes))})")
-            p = [*p, *f.fontes]
+        recorte, params_recorte = cond_fontes("dp", f.fontes, f.pastas)
+        if recorte:
+            cond.append(recorte)
+            p = [*p, *params_recorte]
         where += f" AND (a.duplicata_de IS NULL OR NOT EXISTS (SELECT 1 FROM audios dp WHERE {' AND '.join(cond)}))"
     else:
         where, p = replace(f, conversas=[]).sql(cc.timezone)
@@ -335,6 +340,79 @@ def _intervalos(zi: ZoneInfo, tmin: float, tmax: float, gran: Granularidade) -> 
 def _granularidade_auto(tmin: float, tmax: float) -> Granularidade:
     dias = (tmax - tmin) / 86400
     return "hora" if dias <= 3 else "dia" if dias <= 120 else "semana" if dias <= 730 else "mes"
+
+
+def _prefixos(pasta: str) -> list[str]:
+    """Os nós da árvore que contêm ``pasta``, da raiz ("") até ela."""
+    partes = pasta.split("/")[:-1]
+    return ["", *("/".join(partes[: i + 1]) + "/" for i in range(len(partes)))]
+
+
+@router.get("/pastas", **contrato(Pastas))
+def pastas(
+    conn: Conn,
+    cc: CfgCaso,
+    _u: User,
+    f: Filt,
+    modo: Literal["exata", "semantica", "hibrida"] = "exata",
+) -> dict:
+    """A árvore de pastas de cada fonte (página Análise, aba Fontes), com quantos itens do resultado atual há em cada
+    nó. Como em ``_faceta_fontes``, conta sem o filtro de fontes/pastas e cada fonte como se só ela estivesse marcada:
+    o número de um nó é o total da lista ao filtrar por ele."""
+    sem_busca = bool(f.q and f.q.strip() and modo != "exata")
+    if sem_busca:
+        f = replace(f, q=None)
+    ativas = [r[0] for r in conn.execute(f"SELECT id FROM fontes WHERE id NOT IN {FONTES_FORA}")]
+    existentes = {r[0] for r in conn.execute("SELECT id FROM fontes")}
+    ids = sorted(set(ativas) | (set(f.fontes) & existentes))
+    where, p = replace(f, fontes=[], pastas=[], fora_do_caso=True, duplicatas=None).sql(cc.timezone)
+    if f.duplicatas == "so":
+        where += " AND a.duplicata_de IS NOT NULL"
+    where += f" AND a.fonte_id IN ({','.join('?' * len(ids))})"
+    p = [*p, *ids]
+    # A cópia só se esconde quando a principal está no mesmo nó que ela (a mesma regra de ``Filtros.sql``, que aplica
+    # às duas o filtro de fontes e pastas): traz a pasta da principal da mesma fonte e desconta nó a nó.
+    juncao, p_juncao, pasta_principal = "", [], "NULL"
+    if f.duplicatas == "ocultar":
+        cond = ["dp.id = a.duplicata_de", "dp.fonte_id = a.fonte_id"]
+        if not f.fora_do_caso:
+            cond.append(ativa("dp.fonte_id"))
+        if f.conversas:
+            cond.append(f"dp.conversa_id IN ({','.join('?' * len(f.conversas))})")
+            p_juncao = list(f.conversas)
+        juncao = f"LEFT JOIN audios dp ON {' AND '.join(cond)}"
+        pasta_principal = f"CASE WHEN dp.id IS NOT NULL THEN {sql_pasta('dp')} END"
+    rows = conn.execute(
+        f"SELECT a.fonte_id, {SQL_PASTA}, {pasta_principal}, count(*) {BASE_FROM} {juncao} WHERE {where} "
+        "GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+        [*p_juncao, *p],
+    ).fetchall()
+
+    def no(nome: str) -> dict:
+        return {"nome": nome, "n": 0, "diretos": 0, "filhos": {}}
+
+    raizes = {i: no("") for i in ids}
+    for fonte, pasta, da_principal, n in rows:
+        atual = raizes[fonte]
+        # fonte fora do caso: só a raiz (filtrar por uma pasta dela não mostra nada, vale o filtro ``fontes``)
+        caminho = _prefixos(pasta) if fonte in ativas else [""]
+        for i, prefixo in enumerate(caminho):
+            if i:
+                atual = atual["filhos"].setdefault(prefixo, no(prefixo[len(caminho[i - 1]) : -1]))
+            if da_principal is None or not da_principal.startswith(prefixo):
+                atual["n"] += n
+        if fonte not in ativas:
+            atual["diretos"] = atual["n"]
+        elif da_principal != pasta:
+            atual["diretos"] += n
+
+    def ordenar(x: dict) -> list[dict]:
+        filhos = sorted(x["filhos"].items(), key=lambda i: (i[0] == SEM_CAMINHO, i[1]["nome"].casefold(), i[1]["nome"]))
+        # o que só tem cópias escondidas não mostra nada ao ser clicado
+        return [{**v, "filhos": ordenar(v)} for _, v in filhos if v["n"]]
+
+    fontes = [{"fonte_id": i, "n": r["n"], "diretos": r["diretos"], "filhos": ordenar(r)} for i, r in raizes.items()]
+    return {"fontes": fontes, "sem_busca": sem_busca}
 
 
 @router.get("/linha-tempo", **contrato(LinhaTempo))
@@ -437,7 +515,7 @@ def _faceta_fontes(conn, cc, f) -> list[dict]:
     ids = [r[0] for r in conn.execute(f"SELECT id FROM fontes WHERE id NOT IN {FONTES_FORA}")]
     saida = []
     for fid in dict.fromkeys([*ids, *f.fontes]):
-        where, p = replace(f, fontes=[fid]).sql(cc.timezone)
+        where, p = replace(f, fontes=[fid], pastas=[]).sql(cc.timezone)
         n = conn.execute(f"SELECT count(*) {BASE_FROM} WHERE {where}", p).fetchone()[0]
         if n:
             saida.append({"valor": str(fid), "n": n})

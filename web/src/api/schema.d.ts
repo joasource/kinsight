@@ -1896,6 +1896,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audios/pastas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pastas
+         * @description A árvore de pastas de cada fonte (página Análise, aba Fontes), com quantos itens do resultado atual há em cada
+         *     nó. Como em ``_faceta_fontes``, conta sem o filtro de fontes/pastas e cada fonte como se só ela estivesse marcada:
+         *     o número de um nó é o total da lista ao filtrar por ele.
+         */
+        get: operations["pastas_api_audios_pastas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audios/posicao": {
         parameters: {
             query?: never;
@@ -17982,6 +18004,20 @@ export interface components {
              */
             tipo: "alvo" | "conta" | "contato";
         };
+        /**
+         * NoPasta
+         * @description Pasta da árvore. O caminho completo é a junção dos nomes desde a raiz da fonte, com "/" no fim de cada um.
+         */
+        NoPasta: {
+            /** Diretos */
+            diretos: number;
+            /** Filhos */
+            filhos: components["schemas"]["NoPasta"][];
+            /** N */
+            n: number;
+            /** Nome */
+            nome: string;
+        };
         /** NoRede */
         NoRede: {
             /** Alvo */
@@ -19619,6 +19655,24 @@ export interface components {
             raiz: string;
             /** Total */
             total: number;
+        };
+        /** Pastas */
+        Pastas: {
+            /** Fontes */
+            fontes: components["schemas"]["PastasFonte"][];
+            /** Sem Busca */
+            sem_busca: boolean;
+        };
+        /** PastasFonte */
+        PastasFonte: {
+            /** Diretos */
+            diretos: number;
+            /** Filhos */
+            filhos: components["schemas"]["NoPasta"][];
+            /** Fonte Id */
+            fonte_id: number;
+            /** N */
+            n: number;
         };
         /** Pausa */
         Pausa: {
@@ -25755,6 +25809,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -25896,6 +25952,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -26037,6 +26095,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -29565,6 +29625,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -29735,6 +29797,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -29877,6 +29941,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -30049,6 +30115,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -30189,6 +30257,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -30362,6 +30432,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -30487,6 +30559,146 @@ export interface operations {
             };
         };
     };
+    pastas_api_audios_pastas_get: {
+        parameters: {
+            query?: {
+                modo?: "exata" | "semantica" | "hibrida";
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+                /** @description IDs separados por vírgula */
+                contas?: string | null;
+                conversas?: string | null;
+                /** @description IDs de fontes separados por vírgula */
+                fontes?: string | null;
+                /** @description individual,grupo,lid,… */
+                tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
+                /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
+                itens?: string | null;
+                /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
+                conteudo?: string | null;
+                de?: string | null;
+                ate?: string | null;
+                q?: string | null;
+                status?: string | null;
+                origem?: string | null;
+                dur_min?: number | null;
+                dur_max?: number | null;
+                espelhado?: boolean | null;
+                localizado?: boolean | null;
+                verificado?: boolean | null;
+                relevancia_min?: number | null;
+                /** @description Marcadores separados por vírgula (qualquer um) */
+                tag?: string | null;
+                hora_de?: number | null;
+                hora_ate?: number | null;
+                /** @description 0=domingo … 6=sábado, vírgula: qualquer um */
+                dia_semana?: string | null;
+                /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
+                rotina?: string | null;
+                sha256?: string | null;
+                llm_rel_min?: number | null;
+                /** @description Categorias da IA (vírgula: qualquer) */
+                categoria?: string | null;
+                /** @description Decisão da triagem, vírgula: qualquer uma */
+                triagem?: string | null;
+                analisado?: boolean | null;
+                /** @description Áudios que citam a entidade ou com ela conversam */
+                entidade?: number | null;
+                /** @description Itens que citam o identificador, como tipo:valor normalizado */
+                identificador?: string | null;
+                /** @description Com texto extraído das mídias anexadas */
+                com_midia?: boolean | null;
+                /** @description Voz igual (ou diferente) à do remetente */
+                voz_remetente?: string | null;
+                /** @description Com transcrição do analista */
+                transcricao_manual?: boolean | null;
+                /** @description Arquivo do Drive com link público ou compartilhado com pessoas ou grupos */
+                compartilhado?: boolean | null;
+                /** @description Apagado no aparelho (recuperado pela extração) */
+                apagado?: boolean | null;
+                /** @description Só a miniatura veio no backup do WhatsApp (false: sem essas miniaturas) */
+                so_miniatura?: boolean | null;
+                /** @description Chaves dos remetentes ou titular (vírgula: qualquer um) */
+                remetentes?: string | null;
+                /** @description Tem remetente (ou é do titular) */
+                com_remetente?: boolean | null;
+                /** @description Tem algum marcador */
+                com_tag?: boolean | null;
+                /** @description O analista deu relevância */
+                com_relevancia?: boolean | null;
+                /** @description Prioridade de revisão: marcado, sem_marca, nao_avaliado (vírgula) */
+                possivel_menor?: string | null;
+                /** @description A IA de visão viu na mídia (arma,droga,…; vírgula: qualquer uma) */
+                na_imagem?: string | null;
+                /** @description Na imagem: tem que ter cada um (vírgula) */
+                e_na_imagem?: string | null;
+                /** @description Categorias da IA: tem que ter cada uma (vírgula) */
+                e_categoria?: string | null;
+                /** @description Marcadores: tem que ter cada um (vírgula) */
+                e_tag?: string | null;
+                /** @description Lugares reconhecidos: tem que ter cada um (vírgula) */
+                e_lugar_reconhecido?: string | null;
+                /** @description Na imagem: não pode ter nenhum (vírgula) */
+                nao_na_imagem?: string | null;
+                /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
+                nao_categoria?: string | null;
+                /** @description Marcadores: não pode ter nenhum (vírgula) */
+                nao_tag?: string | null;
+                /** @description Lugares reconhecidos: não pode ter nenhum (vírgula) */
+                nao_lugar_reconhecido?: string | null;
+                /** @description Tipos de item que ficam de fora (vírgula) */
+                nao_itens?: string | null;
+                /** @description Categorias do Gmail ou Enviados (vírgula: qualquer uma) */
+                categoria_gmail?: string | null;
+                /** @description Minha Atividade do Google: grupos da ação (vírgula: qualquer um) */
+                atividade?: string | null;
+                /** @description Atividade do Google com um lugar consultado */
+                lugar_consultado?: boolean | null;
+                /** @description Google Fotos: lugares reconhecidos na imagem (vírgula: qualquer um) */
+                lugar_reconhecido?: string | null;
+                /** @description Google Fotos: com lugar reconhecido na imagem (palpite, não localização) */
+                com_lugar_reconhecido?: boolean | null;
+                /** @description Sem análise de texto ou com relevância < 2 (não aparece na Triagem) */
+                fora_da_triagem?: boolean;
+                /** @description Filtro por rosto: ids de buscas (vírgula: qualquer uma) */
+                rostos?: string | null;
+                /** @description Filtro por rosto: tem que ter cada um (ids de buscas) */
+                e_rostos?: string | null;
+                /** @description Só os itens que faltam nesta etapa da central de processamento */
+                pendente?: string | null;
+                /** @description Mesma mensagem em mais de uma fonte: ocultar (cada uma uma vez), só as duplicatas ou todas */
+                duplicatas?: string;
+                /** @description Filtro combinado: E/OU/NÃO entre blocos de filtros (JSON) */
+                combinado?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pastas"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     posicao_api_audios_posicao_get: {
         parameters: {
             query: {
@@ -30504,6 +30716,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -30642,6 +30856,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -33361,6 +33577,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -36670,6 +36888,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -36818,6 +37038,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -36972,6 +37194,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -37180,6 +37404,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -37323,6 +37549,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -37618,6 +37846,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
@@ -39511,6 +39741,8 @@ export interface operations {
                 fontes?: string | null;
                 /** @description individual,grupo,lid,… */
                 tipos?: string | null;
+                /** @description Pastas dentro das fontes, somadas a fontes (OU): <fonte>:<pasta> (com subpastas) ou <fonte>=<pasta> (só ela); vírgula entre entradas, cada uma com encodeURIComponent próprio */
+                pastas?: string | null;
                 /** @description Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente */
                 itens?: string | null;
                 /** @description Natureza: conversa,email,ligacao,arquivos,fotos,… */
