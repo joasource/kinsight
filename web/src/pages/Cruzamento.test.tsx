@@ -89,6 +89,8 @@ const ocorrencia = (id: number, fonte_id: number, conversa_id: number) => ({
 });
 
 function montar(c: TCruzamento, momentos = 0) {
+  // a coluna é a tela do telefone (a mesa do computador tem os testes em pages/cruzamento/)
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   vi.stubGlobal(
     "fetch",
     vi.fn(async (u: string | URL | Request) =>

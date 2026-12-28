@@ -13,15 +13,15 @@ import { dataHora, num } from "@/lib/format";
 import { emPacote, pacoteTemEmVolta } from "@/lib/pacote";
 import { APARELHO } from "@/lib/preferencias";
 
-type Tipo = "pico" | "silencio" | "apagadas";
+export type Tipo = "pico" | "silencio" | "apagadas";
 
 // Começa curto (é o último bloco da página) e cresce de 10 em 10. O teto é o do servidor (momento.py ``LIMITE_MOMENTOS``),
 // que ordena por força antes de cortar.
 const PRIMEIRAS = 5;
 const MAIS = 10;
-const LIMITE_SERVIDOR = 50;
+export const LIMITE_SERVIDOR = 50;
 
-const EXPLICA: Record<Tipo, string> = {
+export const EXPLICA: Record<Tipo, string> = {
   pico: "Dois ou mais aparelhos com muito mais atividade que o normal deles no mesmo intervalo de 10 minutos (normal = média daquele aparelho no mesmo dia da semana e hora).",
   silencio:
     "Dois ou mais aparelhos que vinham ativos e pararam juntos (com até 2 h de diferença) por mais tempo que o normal deles: troca de aparelho, de aplicativo ou de chip, ou todo mundo sumindo ao mesmo tempo.",
@@ -29,7 +29,7 @@ const EXPLICA: Record<Tipo, string> = {
     "Horas em que metade ou mais dos itens de um aparelho foram apagados. A extração não diz quando a mensagem foi apagada, só que foi: a hora é a do envio das mensagens apagadas.",
 };
 
-const ABRE: Record<Tipo, string> = {
+export const ABRE: Record<Tipo, string> = {
   pico: "Abre a conversa no primeiro item do pico",
   silencio: "Abre a conversa no último item antes da pausa",
   apagadas: "Abre a conversa no primeiro item apagado da hora",
@@ -63,8 +63,14 @@ export function urlMomento(m: MomentoForaDoPadrao): string {
   return `/analise?audio=${m.item_id}&rel=momento`;
 }
 
+export const CONSULTA_DOS_MOMENTOS = {
+  queryKey: ["momentos-fora-do-padrao"],
+  queryFn: () => api.get<MomentosForaDoPadrao>("/momento/fora-do-padrao"),
+  staleTime: 5 * 60_000,
+};
+
 export function Momentos() {
-  const q = useQuery({ queryKey: ["momentos-fora-do-padrao"], queryFn: () => api.get<MomentosForaDoPadrao>("/momento/fora-do-padrao"), staleTime: 5 * 60_000 });
+  const q = useQuery(CONSULTA_DOS_MOMENTOS);
   const [tipo, setTipo] = useState<Tipo>("pico");
   const [visiveis, setVisiveis] = useState(PRIMEIRAS);
   const d = q.data;

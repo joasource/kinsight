@@ -11,11 +11,12 @@ type Props = { lista: Dialogo[]; fontes: Fontes; par?: Par | null };
 
 const NADA_NO_PAR = "Nada em comum neste par.";
 
-const SO_NO_PERIODO =
+export const SO_NO_PERIODO =
   "Mensagens que só este lado tem, com data dentro do período que o outro aparelho também cobre. Só estas podem indicar apagamento, e não provam: a pessoa pode ter entrado no grupo depois, por exemplo.";
-const FORA_DO_PERIODO = "Mensagens que só este lado tem, fora do período que o outro aparelho cobre ou sem horário: a outra extração pode não alcançar a data.";
+export const FORA_DO_PERIODO =
+  "Mensagens que só este lado tem, fora do período que o outro aparelho cobre ou sem horário: a outra extração pode não alcançar a data.";
 
-function TabelaLados({ d, fontes, semSoNeste }: { d: Dialogo; fontes: Fontes; semSoNeste?: boolean }) {
+export function TabelaLados({ d, fontes, semSoNeste }: { d: Dialogo; fontes: Fontes; semSoNeste?: boolean }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-sm">
@@ -72,7 +73,7 @@ function TabelaLados({ d, fontes, semSoNeste }: { d: Dialogo; fontes: Fontes; se
   );
 }
 
-function VerJuntos({ d }: { d: Dialogo }) {
+export function VerJuntos({ d }: { d: Dialogo }) {
   if (emPacote()) return null;
   return (
     <Link className="chip border-accent/50 text-accent hover:brightness-125" to={`/conversas/${d.lados[0].id}?juntos=1`}>

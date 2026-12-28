@@ -25,7 +25,7 @@ export function casaNumero(n: NumeroCruzado, busca: string): boolean {
 }
 
 /** Em quantos aparelhos o número está; ``comConversa``: só os que têm conversa direta com ele. */
-function aparelhosDo(n: NumeroCruzado, fontes: Fontes, comConversa = false) {
+export function aparelhosDo(n: NumeroCruzado, fontes: Fontes, comConversa = false) {
   const ids = Object.entries(n.por_fonte)
     .filter(([, d]) => !comConversa || d.conversas.length)
     .map(([id]) => chaveAparelho(fontes, Number(id)));

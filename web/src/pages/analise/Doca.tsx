@@ -182,6 +182,33 @@ export function montarPadrao(api: DockviewApi, disposicao: Disposicao, titulo: (
   vis.api.setActive();
 }
 
+/** Disposição das mesas de cruzamento: filtros em coluna à esquerda, as visões no centro e o detalhe embaixo
+ * (horizontal) ou à direita (vertical). */
+export function montarTresPartes(
+  api: DockviewApi,
+  disposicao: Disposicao,
+  titulo: (id: string) => string,
+  grupos: Record<"esqA" | "esqB" | "vis" | "det", readonly string[]>,
+  P: { esq: number; esqA: number; detH: number; detV: number },
+) {
+  api.clear();
+  const grupo = criadorDeGrupo(api, titulo);
+  const vis = grupo(grupos.vis);
+  const det = grupo(grupos.det, { referenceGroup: vis, direction: disposicao === "vertical" ? "right" : "below" });
+  // A coluna da esquerda pega a altura toda: vai na borda da mesa, não ao lado de um grupo.
+  const esqA = grupo(grupos.esqA, { direction: "left" });
+  grupo(grupos.esqB, { referenceGroup: esqA, direction: "below" });
+
+  const { width: w, height: h } = api;
+  if (w > 0 && h > 0) {
+    esqA.api.setSize({ width: w * P.esq });
+    esqA.api.setSize({ height: h * P.esqA });
+    if (disposicao === "vertical") det.api.setSize({ width: w * (1 - P.esq) * P.detV });
+    else det.api.setSize({ height: h * P.detH });
+  }
+  vis.api.setActive();
+}
+
 export type EstadoMesa = {
   api: DockviewApi | null;
   /** Painéis à vista agora (aba ativa de um grupo que não está minimizado). */
@@ -198,8 +225,8 @@ export type EstadoMesa = {
 
 /** O que muda de uma página para outra: onde o arranjo é guardado e como se monta a disposição padrão. A Análise é o padrão. */
 export type OpcoesMesa<G> = {
-  arranjo?: "analise.layout" | "entre_casos.layout";
-  disposicao?: "analise.disposicao" | "entre_casos.disposicao";
+  arranjo?: "analise.layout" | "entre_casos.layout" | "cruzamento.layout";
+  disposicao?: "analise.disposicao" | "entre_casos.disposicao" | "cruzamento.disposicao";
   montar?: (api: DockviewApi, disposicao: Disposicao, titulo: (id: string) => string, grupos: G) => void;
 };
 

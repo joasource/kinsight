@@ -134,6 +134,9 @@ const CHAVES = {
   // Cruzamento entre casos no PC: a mesa com os mesmos painéis móveis da Análise, com arranjo próprio.
   "entre_casos.disposicao": { padrao: "horizontal" as Disposicao, valido: umDe(DISPOSICOES), onde: "aparelho" },
   "entre_casos.layout": { padrao: [] as readonly string[], valido: listaArranjo, onde: "aparelho" },
+  // Cruzamento de fontes no PC: a mesma mesa, com o arranjo dela.
+  "cruzamento.disposicao": { padrao: "horizontal" as Disposicao, valido: umDe(DISPOSICOES), onde: "aparelho" },
+  "cruzamento.layout": { padrao: [] as readonly string[], valido: listaArranjo, onde: "aparelho" },
   // Exportar (Caso portátil e Leitor): a última pasta de destino escolhida na hora de gerar ("" = o padrão do caso).
   "exportar.pasta": { padrao: "" as string, valido: (v: unknown) => typeof v === "string" && v.length <= 1000, onde: "aparelho" },
   // Cabeçalho (barra de filtros + barra da Análise) recolhido numa linha fina, para dar espaço às regiões.
