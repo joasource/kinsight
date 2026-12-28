@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
+from kinsight.auth import esquecer_caso
 from kinsight.config import Config
 from kinsight.db import audit, connect, copia_seguranca, get_meta, init_db, init_instancia, now_iso, set_meta
 
@@ -414,6 +415,7 @@ def criar_caso_para_pacote(
 def descartar_caso_novo(inst: sqlite3.Connection, caso: Caso) -> None:
     """Desfaz ``criar_caso_para_pacote`` quando a importação nem chegou a começar (pasta só com o banco)."""
     inst.execute("DELETE FROM casos WHERE id = ?", (caso.id,))
+    esquecer_caso(inst, caso.slug)
     inst.commit()
     if caso.pasta.is_dir() and all(p.name.startswith(ARQUIVO_DB) for p in caso.pasta.iterdir()):
         for p in caso.pasta.iterdir():

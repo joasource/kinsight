@@ -6427,6 +6427,20 @@
         "title": "AuditoriaContada",
         "type": "object"
       },
+      "Autorizacao": {
+        "properties": {
+          "texto": {
+            "maxLength": 2000,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "title": "Autorizacao",
+        "type": "object"
+      },
       "Avaliacao": {
         "properties": {
           "completa": {
@@ -8918,6 +8932,34 @@
         "title": "CasoDoPacote",
         "type": "object"
       },
+      "CasoDoPainel": {
+        "properties": {
+          "autorizacao": {
+            "enum": [
+              "registrada",
+              "falta",
+              "indisponivel"
+            ],
+            "title": "Autorizacao",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "nome",
+          "autorizacao"
+        ],
+        "title": "CasoDoPainel",
+        "type": "object"
+      },
       "CasoSelecionado": {
         "description": "O caso selecionado, com a configuração e o esquema JSON do formulário dela.",
         "properties": {
@@ -9367,6 +9409,24 @@
           "escolhido"
         ],
         "title": "ChavePixRede",
+        "type": "object"
+      },
+      "ChaveToken": {
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "chave"
+        ],
+        "title": "ChaveToken",
         "type": "object"
       },
       "Citacao": {
@@ -17362,6 +17422,40 @@
         "title": "DocumentoDaSugestao",
         "type": "object"
       },
+      "DonoToken": {
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "papel": {
+            "enum": [
+              "admin",
+              "usuario"
+            ],
+            "title": "Papel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "nome",
+          "papel"
+        ],
+        "title": "DonoToken",
+        "type": "object"
+      },
       "DossieDetalhe": {
         "description": "O dossiê da conversa; sem dossiê gerado, só ``conversa`` e ``dossie: null``.",
         "properties": {
@@ -18070,6 +18164,87 @@
           "campos"
         ],
         "title": "EdicaoLinha",
+        "type": "object"
+      },
+      "EdicaoToken": {
+        "properties": {
+          "casos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casos"
+          },
+          "dias": {
+            "anyOf": [
+              {
+                "maximum": 36500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "permissoes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissoes"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          }
+        },
+        "title": "EdicaoToken",
         "type": "object"
       },
       "EditaUsuario": {
@@ -35854,6 +36029,36 @@
         "title": "MboxGoogle",
         "type": "object"
       },
+      "McpEstado": {
+        "properties": {
+          "allow_remote": {
+            "title": "Allow Remote",
+            "type": "boolean"
+          },
+          "habilitado": {
+            "title": "Habilitado",
+            "type": "boolean"
+          },
+          "suspensos_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspensos Em"
+          }
+        },
+        "required": [
+          "habilitado",
+          "allow_remote",
+          "suspensos_em"
+        ],
+        "title": "McpEstado",
+        "type": "object"
+      },
       "MedidaJanela": {
         "properties": {
           "carga_s": {
@@ -39720,6 +39925,84 @@
         "title": "NovoPerfil",
         "type": "object"
       },
+      "NovoToken": {
+        "properties": {
+          "casos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casos"
+          },
+          "dias": {
+            "anyOf": [
+              {
+                "maximum": 36500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 90,
+            "description": "None = sem validade.",
+            "title": "Dias"
+          },
+          "nome": {
+            "maxLength": 100,
+            "title": "Nome",
+            "type": "string"
+          },
+          "permissoes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Permissoes"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          },
+          "tipo": {
+            "default": "limitado",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "usuario": {
+            "title": "Usuario",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usuario",
+          "nome"
+        ],
+        "title": "NovoToken",
+        "type": "object"
+      },
       "NovoUsuario": {
         "properties": {
           "login": {
@@ -42242,6 +42525,50 @@
         "title": "PainelTempo",
         "type": "object"
       },
+      "PainelTokens": {
+        "properties": {
+          "casos": {
+            "items": {
+              "$ref": "#/components/schemas/CasoDoPainel"
+            },
+            "title": "Casos",
+            "type": "array"
+          },
+          "mcp": {
+            "$ref": "#/components/schemas/McpEstado"
+          },
+          "permissoes": {
+            "items": {
+              "$ref": "#/components/schemas/PermissaoToken"
+            },
+            "title": "Permissoes",
+            "type": "array"
+          },
+          "tokens": {
+            "items": {
+              "$ref": "#/components/schemas/TokenAcesso"
+            },
+            "title": "Tokens",
+            "type": "array"
+          },
+          "usuarios": {
+            "items": {
+              "$ref": "#/components/schemas/DonoToken"
+            },
+            "title": "Usuarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mcp",
+          "permissoes",
+          "usuarios",
+          "casos",
+          "tokens"
+        ],
+        "title": "PainelTokens",
+        "type": "object"
+      },
       "PainelVisao": {
         "properties": {
           "atividade": {
@@ -43465,6 +43792,19 @@
         "title": "PastaArquivos",
         "type": "object"
       },
+      "Pausa": {
+        "properties": {
+          "pausar": {
+            "title": "Pausar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pausar"
+        ],
+        "title": "Pausa",
+        "type": "object"
+      },
       "PdfHashes": {
         "properties": {
           "hashes": {
@@ -44364,6 +44704,24 @@
           "ultimo"
         ],
         "title": "PeriodoRede",
+        "type": "object"
+      },
+      "PermissaoToken": {
+        "properties": {
+          "chave": {
+            "title": "Chave",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chave",
+          "nome"
+        ],
+        "title": "PermissaoToken",
         "type": "object"
       },
       "PessoaDossie": {
@@ -56999,6 +57357,19 @@
         "title": "Sugestoes",
         "type": "object"
       },
+      "Suspensao": {
+        "properties": {
+          "suspender": {
+            "title": "Suspender",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "suspender"
+        ],
+        "title": "Suspensao",
+        "type": "object"
+      },
       "TabelaDados": {
         "properties": {
           "colunas": {
@@ -58254,6 +58625,153 @@
         "title": "TitularFonte",
         "type": "object"
       },
+      "TokenAcesso": {
+        "properties": {
+          "admin": {
+            "title": "Admin",
+            "type": "boolean"
+          },
+          "casos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casos"
+          },
+          "casos_do_dono": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Casos Do Dono",
+            "type": "array"
+          },
+          "casos_efetivos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Casos Efetivos",
+            "type": "array"
+          },
+          "criado_em": {
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "criado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criado Por"
+          },
+          "estado": {
+            "enum": [
+              "ativo",
+              "pausado",
+              "suspenso",
+              "expirado",
+              "dono_inativo",
+              "revogado"
+            ],
+            "title": "Estado",
+            "type": "string"
+          },
+          "expira_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expira Em"
+          },
+          "final": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "pausado": {
+            "title": "Pausado",
+            "type": "boolean"
+          },
+          "permissoes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissoes",
+            "type": "array"
+          },
+          "tipo": {
+            "enum": [
+              "admin",
+              "limitado"
+            ],
+            "title": "Tipo",
+            "type": "string"
+          },
+          "ultimo_uso_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Uso Em"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "nome",
+          "tipo",
+          "admin",
+          "casos",
+          "casos_efetivos",
+          "casos_do_dono",
+          "permissoes",
+          "criado_em",
+          "criado_por",
+          "expira_em",
+          "ultimo_uso_em",
+          "final",
+          "estado",
+          "pausado"
+        ],
+        "title": "TokenAcesso",
+        "type": "object"
+      },
       "TotaisComparacao": {
         "properties": {
           "chamadas": {
@@ -59069,6 +59587,23 @@
         "title": "TriagemLote",
         "type": "object"
       },
+      "TrocaChave": {
+        "properties": {
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          }
+        },
+        "title": "TrocaChave",
+        "type": "object"
+      },
       "TrocaDeArquivo": {
         "properties": {
           "antigo": {
@@ -59590,6 +60125,85 @@
           "modelos"
         ],
         "title": "UsoIa",
+        "type": "object"
+      },
+      "UsoToken": {
+        "properties": {
+          "caso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caso"
+          },
+          "caso_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caso Nome"
+          },
+          "ferramenta": {
+            "title": "Ferramenta",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "n_itens": {
+            "title": "N Itens",
+            "type": "integer"
+          },
+          "recusado": {
+            "title": "Recusado",
+            "type": "boolean"
+          },
+          "token_id": {
+            "title": "Token Id",
+            "type": "integer"
+          },
+          "token_nome": {
+            "title": "Token Nome",
+            "type": "string"
+          },
+          "ts": {
+            "title": "Ts",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ts",
+          "token_id",
+          "token_nome",
+          "caso",
+          "caso_nome",
+          "ferramenta",
+          "n_itens",
+          "recusado",
+          "motivo"
+        ],
+        "title": "UsoToken",
         "type": "object"
       },
       "Usuario": {
@@ -106076,6 +106690,431 @@
         "summary": "Eventos",
         "tags": [
           "tarefas"
+        ]
+      }
+    },
+    "/api/tokens": {
+      "get": {
+        "operationId": "painel_api_tokens_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PainelTokens"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Painel",
+        "tags": [
+          "tokens"
+        ]
+      },
+      "post": {
+        "operationId": "criar_api_tokens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChaveToken"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Criar",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/casos/{slug}/autorizacao": {
+      "post": {
+        "operationId": "autorizar_api_tokens_casos__slug__autorizacao_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Autorizacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Autorizar",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/suspender": {
+      "post": {
+        "operationId": "suspender_api_tokens_suspender_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Suspensao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Suspender",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/uso": {
+      "get": {
+        "operationId": "uso_api_tokens_uso_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Token"
+            }
+          },
+          {
+            "in": "query",
+            "name": "recusados",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Recusados",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsoToken"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Uso",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/{token_id}": {
+      "patch": {
+        "operationId": "editar_api_tokens__token_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdicaoToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/{token_id}/pausar": {
+      "post": {
+        "operationId": "pausar_api_tokens__token_id__pausar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pausa"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pausar",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/{token_id}/revogar": {
+      "post": {
+        "operationId": "revogar_api_tokens__token_id__revogar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revogar",
+        "tags": [
+          "tokens"
+        ]
+      }
+    },
+    "/api/tokens/{token_id}/trocar-chave": {
+      "post": {
+        "operationId": "trocar_api_tokens__token_id__trocar_chave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrocaChave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChaveToken"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trocar",
+        "tags": [
+          "tokens"
         ]
       }
     },

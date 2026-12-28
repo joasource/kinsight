@@ -34,13 +34,32 @@ CREATE TABLE IF NOT EXISTS tokens_acesso (
     usuario_id   INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     nome         TEXT NOT NULL,
     token_hash   TEXT NOT NULL UNIQUE,
-    casos        TEXT,                -- JSON com os slugs permitidos; NULL = todos os que o usuário enxerga
+    casos        TEXT,                -- JSON com os slugs permitidos; NULL = todos os que o usuário enxerga; [] = nenhum
     criado_em    TEXT NOT NULL,
     criado_por   TEXT,
     expira_em    TEXT,
     ultimo_uso_em TEXT,
-    revogado_em  TEXT
+    revogado_em  TEXT,
+    tipo         TEXT NOT NULL DEFAULT 'limitado',  -- admin (tudo, em todos os casos) | limitado
+    permissoes   TEXT,                -- JSON; NULL = token anterior à v5: todas menos "cruzar"
+    pausado_em   TEXT,
+    final        TEXT                 -- 4 últimos caracteres da chave, para reconhecer; NULL nos antigos
 );
+
+-- O que cada token fez pelo MCP: só o quê e quanto, sem conteúdo nem parâmetros de busca (esses ficam na
+-- auditoria do caso).
+CREATE TABLE IF NOT EXISTS tokens_uso (
+    id         INTEGER PRIMARY KEY,
+    token_id   INTEGER NOT NULL REFERENCES tokens_acesso(id) ON DELETE CASCADE,
+    ts         TEXT NOT NULL,
+    caso       TEXT,                  -- slug; NULL em listar_casos ou se o caso pedido não existe
+    ferramenta TEXT NOT NULL,
+    n_itens    INTEGER NOT NULL DEFAULT 0,
+    recusado   INTEGER NOT NULL DEFAULT 0,
+    motivo     TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_tokens_uso_ts ON tokens_uso(ts);
+CREATE INDEX IF NOT EXISTS ix_tokens_uso_token ON tokens_uso(token_id, id);
 
 -- Casos: cada um com seu banco em <pasta>/caso.db.
 CREATE TABLE IF NOT EXISTS casos (

@@ -5740,6 +5740,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Painel */
+        get: operations["painel_api_tokens_get"];
+        put?: never;
+        /** Criar */
+        post: operations["criar_api_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/casos/{slug}/autorizacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autorizar */
+        post: operations["autorizar_api_tokens_casos__slug__autorizacao_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/suspender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suspender */
+        post: operations["suspender_api_tokens_suspender_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/uso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uso */
+        get: operations["uso_api_tokens_uso_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Editar */
+        patch: operations["editar_api_tokens__token_id__patch"];
+        trace?: never;
+    };
+    "/api/tokens/{token_id}/pausar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pausar */
+        post: operations["pausar_api_tokens__token_id__pausar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/{token_id}/revogar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revogar */
+        post: operations["revogar_api_tokens__token_id__revogar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/{token_id}/trocar-chave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trocar */
+        post: operations["trocar_api_tokens__token_id__trocar_chave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transcricao": {
         parameters: {
             query?: never;
@@ -7966,6 +8103,11 @@ export interface components {
             /** Registros */
             registros: number;
         };
+        /** Autorizacao */
+        Autorizacao: {
+            /** Texto */
+            texto: string;
+        };
         /** Avaliacao */
         Avaliacao: {
             /** Completa */
@@ -8710,6 +8852,18 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** CasoDoPainel */
+        CasoDoPainel: {
+            /**
+             * Autorizacao
+             * @enum {string}
+             */
+            autorizacao: "registrada" | "falta" | "indisponivel";
+            /** Nome */
+            nome: string;
+            /** Slug */
+            slug: string;
+        };
         /**
          * CasoSelecionado
          * @description O caso selecionado, com a configuração e o esquema JSON do formulário dela.
@@ -8888,6 +9042,13 @@ export interface components {
             nome: string | null;
             /** Status */
             status: string | null;
+        };
+        /** ChaveToken */
+        ChaveToken: {
+            /** Chave */
+            chave: string;
+            /** Id */
+            id: number;
         };
         /** Citacao */
         Citacao: {
@@ -11058,6 +11219,18 @@ export interface components {
             /** Ts Local */
             ts_local: string | null;
         };
+        /** DonoToken */
+        DonoToken: {
+            /** Login */
+            login: string;
+            /** Nome */
+            nome: string | null;
+            /**
+             * Papel
+             * @enum {string}
+             */
+            papel: "admin" | "usuario";
+        };
         /**
          * DossieDetalhe
          * @description O dossiê da conversa; sem dossiê gerado, só ``conversa`` e ``dossie: null``.
@@ -11265,6 +11438,21 @@ export interface components {
              * @default false
              */
             sem_rastro: boolean;
+        };
+        /** EdicaoToken */
+        EdicaoToken: {
+            /** Casos */
+            casos?: string[] | null;
+            /** Dias */
+            dias?: number | null;
+            /** Nome */
+            nome?: string | null;
+            /** Permissoes */
+            permissoes?: string[] | null;
+            /** Senha */
+            senha?: string | null;
+            /** Tipo */
+            tipo?: string | null;
         };
         /** EditaUsuario */
         EditaUsuario: {
@@ -16366,6 +16554,15 @@ export interface components {
             /** Sha512 */
             sha512: string | null;
         };
+        /** McpEstado */
+        McpEstado: {
+            /** Allow Remote */
+            allow_remote: boolean;
+            /** Habilitado */
+            habilitado: boolean;
+            /** Suspensos Em */
+            suspensos_em: string | null;
+        };
         /** MedidaJanela */
         MedidaJanela: {
             /** Carga S */
@@ -17470,6 +17667,30 @@ export interface components {
             /** Nome */
             nome?: string | null;
         };
+        /** NovoToken */
+        NovoToken: {
+            /** Casos */
+            casos?: string[] | null;
+            /**
+             * Dias
+             * @description None = sem validade.
+             * @default 90
+             */
+            dias: number | null;
+            /** Nome */
+            nome: string;
+            /** Permissoes */
+            permissoes?: string[] | null;
+            /** Senha */
+            senha?: string | null;
+            /**
+             * Tipo
+             * @default limitado
+             */
+            tipo: string;
+            /** Usuario */
+            usuario: string;
+        };
         /** NovoUsuario */
         NovoUsuario: {
             /** Login */
@@ -18206,6 +18427,18 @@ export interface components {
             /** Picos */
             picos: components["schemas"]["Pico"][];
         };
+        /** PainelTokens */
+        PainelTokens: {
+            /** Casos */
+            casos: components["schemas"]["CasoDoPainel"][];
+            mcp: components["schemas"]["McpEstado"];
+            /** Permissoes */
+            permissoes: components["schemas"]["PermissaoToken"][];
+            /** Tokens */
+            tokens: components["schemas"]["TokenAcesso"][];
+            /** Usuarios */
+            usuarios: components["schemas"]["DonoToken"][];
+        };
         /** PainelVisao */
         PainelVisao: {
             /** Atividade */
@@ -18631,6 +18864,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Pausa */
+        Pausa: {
+            /** Pausar */
+            pausar: boolean;
+        };
         /** PdfHashes */
         PdfHashes: {
             /** Hashes */
@@ -18870,6 +19108,13 @@ export interface components {
             primeiro: string | null;
             /** Ultimo */
             ultimo: string | null;
+        };
+        /** PermissaoToken */
+        PermissaoToken: {
+            /** Chave */
+            chave: string;
+            /** Nome */
+            nome: string;
         };
         /** PessoaDossie */
         PessoaDossie: {
@@ -22764,6 +23009,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Suspensao */
+        Suspensao: {
+            /** Suspender */
+            suspender: boolean;
+        };
         /** TabelaDados */
         TabelaDados: {
             /** Colunas */
@@ -23109,6 +23359,47 @@ export interface components {
             /** Telefone */
             telefone: string | null;
         };
+        /** TokenAcesso */
+        TokenAcesso: {
+            /** Admin */
+            admin: boolean;
+            /** Casos */
+            casos: string[] | null;
+            /** Casos Do Dono */
+            casos_do_dono: string[];
+            /** Casos Efetivos */
+            casos_efetivos: string[];
+            /** Criado Em */
+            criado_em: string;
+            /** Criado Por */
+            criado_por: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "ativo" | "pausado" | "suspenso" | "expirado" | "dono_inativo" | "revogado";
+            /** Expira Em */
+            expira_em: string | null;
+            /** Final */
+            final: string | null;
+            /** Id */
+            id: number;
+            /** Login */
+            login: string;
+            /** Nome */
+            nome: string;
+            /** Pausado */
+            pausado: boolean;
+            /** Permissoes */
+            permissoes: string[];
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "admin" | "limitado";
+            /** Ultimo Uso Em */
+            ultimo_uso_em: string | null;
+        };
         /** TotaisComparacao */
         TotaisComparacao: {
             /** Chamadas */
@@ -23347,6 +23638,11 @@ export interface components {
              */
             relevancia?: number | null;
         };
+        /** TrocaChave */
+        TrocaChave: {
+            /** Senha */
+            senha?: string | null;
+        };
         /** TrocaDeArquivo */
         TrocaDeArquivo: {
             /** Antigo */
@@ -23493,6 +23789,29 @@ export interface components {
             tokens_entrada: number;
             /** Tokens Saida */
             tokens_saida: number;
+        };
+        /** UsoToken */
+        UsoToken: {
+            /** Caso */
+            caso: string | null;
+            /** Caso Nome */
+            caso_nome: string | null;
+            /** Ferramenta */
+            ferramenta: string;
+            /** Id */
+            id: number;
+            /** Motivo */
+            motivo: string | null;
+            /** N Itens */
+            n_itens: number;
+            /** Recusado */
+            recusado: boolean;
+            /** Token Id */
+            token_id: number;
+            /** Token Nome */
+            token_nome: string;
+            /** Ts */
+            ts: string;
         };
         /** Usuario */
         Usuario: {
@@ -38196,6 +38515,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    painel_api_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PainelTokens"];
+                };
+            };
+        };
+    };
+    criar_api_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaveToken"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    autorizar_api_tokens_casos__slug__autorizacao_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Autorizacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suspender_api_tokens_suspender_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Suspensao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uso_api_tokens_uso_get: {
+        parameters: {
+            query?: {
+                token?: number | null;
+                recusados?: boolean;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsoToken"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    editar_api_tokens__token_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdicaoToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pausar_api_tokens__token_id__pausar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pausa"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revogar_api_tokens__token_id__revogar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trocar_api_tokens__token_id__trocar_chave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrocaChave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaveToken"];
                 };
             };
             /** @description Validation Error */

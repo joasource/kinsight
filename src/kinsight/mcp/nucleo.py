@@ -6,7 +6,14 @@ import json
 import sqlite3
 from dataclasses import dataclass
 
-from kinsight.auth import casos_do_token, nivel_acesso
+from kinsight.auth import (
+    PERMISSOES_TOKEN,
+    casos_do_token,
+    nivel_acesso,
+    permissoes_do_token,
+    registrar_uso,
+    token_e_admin,
+)
 from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, obter_caso
 from kinsight.config import Config
 from kinsight.db import audit
@@ -14,6 +21,30 @@ from kinsight.mcp.barreira import Recusa, conferir_envio_externo
 from kinsight.rede.montagem import impressao_atual, reancorar
 
 LIMITE_IDS_AUDITADOS = 500
+
+# Que permissão cada ferramenta pede do token limitado (None: nenhuma). Ferramenta fora do mapa é recusada: uma
+# nova só passa a valer para token limitado quando alguém disser a que permissão pertence.
+PERMISSAO_DA_FERRAMENTA: dict[str, str | None] = {
+    "listar_casos": None,
+    "painel_caso": "ler",
+    "listar_conversas": "ler",
+    "buscar_itens": "ler",
+    "ler_conversa": "ler",
+    "ler_item": "ler",
+    "listar_pessoas": "ler",
+    "listar_fotos_perfil": "imagens",
+    "ler_foto_perfil": "imagens",
+    "listar_quadros_video": "imagens",
+    "ler_imagem": "imagens",
+    "rede_vinculos": "rede",
+    "rede_caminho": "rede",
+    "listar_identificadores": "rede",
+    "resumo_analise": "rede",
+    "listar_fatos": "rede",
+    "ler_dossie": "rede",
+    "listar_vozes": "biometria",
+    "listar_rostos": "biometria",
+}
 
 
 class ErroFerramenta(Exception):
@@ -39,13 +70,20 @@ class Contexto:
     def quem(self) -> str:
         return self.usuario["login"]
 
+    @property
+    def admin(self) -> bool:
+        return token_e_admin(self.usuario, self.token)
+
+    def pode(self, permissao: str) -> bool:
+        return self.admin or permissao in permissoes_do_token(self.token)
+
     def detalhes(self, **extra) -> str:
         return json.dumps({"token": self.token["id"], "token_nome": self.token["nome"], **extra}, ensure_ascii=False)
 
 
 def caso_do_token(ctx: Contexto, slug: str) -> Caso:
     """O caso, se o token o alcança e o usuário o enxerga; senão "não encontrado" (não revela que ele existe)."""
-    escopo = casos_do_token(ctx.token)
+    escopo = None if ctx.admin else casos_do_token(ctx.token)
     try:
         caso = obter_caso(ctx.inst, slug)
     except CasoErro:
@@ -53,6 +91,22 @@ def caso_do_token(ctx: Contexto, slug: str) -> Caso:
     if (escopo is not None and slug not in escopo) or nivel_acesso(ctx.inst, ctx.usuario, caso.id) is None:
         raise Recusa(f"Caso não encontrado: {slug}")
     return caso
+
+
+def conferir_permissao(ctx: Contexto, ferramenta: str, params: dict) -> None:
+    """O token limitado tem a permissão da ferramenta e das opções pedidas? (o admin pode tudo)."""
+    if ctx.admin:
+        return
+    if ferramenta not in PERMISSAO_DA_FERRAMENTA:
+        raise Recusa(f"Este token não tem permissão para usar {ferramenta}.")
+    pedidas = [PERMISSAO_DA_FERRAMENTA[ferramenta]]
+    if params.get("incluir_sugestoes"):
+        pedidas.append("sugestoes")
+    if params.get("voz") is not None or params.get("rosto") is not None:
+        pedidas.append("biometria")  # filtrar por grupo já revela quem tem a voz ou o rosto
+    for p in pedidas:
+        if p is not None and not ctx.pode(p):
+            raise Recusa(f"Este token não tem a permissão “{PERMISSOES_TOKEN[p]}”.")
 
 
 class SessaoCaso:
@@ -69,35 +123,46 @@ class SessaoCaso:
         self._truncado = False
         self._bytes_imagem: int | None = None
 
+    @property
+    def biometria(self) -> bool:
+        """O token vê vozes e rostos? Sem isso as saídas de itens não os trazem."""
+        return self.ctx.pode("biometria")
+
+    def _recusar(self, conn: sqlite3.Connection, motivo_audit: str, motivo_uso: str, caso: str | None) -> None:
+        audit(
+            conn,
+            self.ctx.quem,
+            "mcp_recusado",
+            self.slug,
+            self.ctx.detalhes(ferramenta=self.ferramenta, motivo=motivo_audit),
+            self.ctx.ip,
+        )
+        registrar_uso(self.ctx.inst, self.ctx.token["id"], caso, self.ferramenta, motivo=motivo_uso)
+
     def __enter__(self) -> SessaoCaso:
         try:
             self.caso = caso_do_token(self.ctx, self.slug)
         except Recusa as e:
-            audit(
-                self.ctx.inst,
-                self.ctx.quem,
-                "mcp_recusado",
-                self.slug,
-                self.ctx.detalhes(ferramenta=self.ferramenta, motivo=str(e)),
-                self.ctx.ip,
-            )
+            # o slug vem do cliente: só entra no registro de uso se for de um caso que existe
+            existe = self.ctx.inst.execute("SELECT 1 FROM casos WHERE slug=?", (self.slug,)).fetchone()
+            self._recusar(self.ctx.inst, str(e), "Caso fora do alcance do token", self.slug if existe else None)
+            raise
+        try:
+            conferir_permissao(self.ctx, self.ferramenta, self.params)
+        except Recusa as e:
+            self._recusar(self.ctx.inst, str(e), str(e), self.slug)
             raise
         try:
             self.conn = abrir_caso(self.caso)
-        except CasoErro as e:
-            raise Recusa(str(e)) from None
+        except CasoErro:
+            motivo = "Caso indisponível (pasta movida, disco desconectado ou mudança de pasta em andamento)."
+            registrar_uso(self.ctx.inst, self.ctx.token["id"], self.slug, self.ferramenta, motivo=motivo)
+            raise Recusa(motivo) from None
         self.cc = ler_config(self.conn, self.caso.nome)
         try:
             conferir_envio_externo(self.ctx.cfg, self.cc)
         except Recusa as e:
-            audit(
-                self.conn,
-                self.ctx.quem,
-                "mcp_recusado",
-                self.slug,
-                self.ctx.detalhes(ferramenta=self.ferramenta, motivo=str(e)),
-                self.ctx.ip,
-            )
+            self._recusar(self.conn, str(e), str(e), self.slug)
             self.conn.close()
             raise
         return self
@@ -139,6 +204,7 @@ class SessaoCaso:
                 )
                 # a auditoria muda o banco sem mudar a rede: sem isto toda chamada remontava a rede (dezenas de s)
                 reancorar(self.conn, antes)
+                registrar_uso(self.ctx.inst, self.ctx.token["id"], self.slug, self.ferramenta, len(self._ids))
         finally:
             if self.conn is not None:
                 self.conn.close()

@@ -31,10 +31,32 @@ Todo item traz `#id`, SHA-256, origem no relatório de extração e anexos com S
 ## Segurança
 
 1. **Três liberações**: `mcp.habilitado` e `mcp.allow_remote` no `config.yaml` e a autorização para LLM externo registrada no caso. Falta uma, nada é devolvido.
-2. **Token pessoal** (`Authorization: Bearer kst_…`), nunca cookie. Só o hash fica no banco. O token nunca vale mais que o usuário: o acesso ao caso é recalculado a cada chamada; usuário desativado ou token revogado perde o acesso na hora. Token de administrador precisa limitar os casos.
+2. **Token pessoal** (`Authorization: Bearer kst_…`), nunca cookie. Só o hash fica no banco. O token nunca vale mais que o usuário: o acesso ao caso é recalculado a cada chamada; usuário desativado, token pausado, suspenso, revogado ou vencido perde o acesso na hora. Detalhes em [Tokens](#tokens).
 3. **Auditoria** no caso: `mcp_<ferramenta>` com token, parâmetros, números dos itens devolvidos e tamanho; `mcp_recusado` com o motivo.
 4. **Túnel**: com `aceitar_via_tunel: true` (padrão), o `/mcp` atende pelo Cloudflare, sempre exigindo o token. Se o túnel usa Cloudflare Access, é preciso uma regra de bypass (ou service token) só para o caminho `/mcp`, senão o login interativo barra o Claude.
 5. Limites: 60 mil caracteres por resposta (`mcp.max_caracteres`), 50 resultados por busca, 500 itens por página de conversa, imagens sempre reencodadas em JPEG dentro de `mcp.max_bytes_imagem` (padrão 1,5 MB) e `mcp.max_lado_imagem` (padrão 2048 px). Na auditoria, ferramentas de imagem registram também `bytes_imagem`.
+
+## Tokens
+
+Geridos em **Administração › Tokens** (só administradores) ou por `kinsight usuario token`.
+
+| Tipo | Alcança |
+|---|---|
+| **admin** | Tudo, em todos os casos, inclusive casos e ferramentas criados depois. Só de usuário administrador; se o dono deixar de ser, vale o acesso que ele tem, sem os privilégios de token admin |
+| **limitado** | Os casos marcados e as permissões marcadas. De usuário comum pode ser "todos os que o dono enxerga"; de administrador exige a lista. Lista vazia é nenhum caso |
+
+| Permissão | Ferramentas |
+|---|---|
+| `ler` | `painel_caso`, `listar_conversas`, `buscar_itens`, `ler_conversa`, `ler_item`, `listar_pessoas` |
+| `imagens` | `listar_fotos_perfil`, `ler_foto_perfil`, `listar_quadros_video`, `ler_imagem` |
+| `rede` | `rede_vinculos`, `rede_caminho`, `listar_identificadores`, `resumo_analise`, `listar_fatos`, `ler_dossie` |
+| `biometria` | `listar_vozes`, `listar_rostos`, os filtros `voz=`/`rosto=` e as linhas de voz e de rosto nos itens (sem ela, os itens saem sem essas linhas) |
+| `sugestoes` | `incluir_sugestoes=true` em qualquer ferramenta |
+| `cruzar` | Ainda sem ferramenta; a escolha fica guardada |
+
+`listar_casos` não pede permissão. O mapa está em `mcp/nucleo.py` (`PERMISSAO_DA_FERRAMENTA`): ferramenta fora dele é recusada ao token limitado, e um teste cobra que toda ferramenta registrada esteja nele. Token criado antes da instância v5 é limitado com todas as permissões menos `cruzar`.
+
+O token admin **continua sujeito às três liberações** acima. Mudar casos, permissões, tipo ou validade não troca a chave. Criar, promover, editar ou trocar a chave de um token admin pela tela pede a senha. Cada chamada e cada recusa ficam em `tokens_uso` (quando, caso, ferramenta, número de itens e motivo; nunca o conteúdo nem os parâmetros), além da auditoria do caso.
 
 ## Como ligar
 
@@ -61,7 +83,7 @@ claude mcp add --transport http kinsight http://127.0.0.1:8765/mcp --header "Aut
 { "mcpServers": { "kinsight": { "command": "kinsight", "args": ["mcp"], "env": { "KINSIGHT_MCP_TOKEN": "kst_..." } } } }
 ```
 
-Gerenciar: `kinsight usuario token listar` e `kinsight usuario token revogar ID`.
+Para um token que alcança tudo, troque `--casos …` por `--admin`. Gerenciar: Administração › Tokens, ou `kinsight usuario token listar | editar | pausar | retomar | trocar-chave | revogar ID`.
 
 ## Desenho
 

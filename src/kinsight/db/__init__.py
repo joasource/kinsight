@@ -7,6 +7,7 @@ Há dois tipos de banco:
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -14,7 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 SCHEMA_VERSION = 47  # banco do caso
-INSTANCIA_VERSION = 4  # banco da instância (v3: preferencias; v4: tokens_acesso do MCP)
+INSTANCIA_VERSION = 5  # banco da instância (v3: preferencias; v4: tokens_acesso do MCP; v5: controle de tokens)
 _SCHEMA = Path(__file__).with_name("schema.sql")
 _INSTANCIA = Path(__file__).with_name("instancia.sql")
 
@@ -92,10 +93,42 @@ def init_instancia(conn: sqlite3.Connection) -> None:
     version = _versao(conn, INSTANCIA_VERSION)
     if version == INSTANCIA_VERSION:
         return
+    if 0 < version < 5:
+        _copiar_instancia(conn, version)
     conn.executescript(_INSTANCIA.read_text(encoding="utf-8"))
     if version == 1:
         _instancia_v1_para_v2(conn)
+    if 0 < version < 5:
+        _instancia_tokens_v5(conn)
     conn.execute(f"PRAGMA user_version = {INSTANCIA_VERSION}")
+    conn.commit()
+
+
+def _copiar_instancia(conn: sqlite3.Connection, versao: int) -> None:
+    """Cópia ao lado antes de migrar, como no caso. Só o dono lê: o banco tem os hashes de senha e de token."""
+    caminho = caminho_do_banco(conn)
+    if caminho is None:
+        return
+    destino = caminho.with_name(f"{caminho.stem}.v{versao}-{datetime.now():%Y%m%d-%H%M%S}.bak")
+    os.close(os.open(destino, os.O_WRONLY | os.O_CREAT, 0o600))  # já nasce fechada, antes de ter conteúdo
+    copia_seguranca(conn, destino)
+
+
+def _instancia_tokens_v5(conn: sqlite3.Connection) -> None:
+    """Colunas novas de tokens_acesso (antes da v4 a tabela nem existia e já nasce completa do instancia.sql).
+
+    Os tokens antigos ficam "limitado" e sem lista de permissões, isto é, fazendo o que já faziam."""
+    conn.commit()
+    conn.execute("BEGIN IMMEDIATE")  # servidor e CLI podem abrir juntos: um só acrescenta
+    existentes = {r[1] for r in conn.execute("PRAGMA table_info(tokens_acesso)")}
+    for coluna, tipo in (
+        ("tipo", "TEXT NOT NULL DEFAULT 'limitado'"),
+        ("permissoes", "TEXT"),
+        ("pausado_em", "TEXT"),
+        ("final", "TEXT"),
+    ):
+        if coluna not in existentes:
+            conn.execute(f"ALTER TABLE tokens_acesso ADD COLUMN {coluna} {tipo}")
     conn.commit()
 
 

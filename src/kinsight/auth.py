@@ -12,7 +12,7 @@ from datetime import UTC, datetime, timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
-from kinsight.db import now_iso
+from kinsight.db import get_meta, now_iso, set_meta
 
 PAPEIS = ("admin", "usuario")  # admin acessa todos os casos; usuario, só os de acessos_caso
 NIVEIS = ("leitura", "escrita")
@@ -177,6 +177,19 @@ def editar_usuario(
         if campo in mud:
             conn.execute(f"UPDATE usuarios SET {campo}=? WHERE id=?", (mud[campo][1], uid))
     if mud.get("papel", [None, None])[1] == "admin":
+        # Token limitado sem lista era "os casos que o usuário enxerga": congela os de agora, senão a promoção o
+        # abriria para todos os casos.
+        slugs = [
+            r[0]
+            for r in conn.execute(
+                "SELECT c.slug FROM acessos_caso a JOIN casos c ON c.id = a.caso_id WHERE a.usuario_id=? ORDER BY 1",
+                (uid,),
+            )
+        ]
+        conn.execute(
+            "UPDATE tokens_acesso SET casos=? WHERE usuario_id=? AND tipo='limitado' AND casos IS NULL",
+            (json.dumps(slugs), uid),
+        )
         # Admin acessa tudo; acessos antigos não devem reaparecer se ele voltar a ser usuário.
         conn.execute("DELETE FROM acessos_caso WHERE usuario_id=?", (uid,))
     if "ativo" in mud:
@@ -258,6 +271,75 @@ def acao_acesso(antes: str | None, depois: str | None) -> str:
 
 PREFIXO_TOKEN = "kst_"
 VALIDADE_TOKEN_DIAS = 90
+TIPOS_TOKEN = ("admin", "limitado")  # admin: tudo, em todos os casos, inclusive os que ainda vão existir
+# O que um token limitado pode fazer. "cruzar" ainda não tem ferramenta: a escolha fica guardada.
+PERMISSOES_TOKEN = {
+    "ler": "Ler mensagens e itens",
+    "imagens": "Ver imagens e vídeos",
+    "rede": "Rede, identificadores e análise",
+    "biometria": "Vozes e rostos",
+    "sugestoes": "Sugestões da IA",
+    "cruzar": "Cruzar casos",
+}
+# Token sem a lista gravada (criado antes da v5) faz o que já fazia: tudo, menos o que veio depois.
+PERMISSOES_PADRAO = tuple(p for p in PERMISSOES_TOKEN if p != "cruzar")
+_SUSPENSOS = "tokens_suspensos_em"  # chave em meta: "Suspender todos"
+MANTER = object()  # editar_token: campo que não muda (None tem sentido próprio em casos e dias)
+
+
+def token_e_admin(usuario, token) -> bool:
+    """O token vale como admin só enquanto o dono é administrador: rebaixado, vale o acesso que o usuário tem."""
+    return token["tipo"] == "admin" and usuario["papel"] == "admin"
+
+
+def permissoes_do_token(token) -> tuple[str, ...]:
+    """Permissões de um token limitado (o admin não as consulta)."""
+    if token["permissoes"] is None:
+        return PERMISSOES_PADRAO
+    gravadas = set(json.loads(token["permissoes"]))
+    return tuple(p for p in PERMISSOES_TOKEN if p in gravadas)
+
+
+def casos_do_token(token) -> list[str] | None:
+    """Slugs a que o token se limita; None = sem limite além do acesso do usuário. Lista vazia = nenhum caso."""
+    return None if token["casos"] is None else json.loads(token["casos"])
+
+
+def _nome_token(nome: str) -> str:
+    if not nome.strip():
+        raise ValueError("Dê um nome ao token (por exemplo, o cliente em que ele será usado).")
+    return nome.strip()
+
+
+def _casos_json(conn: sqlite3.Connection, casos: list[str] | None) -> str | None:
+    if casos is None:
+        return None
+    for slug in casos:
+        if conn.execute("SELECT 1 FROM casos WHERE slug=?", (slug,)).fetchone() is None:
+            raise ValueError(f"Caso não encontrado: {slug}")
+    return json.dumps(sorted(set(casos)))
+
+
+def _permissoes_json(permissoes: list[str] | None) -> str:
+    escolhidas = set(PERMISSOES_PADRAO if permissoes is None else permissoes)
+    if invalidas := sorted(escolhidas - set(PERMISSOES_TOKEN)):
+        raise ValueError(f"Permissão inválida: {', '.join(invalidas)}. Use: {', '.join(PERMISSOES_TOKEN)}")
+    return json.dumps([p for p in PERMISSOES_TOKEN if p in escolhidas])
+
+
+def _exigir_dono_admin(papel: str, tipo: str) -> None:
+    if tipo not in TIPOS_TOKEN:
+        raise ValueError(f"Tipo de token inválido: {tipo}. Use: {', '.join(TIPOS_TOKEN)}")
+    if tipo == "admin" and papel != "admin":
+        raise ValueError("Token admin só pode ser de um usuário administrador.")
+
+
+def _expiracao(dias: int | None) -> str | None:
+    return (datetime.now(UTC) + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%SZ") if dias else None
+
+
+def _nova_chave() -> str:
+    return PREFIXO_TOKEN + secrets.token_urlsafe(32)
 
 
 def criar_token(
@@ -267,46 +349,164 @@ def criar_token(
     casos: list[str] | None = None,
     dias: int | None = VALIDADE_TOKEN_DIAS,
     ator: str | None = None,
+    *,
+    tipo: str = "limitado",
+    permissoes: list[str] | None = None,
 ) -> tuple[int, str]:
     """Cria um token para o usuário e devolve (id, token). O token só existe agora: no banco fica o hash.
 
-    ``casos``: slugs a que o token se limita (None = todos os que o usuário enxerga). Administrador exige a lista,
-    porque enxerga todos os casos e um token esquecido num cliente não deve valer tanto."""
+    ``tipo="admin"`` alcança tudo e ignora ``casos`` e ``permissoes``. No limitado, ``casos`` são os slugs a que o
+    token se limita (None = todos os que o usuário enxerga; [] = nenhum). Limitado de administrador exige a lista,
+    porque ele enxerga todos os casos: quem quer isso cria um token admin."""
     u = conn.execute("SELECT id, papel FROM usuarios WHERE login=? AND ativo=1", (login.strip().lower(),)).fetchone()
     if u is None:
         raise ValueError("Usuário não encontrado.")
-    if not nome.strip():
-        raise ValueError("Dê um nome ao token (por exemplo, o cliente em que ele será usado).")
-    if u["papel"] == "admin" and not casos:
-        raise ValueError("Token de administrador precisa limitar os casos (--casos a,b): ele enxerga todos.")
-    for slug in casos or []:
-        if conn.execute("SELECT 1 FROM casos WHERE slug=?", (slug,)).fetchone() is None:
-            raise ValueError(f"Caso não encontrado: {slug}")
-    token = PREFIXO_TOKEN + secrets.token_urlsafe(32)
-    expira = (datetime.now(UTC) + timedelta(days=dias)).strftime("%Y-%m-%dT%H:%M:%SZ") if dias else None
+    nome = _nome_token(nome)
+    _exigir_dono_admin(u["papel"], tipo)
+    if tipo == "admin":
+        casos_json = permissoes_json = None
+    else:
+        if u["papel"] == "admin" and not casos:
+            raise ValueError(
+                "Token limitado de administrador precisa limitar os casos (--casos a,b), porque ele enxerga todos; "
+                "para um token que alcança tudo, crie um token admin (--admin)."
+            )
+        casos_json, permissoes_json = _casos_json(conn, casos), _permissoes_json(permissoes)
+    token = _nova_chave()
     cur = conn.execute(
-        "INSERT INTO tokens_acesso(usuario_id, nome, token_hash, casos, criado_em, criado_por, expira_em) "
-        "VALUES (?,?,?,?,?,?,?)",
+        "INSERT INTO tokens_acesso(usuario_id, nome, token_hash, casos, criado_em, criado_por, expira_em, tipo, "
+        "permissoes, final) VALUES (?,?,?,?,?,?,?,?,?,?)",
         (
             u["id"],
-            nome.strip(),
+            nome,
             _hash_token(token),
-            json.dumps(sorted(set(casos))) if casos else None,
+            casos_json,
             now_iso(),
             ator,
-            expira,
+            _expiracao(dias),
+            tipo,
+            permissoes_json,
+            token[-4:],
         ),
     )
     conn.commit()
     return cur.lastrowid, token
 
 
+def obter_token(conn: sqlite3.Connection, token_id: int) -> sqlite3.Row:
+    """O registro do token com o login e o papel do dono (LookupError se não existe)."""
+    t = conn.execute(
+        "SELECT t.*, u.login, u.papel FROM tokens_acesso t JOIN usuarios u ON u.id = t.usuario_id WHERE t.id=?",
+        (token_id,),
+    ).fetchone()
+    if t is None:
+        raise LookupError("Token não encontrado.")
+    return t
+
+
+def _token_vivo(conn: sqlite3.Connection, token_id: int) -> sqlite3.Row:
+    t = obter_token(conn, token_id)
+    if t["revogado_em"]:
+        raise ValueError("Token revogado não volta: crie outro.")
+    return t
+
+
+def editar_token(
+    conn: sqlite3.Connection,
+    token_id: int,
+    *,
+    nome: str | None = None,
+    tipo: str | None = None,
+    casos=MANTER,
+    permissoes: list[str] | None = None,
+    dias=MANTER,
+) -> dict:
+    """Muda o token sem trocar a chave; vale na próxima chamada. Devolve o que mudou ({campo: [antes, depois]}).
+
+    ``casos`` e ``dias`` omitidos não mudam (``casos=None`` = todos os que o usuário enxerga; ``dias=None`` = sem
+    validade)."""
+    t = _token_vivo(conn, token_id)
+    novo_tipo = tipo or t["tipo"]
+    novo: dict = {}
+    if nome is not None:
+        novo["nome"] = _nome_token(nome)
+    if tipo is not None and tipo != t["tipo"]:
+        _exigir_dono_admin(t["papel"], tipo)
+        novo["tipo"] = tipo
+    if novo_tipo == "admin":
+        if t["tipo"] != "admin":
+            novo["casos"] = novo["permissoes"] = None
+    else:
+        virou = t["tipo"] == "admin"  # deixa de ser admin: os casos têm de ser ditos
+        if casos is not MANTER or virou:
+            lista = None if casos is MANTER else casos
+            if lista is None and t["papel"] == "admin":
+                raise ValueError("Token limitado de administrador precisa limitar os casos.")
+            novo["casos"] = _casos_json(conn, lista)
+        if permissoes is not None or virou:
+            novo["permissoes"] = _permissoes_json(permissoes)
+    if dias is not MANTER:
+        novo["expira_em"] = _expiracao(dias)
+    mud = {k: [t[k], v] for k, v in novo.items() if t[k] != v}
+    for campo, (_, valor) in mud.items():
+        conn.execute(f"UPDATE tokens_acesso SET {campo}=? WHERE id=?", (valor, token_id))
+    conn.commit()
+    return mud
+
+
+def pausar_token(conn: sqlite3.Connection, token_id: int, pausar: bool = True) -> bool:
+    """Pausa (ou retoma) o token; devolve se mudou alguma coisa."""
+    t = _token_vivo(conn, token_id)
+    if bool(t["pausado_em"]) == pausar:
+        return False
+    conn.execute("UPDATE tokens_acesso SET pausado_em=? WHERE id=?", (now_iso() if pausar else None, token_id))
+    conn.commit()
+    return True
+
+
+def trocar_chave(conn: sqlite3.Connection, token_id: int) -> str:
+    """Chave nova no mesmo registro (casos, permissões e validade continuam); a antiga para na hora."""
+    _token_vivo(conn, token_id)
+    token = _nova_chave()
+    conn.execute(
+        "UPDATE tokens_acesso SET token_hash=?, final=?, ultimo_uso_em=NULL WHERE id=?",
+        (_hash_token(token), token[-4:], token_id),
+    )
+    conn.commit()
+    return token
+
+
+def revogar_token(conn: sqlite3.Connection, token_id: int) -> bool:
+    n = conn.execute(
+        "UPDATE tokens_acesso SET revogado_em=? WHERE id=? AND revogado_em IS NULL", (now_iso(), token_id)
+    ).rowcount
+    conn.commit()
+    return bool(n)
+
+
+def tokens_suspensos_em(conn: sqlite3.Connection) -> str | None:
+    return get_meta(conn, _SUSPENSOS)
+
+
+def suspender_tokens(conn: sqlite3.Connection, suspender: bool) -> bool:
+    """Para (ou retoma) todos os tokens de uma vez, sem mexer em cada um; devolve se mudou."""
+    if bool(tokens_suspensos_em(conn)) == suspender:
+        return False
+    if suspender:
+        set_meta(conn, _SUSPENSOS, now_iso())
+    else:
+        conn.execute("DELETE FROM meta WHERE chave=?", (_SUSPENSOS,))
+    conn.commit()
+    return True
+
+
 def usuario_do_token(conn: sqlite3.Connection, token: str | None) -> tuple[sqlite3.Row, sqlite3.Row] | None:
-    """(usuário, token) se o token existe, não foi revogado nem expirou e o usuário está ativo; senão None."""
-    if not token or not token.startswith(PREFIXO_TOKEN):
+    """(usuário, token) se o token existe, não foi revogado, pausado nem expirou, os tokens não estão suspensos e o
+    usuário está ativo; senão None."""
+    if not token or not token.startswith(PREFIXO_TOKEN) or tokens_suspensos_em(conn):
         return None
     t = conn.execute(
-        "SELECT * FROM tokens_acesso WHERE token_hash=? AND revogado_em IS NULL "
+        "SELECT * FROM tokens_acesso WHERE token_hash=? AND revogado_em IS NULL AND pausado_em IS NULL "
         "AND (expira_em IS NULL OR expira_em > ?)",
         (_hash_token(token), now_iso()),
     ).fetchone()
@@ -323,24 +523,62 @@ def usuario_do_token(conn: sqlite3.Connection, token: str | None) -> tuple[sqlit
     return u, t
 
 
-def casos_do_token(token: sqlite3.Row) -> list[str] | None:
-    """Slugs a que o token se limita; None = sem limite além do acesso do usuário."""
-    return json.loads(token["casos"]) if token["casos"] else None
-
-
-def revogar_token(conn: sqlite3.Connection, token_id: int) -> bool:
-    n = conn.execute(
-        "UPDATE tokens_acesso SET revogado_em=? WHERE id=? AND revogado_em IS NULL", (now_iso(), token_id)
-    ).rowcount
-    conn.commit()
-    return bool(n)
+def esquecer_caso(conn: sqlite3.Connection, slug: str) -> None:
+    """Tira o slug das listas dos tokens quando o caso sai da instância: um caso novo com o mesmo nome herdaria o
+    acesso. Não faz commit (vai junto com a remoção do caso)."""
+    for t in conn.execute("SELECT id, casos FROM tokens_acesso WHERE casos IS NOT NULL").fetchall():
+        casos = json.loads(t["casos"])
+        if slug in casos:
+            resto = json.dumps([c for c in casos if c != slug])
+            conn.execute("UPDATE tokens_acesso SET casos=? WHERE id=?", (resto, t["id"]))
 
 
 def listar_tokens(conn: sqlite3.Connection) -> list[dict]:
+    """Todos os tokens, sem o hash. ``casos`` e ``permissoes`` vêm como gravados (JSON)."""
     return [
         dict(r)
         for r in conn.execute(
-            "SELECT t.id, u.login, t.nome, t.casos, t.criado_em, t.expira_em, t.ultimo_uso_em, t.revogado_em "
-            "FROM tokens_acesso t JOIN usuarios u ON u.id = t.usuario_id ORDER BY t.id"
+            "SELECT t.id, t.usuario_id, u.login, u.papel, u.ativo AS dono_ativo, t.nome, t.tipo, t.casos, "
+            "t.permissoes, t.criado_em, t.criado_por, t.expira_em, t.ultimo_uso_em, t.revogado_em, t.pausado_em, "
+            "t.final FROM tokens_acesso t JOIN usuarios u ON u.id = t.usuario_id ORDER BY t.id"
+        )
+    ]
+
+
+def registrar_uso(
+    conn: sqlite3.Connection,
+    token_id: int,
+    caso: str | None,
+    ferramenta: str,
+    n_itens: int = 0,
+    motivo: str | None = None,
+) -> None:
+    """Uma chamada do MCP (ou a recusa dela, com ``motivo``). Só o que se fez e quanto saiu: nunca conteúdo nem
+    parâmetros de busca (isso fica na auditoria do caso)."""
+    conn.execute(
+        "INSERT INTO tokens_uso(token_id, ts, caso, ferramenta, n_itens, recusado, motivo) VALUES (?,?,?,?,?,?,?)",
+        (token_id, now_iso(), caso, ferramenta, n_itens, int(motivo is not None), motivo),
+    )
+    conn.commit()
+
+
+def listar_uso(
+    conn: sqlite3.Connection, token_id: int | None = None, recusados: bool = False, limite: int = 200
+) -> list[dict]:
+    """Os usos mais recentes primeiro."""
+    onde, p = [], []
+    if token_id is not None:
+        onde.append("s.token_id = ?")
+        p.append(token_id)
+    if recusados:
+        onde.append("s.recusado = 1")
+    filtro = f"WHERE {' AND '.join(onde)}" if onde else ""
+    return [
+        dict(r) | {"recusado": bool(r["recusado"])}
+        for r in conn.execute(
+            "SELECT s.id, s.ts, s.token_id, t.nome AS token_nome, s.caso, c.nome AS caso_nome, s.ferramenta, "
+            "s.n_itens, s.recusado, s.motivo FROM tokens_uso s JOIN tokens_acesso t ON t.id = s.token_id "
+            f"LEFT JOIN casos c ON c.slug = s.caso {filtro} ORDER BY s.id DESC LIMIT ?",
+            [*p, limite],
         )
     ]

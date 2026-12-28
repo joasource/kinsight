@@ -1,4 +1,4 @@
-import { DatabaseBackup, History, Paintbrush, ScrollText, ServerCog, ShieldAlert, Sparkles, Table2, Users } from "lucide-react";
+import { DatabaseBackup, History, KeyRound, Paintbrush, ScrollText, ServerCog, ShieldAlert, Sparkles, Table2, Users } from "lucide-react";
 import { useState } from "react";
 import { Cabecalho } from "@/components/Layout";
 import { Segmentado } from "@/components/ui";
@@ -7,6 +7,7 @@ import { DadosTab } from "./AdminDados";
 import { ProdutosTab } from "./AdminProdutos";
 import { PersonalizacaoTab } from "./AdminPersonalizacao";
 import { UsuariosTab } from "./admin/usuarios";
+import { TokensTab } from "./admin/tokens";
 import { AuditoriaTab } from "./admin/auditoria";
 import { SistemaTab } from "./admin/sistema";
 import { LogTab } from "./admin/log";
@@ -15,7 +16,9 @@ import { LogTab } from "./admin/log";
 export { LogTab };
 
 export default function Admin() {
-  const [aba, setAba] = useState<"usuarios" | "operacoes" | "produtos" | "dados" | "backups" | "personalizacao" | "auditoria" | "sistema" | "log">("usuarios");
+  const [aba, setAba] = useState<"usuarios" | "tokens" | "operacoes" | "produtos" | "dados" | "backups" | "personalizacao" | "auditoria" | "sistema" | "log">(
+    "usuarios",
+  );
   return (
     <div className="flex h-full flex-col">
       <Cabecalho
@@ -31,6 +34,14 @@ export default function Admin() {
               rotulo: (
                 <span className="flex items-center gap-1.5">
                   <Users className="size-3.5" /> Usuários
+                </span>
+              ),
+            },
+            {
+              valor: "tokens",
+              rotulo: (
+                <span className="flex items-center gap-1.5">
+                  <KeyRound className="size-3.5" /> Tokens
                 </span>
               ),
             },
@@ -103,6 +114,7 @@ export default function Admin() {
       </Cabecalho>
       <div className="min-h-0 flex-1 overflow-y-auto p-6">
         {aba === "usuarios" && <UsuariosTab />}
+        {aba === "tokens" && <TokensTab />}
         {aba === "operacoes" && <OperacoesTab />}
         {aba === "produtos" && <ProdutosTab />}
         {aba === "dados" && <DadosTab />}
