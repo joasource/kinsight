@@ -44105,7 +44105,8 @@
                 "enum": [
                   "servico",
                   "circulacao",
-                  "grupo_grande"
+                  "grupo_grande",
+                  "lista"
                 ],
                 "type": "string"
               },
@@ -44187,7 +44188,8 @@
                 "enum": [
                   "servico",
                   "circulacao",
-                  "grupo_grande"
+                  "grupo_grande",
+                  "lista"
                 ],
                 "type": "string"
               },
@@ -89033,13 +89035,13 @@
             }
           },
           {
-            "description": "Também serviço e arquivos em circulação",
+            "description": "Também serviço, bancos e arquivos em circulação",
             "in": "query",
             "name": "incluir_circulacao",
             "required": false,
             "schema": {
               "default": false,
-              "description": "Também serviço e arquivos em circulação",
+              "description": "Também serviço, bancos e arquivos em circulação",
               "title": "Incluir Circulacao",
               "type": "boolean"
             }

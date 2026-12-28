@@ -75,6 +75,15 @@ def test_pesos():
     assert (peso("grupo", "grupo"), peso("grupo", "grupo", "grupo_grande")) == (3, 2)
 
 
+def test_lista_de_cnpjs_pesa_pouco():
+    """Só em lista, o CNPJ é fraco entre dois casos, mas forte se for do titular do outro lado."""
+    lista = peso("cnpj", "citado", "lista")
+    assert lista == 1 and peso("cnpj", "citado") == 2
+    assert forca(lista, peso("cnpj", "citado")) == forca(lista, lista) == "fraca"
+    assert forca(lista, peso("cnpj", "titular")) == "forte"
+    assert "lista" not in consulta.OCULTAVEIS
+
+
 @pytest.mark.parametrize(
     ("texto", "esperado"),
     [

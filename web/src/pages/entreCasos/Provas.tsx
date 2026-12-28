@@ -39,7 +39,7 @@ function LadoALado({ c, r, escrita, admin, onFechar }: { c: ChaveComProvas; r: O
         {c.casos.map((b) => (
           <BlocoDoCaso key={b.slug} c={c} b={b} r={r} className="min-w-0 flex-[1_0_16rem] overflow-y-auto" />
         ))}
-        <div className="w-64 flex-none space-y-3 overflow-y-auto">
+        <div className="w-80 flex-none space-y-3 overflow-y-auto">
           {c.casos.length === 1 && <div className="text-sm text-muted">Aparece em um caso só: não há coincidência entre casos.</div>}
           {!c.ignorado && c.pares.length > 0 && <DecisoesDaChave c={c} r={r} escrita={escrita} decidir={decidir} />}
           {admin && !c.ignorado && <IgnorarEmTodos ignorar={ignorar} />}
@@ -74,7 +74,7 @@ function Lidas({ consulta, escrita, admin, onFechar }: { consulta: ConsultaDaCha
   );
 }
 
-/** Embaixo da tabela: as provas da chave aberta, uma coluna por caso. */
+/** Embaixo da tabela: as provas da chave aberta, uma coluna por caso. Sem chave, só uma faixa: a altura é da tabela. */
 export function Provas({
   consulta,
   escrita,
@@ -86,13 +86,15 @@ export function Provas({
   admin: boolean;
   onFechar: () => void;
 }) {
+  if (!consulta)
+    return (
+      <section className="flex-none border-t border-border-strong px-4 py-1 text-center text-xs text-muted" aria-label="Provas lado a lado">
+        Clique numa linha para ver as provas de cada caso
+      </section>
+    );
   return (
-    <section className="min-h-0 flex-[9_1_0] overflow-y-auto border-t border-border-strong" aria-label="Provas lado a lado">
-      {consulta ? (
-        <Lidas consulta={consulta} escrita={escrita} admin={admin} onFechar={onFechar} />
-      ) : (
-        <div className="grid h-full place-items-center p-4 text-center text-sm text-muted">Clique numa linha para ver as provas de cada caso</div>
-      )}
+    <section className="min-h-0 flex-[11_1_0] overflow-y-auto border-t border-border-strong" aria-label="Provas lado a lado">
+      <Lidas consulta={consulta} escrita={escrita} admin={admin} onFechar={onFechar} />
     </section>
   );
 }

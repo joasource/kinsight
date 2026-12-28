@@ -55,7 +55,7 @@ def cruzar(
     casos: Annotated[str | None, Query(description="Slugs separados por vírgula (vazio: todos)")] = None,
     tipos: Annotated[str | None, Query(description="telefone,cpf,grupo,arquivo,…")] = None,
     forca_min: Forca = "media",
-    incluir_circulacao: Annotated[bool, Query(description="Também serviço e arquivos em circulação")] = False,
+    incluir_circulacao: Annotated[bool, Query(description="Também serviço, bancos e arquivos em circulação")] = False,
     incluir_sugestoes: bool = False,
     limite: Annotated[int, Query(ge=0, le=500)] = 30,
     offset: Annotated[int, Query(ge=0)] = 0,

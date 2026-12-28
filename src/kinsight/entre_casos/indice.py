@@ -15,8 +15,10 @@ todos os itens sejam cópias de outra fonte (o segundo aparelho de um diálogo),
 nome de pessoa, LID, foto de perfil, correspondentes de e-mail e grupos sem identificador global (fora do WhatsApp
 o id é local do aparelho e coincidiria entre casos sem relação).
 
-``sinal``: ``servico`` (só aparece em mensagem de serviço, ou é 0800/0300/0500/4004/3003), ``circulacao`` (arquivo
-encaminhado ou em mais de 3 conversas) e ``grupo_grande`` (mais de 200 membros): não identificam quem tem em comum.
+``sinal``: ``servico`` (só aparece em mensagem de serviço, é 0800/0300/0500/4004/3003 ou CNPJ de banco ou meio de
+pagamento), ``circulacao`` (arquivo encaminhado ou em mais de 3 conversas) e ``grupo_grande`` (mais de 200 membros):
+não identificam quem tem em comum. ``lista`` (CNPJ citado só em itens com 20 ou mais CNPJs: rede credenciada, relação
+de fornecedores) pesa pouco, mas não é ocultado.
 
 Mudou alguma regra: subir ``VERSAO`` (os índices passam a "desatualizado").
 """
@@ -37,8 +39,9 @@ from kinsight.ingest.google.cruzar import imei14, imeis_ufdr, valores_contas
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
 from kinsight.pix import _eh_telefone
 from kinsight.query import ativa, principal
+from kinsight.stats.painel import nome_instituicao
 
-VERSAO = "1"
+VERSAO = "2"
 OPERACAO = "indexar_cruzamento"
 META = "cruz_indice"
 # só leem o acervo para gerar uma saída: não envelhecem o índice (operação nova, por cautela, envelhece)
@@ -55,6 +58,7 @@ _SO_SAIDA = (
 )
 MAX_MEMBROS = 200  # acima disso o grupo em comum (ou o membro dele) pouco diz
 MAX_CONVERSAS_ARQUIVO = 3
+MIN_CNPJS_LISTA = 20  # tantos CNPJs distintos num item só são uma lista, não relação com cada empresa
 _SHA_VAZIO = hashlib.sha256(b"").hexdigest().upper()
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
@@ -83,13 +87,20 @@ def _numero_de_servico(chave: str) -> bool:
     )
 
 
+def _de_servico(tipo: str, chave: str) -> bool:
+    """O que é de todo mundo pelo próprio valor: central de atendimento, banco ou meio de pagamento."""
+    if tipo == "telefone":
+        return _numero_de_servico(chave)
+    return tipo == "cnpj" and nome_instituicao(chave) is not None
+
+
 def _funcoes(conn: sqlite3.Connection) -> None:
     for nome, args, f in (
         ("cruz_tel", 1, chave_telefone),
         ("cruz_conta", 1, telefone_da_conta),
         ("cruz_email", 1, _email),
         ("cruz_citado", 2, lambda tipo, valor: imei14(valor) if tipo == "imei" else valor),
-        ("cruz_servico", 1, _numero_de_servico),
+        ("cruz_servico", 2, _de_servico),
     ):
         conn.create_function(nome, args, f, deterministic=True)
 
@@ -237,11 +248,18 @@ def _arquivos(conn: sqlite3.Connection) -> None:
 
 
 def _citados(conn: sqlite3.Connection) -> None:
+    """Em ``marca``, quantos dos itens da chave são lista de CNPJs (o descartado também conta para o tamanho)."""
+    listas = (
+        "SELECT audio_id FROM identificadores WHERE tipo = 'cnpj' GROUP BY audio_id "
+        f"HAVING count(DISTINCT valor_norm) >= {MIN_CNPJS_LISTA}"
+    )
     _inserir(
         conn,
         "SELECT i.tipo, cruz_citado(i.tipo, i.valor_norm), 'citado', a.conversa_id, count(DISTINCT i.audio_id), "
-        f"min(a.ts_epoch), max(a.ts_epoch), count(DISTINCT CASE WHEN {SERVICO} THEN i.audio_id END), 0 "
+        f"min(a.ts_epoch), max(a.ts_epoch), count(DISTINCT CASE WHEN {SERVICO} THEN i.audio_id END), "
+        "count(DISTINCT l.audio_id) "
         "FROM identificadores i JOIN audios a ON a.id = i.audio_id LEFT JOIN conversas c ON c.id = a.conversa_id "
+        f"LEFT JOIN ({listas}) l ON l.audio_id = i.audio_id AND i.tipo = 'cnpj' "
         f"WHERE {ativa()} AND {principal()} AND (i.tipo, i.valor_norm) NOT IN "
         "(SELECT tipo, valor_norm FROM identificadores_decisoes WHERE decisao = 'descartado') GROUP BY 1, 2, 4",
     )
@@ -286,7 +304,8 @@ def _agrupar(conn: sqlite3.Connection) -> None:
         f"WHEN papel = 'arquivo' AND (max(marca) = 1 OR count(DISTINCT conversa) > {MAX_CONVERSAS_ARQUIVO}) "
         "THEN 'circulacao' "
         "WHEN sum(n) > 0 AND sum(nserv) = sum(n) THEN 'servico' "
-        "WHEN tipo = 'telefone' AND cruz_servico(chave) THEN 'servico' END "
+        "WHEN cruz_servico(tipo, chave) THEN 'servico' "
+        "WHEN tipo = 'cnpj' AND papel = 'citado' AND sum(n) > 0 AND sum(marca) = sum(n) THEN 'lista' END "
         "FROM temp.cruz_bruto WHERE chave IS NOT NULL AND chave != '' GROUP BY tipo, chave, papel"
     )
     conn.execute(
