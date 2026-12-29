@@ -12,6 +12,7 @@ from .selecao import (
     TIPOS_ITEM,
     ParamsMarkdown,
     conversas_selecionaveis,
+    ids_da_conversa,
     itens_da_conversa,
     resumo_selecao,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "escapar",
     "gerar",
     "hora_local",
+    "ids_da_conversa",
     "item_markdown",
     "itens_da_conversa",
     "listar",

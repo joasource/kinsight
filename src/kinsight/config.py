@@ -138,6 +138,10 @@ class MCP(BaseModel):
     max_bytes_imagem: int = Field(default=1_500_000, ge=100_000, le=5_000_000)  # teto binário (JPEG) por imagem
     max_lado_imagem: int = Field(default=2048, ge=256, le=4096)  # maior lado permitido (px)
     aceitar_via_tunel: bool = True  # aceita requisições que chegam por túnel (Cloudflare), sempre só com token
+    # Ferramentas executando ao mesmo tempo; as demais esperam na fila. Mais que poucas não adianta: as threads se
+    # revezam no GIL a cada linha lida do SQLite, e em paralelo o total sai muito mais lento que em fila.
+    max_simultaneas: int = Field(default=2, ge=1, le=16)
+    espera_maxima_s: int = Field(default=30, ge=1, le=300)  # tempo na fila antes de recusar com "servidor ocupado"
 
 
 class Config(BaseModel):

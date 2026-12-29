@@ -87,12 +87,19 @@ def _cabecalhos_email(conn: sqlite3.Connection, ids: list[int]) -> dict[int, str
 
 
 def _blocos(
-    conn: sqlite3.Connection, p: ParamsMarkdown, tz: str, c: dict, rem: Remetentes
+    conn: sqlite3.Connection,
+    p: ParamsMarkdown,
+    tz: str,
+    c: dict,
+    rem: Remetentes,
+    *,
+    ids: list[int] | None = None,
 ) -> tuple[list[_Bloco], list[str], list[int]]:
-    """Os itens da conversa já em markdown, os participantes que aparecem e as fontes dos itens."""
+    """Os itens da conversa (ou só os de ``ids``) já em markdown, os participantes que aparecem e as fontes dos
+    itens."""
     from kinsight.midia import extracoes_de
 
-    rows = itens_da_conversa(conn, p, tz, c["id"])
+    rows = itens_da_conversa(conn, p, tz, c["id"], ids=ids)
     conteudo = p.conteudo_set()
     anexos = _anexos(conn, [r["id"] for r in rows])
     extracoes = (
