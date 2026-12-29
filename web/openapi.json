@@ -66453,6 +66453,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -66524,6 +66542,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -67634,6 +67670,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -67705,6 +67759,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -68815,6 +68887,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -68886,6 +68976,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -76272,6 +76380,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -76343,6 +76469,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -77507,6 +77651,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -77578,6 +77740,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -78731,6 +78911,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -78802,6 +79000,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -79995,6 +80211,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -80066,6 +80300,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -81213,6 +81465,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -81284,6 +81554,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -82446,6 +82734,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -82517,6 +82823,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -83633,6 +83957,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -83704,6 +84046,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -84857,6 +85217,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -84928,6 +85306,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -86044,6 +86440,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -86115,6 +86529,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -92396,6 +92828,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -92467,6 +92917,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -99781,6 +100249,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -99852,6 +100338,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -101051,6 +101555,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -101122,6 +101644,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -102389,6 +102929,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -102460,6 +103018,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -103735,6 +104311,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -103806,6 +104400,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -104955,6 +105567,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -105026,6 +105656,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -106540,6 +107188,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -106611,6 +107277,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {
@@ -111082,6 +111766,24 @@
             }
           },
           {
+            "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+            "in": "query",
+            "name": "e_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: tem que ter cada um (vírgula)",
+              "title": "E Tipo Imagem"
+            }
+          },
+          {
             "description": "Categorias da IA: tem que ter cada uma (vírgula)",
             "in": "query",
             "name": "e_categoria",
@@ -111153,6 +111855,24 @@
               ],
               "description": "Na imagem: não pode ter nenhum (vírgula)",
               "title": "Nao Na Imagem"
+            }
+          },
+          {
+            "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+            "in": "query",
+            "name": "nao_tipo_imagem",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tipo de imagem: não pode ter nenhum (vírgula)",
+              "title": "Nao Tipo Imagem"
             }
           },
           {

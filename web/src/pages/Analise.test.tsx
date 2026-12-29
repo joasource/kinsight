@@ -610,4 +610,44 @@ describe("Análise: tipo de imagem na aba IA", () => {
     await screen.findByText("Decisão na Triagem");
     expect(screen.queryByText(TITULO)).toBeNull();
   });
+
+  it("E e ⊘ de um tipo vão para o endereço", async () => {
+    gancho.ia = true;
+    rotear({
+      ...ROTAS_BASE,
+      "/api/audios/facetas": {
+        campos: {
+          tipo_imagem: [
+            { valor: "captura_de_tela", n: 3 },
+            { valor: "comprovante", n: 1 },
+          ],
+        },
+        sem_busca: false,
+      },
+    });
+    montar();
+    fireEvent.click(await screen.findByRole("button", { name: "Exigir comprovante" }));
+    await waitFor(() => expect(new URLSearchParams(local).get("e_tipo_imagem")).toBe("comprovante"));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir captura de tela" }));
+    await waitFor(() => expect(new URLSearchParams(local).get("nao_tipo_imagem")).toBe("captura_de_tela"));
+    expect(new URLSearchParams(local).has("tipo_imagem")).toBe(false);
+  });
+
+  it("continua à vista só com um tipo excluído, mesmo sem contagem dele", async () => {
+    gancho.ia = true;
+    rotear(ROTAS_BASE);
+    montar("/analise?nao_tipo_imagem=captura_de_tela");
+    expect(await screen.findByText(TITULO)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Excluir captura de tela" })).toBeTruthy();
+  });
+
+  it("a explicação geral da aba aparece uma vez, depois das listas", async () => {
+    gancho.ia = true;
+    rotear({ ...ROTAS_BASE, "/api/audios/facetas": { campos: { tipo_imagem: [{ valor: "captura_de_tela", n: 3 }] }, sem_busca: false } });
+    montar();
+    const ultima = await screen.findByText(TITULO);
+    const explicacoes = screen.getAllByText(/E: tem que ter; ⊘: não pode ter\./);
+    expect(explicacoes).toHaveLength(1);
+    expect(ultima.compareDocumentPosition(explicacoes[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

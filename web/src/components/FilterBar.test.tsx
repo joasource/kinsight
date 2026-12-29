@@ -160,6 +160,19 @@ describe("filtro Tipo de imagem", () => {
     await waitFor(() => expect(endereco().get("tipo_imagem")).toBe("captura_de_tela"));
   });
 
+  it("E e ⊘ de um tipo vão para o endereço", async () => {
+    await abrir([
+      { valor: "captura_de_tela", n: 2 },
+      { valor: "comprovante", n: 1 },
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Exigir comprovante" }));
+    await waitFor(() => expect(endereco().get("e_tipo_imagem")).toBe("comprovante"));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir captura de tela" }));
+    await waitFor(() => expect(endereco().get("nao_tipo_imagem")).toBe("captura_de_tela"));
+    expect(endereco().get("e_tipo_imagem")).toBe("comprovante");
+    expect(endereco().has("tipo_imagem")).toBe(false);
+  });
+
   it("some sem imagem descrita", async () => {
     await abrir([]);
     expect(screen.queryByText("Tipo de imagem")).toBeNull();

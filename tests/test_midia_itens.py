@@ -367,6 +367,36 @@ def test_comprovante_que_e_captura_de_tela(api, rico):
     assert 1 in _ids(c, Filtros(tipo_imagem=["foto"]))
 
 
+def test_tipo_de_imagem_e_nao(api, rico):
+    c = rico
+    _descricao(c, 1, {"tipo_imagem": "comprovante", "captura_de_tela": True, "itens": []}, "Comprovante de Pix.")
+    _descricao(c, 2, {"tipo_imagem": "captura_de_tela", "captura_de_tela": True, "itens": []}, "Tela de um app.")
+    _descricao(c, 3, {"tipo_imagem": "comprovante", "captura_de_tela": False, "itens": []}, "Papel na mesa.")
+    todos = _ids(c, Filtros())
+
+    ambos = ["comprovante", "captura_de_tela"]
+    assert _ids(c, Filtros(e_tipo_imagem=ambos)) == {1}
+    assert _ids(c, Filtros(tipo_imagem=["comprovante"], nao_tipo_imagem=["captura_de_tela"])) == {3}
+    # Sem descrição não há tipo: o NÃO sozinho não tira o item.
+    assert _ids(c, Filtros(nao_tipo_imagem=["captura_de_tela"])) == todos - {1, 2}
+
+    def ids(**params):
+        return {i["id"] for i in api.get("/api/audios", params=params).json()["itens"]}
+
+    assert ids(e_tipo_imagem=",".join(ambos)) == {1}
+    assert ids(tipo_imagem="comprovante", nao_tipo_imagem="captura_de_tela") == {3}
+    assert ids(combinado=json.dumps({"f": {"e_tipo_imagem": ",".join(ambos)}})) == {1}
+    assert ids(combinado=json.dumps({"f": {"nao_tipo_imagem": "comprovante"}})) == ids() - {1, 3}
+
+    def contagem(**params):
+        r = api.get("/api/audios/facetas", params={"campos": "tipo_imagem", **params}).json()
+        return {x["valor"]: x["n"] for x in r["campos"]["tipo_imagem"]}
+
+    # O próprio NÃO sai da contagem; o E fica.
+    assert contagem(nao_tipo_imagem="captura_de_tela") == {"comprovante": 2, "captura_de_tela": 2}
+    assert contagem(e_tipo_imagem="captura_de_tela") == {"comprovante": 1, "captura_de_tela": 2}
+
+
 def _so_tipos(dados: dict) -> dict:
     return {k: dados[k] for k in ("tipo_imagem", "captura_de_tela")}
 

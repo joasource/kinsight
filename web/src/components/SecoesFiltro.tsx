@@ -110,7 +110,7 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
     apagado: !!meta?.apagados || !!filtros.apagado,
     so_miniatura: !!meta?.so_miniatura || !!filtros.so_miniatura,
     na_imagem: (paraTipos("imagem", "video") && !!naImagem.data?.categorias.length) || usa("na_imagem"),
-    tipo_imagem: !!imagemDoCaso.size || !!filtros.tipo_imagem,
+    tipo_imagem: !!imagemDoCaso.size || usa("tipo_imagem"),
     status: (paraTipos("audio", "video") && statusCaso.length > 0) || !!filtros.status,
     duracao: paraTipos("audio", "video", "ligacao") || !!filtros.dur_min || !!filtros.dur_max,
     com_midia: (paraTipos("imagem", "video", "documento") && !!meta?.com_midia) || !!filtros.com_midia,
@@ -291,6 +291,8 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
         "e_na_imagem",
         "nao_na_imagem",
         "tipo_imagem",
+        "e_tipo_imagem",
+        "nao_tipo_imagem",
         "fora_da_triagem",
         "analisado",
       ],
@@ -365,12 +367,13 @@ export function useSecoesFiltro(filtros: Filtros, set: (p: Partial<Filtros>) => 
           {mostrar.tipo_imagem && (
             <Campo
               rotulo="Tipo de imagem"
-              dica="Como a IA de visão classificou a imagem (sugestão, a conferir). Uma imagem pode estar em dois tipos: o print de um comprovante é comprovante e captura de tela. Só imagens já descritas; vídeos em geral ficam de fora."
-              vazio={vazio("tipo_imagem")}
+              dica="Como a IA de visão classificou a imagem (sugestão, a conferir). Uma imagem pode estar em dois tipos: o print de um comprovante é comprovante e captura de tela. Só imagens já descritas; vídeos em geral ficam de fora. Clique: qualquer um; E: tem que ter; ⊘: não pode ter"
+              vazio={vazioM("tipo_imagem")}
             >
               <Opcoes
+                estados={estados("tipo_imagem")}
                 opcoes={Object.entries(TIPO_IMAGEM)
-                  .filter(([v]) => imagemDoCaso.has(v) || lista("tipo_imagem").includes(v))
+                  .filter(([v]) => imagemDoCaso.has(v) || marcados("tipo_imagem").includes(v))
                   .map(([v, rotulo]) => ({ v, rotulo, n: n("tipo_imagem", v, imagemDoCaso.get(v)) }))}
                 valor={lista("tipo_imagem")}
                 onChange={marcar("tipo_imagem")}
