@@ -298,6 +298,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Claude (MCP): muitas chamadas ao mesmo tempo entram em fila em vez de travar o servidor.** Rodam no máximo duas ferramentas por vez (`mcp.max_simultaneas` no `config.yaml`); as demais esperam e, passados 30 segundos (`mcp.espera_maxima_s`), recebem o erro **Servidor ocupado**, sem executar.
 - **Claude (MCP): ler um item ou um trecho de conversa muito grande ficou rápido.** `ler_item` e `ler_conversa` montavam a conversa inteira para devolver poucos itens; em conversas com dezenas de milhares de itens cada chamada levava segundos e gigabytes de memória, e várias ao mesmo tempo deixavam o servidor sem responder. Agora só os itens pedidos são carregados. O que é devolvido não mudou.
 - **Miniatura de figurinha animada.** Imagens WebP animadas passam a ter miniatura (o primeiro quadro), no lugar de "Miniatura não disponível".
 - **Selo digital de cartório deixa de ser lido como placa.** O trecho do meio de um selo de certidão (número, três letras e quatro dígitos, número) aparecia em **Identificadores citados** e no **Cruzamento entre casos** como placa de veículo. Para sair dos casos já lidos, rode a leitura de identificadores de novo (Central de processamento, etapa **Identificadores**) e depois **Indexar para o cruzamento entre casos**, em cada caso.

@@ -39,6 +39,7 @@ Todo item traz `#id`, SHA-256, origem no relatório de extração e anexos com S
 3. **Auditoria** no caso: `mcp_<ferramenta>` com token, parâmetros, números dos itens devolvidos e tamanho; `mcp_recusado` com o motivo.
 4. **Túnel**: com `aceitar_via_tunel: true` (padrão), o `/mcp` atende pelo Cloudflare, sempre exigindo o token. Se o túnel usa Cloudflare Access, é preciso uma regra de bypass (ou service token) só para o caminho `/mcp`, senão o login interativo barra o Claude.
 5. Limites: 60 mil caracteres por resposta (`mcp.max_caracteres`), 50 resultados por busca, 500 itens por página de conversa, imagens sempre reencodadas em JPEG dentro de `mcp.max_bytes_imagem` (padrão 1,5 MB) e `mcp.max_lado_imagem` (padrão 2048 px). Na auditoria, ferramentas de imagem registram também `bytes_imagem`.
+6. **Fila**: rodam no máximo `mcp.max_simultaneas` ferramentas ao mesmo tempo (padrão 2); as demais esperam. Quem passa de `mcp.espera_maxima_s` (padrão 30 s) na fila recebe "Servidor ocupado" e nada é executado. Essa recusa acontece antes de abrir qualquer banco: fica só no log do servidor, não na auditoria nem em `tokens_uso`. Mudar os valores exige reiniciar o servidor.
 
 ## Entre casos
 

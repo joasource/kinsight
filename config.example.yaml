@@ -27,6 +27,8 @@ mcp:
   allow_remote: false
   max_caracteres: 60000              # teto de texto por resposta
   aceitar_via_tunel: true            # aceita acesso pelo túnel (Cloudflare); sempre só com token
+  max_simultaneas: 2                 # ferramentas ao mesmo tempo; as demais esperam na fila (mais que isso fica lento)
+  espera_maxima_s: 30                # tempo na fila antes de recusar com "servidor ocupado"
 
 # Provedores de LLM (usados a partir da Etapa 2).
 transcricao:                         # faster-whisper, local na GPU

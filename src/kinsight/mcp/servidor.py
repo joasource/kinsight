@@ -2,7 +2,7 @@
 
 Não aceita cookie de sessão: o ``/mcp`` fica fora de ``/api`` e do CSRF, e só vale com ``Authorization: Bearer kst_…``.
 Cada chamada reabre o usuário e o token no banco (revogar ou desativar vale na hora) e roda numa thread, para o SQLite
-não travar o laço de eventos.
+não travar o laço de eventos. Poucas rodam ao mesmo tempo (``_na_thread``).
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import logging
 from functools import partial
 
 import anyio
+from anyio.lowlevel import RunVar
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
@@ -33,6 +34,8 @@ from kinsight.mcp.nucleo import Contexto
 
 log = logging.getLogger("kinsight.mcp")
 _IDENT: contextvars.ContextVar[dict | None] = contextvars.ContextVar("kinsight_mcp_ident", default=None)
+# Vagas de execução das ferramentas, uma por laço de eventos (criada na primeira chamada).
+_VAGAS: RunVar[anyio.Semaphore] = RunVar("kinsight_mcp_vagas")
 
 INSTRUCOES = (
     "Consulta somente leitura a casos de análise forense de celulares. Comece por listar_casos; use listar_conversas "
@@ -73,11 +76,37 @@ def _sincrono(cfg: Config, fn, ident: dict, kw: dict) -> dict:
         inst.close()
 
 
+async def _na_thread(fn, ident: dict, kw: dict):
+    """Roda a ferramenta numa thread, com no máximo ``mcp.max_simultaneas`` ao mesmo tempo. Quem espera a vaga além
+    de ``mcp.espera_maxima_s`` recebe erro claro, em vez de o servidor acumular trabalho até parar de responder.
+
+    A vaga só volta quando a thread termina, mesmo que o cliente desista: o ``run_sync`` não abandona a thread."""
+    cfg = get_config()
+    try:
+        vagas = _VAGAS.get()
+    except LookupError:
+        vagas = anyio.Semaphore(cfg.mcp.max_simultaneas)
+        _VAGAS.set(vagas)
+    try:
+        with anyio.fail_after(cfg.mcp.espera_maxima_s):  # só a espera na fila, nunca a execução
+            await vagas.acquire()
+    except TimeoutError:
+        log.warning("MCP ocupado: %s recusada após %s s na fila", fn.__name__, cfg.mcp.espera_maxima_s)
+        raise ToolError(
+            f"Servidor ocupado: a chamada esperou {cfg.mcp.espera_maxima_s} s na fila e não foi executada. "
+            "Repita em instantes, com menos chamadas ao mesmo tempo."
+        ) from None
+    try:
+        return await anyio.to_thread.run_sync(partial(_sincrono, cfg, fn, ident, kw))
+    finally:
+        vagas.release()
+
+
 async def _rodar(fn, **kw) -> str:
     ident = _IDENT.get()
     if ident is None:
         raise ToolError("Chamada sem autenticação.")
-    resp = await anyio.to_thread.run_sync(partial(_sincrono, get_config(), fn, ident, kw))
+    resp = await _na_thread(fn, ident, kw)
     return json.dumps(resp, ensure_ascii=False, indent=1)
 
 
@@ -85,7 +114,7 @@ async def _rodar_imagem(fn, **kw) -> list[TextContent | ImageContent]:
     ident = _IDENT.get()
     if ident is None:
         raise ToolError("Chamada sem autenticação.")
-    saida: fim.SaidaImagem = await anyio.to_thread.run_sync(partial(_sincrono, get_config(), fn, ident, kw))
+    saida: fim.SaidaImagem = await _na_thread(fn, ident, kw)
     return [
         TextContent(type="text", text=json.dumps(saida.meta, ensure_ascii=False, indent=1)),
         ImageContent(type="image", data=saida.base64, mimeType=saida.mime),
