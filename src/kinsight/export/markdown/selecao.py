@@ -298,18 +298,45 @@ def itens_por_tipo(conn: sqlite3.Connection, p: ParamsMarkdown, tz: str) -> dict
     }
 
 
-def itens_da_conversa(conn: sqlite3.Connection, p: ParamsMarkdown, tz: str, conversa_id: int) -> list[sqlite3.Row]:
-    """Os itens da seleção numa conversa, na ordem do pacote."""
+# Os itens de uma conversa: o mesmo FROM e a mesma ordem para quem lê os itens e para quem só quer os ids.
+_FROM_ITENS = """FROM audios a JOIN conversas c ON c.id = a.conversa_id
+    LEFT JOIN nomes_fonte nf ON nf.chave = a.remetente
+    LEFT JOIN llm_itens l ON l.audio_id = a.id LEFT JOIN revisoes r ON r.audio_id = a.id"""
+_ORDEM_ITENS = "a.ts_epoch IS NULL, a.ts_epoch, a.id"
+
+
+def ids_da_conversa(conn: sqlite3.Connection, p: ParamsMarkdown, tz: str, conversa_id: int) -> list[int]:
+    """Os ids da seleção numa conversa, na ordem do pacote, para recortar uma janela sem carregar os itens.
+
+    Vêm todos numa linha só: o sqlite3 solta e retoma o GIL a cada linha devolvida, e várias chamadas do MCP lendo
+    conversas de dezenas de milhares de itens ao mesmo tempo passavam o tempo se revezando em vez de trabalhar."""
     wi, pi = _filtro_itens(p, tz)
+    # ORDER BY dentro do agregado (SQLite 3.44+): é o único jeito de a ordem do resultado ser garantida.
+    ids = conn.execute(
+        f"SELECT json_group_array(a.id ORDER BY {_ORDEM_ITENS}) {_FROM_ITENS} WHERE a.conversa_id = ? AND {wi}",
+        [conversa_id, *pi],
+    ).fetchone()[0]
+    return json.loads(ids)
+
+
+def itens_da_conversa(
+    conn: sqlite3.Connection, p: ParamsMarkdown, tz: str, conversa_id: int, *, ids: list[int] | None = None
+) -> list[sqlite3.Row]:
+    """Os itens da seleção numa conversa, na ordem do pacote. ``ids`` restringe a esses itens (lista vazia: nenhum)."""
+    wi, pi = _filtro_itens(p, tz)
+    onde, prm = "a.conversa_id = ?", [conversa_id]
+    if ids is not None:
+        marcas, v = _lista(ids)
+        # o "+" tira o índice da conversa do plano: busca pelos ids em vez de varrer a conversa inteira
+        onde, prm = f"+a.conversa_id = ? AND a.id IN {marcas}", [conversa_id, *v]
     return conn.execute(
         f"""SELECT a.id, a.ts_utc, a.ts_fonte, a.tipo, a.app, a.duracao, a.transcricao, a.confianca,
                    a.status_transcricao, a.transcricao_versao, a.texto, a.remetente, a.de_titular,
                    coalesce(nf.nome_fonte, a.remetente_nome) AS remetente_nome, a.encaminhada, a.deleted,
                    a.estado_origem, a.resposta_id, a.duplicata_de, a.detalhes, a.nome, a.sha256, a.fonte_id
-            FROM audios a JOIN conversas c ON c.id = a.conversa_id LEFT JOIN nomes_fonte nf ON nf.chave = a.remetente
-            LEFT JOIN llm_itens l ON l.audio_id = a.id LEFT JOIN revisoes r ON r.audio_id = a.id
-            WHERE a.conversa_id = ? AND {wi} ORDER BY a.ts_epoch IS NULL, a.ts_epoch, a.id""",
-        [conversa_id, *pi],
+            {_FROM_ITENS}
+            WHERE {onde} AND {wi} ORDER BY {_ORDEM_ITENS}""",
+        [*prm, *pi],
     ).fetchall()
 
 

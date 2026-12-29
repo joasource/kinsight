@@ -16,7 +16,7 @@ from kinsight.casos import CasoErro, ler_config
 from kinsight.casos import listar_casos as casos_da_instancia
 from kinsight.export.markdown.formato import hora_local
 from kinsight.export.markdown.pacote import _blocos
-from kinsight.export.markdown.selecao import ParamsMarkdown, conversas_selecionaveis, itens_da_conversa
+from kinsight.export.markdown.selecao import ParamsMarkdown, conversas_selecionaveis, ids_da_conversa
 from kinsight.ingest.paths import format_phone
 from kinsight.mcp.barreira import liberado
 from kinsight.mcp.biometria import (
@@ -550,21 +550,21 @@ def _markdown_itens(
     conn: sqlite3.Connection,
     cc,
     conversa_id: int,
-    rows: list[sqlite3.Row],
+    ids: list[int],
     cabecalho_email: bool,
     incluir_triagem_ia: bool = False,
     biometria: bool = True,
 ):
-    """Os itens em markdown, no mesmo formato do Pacote para IA, e se algum traz voz, rosto ou triagem da IA.
+    """Os itens ``ids`` (na ordem da conversa) em markdown, no mesmo formato do Pacote para IA, e se algum traz voz,
+    rosto ou triagem da IA. Só eles são carregados e montados: a conversa pode ter centenas de milhares de itens.
 
     As linhas "Falante (voz)", "Rostos" e "Triagem IA" são acrescentadas aqui e não no formato do pacote: o Pacote
     para IA e seu manifesto não mudam. Vêm logo depois do cabeçalho do item."""
     p = ParamsMarkdown(conversas=[conversa_id])
     c = {"id": conversa_id, "categoria": "emails" if cabecalho_email else "conversa"}
-    blocos, _, _ = _blocos(conn, p, cc.timezone, c, Remetentes(conn))
-    por_id = {b.id: b for b in blocos}
-    escolhidos = [por_id[r["id"]] for r in rows if r["id"] in por_id]
-    ids = [b.id for b in escolhidos]
+    escolhidos, _, _ = _blocos(conn, p, cc.timezone, c, Remetentes(conn), ids=ids)
+    if [b.id for b in escolhidos] != ids:  # gravação no caso entre a consulta dos ids e a dos itens
+        raise ErroFerramenta("O caso mudou durante a leitura; repita a chamada.")
     vozes, rostos = _biometria_dos_itens(conn, ids, biometria)
     triagens = _triagem_ia_lote(conn, ids) if incluir_triagem_ia else {}
     for b in escolhidos:
@@ -610,24 +610,30 @@ def ler_conversa(
     }
     with SessaoCaso(ctx, caso, "ler_conversa", params) as s:
         p = ParamsMarkdown(conversas=[conversa_id], de=de, ate=ate)
-        rows = itens_da_conversa(s.conn, p, s.cc.timezone, conversa_id)
-        if not rows:
+        ids = ids_da_conversa(s.conn, p, s.cc.timezone, conversa_id)
+        if not ids:
             raise ErroFerramenta(f"Conversa {conversa_id} sem itens (ou inexistente) no recorte.")
         conv = s.conn.execute(
             "SELECT nome, rotulo, numero, jid, tipo, app FROM conversas WHERE id = ?", (conversa_id,)
         ).fetchone()
         email = _tem_email(s.conn, conversa_id)
         blocos, tem_voz, tem_rosto, tem_triagem = _markdown_itens(
-            s.conn, s.cc, conversa_id, rows, email, incluir_triagem_ia=bool(incluir_sugestoes), biometria=s.biometria
+            s.conn,
+            s.cc,
+            conversa_id,
+            ids[offset : offset + limite_itens],
+            email,
+            incluir_triagem_ia=bool(incluir_sugestoes),
+            biometria=s.biometria,
         )
         pagina, usados, truncado, proximo = [], 0, False, None
-        for k, b in enumerate(blocos[offset : offset + limite_itens]):
+        for k, b in enumerate(blocos):
             if pagina and usados + len(b.texto) > ctx.cfg.mcp.max_caracteres:
                 truncado, proximo = True, offset + k
                 break
             pagina.append(b)
             usados += len(b.texto) + 1
-        if proximo is None and offset + len(pagina) < len(blocos):
+        if proximo is None and offset + len(pagina) < len(ids):
             proximo = offset + len(pagina)
         resp = {
             "aviso": AVISO,
@@ -637,17 +643,23 @@ def ler_conversa(
                 "tipo": conv["tipo"],
                 "app": conv["app"],
             },
-            "total_itens": len(blocos),
+            "total_itens": len(ids),
             "offset": offset,
             "proximo_offset": proximo,
             "truncado": truncado,
             "markdown": "\n".join(b.texto for b in pagina),
         }
-        if tem_voz and any("  Falante (voz): " in b.texto for b in pagina):
+
+        # O aviso sai quando a página traz a marca e a CONVERSA (no recorte) tem o dado. Quase sempre os itens
+        # carregados já bastam; a consulta pela conversa inteira só ocorre se uma mensagem imitar a marca.
+        def na_pagina(marca: str) -> bool:
+            return any(marca in b.texto for b in pagina)
+
+        if na_pagina("  Falante (voz): ") and (tem_voz or _biometria_dos_itens(s.conn, ids, s.biometria)[0]):
             resp["aviso_voz"] = AVISO_VOZ
-        if tem_rosto and any("  Rostos: " in b.texto for b in pagina):
+        if na_pagina("  Rostos: ") and (tem_rosto or _biometria_dos_itens(s.conn, ids, s.biometria)[1]):
             resp["aviso_rosto"] = AVISO_ROSTO
-        if tem_triagem and any("  Triagem IA (" in b.texto for b in pagina):
+        if na_pagina("  Triagem IA (") and (tem_triagem or (incluir_sugestoes and _triagem_ia_lote(s.conn, ids))):
             resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         return s.saida(resp, [b.id for b in pagina], truncado)
 
@@ -701,11 +713,11 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_
         if r is None or r[0] is None:
             raise ErroFerramenta(f"Item #{item_id} não encontrado (ou de fonte fora do caso, ou cópia de outro item).")
         cid = r[0]
-        rows = itens_da_conversa(s.conn, ParamsMarkdown(conversas=[cid]), s.cc.timezone, cid)
-        pos = next((k for k, x in enumerate(rows) if x["id"] == item_id), None)
-        if pos is None:
+        ordem = ids_da_conversa(s.conn, ParamsMarkdown(conversas=[cid]), s.cc.timezone, cid)
+        if item_id not in ordem:
             raise ErroFerramenta(f"Item #{item_id} fora do recorte padrão (por exemplo, atividade do aparelho).")
-        janela = rows[max(0, pos - contexto) : pos + contexto + 1]
+        pos = ordem.index(item_id)
+        janela = ordem[max(0, pos - contexto) : pos + contexto + 1]
         blocos, tem_voz, tem_rosto, tem_triagem = _markdown_itens(
             s.conn,
             s.cc,

@@ -298,6 +298,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Claude (MCP): ler um item ou um trecho de conversa muito grande ficou rápido.** `ler_item` e `ler_conversa` montavam a conversa inteira para devolver poucos itens; em conversas com dezenas de milhares de itens cada chamada levava segundos e gigabytes de memória, e várias ao mesmo tempo deixavam o servidor sem responder. Agora só os itens pedidos são carregados. O que é devolvido não mudou.
 - **Miniatura de figurinha animada.** Imagens WebP animadas passam a ter miniatura (o primeiro quadro), no lugar de "Miniatura não disponível".
 - **Selo digital de cartório deixa de ser lido como placa.** O trecho do meio de um selo de certidão (número, três letras e quatro dígitos, número) aparecia em **Identificadores citados** e no **Cruzamento entre casos** como placa de veículo. Para sair dos casos já lidos, rode a leitura de identificadores de novo (Central de processamento, etapa **Identificadores**) e depois **Indexar para o cruzamento entre casos**, em cada caso.
 - **Planilhas: texto apreendido não vira mais fórmula.** Na planilha do relatório e na exportação em XLSX da lista de itens, uma mensagem que começasse com `=` era gravada como fórmula, e o Excel mostrava um resultado ou um erro no lugar do que foi escrito. Agora sai sempre o texto original, sem nenhum caractere a mais.
