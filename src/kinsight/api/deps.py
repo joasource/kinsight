@@ -266,6 +266,7 @@ def get_filtros(
         str | None, Query(description="Tipo de imagem dado pela IA de visão (foto,captura_de_tela,…; vírgula)")
     ] = None,
     e_na_imagem: Annotated[str | None, Query(description="Na imagem: tem que ter cada um (vírgula)")] = None,
+    e_tipo_imagem: Annotated[str | None, Query(description="Tipo de imagem: tem que ter cada um (vírgula)")] = None,
     e_categoria: Annotated[
         str | None, Query(max_length=400, description="Categorias da IA: tem que ter cada uma (vírgula)")
     ] = None,
@@ -274,6 +275,7 @@ def get_filtros(
         str | None, Query(max_length=4000, description="Lugares reconhecidos: tem que ter cada um (vírgula)")
     ] = None,
     nao_na_imagem: Annotated[str | None, Query(description="Na imagem: não pode ter nenhum (vírgula)")] = None,
+    nao_tipo_imagem: Annotated[str | None, Query(description="Tipo de imagem: não pode ter nenhum (vírgula)")] = None,
     nao_categoria: Annotated[
         str | None, Query(max_length=400, description="Categorias da IA: não pode ter nenhuma (vírgula)")
     ] = None,
@@ -390,10 +392,12 @@ def get_filtros(
         possivel_menor=_lista_str(possivel_menor),
         tipo_imagem=_lista_str(tipo_imagem),
         e_na_imagem=_lista_str(e_na_imagem),
+        e_tipo_imagem=_lista_str(e_tipo_imagem),
         e_categoria=_lista_str(e_categoria),
         e_tag=_lista_str(e_tag),
         e_lugar_reconhecido=_lista_str(e_lugar_reconhecido),
         nao_na_imagem=_lista_str(nao_na_imagem),
+        nao_tipo_imagem=_lista_str(nao_tipo_imagem),
         nao_categoria=_lista_str(nao_categoria),
         nao_tag=_lista_str(nao_tag),
         nao_lugar_reconhecido=_lista_str(nao_lugar_reconhecido),

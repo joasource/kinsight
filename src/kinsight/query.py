@@ -376,10 +376,12 @@ class Filtros:
     # Marcação por valor nas listas: os campos sem prefixo são o OU (basta um); ``e_``: o item tem que ter cada um;
     # ``nao_``: não pode ter nenhum. Tipo de item só tem ``nao_`` (cada item é de um tipo só).
     e_na_imagem: list[str] = field(default_factory=list)
+    e_tipo_imagem: list[str] = field(default_factory=list)
     e_categoria: list[str] = field(default_factory=list)
     e_tag: list[str] = field(default_factory=list)
     e_lugar_reconhecido: list[str] = field(default_factory=list)
     nao_na_imagem: list[str] = field(default_factory=list)
+    nao_tipo_imagem: list[str] = field(default_factory=list)
     nao_categoria: list[str] = field(default_factory=list)
     nao_tag: list[str] = field(default_factory=list)
     nao_lugar_reconhecido: list[str] = field(default_factory=list)
@@ -596,10 +598,12 @@ class Filtros:
         if self.possivel_menor:
             w.append(f"({SQL_PRIORIDADE}) IN ({','.join('?' * len(self.possivel_menor))})")
             p.extend(self.possivel_menor)
-        if self.tipo_imagem:
-            marcas = ",".join("?" * len(self.tipo_imagem))
-            w.append(f"a.id IN (SELECT audio_id FROM ({SQL_TIPO_IMAGEM}) WHERE tipo IN ({marcas}))")
-            p.extend(self.tipo_imagem)
+        marcados(
+            f"a.id IN (SELECT audio_id FROM ({SQL_TIPO_IMAGEM}) WHERE tipo IN (<?>))",
+            self.tipo_imagem,
+            self.e_tipo_imagem,
+            self.nao_tipo_imagem,
+        )
         if self.fora_da_triagem:
             w.append("(l.audio_id IS NULL OR l.relevancia < 2)")
         if self.voz_remetente in ("confere", "diverge"):
@@ -722,10 +726,12 @@ _PARAMETROS: dict[str, tuple[str, str]] = {
         k: (k, "strs")
         for k in (
             "e_na_imagem",
+            "e_tipo_imagem",
             "e_categoria",
             "e_tag",
             "e_lugar_reconhecido",
             "nao_na_imagem",
+            "nao_tipo_imagem",
             "nao_categoria",
             "nao_tag",
             "nao_lugar_reconhecido",

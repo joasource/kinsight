@@ -25875,6 +25875,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -25883,6 +25885,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -26020,6 +26024,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -26028,6 +26034,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -26165,6 +26173,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -26173,6 +26183,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -29697,6 +29709,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -29705,6 +29719,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -29871,6 +29887,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -29879,6 +29897,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30017,6 +30037,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30025,6 +30047,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30193,6 +30217,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30201,6 +30227,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30337,6 +30365,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30345,6 +30375,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30514,6 +30546,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30522,6 +30556,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30656,6 +30692,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30664,6 +30702,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30802,6 +30842,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30810,6 +30852,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -30944,6 +30988,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -30952,6 +30998,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -33667,6 +33715,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -33675,6 +33725,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -36980,6 +37032,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -36988,6 +37042,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -37132,6 +37188,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -37140,6 +37198,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -37290,6 +37350,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -37298,6 +37360,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -37502,6 +37566,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -37510,6 +37576,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -37649,6 +37717,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -37657,6 +37727,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -37948,6 +38020,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -37956,6 +38030,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */
@@ -39845,6 +39921,8 @@ export interface operations {
                 tipo_imagem?: string | null;
                 /** @description Na imagem: tem que ter cada um (vírgula) */
                 e_na_imagem?: string | null;
+                /** @description Tipo de imagem: tem que ter cada um (vírgula) */
+                e_tipo_imagem?: string | null;
                 /** @description Categorias da IA: tem que ter cada uma (vírgula) */
                 e_categoria?: string | null;
                 /** @description Marcadores: tem que ter cada um (vírgula) */
@@ -39853,6 +39931,8 @@ export interface operations {
                 e_lugar_reconhecido?: string | null;
                 /** @description Na imagem: não pode ter nenhum (vírgula) */
                 nao_na_imagem?: string | null;
+                /** @description Tipo de imagem: não pode ter nenhum (vírgula) */
+                nao_tipo_imagem?: string | null;
                 /** @description Categorias da IA: não pode ter nenhuma (vírgula) */
                 nao_categoria?: string | null;
                 /** @description Marcadores: não pode ter nenhum (vírgula) */

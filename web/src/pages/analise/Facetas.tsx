@@ -18,6 +18,11 @@ export function alternar(atual: string | undefined, valor: string): string | und
   return nova.length ? nova.join(",") : undefined;
 }
 
+/** Texto miúdo de explicação: o de uma lista e o da aba toda. */
+export function Rodape({ children }: { children: string }) {
+  return <p className="px-3 pt-2 text-[0.6875rem] leading-snug text-faint">{children}</p>;
+}
+
 export function ListaFaceta({
   titulo,
   opcoes,
@@ -85,7 +90,7 @@ export function ListaFaceta({
           );
         })}
       </ul>
-      {rodape && <p className="px-3 pt-2 text-[0.6875rem] leading-snug text-faint">{rodape}</p>}
+      {rodape && <Rodape>{rodape}</Rodape>}
     </div>
   );
 }

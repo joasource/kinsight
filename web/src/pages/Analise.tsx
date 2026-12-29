@@ -43,7 +43,7 @@ import { emPacote } from "@/lib/pacote";
 import { ARVORE_FECHADA } from "@/lib/pastas";
 import { APARELHO, definir, lerPreferencias, usePreferencias } from "@/lib/preferencias";
 import { ArvoreFontes } from "./analise/ArvoreFontes";
-import { alternar, comContagem, lerLista, ListaFaceta, ListaNivel } from "./analise/Facetas";
+import { alternar, comContagem, lerLista, ListaFaceta, ListaNivel, Rodape } from "./analise/Facetas";
 import { ativosDe, BotaoLimpar, PainelFiltros } from "./analise/PainelFiltros";
 import { ABAS_REL, relacionados, Relacionamentos, useDetalhe, Visualizador, type AbaRel, type AbaVer, type Parecido } from "./analise/Item";
 import { temIa } from "./analise/PainelIa";
@@ -91,6 +91,8 @@ const FILTROS_IA: (keyof Filtros)[] = [
   "nao_categoria",
   "e_na_imagem",
   "nao_na_imagem",
+  "e_tipo_imagem",
+  "nao_tipo_imagem",
   "e_lugar_reconhecido",
   "nao_lugar_reconhecido",
 ];
@@ -525,16 +527,15 @@ function Mesa() {
           contagem("na_imagem"),
         ).filter((o) => o.n !== 0 || marcadosEm("na_imagem").includes(o.valor))}
         {...marcavel("na_imagem")}
-        rodape={`${rodapeNivel} E: tem que ter; ⊘: não pode ter.`}
       />
-      {(!!filtros.tipo_imagem || !!contagem("tipo_imagem")?.size) && (
+      {(!!marcadosEm("tipo_imagem").length || !!contagem("tipo_imagem")?.size) && (
         <ListaFaceta
           titulo="Tipo de imagem (sugestão da IA)"
           opcoes={comContagem(
             Object.entries(TIPO_IMAGEM).map(([k, v]) => ({ valor: k, rotulo: v })),
             contagem("tipo_imagem"),
-          ).filter((o) => o.n !== 0 || lerLista(filtros.tipo_imagem).includes(o.valor))}
-          {...lista("tipo_imagem")}
+          ).filter((o) => o.n !== 0 || marcadosEm("tipo_imagem").includes(o.valor))}
+          {...marcavel("tipo_imagem")}
           rodape="A conferir com a imagem. Uma imagem pode estar em dois tipos (comprovante e captura de tela). Só imagens já descritas; fora do filtro não quer dizer que não seja daquele tipo."
         />
       )}
@@ -557,6 +558,8 @@ function Mesa() {
           rodape="Palpite do Google pelo conteúdo da imagem; não é a localização da mídia nem do aparelho."
         />
       )}
+      {/* Vale para a aba toda: no meio dela, parecia só da lista de cima. */}
+      <Rodape>{`${rodapeNivel} E: tem que ter; ⊘: não pode ter.`}</Rodape>
     </>
   );
   const corpoMinha = (

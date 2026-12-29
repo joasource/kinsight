@@ -50,3 +50,29 @@ test("Análise: a lista Tipo de imagem filtra e a aba do item mostra o tipo", as
   await expect(chips.filter({ hasText: "comprovante" }).first()).toBeVisible();
   await expect(chips.filter({ hasText: "captura de tela" }).first()).toBeVisible();
 });
+
+test("Análise: exigir e excluir um tipo de imagem", async ({ page }) => {
+  test.skip(celular(page), "a Análise é do computador");
+  await page.goto("/analise");
+  await assentar(page);
+  const lista = page.getByText("Tipo de imagem (sugestão da IA)", { exact: true });
+  if (!(await lista.isVisible())) await page.getByText("IA", { exact: true }).first().click();
+  await expect(lista).toBeVisible();
+  const linha = page.locator("main").getByText("foto do local", { exact: true });
+
+  // A única imagem descrita é comprovante e captura de tela.
+  // Na coluna estreita os botões só ocupam lugar com o mouse na linha.
+  const opcao = (rotulo: RegExp) => page.getByRole("listitem").filter({ hasText: rotulo });
+  await opcao(/^captura de tela/).hover();
+  await page.getByRole("button", { name: "Exigir captura de tela" }).click();
+  await expect(page).toHaveURL(/e_tipo_imagem=captura_de_tela/);
+  await assentar(page);
+  await expect(linha).toBeVisible();
+
+  await opcao(/^comprovante/).hover();
+  await page.getByRole("button", { name: "Excluir comprovante" }).click();
+  await expect(page).toHaveURL(/nao_tipo_imagem=comprovante/);
+  await assentar(page);
+  await expect(linha).toHaveCount(0);
+  await expect(lista).toBeVisible();
+});

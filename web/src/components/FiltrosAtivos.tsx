@@ -89,6 +89,8 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   // Os de E e NÃO entram no filtro do campo (ver ``porCampo``); o rótulo é o mesmo.
   e_na_imagem: "Na imagem",
   nao_na_imagem: "Na imagem",
+  e_tipo_imagem: "Tipo de imagem",
+  nao_tipo_imagem: "Tipo de imagem",
   e_categoria: "Categoria",
   nao_categoria: "Categoria",
   e_tag: "Marcador",

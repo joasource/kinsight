@@ -73,6 +73,8 @@ export interface Filtros {
    *  nenhum deles. */
   e_na_imagem?: string;
   nao_na_imagem?: string;
+  e_tipo_imagem?: string;
+  nao_tipo_imagem?: string;
   e_categoria?: string;
   nao_categoria?: string;
   e_tag?: string;
@@ -153,6 +155,8 @@ export const CHAVES: (keyof Filtros)[] = [
   "combinado",
   "e_na_imagem",
   "nao_na_imagem",
+  "e_tipo_imagem",
+  "nao_tipo_imagem",
   "e_categoria",
   "nao_categoria",
   "e_tag",
@@ -170,6 +174,7 @@ export const CHAVES: (keyof Filtros)[] = [
  *  cada item é de um tipo só. */
 export const MARCAVEIS = {
   na_imagem: { e: "e_na_imagem", nao: "nao_na_imagem" },
+  tipo_imagem: { e: "e_tipo_imagem", nao: "nao_tipo_imagem" },
   categoria: { e: "e_categoria", nao: "nao_categoria" },
   tag: { e: "e_tag", nao: "nao_tag" },
   lugar_reconhecido: { e: "e_lugar_reconhecido", nao: "nao_lugar_reconhecido" },
