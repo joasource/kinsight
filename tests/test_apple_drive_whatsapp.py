@@ -200,10 +200,23 @@ def test_whatsapp_fora_do_no_mesmo_momento(lido, conn):
 def test_reexecucao_nao_duplica_nem_relê(cfg, inst, caso, conn, lido):
     antes = conn.execute("SELECT count(*) FROM audios").fetchone()[0]
     anexos = conn.execute("SELECT count(*) FROM anexos").fetchone()[0]
+
+    def md5s():
+        return [
+            tuple(r)
+            for r in conn.execute(
+                "SELECT a.origem_id, a.md5, x.md5 FROM audios a JOIN anexos x ON x.audio_id = a.id "
+                "WHERE a.app IN ('icloud_drive', 'whatsapp') ORDER BY a.origem_id, x.seq"
+            )
+        ]
+
+    gravados = md5s()
+    assert gravados and all(m for _, m, _ in gravados) and all(m for _, _, m in gravados)
     t = _rodar(cfg, inst, caso, conn, "ler_itens_apple")
     assert t["estado"] == "concluida", t
     assert conn.execute("SELECT count(*) FROM audios").fetchone()[0] == antes
     assert conn.execute("SELECT count(*) FROM anexos").fetchone()[0] == anexos
+    assert md5s() == gravados  # sem reler o zip, o MD5 não se perde
 
 
 def test_interruptores(cfg, inst, caso, conn, tmp_path):

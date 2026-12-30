@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 
 from kinsight.auth import PERMISSOES_TOKEN, criar_token, definir_acesso
 from kinsight.casos import abrir_caso, ler_config, salvar_config
-from kinsight.db import SCHEMA_VERSION, connect
+from kinsight.db import connect
+from kinsight.entre_casos.elegiveis import ESQUEMA_MINIMO
 from kinsight.mcp import entre_casos as fc
 from kinsight.mcp.barreira import Recusa
 from kinsight.mcp.nucleo import ErroFerramenta
@@ -215,8 +216,9 @@ def test_busca_recusa_entrada_invalida(x):
 
 def test_caso_antigo_nao_migra(x):
     caso = x["beta"][0]
+    antiga = ESQUEMA_MINIMO - 1  # sem cruz_chaves: nem o índice vale
     conn = connect(caso.db_path)
-    conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION - 1}")
+    conn.execute(f"PRAGMA user_version = {antiga}")
     conn.commit()
     conn.close()
     ctx = _token(x)
@@ -226,7 +228,7 @@ def test_caso_antigo_nao_migra(x):
     assert [c["caso"] for c in r["fora"]["banco_de_versao_antiga"]["casos"]] == ["beta"]
     fc.onde_aparece(ctx, sint.COMUM)
     conn = connect(caso.db_path)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION - 1
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == antiga
     conn.close()
 
 

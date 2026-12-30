@@ -87,12 +87,13 @@ def _classificar(z: sqlite3.Row, membros: list[Membro], res, drive: bool, whatsa
 
 
 def _ja(conn: sqlite3.Connection, fonte_id: int) -> dict[str, tuple]:
-    """origem_id → (sha256, deslocamento, tamanho, zip) do que já está gravado (para pular a passada)."""
+    """origem_id → (sha256, deslocamento, tamanho, zip, md5) do que já está gravado (para pular a passada)."""
     return {
         r[0]: tuple(r[1:])
         for r in conn.execute(
             "SELECT a.origem_id, coalesce(x.sha256, a.sha256), coalesce(x.contentor_offset, a.contentor_offset), "
-            "coalesce(x.contentor_tamanho, a.contentor_tamanho), coalesce(x.contentor_id, a.contentor_id) "
+            "coalesce(x.contentor_tamanho, a.contentor_tamanho), coalesce(x.contentor_id, a.contentor_id), "
+            "coalesce(x.md5, a.md5) "
             "FROM audios a LEFT JOIN anexos x ON x.audio_id = a.id AND x.seq = 1 "
             "WHERE a.fonte_id = ? AND a.app IN ('icloud_drive', 'whatsapp')",
             (fonte_id,),
@@ -171,6 +172,8 @@ def ler_drive(
         intervalos += [(f"{z['zip_nome']}:{x.chave}", x.deslocamento, x.tamanho) for x in midias]
         if all(_pronto(z, k, d, t, ja) for k, d, t in intervalos):
             shas = {k: ja[k][0] for k, _d, _t in intervalos}
+            # Sem reler o zip, os anexos são regravados com o MD5 que o cadastro já tem (senão ele se perderia).
+            md5s = {k: ja[k][4] for k, _d, _t in intervalos}
         else:
             base = lido
 
@@ -180,7 +183,7 @@ def ler_drive(
                 if progresso:
                     progresso(lido, total, _z["zip_nome"])
 
-            md5s: dict[str, str] | None = {} if calcular_hashes else None
+            md5s = {} if calcular_hashes else None
             zip_sha, shas = passada(z["zip_caminho"], intervalos, tick, md5s=md5s)
             if zip_sha != z["sha256"]:
                 lido = base + z["tamanho"]

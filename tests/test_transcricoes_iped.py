@@ -156,6 +156,9 @@ def test_operacao_vale_para_todas_as_fontes(cfg, inst, caso, tmp_path, monkeypat
     )
     conn = abrir_caso(caso)
     try:
+        # Como num caso importado antes de a importação calcular o MD5: é o IPED que o preenche.
+        conn.execute("UPDATE audios SET md5 = NULL WHERE tipo = 'audio' AND contentor_id IS NOT NULL")
+        conn.commit()
         na_apple = conn.execute(
             "SELECT id, fonte_id, md5 FROM audios WHERE tipo = 'audio' AND contentor_id IS NOT NULL"
         ).fetchall()

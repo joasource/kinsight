@@ -109,6 +109,17 @@ def test_anexo_abre_a_fatia_do_zip_com_os_bytes_certos(fotos, conn):
 
 
 def test_rodar_de_novo_nao_duplica_nem_rele(cfg, inst, caso, conn, fotos, monkeypatch):
+    def md5s():
+        return [
+            tuple(r)
+            for r in conn.execute(
+                "SELECT a.origem_id, a.md5, x.md5 FROM audios a JOIN anexos x ON x.audio_id = a.id "
+                "WHERE a.app IN ('fotos_icloud') ORDER BY a.origem_id, x.seq"
+            )
+        ]
+
+    gravados = md5s()
+    assert gravados and all(m for _, m, _ in gravados) and all(m for _, _, m in gravados)
     antes = conn.execute("SELECT count(*) FROM audios").fetchone()[0]
     from kinsight.ingest.apple.itens import fotos as mod
 
@@ -120,6 +131,7 @@ def test_rodar_de_novo_nao_duplica_nem_rele(cfg, inst, caso, conn, fotos, monkey
     assert t["estado"] == "concluida", t
     assert conn.execute("SELECT count(*) FROM audios").fetchone()[0] == antes
     assert t["resultado"]["fontes"][0]["itens"]["fotos"] == 8
+    assert md5s() == gravados  # sem reler o zip, o MD5 não se perde
 
 
 def test_zip_adulterado_nao_grava_nada(cfg, inst, caso, conn, tmp_path):

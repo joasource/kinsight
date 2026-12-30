@@ -295,10 +295,10 @@ def ler_fotos(
     ix = montar_indice(registros)
     res.albuns += len(ix.albuns)
     ja = {
-        r["origem_id"]: (r["sha256"], r["contentor_offset"], r["contentor_tamanho"], r["contentor_id"])
+        r["origem_id"]: (r["sha256"], r["contentor_offset"], r["contentor_tamanho"], r["contentor_id"], r["md5"])
         for r in conn.execute(
-            "SELECT a.origem_id, x.sha256, x.contentor_offset, x.contentor_tamanho, x.contentor_id FROM audios a "
-            "JOIN anexos x ON x.audio_id = a.id WHERE a.fonte_id = ? AND a.app = 'fotos_icloud'",
+            "SELECT a.origem_id, x.sha256, x.contentor_offset, x.contentor_tamanho, x.contentor_id, x.md5 "
+            "FROM audios a JOIN anexos x ON x.audio_id = a.id WHERE a.fonte_id = ? AND a.app = 'fotos_icloud'",
             (g.fonte_id,),
         )
     }
@@ -326,6 +326,8 @@ def ler_fotos(
         rep = _repetidos(membros)
         if all(_pronto(z, m, ja, rep) for m in membros):
             shas = {_chave(m, rep): ja[f"{z['zip_nome']}:{_chave(m, rep)}"][0] for m in membros}
+            # Sem reler o zip, o anexo é regravado com o MD5 que o cadastro já tem (senão ele se perderia).
+            md5s = {_chave(m, rep): ja[f"{z['zip_nome']}:{_chave(m, rep)}"][4] for m in membros}
         else:
             base = lido
 
@@ -336,7 +338,7 @@ def ler_fotos(
                     progresso(lido, total, _z["zip_nome"])
 
             intervalos = [(_chave(m, rep), m.deslocamento, m.tamanho) for m in membros]
-            md5s: dict[str, str] | None = {} if calcular_hashes else None
+            md5s = {} if calcular_hashes else None
             zip_sha, shas = passada(z["zip_caminho"], intervalos, tick, md5s=md5s)
             if z["sha256"] and zip_sha != z["sha256"]:
                 lido = base + z["tamanho"]
