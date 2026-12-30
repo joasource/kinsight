@@ -225,8 +225,8 @@ def fontes_hashes(
     como_json: JsonOpt = False,
 ) -> None:
     """Calcula os hashes individuais (SHA-256 e/ou MD5) que faltam nos arquivos do caso (inclusive em zips)."""
-    from kinsight import hashes_arquivos
-    from kinsight.cli.comum import _enfileirar
+    from kinsight import hashes_arquivos, tarefas
+    from kinsight.cli.comum import _usuario_cli
 
     if so_sha256 and so_md5:
         raise typer.BadParameter("Use apenas --so-sha256 OU --so-md5 (sem nenhum, calcula os dois).")
@@ -246,8 +246,14 @@ def fontes_hashes(
         )
         return
     if fila:
-        tid = _enfileirar(config, caso, "calcular_hashes", params)
-        console.print(f"Tarefa #{tid} colocada na fila (calcular_hashes).")
+        _, inst, c, conn = _caso(config, caso)
+        try:
+            t = tarefas.criar(inst, c, conn, "calcular_hashes", params, usuario=_usuario_cli(), origem="cli")
+        finally:
+            conn.close()
+        if como_json:
+            return _json({"tarefa": t["id"], "operacao": t["operacao"], "titulo": t["titulo"]})
+        console.print(f"Tarefa #{t['id']} colocada na fila (calcular_hashes).")
         return
     r = _rodar(config, caso, "calcular_hashes", params)
     if como_json:
