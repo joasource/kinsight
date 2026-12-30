@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { chaveMascara } from "../mascarasItens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type BlocoExplorador, type MetaExplorador, juntarBlocos } from "../listas";
 import { errosDoContrato } from "./contrato";
@@ -348,6 +349,17 @@ describe("servidor emulado: dados da etapa 8 (ids das fontes, origem, localizado
     // principal que ficou fora do pacote: a cópia é o único registro
     const sem = juntarBlocos(META8, [{ ...bloco, dpd: [null, null, null, 999, null] }]);
     expect(idsDoFiltro(sem, META8, q("")).ids).toEqual([10, 11, 12, 13, 14]);
+  });
+
+  it("com filtro de hash, a principal só esconde a cópia se também tiver o hash", () => {
+    const hash = "ab".repeat(32);
+    const sob = (mascara: number[]) => {
+      const t = juntarBlocos(META8, [{ ...bloco, dpd: [null, null, null, 10, null] }]);
+      t.mascarasItens.set(chaveMascara.sha(hash), Uint8Array.from(mascara));
+      return idsDoFiltro(t, META8, q(`sha256=${hash}`)).ids;
+    };
+    expect(sob([0, 0, 0, 1, 0])).toEqual([13]); // só a cópia tem o hash
+    expect(sob([1, 0, 0, 1, 0])).toEqual([10]);
   });
 
   it("facetas de conversa e fonte contam como se só ela estivesse marcada", () => {

@@ -70,7 +70,7 @@ export const ROTULOS_FILTRO: Partial<Record<keyof Filtros, string>> = {
   dur_min: "Duração ≥",
   dur_max: "Duração ≤",
   origem: "Origem",
-  sha256: "SHA-256",
+  sha256: "Hash",
   llm_rel_min: "Relevância da IA ≥",
   categoria: "Categoria",
   triagem: "Triagem",

@@ -40,7 +40,7 @@ export const FILTROS: Record<keyof Filtros, Entrada> = {
   hora_ate: { classe: "B", nota: "hora do dia, fim (pode virar a meia-noite)" },
   dia_semana: { classe: "B", nota: "dia da semana" },
   rotina: { classe: "B", nota: "vários retângulos dia × hora do mapa da Rotina" },
-  sha256: { classe: "C", nota: "hash: hoje 16 caracteres; hash completo na etapa 8" },
+  sha256: { classe: "C", nota: "MD5 ou SHA-256 do item ou anexo (máscara lida do pacote)" },
   llm_rel_min: { classe: "B", nota: "relevância da IA" },
   categoria: { classe: "B", nota: "categoria da triagem" },
   triagem: { classe: "B", nota: "triagem" },

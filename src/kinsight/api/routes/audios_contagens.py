@@ -38,6 +38,7 @@ from kinsight.query import (
     ativa,
     blocos_do_combinado,
     cond_fontes,
+    cond_hash,
     filtros_de_parametros,
     sql_nome_lugar,
     sql_pasta,
@@ -243,6 +244,10 @@ def _faceta_conversas(conn, cc, f, busca: str) -> list[dict]:
         if recorte:
             cond.append(recorte)
             p = [*p, *params_recorte]
+        if f.sha256:
+            cond_h, params_h = cond_hash("dp", f.sha256)
+            cond.append(cond_h)
+            p = [*p, *params_h]
         where += f" AND (a.duplicata_de IS NULL OR NOT EXISTS (SELECT 1 FROM audios dp WHERE {' AND '.join(cond)}))"
     else:
         where, p = replace(f, conversas=[]).sql(cc.timezone)
@@ -382,6 +387,10 @@ def pastas(
         if f.conversas:
             cond.append(f"dp.conversa_id IN ({','.join('?' * len(f.conversas))})")
             p_juncao = list(f.conversas)
+        if f.sha256:
+            cond_h, params_h = cond_hash("dp", f.sha256)
+            cond.append(cond_h)
+            p_juncao += params_h
         juncao = f"LEFT JOIN audios dp ON {' AND '.join(cond)}"
         pasta_principal = f"CASE WHEN dp.id IS NOT NULL THEN {sql_pasta('dp')} END"
     rows = conn.execute(

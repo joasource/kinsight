@@ -18,6 +18,7 @@ import { useMeta } from "@/components/Layout";
 import { useAplicarMarcadores } from "@/components/Marcadores";
 import { ProcessarLote } from "@/components/Processar";
 import { Erro, useToast, Vazio } from "@/components/ui";
+import { VazioDaLista } from "@/components/VazioDaLista";
 import { GRUPOS_PADRAO, limitarColunas, type Disposicao } from "@/lib/analise";
 import { emCampo, teclaOcupada, useAtalhos, useTecla } from "@/lib/atalhos";
 import { useAuth } from "@/lib/auth";
@@ -131,7 +132,7 @@ function SoComputador() {
     <Vazio titulo="A Análise é feita para a tela do computador">
       No celular, use o Explorador, que tem os mesmos filtros.
       <div className="mt-3">
-        <Link className="btn btn-primary" to={`/explorar${q ? `?${q}` : ""}`}>
+        <Link className="btn btn-primary" to={`/explorar${q}`}>
           <AudioLines className="size-4" /> Abrir o Explorador
         </Link>
       </div>
@@ -616,7 +617,7 @@ function Mesa() {
     ) : res.carregando ? (
       <div className="p-4 text-sm text-muted">Carregando…</div>
     ) : total === 0 ? (
-      <Vazio titulo="Nenhum item encontrado">Ajuste a busca ou os filtros.</Vazio>
+      <VazioDaLista titulo="Nenhum item encontrado" filtros={filtros} set={set} />
     ) : null;
   const corpoGaleria = avisoResultado ?? (
     <Galeria

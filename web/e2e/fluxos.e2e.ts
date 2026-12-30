@@ -855,3 +855,41 @@ test("Análise: a borda do cabeçalho alarga a coluna e a largura fica depois de
   await alca.dblclick();
   await voltou;
 });
+
+test("Hash colado: vira filtro nas buscas e abre o item no campo da barra lateral", async ({ page }) => {
+  // O documento do caso sintético: o hash vem da própria API.
+  const lista = await (await page.request.get("/api/audios?itens=documento&caso=caso-e2e")).json();
+  let id = 0;
+  let hash = "";
+  for (const i of lista.itens) {
+    const d = await (await page.request.get(`/api/audios/${i.id}?caso=caso-e2e`)).json();
+    const sha = d.sha256 ?? d.anexos?.find((a: { sha256?: string }) => a.sha256)?.sha256;
+    if (sha) [id, hash] = [i.id, sha];
+    if (hash) break;
+  }
+  expect(hash).toHaveLength(64);
+
+  for (const rota of celular(page) ? ["/explorar"] : ["/explorar", "/analise"]) {
+    await page.goto(rota);
+    await assentar(page);
+    await page.locator('[data-atalho="busca"]').fill(hash);
+    await expect(page).toHaveURL(new RegExp(`sha256=${hash}`, "i"));
+    await assentar(page);
+    await expect(page.locator('[data-atalho="busca"]')).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Tirar o filtro Hash" })).toBeVisible();
+    await expect(page.locator("main").getByText("segue o contrato").first()).toBeVisible();
+  }
+
+  await page.goto("/explorar");
+  await assentar(page);
+  await page.locator('[data-atalho="busca"]').fill("0".repeat(64));
+  await expect(page.getByText(/Nenhum item das fontes ativas tem esse hash/)).toBeVisible();
+
+  if (celular(page)) return;
+  await page.goto("/");
+  await assentar(page);
+  const campo = page.getByPlaceholder("Ir para item ou anexo…");
+  await campo.fill(hash);
+  await campo.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/explorar\\?(audio=${id}|sha256=${hash})`, "i"));
+});

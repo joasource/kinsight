@@ -16,7 +16,7 @@ from kinsight.auth import nivel_acesso, usuario_da_sessao
 from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, obter_caso
 from kinsight.config import Config, get_config
 from kinsight.db import audit, connect
-from kinsight.query import MAX_TEXTO, ROTINA_RE, CombinadoInvalido, Filtros, ler_combinado, ler_pastas
+from kinsight.query import HASH_RE, MAX_TEXTO, ROTINA_RE, CombinadoInvalido, Filtros, ler_combinado, ler_pastas
 
 ROTINA_PADRAO = f"^{ROTINA_RE.pattern}$"
 
@@ -223,7 +223,7 @@ def get_filtros(
             description='Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles)',
         ),
     ] = None,
-    sha256: Annotated[str | None, Query(pattern=r"^[0-9A-Fa-f]{64}$")] = None,
+    sha256: Annotated[str | None, Query(pattern=HASH_RE, description="MD5 ou SHA-256 do item ou anexo")] = None,
     llm_rel_min: Annotated[int | None, Query(ge=0, le=3)] = None,
     categoria: Annotated[str | None, Query(max_length=400, description="Categorias da IA (vírgula: qualquer)")] = None,
     triagem: Annotated[
