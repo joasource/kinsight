@@ -339,15 +339,16 @@ def gravar(
         )
     }
     for n, (a, pasta, tipo) in enumerate(lista, 1):
-        sem_hash = a.tar is not None and a.sha256 is None
+        sem_hash = a.sha256 is None
         if sem_hash:
             local, ok = copiar(zf, a, pasta_midia)
-            if a.sha256 in shas:
+            if a.sha256 and a.sha256 in shas:
                 Path(local).unlink(missing_ok=True) if local else None
                 motivo = "cópia de outro arquivo incluído (mesmo conteúdo)"
                 res.fora[motivo] = res.fora.get(motivo, 0) + 1
                 continue
-        shas.add(a.sha256)
+        if a.sha256:
+            shas.add(a.sha256)
         if pasta.chave not in conversas:
             jid = f"{TIPO_CONVERSA}:{pasta.chave}"
             conn.execute(

@@ -366,7 +366,7 @@ class ImportarGoogle(Operacao):
             )
         conn.commit()
         for r in resultado:
-            r["dados"] = _ler_dados(ctx, r["fonte_id"])
+            r["dados"] = _ler_dados(ctx, r["fonte_id"], calcular_hashes=p.calcular_hashes)
         if any(r["dados"]["itens"] for r in resultado):
             _cruzar_fontes(ctx)
         divergentes = sorted(set(divergentes))

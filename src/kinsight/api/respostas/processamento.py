@@ -118,6 +118,17 @@ class EtapaMiniaturas(Resposta):
     pendentes: int
 
 
+class EtapaHashes(Resposta):
+    """Hashes individuais (SHA-256 e MD5) dos arquivos do caso."""
+
+    com_arquivo: int
+    com_sha256: int
+    com_md5: int
+    sem_sha256: int
+    sem_md5: int
+    pendentes: int
+
+
 class MembrosDaFonte(Resposta):
     fonte_id: int
     rotulo: str | None
@@ -142,6 +153,7 @@ class Etapas(Resposta):
     identificadores: EtapaIdentificadores | None = None
     exibicao: EtapaExibicao | None = None  # só no caso todo, sem filtro de fonte
     miniaturas: EtapaMiniaturas | None = None  # sem filtro de conversa
+    hashes: EtapaHashes | None = None  # sem filtro de conversa
     membros: list[MembrosDaFonte] | None = None  # fontes UFDR ativas: ex-membros pelo banco do WhatsApp (v28)
 
 

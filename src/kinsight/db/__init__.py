@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 48  # banco do caso
+SCHEMA_VERSION = 49  # banco do caso
 INSTANCIA_VERSION = 6  # banco da instância (v4: tokens do MCP; v5: controle de tokens; v6: cruzamento entre casos)
 _SCHEMA = Path(__file__).with_name("schema.sql")
 _INSTANCIA = Path(__file__).with_name("instancia.sql")

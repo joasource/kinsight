@@ -76,6 +76,11 @@ class ParamsUfdr(BaseModel):
         "separados das conversas, uma pasta por vez; cache e recursos de aplicativos ficam de fora e só "
         "são contados.",
     )
+    calcular_hashes: bool = Field(
+        default=True,
+        title="Calcular hashes que faltam",
+        description="Calcula SHA-256 e MD5 na mesma passada da importação para os arquivos sem hash no relatório.",
+    )
 
     @field_validator("ufdr")
     @classmethod
@@ -162,6 +167,7 @@ class ImportarUfdr(Operacao):
             gap_sessao_min=cc.sessao_gap_minutos,
             progresso=ctx.contador(),
             arquivos_aparelho=p.arquivos_aparelho,
+            calcular_hashes=p.calcular_hashes,
         )
         tipos = " · ".join(f"{v} {k}" for k, v in sorted(res.por_tipo.items(), key=lambda x: -x[1]))
         ctx.log(

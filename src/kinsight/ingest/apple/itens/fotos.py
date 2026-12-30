@@ -151,20 +151,24 @@ def passada(
     progresso: Callable[[int], None] | None = None,
     cabecalhos: dict[str, bytes] | None = None,
     n_cabecalho: int = 32,
+    md5s: dict[str, str] | None = None,
 ):
     """Uma leitura sequencial do zip: (SHA-256 do zip inteiro, {chave: SHA-256 do membro}). O do zip sai em minúsculas
     (como o cadastro em ``fonte_arquivos``); os dos membros, em maiúsculas (como ``audios``/``anexos``).
 
     ``membros``: (chave, início, tamanho) dos dados; o zip é "stored", então os intervalos não se sobrepõem.
     ``cabecalhos`` (opcional, preenchido aqui): {chave: primeiros ``n_cabecalho`` bytes do membro}, para reconhecer o
-    tipo pelo conteúdo sem uma segunda leitura (acesso aleatório) do mesmo zip."""
+    tipo pelo conteúdo sem uma segunda leitura (acesso aleatório) do mesmo zip.
+    ``md5s`` (opcional, preenchido aqui): {chave: MD5 em maiúsculas} calculado no mesmo passo."""
     ms = sorted(membros, key=lambda m: m[1])
     for a, b in pairwise(ms):
         if a[1] + a[2] > b[1]:
             raise ZipIlegivel(f"membros sobrepostos em {os.path.basename(caminho)}")
     hz = hashlib.sha256()
     hm = [hashlib.sha256() for _ in ms]
+    hmd5 = [hashlib.md5(usedforsecurity=False) for _ in ms] if md5s is not None else None
     fim_de: dict[int, str] = {}
+    fim_md5: dict[int, str] = {}
     cab: dict[int, bytes] = {}
     k, pos = 0, 0
     with open(caminho, "rb", buffering=0) as f:
@@ -177,12 +181,17 @@ def passada(
                 ini, tam = ms[j][1], ms[j][2]
                 a, b = max(ini, pos), min(ini + tam, fim)
                 if b > a:
-                    hm[j].update(mv[a - pos : b - pos])
+                    fatia = mv[a - pos : b - pos]
+                    hm[j].update(fatia)
+                    if hmd5 is not None:
+                        hmd5[j].update(fatia)
                     if cabecalhos is not None and len(cab.get(j, b"")) < n_cabecalho:
                         falta = n_cabecalho - len(cab.get(j, b""))
                         cab[j] = cab.get(j, b"") + bytes(mv[a - pos : min(b, a + falta) - pos])
                 if ini + tam <= fim:
                     fim_de[j] = hm[j].hexdigest().upper()
+                    if hmd5 is not None:
+                        fim_md5[j] = hmd5[j].hexdigest().upper()
                     if j == k:
                         k += 1
                 j += 1
@@ -192,8 +201,12 @@ def passada(
     for j, m in enumerate(ms):
         if m[2] == 0 and j not in fim_de:
             fim_de[j] = hashlib.sha256().hexdigest().upper()
+            if hmd5 is not None:
+                fim_md5[j] = hashlib.md5(usedforsecurity=False).hexdigest().upper()
     if cabecalhos is not None:
         cabecalhos.update({ms[j][0]: c for j, c in cab.items()})
+    if md5s is not None:
+        md5s.update({ms[j][0]: h for j, h in fim_md5.items()})
     return hz.hexdigest(), {ms[j][0]: h for j, h in fim_de.items()}
 
 
@@ -253,6 +266,7 @@ def ler_fotos(
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
     registrar_sha: bool = False,
+    calcular_hashes: bool = False,
 ) -> None:
     """Lê as fotos de todos os zips CLOUDPHOTOLIBRARY de uma fonte. Uma transação por zip. ``registrar_sha``: zip ainda
     sem SHA-256 (importado depois) tem o dele calculado e gravado nesta mesma passada, para não ler duas vezes."""
@@ -322,7 +336,8 @@ def ler_fotos(
                     progresso(lido, total, _z["zip_nome"])
 
             intervalos = [(_chave(m, rep), m.deslocamento, m.tamanho) for m in membros]
-            zip_sha, shas = passada(z["zip_caminho"], intervalos, tick)
+            md5s: dict[str, str] | None = {} if calcular_hashes else None
+            zip_sha, shas = passada(z["zip_caminho"], intervalos, tick, md5s=md5s)
             if z["sha256"] and zip_sha != z["sha256"]:
                 lido = base + z["tamanho"]
                 res.recusados.append(f"{z['zip_nome']}: SHA-256 diferente do cadastrado (zip alterado, não lido)")
@@ -334,7 +349,7 @@ def ler_fotos(
         with transaction(conn):
             if not z["sha256"]:
                 conn.execute("UPDATE fonte_arquivos SET sha256 = ? WHERE id = ?", (zip_sha, z["id"]))
-            _gravar_zip(conn, g, z, membros, shas, ix, conversa, res, rep)
+            _gravar_zip(conn, g, z, membros, shas, ix, conversa, res, rep, md5s=md5s)
         if progresso:
             progresso(lido, total, z["zip_nome"])
     res.registros_sem_arquivo += len([k for k in ix.fichas if k not in ix.usadas])
@@ -343,7 +358,19 @@ def ler_fotos(
         log(f"Álbuns na fototeca (só os nomes; a Apple não diz quais fotos estão em cada um): {nomes}")
 
 
-def _gravar_zip(conn, g: GravadorApple, z, membros, shas, ix: Indice, conversa: int, res, rep: set[str]) -> None:
+def _gravar_zip(
+    conn,
+    g: GravadorApple,
+    z,
+    membros,
+    shas,
+    ix: Indice,
+    conversa: int,
+    res,
+    rep: set[str],
+    *,
+    md5s: dict[str, str] | None = None,
+) -> None:
     vivas = {}  # (pasta, nome-base) → itens, para ligar a Live Photo (HEIC + MOV do mesmo nome)
     for m in sorted(membros, key=lambda m: m.nome):
         p = PurePosixPath(m.nome)
@@ -391,6 +418,7 @@ def _gravar_zip(conn, g: GravadorApple, z, membros, shas, ix: Indice, conversa: 
             deleted=int(apagada),
             estado_origem=estado,
             sha256=shas[chave],
+            md5=md5s.get(chave) if md5s else None,
             tamanho=m.tamanho,
             detalhes={
                 "pasta": pasta or "PersonalLibrary",
@@ -418,6 +446,7 @@ def _gravar_zip(conn, g: GravadorApple, z, membros, shas, ix: Indice, conversa: 
             mime=mime,
             tamanho=m.tamanho,
             sha256=shas[chave],
+            md5=md5s.get(chave) if md5s else None,
             membro=m.nome,
             contentor_id=z["id"],
             deslocamento=m.deslocamento,

@@ -141,6 +141,19 @@ def processamento_situacao(
             f"{si['pendentes']} sem dossiê · {si['desatualizados']} desatualizados",
         )
     )
+    if h := s.get("hashes"):
+        obs = f"sem SHA-256 {h['sem_sha256']} · sem MD5 {h['sem_md5']}"
+        if h["pendentes"]:
+            obs += " · kinsight fontes hashes"
+        linhas.append(
+            (
+                "Hashes dos arquivos",
+                h["com_arquivo"] - h["pendentes"],
+                h["com_arquivo"],
+                h["pendentes"],
+                obs,
+            )
+        )
     for nome, feitos, total, faltam, obs in linhas:
         t.add_row(
             nome,

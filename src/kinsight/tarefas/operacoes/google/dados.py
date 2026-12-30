@@ -30,6 +30,11 @@ class ParamsDadosGoogle(BaseModel):
     fotos: bool = Field(
         default=True, title="Google Fotos", description="Ler também o Google Fotos (os zips já lidos são pulados)."
     )
+    calcular_hashes: bool = Field(
+        default=True,
+        title="Calcular hashes que faltam",
+        description="Calcula também o MD5 na mesma passada da leitura dos zips (o SHA-256 já é sempre calculado).",
+    )
 
 
 @registrar_operacao
@@ -80,6 +85,7 @@ class LerDadosGoogle(Operacao):
                     backup=p.backup,
                     atividade=p.atividade,
                     fotos=p.fotos,
+                    calcular_hashes=p.calcular_hashes,
                 ),
             }
             for f in ctx.conn.execute(sql, (p.fonte_id, p.fonte_id)).fetchall()

@@ -429,3 +429,25 @@ class ResultadoAtividadeAparelho(Resposta):
     por_tipo: dict[str, int]
     total: int
     ufdr_sha256: str
+
+
+class PreviaCalcularHashes(Resposta):
+    total: int
+    sem_sha256: int
+    sem_md5: int
+    anexos: int
+    audios: int
+    fotos_perfil: int
+    propagaveis: int
+    bytes_estimados: int
+
+
+class ResultadoCalcularHashes(Resposta):
+    total: int
+    propagados: int
+    lidos: int
+    sha256_calculados: int
+    md5_calculados: int
+    bytes_lidos: int
+    ilegiveis: int
+    duplicatas_novas: int

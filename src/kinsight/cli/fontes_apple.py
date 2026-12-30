@@ -62,6 +62,13 @@ def fontes_apple(
     demais: Annotated[
         str, typer.Option("--demais", help="Demais dados (e-mails, Drive, WhatsApp…): agora ou depois.")
     ] = "agora",
+    calcular_hashes: Annotated[
+        bool,
+        typer.Option(
+            "--calcular-hashes/--sem-calcular-hashes",
+            help="Calcular também o MD5 na mesma passada da leitura dos zips.",
+        ),
+    ] = True,
     prever: Annotated[bool, typer.Option("--prever", help="Só o inventário; nada é gravado.")] = False,
     caso: CasoOpt = None,
     config: ConfigOpt = None,
@@ -87,6 +94,7 @@ def fontes_apple(
         "backup_documentos": not sem_backup_documentos,
         "backup_miniaturas": backup_miniaturas,
         "telefone_whatsapp": telefone_whatsapp,
+        "calcular_hashes": calcular_hashes,
     }
     if prever:
         _, _, c, conn = _caso(config, caso)

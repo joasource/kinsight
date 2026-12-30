@@ -100,6 +100,7 @@ class _Membro:
     sha256: str
     tamanho: int
     extensao: str | None = None  # só dos sem extensão no nome: o que o conteúdo é
+    md5: str | None = None
 
 
 def _sem_extensao(nome: str) -> bool:
@@ -128,16 +129,28 @@ def _extensao_pelo_conteudo(dados: bytes) -> str | None:
     return None
 
 
-def _ler_membro(z: zipfile.ZipFile, info: zipfile.ZipInfo, ver_conteudo: bool) -> _Membro:
+def _ler_membro(
+    z: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    ver_conteudo: bool,
+    *,
+    calcular_md5: bool = False,
+) -> _Membro:
     sha, guardado = hashlib.sha256(), []
+    md5 = hashlib.md5(usedforsecurity=False) if calcular_md5 else None
     guardar = ver_conteudo and info.file_size <= _LIMITE_NATIVO
     with z.open(info) as f:
         while pedaco := f.read(1 << 20):
             sha.update(pedaco)
+            if md5 is not None:
+                md5.update(pedaco)
             if guardar:
                 guardado.append(pedaco)
     return _Membro(
-        sha.hexdigest().upper(), info.file_size, _extensao_pelo_conteudo(b"".join(guardado)) if guardar else None
+        sha.hexdigest().upper(),
+        info.file_size,
+        _extensao_pelo_conteudo(b"".join(guardado)) if guardar else None,
+        md5.hexdigest().upper() if md5 is not None else None,
     )
 
 
@@ -340,9 +353,12 @@ class _Interno:
         existentes: dict[str, list[tuple[int, str]]],
         res: ResultadoDrive,
         gaia: int | None,
+        *,
+        calcular_hashes: bool = False,
     ):
         self.g, self.linha, self.externo_nome, self.z = g, linha, externo_nome, z
         self.existentes, self.res, self.gaia = existentes, res, gaia
+        self.calcular_hashes = calcular_hashes
         self.nome = linha["zip_nome"]
         self.pessoas = _Pessoas()
         self.fichas: dict[str, dict] = {}  # membro (ou pasta) → ficha
@@ -376,7 +392,9 @@ class _Interno:
         feito = 0
         for nome, info in resto:
             base = nome.rsplit("/", 1)[-1]
-            self.membros[nome] = _ler_membro(self.z, info, nome in self.fichas and _sem_extensao(base))
+            self.membros[nome] = _ler_membro(
+                self.z, info, nome in self.fichas and _sem_extensao(base), calcular_md5=self.calcular_hashes
+            )
             feito += info.file_size
             tick(feito)
 
@@ -508,6 +526,7 @@ class _Interno:
             deleted=int(lixeira),
             estado_origem=ESTADO_LIXEIRA if lixeira else None,
             sha256=m.sha256,
+            md5=m.md5,
             tamanho=m.tamanho,
             detalhes={"drive": {k: v for k, v in drive.items() if v not in (None, "", [], {})}, "origem": [origem]},
             contentor=(self.linha["id"], 0, m.tamanho) if tipo == "audio" else None,
@@ -535,6 +554,7 @@ class _Interno:
                 mime=mime_a,
                 tamanho=a.tamanho,
                 sha256=a.sha256,
+                md5=a.md5,
                 membro=membro_a,
                 contentor_id=self.linha["id"],
                 vinculo=vinculo,
@@ -660,6 +680,7 @@ def ler_drive(
     pasta_caso: Path,
     tz: ZoneInfo,
     gap_min: int,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> ResultadoDrive:
@@ -697,7 +718,7 @@ def ler_drive(
                     transaction(conn),
                     acesso.zip_do_interno(r, pasta_caso) as z,
                 ):
-                    um = _Interno(g, r, externo_nome, z, existentes, res, gaia)
+                    um = _Interno(g, r, externo_nome, z, existentes, res, gaia, calcular_hashes=calcular_hashes)
                     um.ler(lambda n, base=feito, nome=nome: progresso and progresso(base + n, total, nome))
                     um.gravar()
                     lidos[nome] = {"sha512": r["sha512"]} | {k: um.cont[k] for k in sorted(um.cont)}

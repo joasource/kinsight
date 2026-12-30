@@ -332,7 +332,7 @@ def _encadeamento(msg) -> dict:
     }
 
 
-def ler_email(dados: bytes, *, so_cabecalho: bool = False) -> Email:
+def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False) -> Email:
     msg = email.message_from_bytes(dados, policy=email.policy.default)
 
     def cab(nome: str) -> str | None:
@@ -354,7 +354,10 @@ def ler_email(dados: bytes, *, so_cabecalho: bool = False) -> Email:
     if not so_cabecalho:
         for i, p in enumerate(mime.partes_anexas(msg)):
             conteudo = mime.conteudo(p)
-            anexos.append({**mime.descrever(p, i, conteudo), "sha256": hashlib.sha256(conteudo).hexdigest().upper()})
+            desc = {**mime.descrever(p, i, conteudo), "sha256": hashlib.sha256(conteudo).hexdigest().upper()}
+            if com_md5:
+                desc["md5"] = hashlib.md5(conteudo, usedforsecurity=False).hexdigest().upper()
+            anexos.append(desc)
     return Email(
         assunto=cab("Subject") or None,
         remetente=de[0][1] if de else None,

@@ -111,6 +111,7 @@ class GravadorApple:
         deleted: int = 0,
         estado_origem: str | None = None,
         sha256: str | None = None,
+        md5: str | None = None,
         tamanho: int | None = None,
         msg_uid: str | None = None,
         status_msg: str | None = None,
@@ -127,6 +128,7 @@ class GravadorApple:
             nome=nome[:300],
             ext=ext or PurePosixPath(membro).suffix.lstrip(".").lower() or None,
             sha256=sha256,
+            md5=md5,
             # O SHA-256 vem da leitura de um zip que acabou de ser conferido contra o cadastro (zip que não bate não
             # grava nada): é o mesmo "a cópia confere com o registrado" do UFDR, e a Integridade conta como conferido.
             hash_ok=1 if sha256 else None,
@@ -160,7 +162,11 @@ class GravadorApple:
             contentor_membro=contentor_membro,
         )
         cols = ", ".join(vals)
-        upd = ", ".join(f"{c} = excluded.{c}" for c in vals if c not in ("fonte_id", "origem_id"))
+        upd = ", ".join(
+            f"{c} = coalesce(excluded.md5, audios.md5)" if c == "md5" else f"{c} = excluded.{c}"
+            for c in vals
+            if c not in ("fonte_id", "origem_id")
+        )
         return self.conn.execute(
             f"INSERT INTO audios({cols}) VALUES ({', '.join('?' * len(vals))}) "
             f"ON CONFLICT(fonte_id, origem_id) WHERE origem_id IS NOT NULL DO UPDATE SET {upd} RETURNING id",
@@ -177,6 +183,7 @@ class GravadorApple:
         mime: str | None,
         tamanho: int,
         sha256: str,
+        md5: str | None = None,
         membro: str,
         contentor_id: int,
         deslocamento: int,
@@ -185,8 +192,8 @@ class GravadorApple:
     ) -> None:
         """Anexo que continua dentro do zip: ``abrir_anexo`` o lê pelo deslocamento, sem extrair."""
         self.conn.execute(
-            "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, tamanho, sha256, hash_ok, membro, contentor_id, "
-            "contentor_offset, contentor_tamanho, vinculo, origem_id) VALUES (?,?,?,?,?,?,?,1,?,?,?,?,?,?)",
+            "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, tamanho, sha256, md5, hash_ok, membro, contentor_id, "
+            "contentor_offset, contentor_tamanho, vinculo, origem_id) VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)",
             (
                 item_id,
                 seq,
@@ -195,6 +202,7 @@ class GravadorApple:
                 mime,
                 tamanho,
                 sha256,
+                md5,
                 membro,
                 contentor_id,
                 deslocamento,
@@ -214,6 +222,7 @@ class GravadorApple:
         mime: str | None,
         tamanho: int,
         sha256: str,
+        md5: str | None = None,
         membro: str,
         contentor_id: int,
         eml_deslocamento: int,
@@ -225,12 +234,12 @@ class GravadorApple:
         qual parte decodificar; ``abrir_anexo`` decodifica e confere o SHA-256. Regrava no lugar (UNIQUE audio_id+seq)
         para a reexecução não perder a extração (OCR, PDF, visão) já feita sobre o anexo."""
         self.conn.execute(
-            "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, tamanho, sha256, hash_ok, membro, contentor_id, "
+            "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, tamanho, sha256, md5, hash_ok, membro, contentor_id, "
             "contentor_offset, contentor_tamanho, contentor_parte, vinculo, origem_id) "
-            "VALUES (?,?,?,?,?,?,?,1,?,?,?,?,?,'email',?) "
+            "VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,'email',?) "
             "ON CONFLICT(audio_id, seq) DO UPDATE SET tipo=excluded.tipo, nome=excluded.nome, mime=excluded.mime, "
-            "tamanho=excluded.tamanho, sha256=excluded.sha256, hash_ok=1, membro=excluded.membro, "
-            "contentor_id=excluded.contentor_id, contentor_offset=excluded.contentor_offset, "
+            "tamanho=excluded.tamanho, sha256=excluded.sha256, md5=coalesce(excluded.md5, anexos.md5), hash_ok=1, "
+            "membro=excluded.membro, contentor_id=excluded.contentor_id, contentor_offset=excluded.contentor_offset, "
             "contentor_tamanho=excluded.contentor_tamanho, contentor_parte=excluded.contentor_parte, "
             "vinculo='email', origem_id=excluded.origem_id",
             (
@@ -241,6 +250,7 @@ class GravadorApple:
                 mime,
                 tamanho,
                 sha256,
+                md5,
                 membro,
                 contentor_id,
                 eml_deslocamento,

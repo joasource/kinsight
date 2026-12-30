@@ -103,6 +103,7 @@ class Contexto:
     res: ResultadoItens
     tz: ZoneInfo
     tick: Callable[[], None]
+    calcular_hashes: bool = False
 
     def membros(self) -> list[tuple[zipfile.ZipInfo, str]]:
         return [(i, decodificar_nome(i.orig_filename, i.flag_bits)[0]) for i in self.zf.infolist() if not i.is_dir()]
@@ -110,6 +111,13 @@ class Contexto:
     def sha(self, info: zipfile.ZipInfo) -> str:
         with self.zf.open(info) as f:
             return sha256_fluxo(f).upper()
+
+    def hashes(self, info: zipfile.ZipInfo) -> tuple[str, str | None]:
+        from kinsight.hashes import hashes_fluxo
+
+        with self.zf.open(info) as f:
+            sha, md5 = hashes_fluxo(f, sha256=True, md5=self.calcular_hashes)
+        return (sha or "").upper(), (md5.upper() if md5 else None)
 
     def origem(self, nome: str, sufixo: str = "") -> str:
         return f"{self.zip_nome}:{nome}{sufixo}"
@@ -145,7 +153,7 @@ def ler_emails(c: Contexto, *, so_cabecalho: bool) -> None:
         c.tick()
         bruta, rotulo = _pasta_do_email(nome)
         dados = c.zf.read(info)
-        em = ler_email(dados, so_cabecalho=so_cabecalho)
+        em = ler_email(dados, so_cabecalho=so_cabecalho, com_md5=c.calcular_hashes)
         enviada = bruta.lower().startswith("sent")
         lixeira = bruta.lower().startswith("deleted")
         proprio = c.g.apple_id
@@ -180,6 +188,7 @@ def ler_emails(c: Contexto, *, so_cabecalho: bool) -> None:
             deleted=int(lixeira),
             estado_origem="Lixeira" if lixeira else None,
             sha256=hashlib.sha256(dados).hexdigest().upper(),
+            md5=hashlib.md5(dados, usedforsecurity=False).hexdigest().upper() if c.calcular_hashes else None,
             tamanho=info.file_size,
             msg_uid=em.message_id,
             detalhes={
@@ -223,6 +232,7 @@ def _gravar_anexos_do_email(c: Contexto, item: int, nome: str, info, anexos: lis
             mime=a["mime"],
             tamanho=a["tamanho"],
             sha256=a["sha256"],
+            md5=a.get("md5"),
             membro=nome,
             contentor_id=c.zip_id,
             eml_deslocamento=m.deslocamento,
@@ -266,6 +276,7 @@ def ler_notas(c: Contexto) -> None:
             titulo = next((ln.strip() for ln in corpo.splitlines() if ln.strip()), "")[:80] or "(nota sem título)"
             ts = _data_no_zip(info)
             c.res.sem_horario += ts is None
+            sha_nota, md5_nota = c.hashes(info)
             item = c.g.item(
                 origem_id=c.origem(nome),
                 zip_nome=c.zip_nome,
@@ -278,7 +289,8 @@ def ler_notas(c: Contexto) -> None:
                 ts=ts,
                 ts_fonte="data_no_zip",
                 de_titular=1,
-                sha256=c.sha(info),
+                sha256=sha_nota,
+                md5=md5_nota,
                 tamanho=info.file_size,
                 detalhes={
                     "data_aproximada": "A nota não traz data: vale a data do arquivo dentro do zip (sem fuso, lida "
@@ -295,6 +307,7 @@ def ler_notas(c: Contexto) -> None:
                     continue
                 mime = mimetypes.guess_type(an)[0]
                 nome_an = PurePosixPath(an).name
+                sha_an, md5_an = c.hashes(ai)
                 c.g.anexo_no_zip(
                     item,
                     seq,
@@ -302,7 +315,8 @@ def ler_notas(c: Contexto) -> None:
                     tipo=tipo_anexo(mime, nome_an) if PurePosixPath(an).suffix.lower() in _IMAGENS else "documento",
                     mime=mime,
                     tamanho=ai.file_size,
-                    sha256=c.sha(ai),
+                    sha256=sha_an,
+                    md5=md5_an,
                     membro=an,
                     contentor_id=c.zip_id,
                     deslocamento=m.deslocamento,
@@ -322,7 +336,7 @@ def ler_calendarios(c: Contexto) -> None:
         c.tick()
         calendario = PurePosixPath(nome).parent.name or "Calendário"
         conversa = c.g.conversa(f"calendario:{calendario}", f"Calendário — {calendario}", app="calendario")
-        sha = c.sha(info)
+        sha, md5 = c.hashes(info)
         for n, ev in enumerate(ler_eventos(_texto(c.zf.read(info)), c.tz), 1):
             titulo = ev.titulo or "(evento sem título)"
             partes = [titulo]
@@ -344,6 +358,7 @@ def ler_calendarios(c: Contexto) -> None:
                 ts_fonte="agendado",  # hora marcada do evento, não de algo que aconteceu
                 remetente=ev.organizador,
                 sha256=sha,
+                md5=md5,
                 tamanho=info.file_size,
                 msg_uid=ev.uid,
                 status_msg=ev.status,

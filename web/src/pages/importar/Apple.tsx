@@ -33,6 +33,7 @@ export function ImportarApple({ rotulo }: { rotulo: string }) {
   const algum = Object.values(quando).includes("agora");
   const [backupDocumentos, setBackupDocumentos] = useState(true);
   const [backupMiniaturas, setBackupMiniaturas] = useState(false);
+  const [calcularHashes, setCalcularHashes] = useState(true);
   const parametros = {
     pasta,
     alvos: alvos ?? [],
@@ -41,6 +42,7 @@ export function ImportarApple({ rotulo }: { rotulo: string }) {
     ...quando,
     backup_documentos: backupDocumentos,
     backup_miniaturas: backupMiniaturas,
+    calcular_hashes: calcularHashes,
   };
 
   // a escolha muda o que se lê e a estimativa: a prévia é refeita
@@ -259,6 +261,18 @@ export function ImportarApple({ rotulo }: { rotulo: string }) {
               </div>
             </div>
           )}
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 accent-[var(--accent)]"
+              checked={calcularHashes}
+              onChange={(e) => setCalcularHashes(e.target.checked)}
+            />
+            <div>
+              <div className="text-sm font-medium">Calcular hashes que faltam (MD5) na mesma passada</div>
+              <div className="text-xs text-muted">O SHA-256 já é sempre calculado na leitura dos zips. Marcar evita reler os arquivos depois.</div>
+            </div>
+          </label>
           <div className="flex justify-end border-t border-border pt-4">
             <button
               className="btn btn-primary"

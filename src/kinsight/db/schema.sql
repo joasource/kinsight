@@ -145,6 +145,7 @@ CREATE TABLE IF NOT EXISTS audios (
 CREATE INDEX IF NOT EXISTS ix_audios_conv_ts ON audios(conversa_id, ts_epoch);
 CREATE INDEX IF NOT EXISTS ix_audios_ts ON audios(ts_epoch);
 CREATE INDEX IF NOT EXISTS ix_audios_sha ON audios(sha256);
+CREATE INDEX IF NOT EXISTS ix_audios_md5 ON audios(md5) WHERE md5 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_audios_contentor ON audios(contentor_id);
 CREATE INDEX IF NOT EXISTS ix_audios_conta ON audios(conta_id);
 CREATE INDEX IF NOT EXISTS ix_audios_fonte ON audios(fonte_id);
@@ -813,6 +814,7 @@ CREATE TABLE IF NOT EXISTS anexos (
     UNIQUE (audio_id, seq)
 );
 CREATE INDEX IF NOT EXISTS ix_anexos_sha ON anexos(sha256);
+CREATE INDEX IF NOT EXISTS ix_anexos_md5 ON anexos(md5) WHERE md5 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_anexos_contentor ON anexos(contentor_id);
 -- v38: conteúdo que pode ter mudado é lido de novo (fmt volta a NULL). Só trocar o caminho (caso movido ou
 -- reapontado) não conta: o arquivo é o mesmo.

@@ -27,8 +27,16 @@ def _importar(conn, ufdr: Path, pasta: Path, **kw):
     fid = conn.execute(
         "INSERT INTO fontes(tipo, caminho, importado_em) VALUES ('ufdr', ?, ?)", (str(ufdr), now_iso())
     ).lastrowid
+    calcular_hashes = kw.pop("calcular_hashes", False)
     res, _rel = ingerir_ufdr(
-        conn, ufdr, fonte_id=fid, pasta_midia=pasta, timezone="America/Sao_Paulo", gap_sessao_min=30, **kw
+        conn,
+        ufdr,
+        fonte_id=fid,
+        pasta_midia=pasta,
+        timezone="America/Sao_Paulo",
+        gap_sessao_min=30,
+        calcular_hashes=calcular_hashes,
+        **kw,
     )
     return fid, res
 

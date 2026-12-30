@@ -159,6 +159,7 @@ class Cand:
     c: Classe
     snap: str
     sha: str | None = None
+    md5: str | None = None
     cab: bytes = b""
 
     @property
@@ -310,6 +311,7 @@ def ler_backup(
     documentos: bool = True,
     miniaturas: bool = False,
     telefone: str | None = None,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> None:
@@ -419,8 +421,9 @@ def ler_backup(
                 progresso(lido, total, _zz["zip_nome"])
 
         cab: dict[str, bytes] = {}
+        md5s: dict[str, str] | None = {} if calcular_hashes else None
         try:
-            zip_sha, shas = passada(zz["zip_caminho"], intervalos, tick, cab)
+            zip_sha, shas = passada(zz["zip_caminho"], intervalos, tick, cab, md5s=md5s)
         except ZipIlegivel as e:
             res.recusados.append(str(e))
             por_zip[zz["id"]] = []
@@ -442,6 +445,8 @@ def ler_backup(
             continue
         for c in mine:
             c.sha, c.cab = shas.get(c.origem_id), cab.get(c.origem_id, b"")
+            if md5s is not None:
+                c.md5 = md5s.get(c.origem_id)
         for nome, m in extras:
             custodia[nome] = {
                 "zip": zz["zip_nome"],
@@ -548,6 +553,7 @@ def _item_whatsapp(conn, g: GravadorApple, c: Cand, fone: str, *, so_miniatura: 
         ts=c.f.modified,
         ts_fonte="mtime_backup",
         sha256=c.sha,
+        md5=c.md5,
         tamanho=c.m.tamanho,
         estado_origem="so_miniatura" if so_miniatura else None,
         detalhes=detalhes,
@@ -584,6 +590,7 @@ def _item_documento(conn, g: GravadorApple, c: Cand, res) -> None:
         remetente=g.apple_id,
         de_titular=1,
         sha256=c.sha,
+        md5=c.md5,
         tamanho=c.m.tamanho,
         detalhes={
             "criado_pelo_backup": True,
@@ -609,6 +616,7 @@ def _anexo(conn, g: GravadorApple, c: Cand, item: int, tipo: str, nome: str) -> 
         mime=mimetypes.guess_type(nome)[0],
         tamanho=c.m.tamanho,
         sha256=c.sha,
+        md5=c.md5,
         membro=c.m.nome,
         contentor_id=c.z["id"],
         deslocamento=c.m.deslocamento,

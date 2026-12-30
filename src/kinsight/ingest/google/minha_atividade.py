@@ -68,6 +68,7 @@ class _Arquivo:
     onde: _Onde
     sha256: str
     tamanho: int
+    md5: str | None = None
 
 
 @dataclass
@@ -85,7 +86,14 @@ def _sha(dados: bytes) -> str:
     return hashlib.sha256(dados).hexdigest().upper()
 
 
-def _ler_interno(lido: _Lido, linha: sqlite3.Row, z: zipfile.ZipFile, tick: Callable[[int], None]) -> None:
+def _ler_interno(
+    lido: _Lido,
+    linha: sqlite3.Row,
+    z: zipfile.ZipFile,
+    tick: Callable[[int], None],
+    *,
+    calcular_hashes: bool = False,
+) -> None:
     infos = sorted((i for i in z.infolist() if not i.is_dir()), key=lambda i: i.header_offset)
     for info in infos:
         partes = info.filename.split("/")
@@ -121,7 +129,8 @@ def _ler_interno(lido: _Lido, linha: sqlite3.Row, z: zipfile.ZipFile, tick: Call
                 lido.configuracoes.setdefault((x["chave"], x["data"], x["estado"]), x)
         elif sufixo in (".mp3", ".gtraw"):
             dados = z.read(info)
-            lido.arquivos.setdefault(info.filename, _Arquivo(onde, _sha(dados), len(dados)))
+            md5 = hashlib.md5(dados, usedforsecurity=False).hexdigest().upper() if calcular_hashes else None
+            lido.arquivos.setdefault(info.filename, _Arquivo(onde, _sha(dados), len(dados), md5))
         tick(info.compress_size)
 
 
@@ -186,6 +195,7 @@ def _gravar(
             ts_fonte="registro",
             de_titular=1,  # ação registrada na conta
             sha256=arq.sha256 if audio else None,
+            md5=arq.md5 if audio else None,
             tamanho=arq.tamanho if audio else None,
             detalhes={
                 "atividade": {k: v for k, v in meta.items() if v not in (None, "", [])},
@@ -205,6 +215,7 @@ def _gravar(
                 mime="audio/mpeg",
                 tamanho=arq.tamanho,
                 sha256=arq.sha256,
+                md5=arq.md5,
                 membro=gravacao,
                 contentor_id=arq.onde.linha["id"],
                 vinculo="atividade",
@@ -248,6 +259,7 @@ def _gravar_soltos(g: GravadorGoogle, lido: _Lido, usados: set[str], res: Result
             ts_fonte="desconhecida",
             de_titular=None,
             sha256=arq.sha256,
+            md5=arq.md5,
             tamanho=arq.tamanho,
             detalhes={
                 "atividade": {"produto": _nome_produto(pasta), "produto_original": pasta, "grupo": atividade.OUTRA},
@@ -264,6 +276,7 @@ def _gravar_soltos(g: GravadorGoogle, lido: _Lido, usados: set[str], res: Result
             mime="audio/mpeg" if audio else "image/png",
             tamanho=arq.tamanho,
             sha256=arq.sha256,
+            md5=arq.md5,
             membro=membro,
             contentor_id=arq.onde.linha["id"],
             vinculo="atividade",
@@ -346,6 +359,7 @@ def ler_atividade(
     pasta_caso: Path,
     tz: ZoneInfo,
     gap_min: int,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> ResultadoAtividade:
@@ -378,7 +392,7 @@ def ler_atividade(
             with (
                 acesso.zip_do_interno(r, pasta_caso) as z,
             ):
-                _ler_interno(lido, r, z, tick)
+                _ler_interno(lido, r, z, tick, calcular_hashes=calcular_hashes)
         except leitura.ERROS_NO_ZIP as e:
             res.recusados.append(f"{nome}: {e}")
             continue

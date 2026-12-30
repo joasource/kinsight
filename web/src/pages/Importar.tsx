@@ -175,12 +175,19 @@ export default function Importar() {
   const [ufdr, setUfdr] = useState("");
   const [capa, setCapa] = useState(true);
   const [arquivosAparelho, setArquivosAparelho] = useState(false);
+  const [calcularHashes, setCalcularHashes] = useState(true);
   const [rotulo, setRotulo] = useState("");
   const { data: fontes } = useQuery({ queryKey: ["fontes"], queryFn: () => api.get<{ id: number }[]>("/fontes") });
   const temFontes = (fontes?.length ?? 0) > 0;
   const { data: cfgCaso } = useQuery({ queryKey: ["caso-config"], queryFn: () => api.get<{ config: ConfigCaso }>("/caso") });
 
-  const parametros = { ufdr, rotulo: rotulo || null, preencher_capa: capa, arquivos_aparelho: arquivosAparelho };
+  const parametros = {
+    ufdr,
+    rotulo: rotulo || null,
+    preencher_capa: capa,
+    arquivos_aparelho: arquivosAparelho,
+    calcular_hashes: calcularHashes,
+  };
 
   const previa = useMutation({
     mutationFn: () => previaDe("importar_ufdr", parametros),
@@ -386,6 +393,20 @@ export default function Importar() {
                     Fotos, vídeos, áudios e documentos das pastas do usuário (mídia do WhatsApp, câmera, capturas de tela, downloads, documentos) que não são
                     anexo de nenhuma mensagem. Entram separados das conversas, um grupo por pasta; cache e recursos de aplicativos ficam de fora e só são
                     contados. Dá para importar depois em Fontes.
+                  </div>
+                </div>
+              </label>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 accent-[var(--accent)]"
+                  checked={calcularHashes}
+                  onChange={(e) => setCalcularHashes(e.target.checked)}
+                />
+                <div>
+                  <div className="text-sm font-medium">Calcular hashes que faltam (SHA-256 e MD5) na importação</div>
+                  <div className="text-xs text-muted">
+                    O SHA-256 ausente já é guardado na cópia do arquivo. Marcar calcula também o MD5 na mesma passada, evitando reler os arquivos depois.
                   </div>
                 </div>
               </label>

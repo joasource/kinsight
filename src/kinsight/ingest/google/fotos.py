@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
 from kinsight.db import now_iso, transaction
-from kinsight.hashes import sha256_fluxo
+from kinsight.hashes import hashes_fluxo
 from kinsight.ingest.apple.itens import fechar_itens
 from kinsight.ingest.google import acesso, datas, leitura
 from kinsight.ingest.google.exclusoes import MASSA
@@ -181,9 +181,16 @@ def _photo_id(entity_id: str) -> str | None:
     return None
 
 
-def _sha256(z: zipfile.ZipFile, info: zipfile.ZipInfo, tick: Callable[[int], None] | None = None) -> str:
+def _hashes(
+    z: zipfile.ZipFile,
+    info: zipfile.ZipInfo,
+    tick: Callable[[int], None] | None = None,
+    *,
+    calcular_md5: bool = False,
+) -> tuple[str, str | None]:
     with z.open(info) as f:
-        return sha256_fluxo(f, tick, _BLOCO).upper()
+        sha, md5 = hashes_fluxo(f, sha256=True, md5=calcular_md5, tick=tick, bloco=_BLOCO)
+    return (sha or "").upper(), (md5.upper() if md5 else None)
 
 
 def _outros_json(tudo: _Tudo, base: str, d: dict) -> None:
@@ -221,7 +228,8 @@ def _juntar_parte(tudo: _Tudo, z: zipfile.ZipFile, interno: str, res: ResultadoF
         elif nome.startswith(_ALBUNS):
             if not ficha:  # a cópia do álbum só vira segunda origem do item de mesmo conteúdo
                 album = PurePosixPath(nome[len(_ALBUNS) :]).parent.as_posix()
-                tudo.albuns.setdefault(_sha256(z, info), []).append({"album": album, "zip": interno, "membro": nome})
+                sha, _ = _hashes(z, info)
+                tudo.albuns.setdefault(sha, []).append({"album": album, "zip": interno, "membro": nome})
             continue
         elif not ficha:
             continue
@@ -264,8 +272,17 @@ def _nome_video(foto: str) -> str:
 
 
 class _Gravacao:
-    def __init__(self, g: GravadorGoogle, tudo: _Tudo, videos: dict, res: ResultadoFotos):
+    def __init__(
+        self,
+        g: GravadorGoogle,
+        tudo: _Tudo,
+        videos: dict,
+        res: ResultadoFotos,
+        *,
+        calcular_hashes: bool = False,
+    ):
         self.g, self.tudo, self.res = g, tudo, res
+        self.calcular_hashes = calcular_hashes
         self.videos = videos  # nome da foto (minúsculas) → vídeo da Live Photo esperando o item dela
         self.por_conteudo: dict[tuple[str, str], tuple[int, str]] = {}  # (nome, SHA-256) → (item, origem_id)
         self.por_nome: dict[str, int] = {}
@@ -293,11 +310,12 @@ class _Gravacao:
             base = PurePosixPath(info.filename).name
             if not info.filename.startswith(_FOTOS) or _FICHA.match(base):
                 continue
-            sha = _sha256(z, info, tick)
+            sha, md5 = _hashes(z, info, tick, calcular_md5=self.calcular_hashes)
             origem = _origem(externo, nome_zip, info.filename)
             if self.eh_video_live(base):
                 video = {
                     "sha256": sha,
+                    "md5": md5,
                     "tamanho": info.file_size,
                     "membro": info.filename,
                     "contentor_id": linha["id"],
@@ -310,9 +328,19 @@ class _Gravacao:
                 else:
                     self.videos[foto] = video
                 continue
-            self._midia(linha, base, info, sha, origem, cont)
+            self._midia(linha, base, info, sha, origem, cont, md5=md5)
 
-    def _midia(self, linha, base: str, info: zipfile.ZipInfo, sha: str, origem: dict, cont: Counter) -> None:
+    def _midia(
+        self,
+        linha,
+        base: str,
+        info: zipfile.ZipInfo,
+        sha: str,
+        origem: dict,
+        cont: Counter,
+        *,
+        md5: str | None = None,
+    ) -> None:
         g = self.g
         origem_id = f"{linha['zip_nome']}:{info.filename}"
         antes = self.por_conteudo.get((base, sha))
@@ -370,6 +398,7 @@ class _Gravacao:
             deleted=int(excluida is not None),
             estado_origem=estado,
             sha256=sha,
+            md5=md5,
             tamanho=info.file_size,
             detalhes={
                 "google_fotos": {k: v for k, v in info_fotos.items() if v not in (None, "", [])},
@@ -387,6 +416,7 @@ class _Gravacao:
             mime=mime,
             tamanho=info.file_size,
             sha256=sha,
+            md5=md5,
             membro=info.filename,
             contentor_id=linha["id"],
             vinculo="pasta",
@@ -420,6 +450,7 @@ class _Gravacao:
             mime="video/quicktime",
             tamanho=v["tamanho"],
             sha256=v["sha256"],
+            md5=v.get("md5"),
             membro=v["membro"],
             contentor_id=v["contentor_id"],
             vinculo="live",
@@ -544,6 +575,7 @@ def ler_fotos(
     pasta_caso: Path,
     tz: ZoneInfo,
     gap_min: int,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> ResultadoFotos:
@@ -578,7 +610,7 @@ def ler_fotos(
         conta = par.get("conta") or {}
         g = GravadorGoogle(conn, fonte_id, str(par.get("gaia") or ""), {"apple_id": par.get("email")}, tz)
         g.conta_info = {"ds_id": par.get("gaia"), "nome": conta.get("nome")}
-        gravacao = _Gravacao(g, tudo, videos, res)
+        gravacao = _Gravacao(g, tudo, videos, res, calcular_hashes=calcular_hashes)
         estado = {
             "lidos": lidos,
             "videos_sem_foto": videos,

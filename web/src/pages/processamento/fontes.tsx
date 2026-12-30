@@ -6,7 +6,7 @@ import { num } from "@/lib/format";
 import type { Etapa } from "./etapas";
 import { Contador, type Etapas, NaFila } from "./comum";
 
-export type EtapaLinha = Etapa | "miniaturas";
+export type EtapaLinha = Etapa | "miniaturas" | "hashes";
 
 /** Feito, total, pendentes e desatualizados de uma etapa (os mesmos números do cartão dela). */
 export function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: number; pend: number; desat: number; senha?: number; erros?: number } {
@@ -41,6 +41,12 @@ export function numeros(s: Etapas, e: EtapaLinha): { feito: number; total: numbe
       const senha = m?.com_senha ?? 0; // fora do total: não há como fazer
       return { feito: m?.prontas ?? 0, total: (m?.midias ?? 0) - senha, pend: m?.pendentes ?? 0, desat: 0, senha };
     }
+    case "hashes": {
+      const h = s.hashes;
+      const total = h?.com_arquivo ?? 0;
+      const pend = h?.pendentes ?? 0;
+      return { feito: total - pend, total, pend, desat: 0 };
+    }
     case "sintese":
       return { feito: s.sintese.feitos - s.sintese.desatualizados, total: s.sintese.conversas, pend: s.sintese.pendentes, desat: s.sintese.desatualizados };
   }
@@ -59,6 +65,7 @@ export const LINHA: Record<EtapaLinha, { pend: string; verbo?: string }> = {
   busca: { pend: "a indexar", verbo: "Indexar" },
   sintese: { pend: "sem dossiê", verbo: "Redigir" },
   miniaturas: { pend: "a fazer", verbo: "Preparar" },
+  hashes: { pend: "sem hash", verbo: "Calcular" },
 };
 
 export type PorFonte = NonNullable<SituacaoEtapas["por_fonte"]>;
@@ -99,6 +106,7 @@ export function LinhasFonte({
   ocupado,
   naFila,
   prepararMiniaturas,
+  calcularHashes,
   semBotao,
 }: {
   etapa: EtapaLinha;
@@ -109,6 +117,8 @@ export function LinhasFonte({
   lancar: (etapa: Etapa, fonte: number) => void;
   /** Miniaturas não são etapa da sequência: o botão da linha abre a prévia. */
   prepararMiniaturas?: (fonte: number) => void;
+  /** Hashes também não são etapa da sequência: o botão da linha abre a prévia. */
+  calcularHashes?: (fonte: number) => void;
   podeLancar: boolean;
   /** A etapa não roda por fonte agora (busca com o índice a refazer): só as contagens. */
   semBotao?: boolean;
@@ -123,7 +133,7 @@ export function LinhasFonte({
         const x = numeros(f, etapa);
         const falta = x.pend + x.desat;
         const nome = f.rotulo_curto;
-        const fila = etapa !== "miniaturas" ? naFila(etapa, f.fonte_id) : undefined;
+        const fila = etapa !== "miniaturas" && etapa !== "hashes" ? naFila(etapa, f.fonte_id) : undefined;
         return (
           <div
             key={f.fonte_id}
@@ -165,7 +175,9 @@ export function LinhasFonte({
                     type="button"
                     className="btn px-2 py-0.5 text-xs"
                     disabled={ocupado}
-                    onClick={() => (etapa === "miniaturas" ? prepararMiniaturas?.(f.fonte_id) : lancar(etapa, f.fonte_id))}
+                    onClick={() =>
+                      etapa === "miniaturas" ? prepararMiniaturas?.(f.fonte_id) : etapa === "hashes" ? calcularHashes?.(f.fonte_id) : lancar(etapa, f.fonte_id)
+                    }
                   >
                     <Play className="size-3" /> {info.verbo} {num(falta)}
                   </button>

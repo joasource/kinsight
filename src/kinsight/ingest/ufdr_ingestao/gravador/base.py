@@ -31,9 +31,12 @@ class _Base:
         pasta_midia: Path | None,
         tz: ZoneInfo,
         res: ResultadoUfdr,
+        *,
+        calcular_hashes: bool = True,
     ):
         self.conn, self.fonte_id, self.zf, self.rel, self.tz, self.res = conn, fonte_id, zf, rel, tz, res
         self.pasta_midia = pasta_midia
+        self.calcular_hashes = calcular_hashes
         membros = set(zf.namelist())
         self.tars = Tars(zf, vincular_tars(rel, membros), pasta_midia)
         self.indice = IndiceArquivos(rel, membros)
@@ -41,7 +44,8 @@ class _Base:
         self.midias_wa, self.citacoes_wa, self.banco_wa = wa.midias, wa.citacoes, wa.nome
         self.contas: dict[tuple[str, str], int] = {}
         self.conversas: dict[tuple[int, str], int] = {}
-        self.extraidos: dict[str, tuple[str, int | None]] = {}  # membro → (arquivo local, hash_ok)
+        # membro → (arquivo local, hash_ok, sha256, md5)
+        self.extraidos: dict[str, tuple[str | None, int | None, str | None, str | None]] = {}
         self.vistos: set[tuple] = set()  # chaves de mensagens do Genie já gravadas
         self.aparelho_id = self._aparelho()
 
@@ -154,5 +158,18 @@ class _Base:
         if not a.membro or self.pasta_midia is None:
             return None, None
         if a.membro not in self.extraidos:
-            self.extraidos[a.membro] = copiar_do_zip(self.zf, a, self.pasta_midia, self.tars)
-        return self.extraidos[a.membro]
+            local, ok = copiar_do_zip(
+                self.zf,
+                a,
+                self.pasta_midia,
+                self.tars,
+                calcular_md5=self.calcular_hashes,
+            )
+            self.extraidos[a.membro] = (local, ok, a.sha256, a.md5)
+            return local, ok
+        local, ok, sha, md5 = self.extraidos[a.membro]
+        if not a.sha256 and sha:
+            a.sha256 = sha
+        if not a.md5 and md5:
+            a.md5 = md5
+        return local, ok

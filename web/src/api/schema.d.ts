@@ -12631,6 +12631,24 @@ export interface components {
             /** Vazias */
             vazias: number;
         };
+        /**
+         * EtapaHashes
+         * @description Hashes individuais (SHA-256 e MD5) dos arquivos do caso.
+         */
+        EtapaHashes: {
+            /** Com Arquivo */
+            com_arquivo: number;
+            /** Com Md5 */
+            com_md5: number;
+            /** Com Sha256 */
+            com_sha256: number;
+            /** Pendentes */
+            pendentes: number;
+            /** Sem Md5 */
+            sem_md5: number;
+            /** Sem Sha256 */
+            sem_sha256: number;
+        };
         /** EtapaIdentificadores */
         EtapaIdentificadores: {
             /** Com Texto */
@@ -16796,6 +16814,7 @@ export interface components {
             agrupar_rostos: components["schemas"]["PreviaAgruparRostos"];
             agrupar_vozes: components["schemas"]["PreviaVozes"];
             analise_llm: components["schemas"]["EstimativaAnalise"];
+            calcular_hashes: components["schemas"]["PreviaCalcularHashes"];
             completar_membros: components["schemas"]["PreviaMembrosBanco"];
             completar_respostas: components["schemas"]["PreviaRespostasUfdr"];
             detectar_rostos: components["schemas"]["PreviaRostos"];
@@ -16835,6 +16854,7 @@ export interface components {
             agrupar_rostos: components["schemas"]["ResultadoAgrupamentoRostos"];
             agrupar_vozes: components["schemas"]["ResultadoVozes"];
             analise_llm: components["schemas"]["ResultadoAnalise"];
+            calcular_hashes: components["schemas"]["ResultadoCalcularHashes"];
             calibrar_janela: components["schemas"]["Calibracao"];
             comparar_janela: components["schemas"]["Comparacao"];
             completar_membros: components["schemas"]["ResultadoMembrosDaFonte"];
@@ -20453,6 +20473,25 @@ export interface components {
             /** Versao Atual */
             versao_atual: number;
         };
+        /** PreviaCalcularHashes */
+        PreviaCalcularHashes: {
+            /** Anexos */
+            anexos: number;
+            /** Audios */
+            audios: number;
+            /** Bytes Estimados */
+            bytes_estimados: number;
+            /** Fotos Perfil */
+            fotos_perfil: number;
+            /** Propagaveis */
+            propagaveis: number;
+            /** Sem Md5 */
+            sem_md5: number;
+            /** Sem Sha256 */
+            sem_sha256: number;
+            /** Total */
+            total: number;
+        };
         /** PreviaContasBrutas */
         PreviaContasBrutas: {
             /** Bytes */
@@ -21996,6 +22035,25 @@ export interface components {
             rosto_id: number;
             /** Similaridade */
             similaridade: number;
+        };
+        /** ResultadoCalcularHashes */
+        ResultadoCalcularHashes: {
+            /** Bytes Lidos */
+            bytes_lidos: number;
+            /** Duplicatas Novas */
+            duplicatas_novas: number;
+            /** Ilegiveis */
+            ilegiveis: number;
+            /** Lidos */
+            lidos: number;
+            /** Md5 Calculados */
+            md5_calculados: number;
+            /** Propagados */
+            propagados: number;
+            /** Sha256 Calculados */
+            sha256_calculados: number;
+            /** Total */
+            total: number;
         };
         /** ResultadoConclusao */
         ResultadoConclusao: {
@@ -23595,6 +23653,7 @@ export interface components {
             fala_videos: components["schemas"]["EtapaTextoMidia"];
             /** Fonte Id */
             fonte_id: number;
+            hashes?: components["schemas"]["EtapaHashes"] | null;
             identificadores?: components["schemas"]["EtapaIdentificadores"] | null;
             /** Membros */
             membros?: components["schemas"]["MembrosDaFonte"][] | null;
@@ -23621,6 +23680,7 @@ export interface components {
             fala_videos: components["schemas"]["EtapaTextoMidia"];
             /** Google Fotos */
             google_fotos: number;
+            hashes?: components["schemas"]["EtapaHashes"] | null;
             identificadores?: components["schemas"]["EtapaIdentificadores"] | null;
             /** Membros */
             membros?: components["schemas"]["MembrosDaFonte"][] | null;
@@ -36132,7 +36192,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */

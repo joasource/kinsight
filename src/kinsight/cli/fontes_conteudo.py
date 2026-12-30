@@ -213,6 +213,51 @@ def fontes_formatos(
     console.print(f"Formato lido de {r['lidos']} · não abriram {r['ilegiveis']}")
 
 
+@fontes_app.command("hashes")
+def fontes_hashes(
+    fonte: Annotated[list[int] | None, typer.Option("--fonte", help="Fonte a examinar (repita para várias).")] = None,
+    so_sha256: Annotated[bool, typer.Option("--so-sha256", help="Calcular só SHA-256.")] = False,
+    so_md5: Annotated[bool, typer.Option("--so-md5", help="Calcular só MD5.")] = False,
+    simular: Annotated[bool, typer.Option("--simular", help="Só mostrar a prévia, sem gravar.")] = False,
+    fila: Annotated[bool, typer.Option("--fila", help="Só pôr na fila do servidor (não espera).")] = False,
+    caso: CasoOpt = None,
+    config: ConfigOpt = None,
+    como_json: JsonOpt = False,
+) -> None:
+    """Calcula os hashes individuais (SHA-256 e/ou MD5) que faltam nos arquivos do caso (inclusive em zips)."""
+    from kinsight import hashes_arquivos
+    from kinsight.cli.comum import _enfileirar
+
+    if so_sha256 and so_md5:
+        raise typer.BadParameter("Use apenas --so-sha256 OU --so-md5 (sem nenhum, calcula os dois).")
+    algs = ["sha256"] if so_sha256 else ["md5"] if so_md5 else ["sha256", "md5"]
+    params = {"fontes": sorted(set(fonte or [])), "algoritmos": algs}
+    if simular:
+        _, _, c, conn = _caso(config, caso)
+        try:
+            p = hashes_arquivos.prever(conn, fontes=params["fontes"] or None, algoritmos=algs)
+        finally:
+            conn.close()
+        if como_json:
+            return _json(p)
+        console.print(
+            f"{c.nome}: {p['total']} pendente(s) · sem SHA-256 {p['sem_sha256']} · sem MD5 {p['sem_md5']} · "
+            f"propagáveis sem disco {p['propagaveis']} · ~{p['bytes_estimados'] / 1e9:.2f} GB"
+        )
+        return
+    if fila:
+        tid = _enfileirar(config, caso, "calcular_hashes", params)
+        console.print(f"Tarefa #{tid} colocada na fila (calcular_hashes).")
+        return
+    r = _rodar(config, caso, "calcular_hashes", params)
+    if como_json:
+        return _json(r)
+    console.print(
+        f"SHA-256 calculados: {r['sha256_calculados']} · MD5 calculados: {r['md5_calculados']} · "
+        f"propagados: {r['propagados']} · lidos: {r['lidos']} · ilegíveis: {r['ilegiveis']}"
+    )
+
+
 @fontes_app.command("fios-email")
 def fontes_fios_email(caso: CasoOpt = None, config: ConfigOpt = None) -> None:
     """Lê o original dos e-mails importados antes do leitor de e-mails, para completar o Cco e montar os fios."""

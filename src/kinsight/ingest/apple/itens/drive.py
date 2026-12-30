@@ -114,6 +114,7 @@ def ler_drive(
     drive: bool = True,
     whatsapp: bool = True,
     miniaturas: bool = True,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> None:
@@ -179,7 +180,8 @@ def ler_drive(
                 if progresso:
                     progresso(lido, total, _z["zip_nome"])
 
-            zip_sha, shas = passada(z["zip_caminho"], intervalos, tick)
+            md5s: dict[str, str] | None = {} if calcular_hashes else None
+            zip_sha, shas = passada(z["zip_caminho"], intervalos, tick, md5s=md5s)
             if zip_sha != z["sha256"]:
                 lido = base + z["tamanho"]
                 res.recusados.append(f"{z['zip_nome']}: SHA-256 diferente do cadastrado (zip alterado, não lido)")
@@ -187,13 +189,26 @@ def ler_drive(
                     log(f"Zip recusado: {z['zip_nome']}: SHA-256 diferente do cadastrado", "aviso")
                 continue
         with transaction(conn):
-            _gravar_zip(conn, g, z, arq_drive, rep, midias, soltas, shas, res, conversas_wa)
+            _gravar_zip(conn, g, z, arq_drive, rep, midias, soltas, shas, res, conversas_wa, md5s=md5s)
         if progresso:
             progresso(lido, total, z["zip_nome"])
     res.whatsapp_conversas += len(conversas_wa)
 
 
-def _gravar_zip(conn, g: GravadorApple, z, arq_drive, rep, midias, soltas, shas, res, conversas_wa: set[int]) -> None:
+def _gravar_zip(
+    conn,
+    g: GravadorApple,
+    z,
+    arq_drive,
+    rep,
+    midias,
+    soltas,
+    shas,
+    res,
+    conversas_wa: set[int],
+    *,
+    md5s: dict[str, str] | None = None,
+) -> None:
     datas: dict[str, datetime | None] = {}
     if arq_drive:
         with zipfile.ZipFile(z["zip_caminho"]) as zf:
@@ -203,12 +218,14 @@ def _gravar_zip(conn, g: GravadorApple, z, arq_drive, rep, midias, soltas, shas,
                 except (ValueError, KeyError):
                     datas[m.nome_bruto] = None
     for m in sorted(arq_drive, key=lambda m: (m.nome, m.deslocamento)):
+        k = f"{z['zip_nome']}:{_chave(m, rep)}"
         _gravar_arquivo(
-            conn, g, z, m, shas[f"{z['zip_nome']}:{_chave(m, rep)}"], _chave(m, rep), datas[m.nome_bruto], res
+            conn, g, z, m, shas[k], _chave(m, rep), datas[m.nome_bruto], res, md5=md5s.get(k) if md5s else None
         )
     for x in sorted(midias, key=lambda x: (x.arq.telefone, x.chave)):
         so_min = x.chave in soltas
-        item = gravar_midia(conn, g, z, x, shas[f"{z['zip_nome']}:{x.chave}"], so_miniatura=so_min)
+        k = f"{z['zip_nome']}:{x.chave}"
+        item = gravar_midia(conn, g, z, x, shas[k], so_miniatura=so_min, md5=md5s.get(k) if md5s else None)
         conversas_wa.add(conn.execute("SELECT conversa_id FROM audios WHERE id = ?", (item,)).fetchone()[0])
         if so_min:
             res.miniaturas_sem_midia += 1
@@ -217,7 +234,18 @@ def _gravar_zip(conn, g: GravadorApple, z, arq_drive, rep, midias, soltas, shas,
             res.whatsapp_audios += x.tipo == "audio"
 
 
-def _gravar_arquivo(conn, g: GravadorApple, z, m: Membro, sha: str, chave: str, ts: datetime | None, res) -> None:
+def _gravar_arquivo(
+    conn,
+    g: GravadorApple,
+    z,
+    m: Membro,
+    sha: str,
+    chave: str,
+    ts: datetime | None,
+    res,
+    *,
+    md5: str | None = None,
+) -> None:
     p = PurePosixPath(m.nome)
     pasta = pasta_do_drive(m.nome)
     conversa = g.conversa(
@@ -241,6 +269,7 @@ def _gravar_arquivo(conn, g: GravadorApple, z, m: Membro, sha: str, chave: str, 
         remetente=g.apple_id,
         de_titular=1,
         sha256=sha,
+        md5=md5,
         tamanho=m.tamanho,
         detalhes={
             "pasta": pasta or None,
@@ -262,6 +291,7 @@ def _gravar_arquivo(conn, g: GravadorApple, z, m: Membro, sha: str, chave: str, 
         mime=mime,
         tamanho=m.tamanho,
         sha256=sha,
+        md5=md5,
         membro=m.nome,
         contentor_id=z["id"],
         deslocamento=m.deslocamento,

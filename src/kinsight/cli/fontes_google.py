@@ -29,6 +29,13 @@ def fontes_google_dados(
     sem_backup: Annotated[bool, typer.Option("--sem-backup", help="Não ler os backups de celular.")] = False,
     sem_atividade: Annotated[bool, typer.Option("--sem-atividade", help="Não ler a Minha Atividade.")] = False,
     sem_fotos: Annotated[bool, typer.Option("--sem-fotos", help="Não ler o Google Fotos.")] = False,
+    calcular_hashes: Annotated[
+        bool,
+        typer.Option(
+            "--calcular-hashes/--sem-calcular-hashes",
+            help="Calcular também o MD5 na mesma passada da leitura dos zips.",
+        ),
+    ] = True,
     caso: CasoOpt = None,
     config: ConfigOpt = None,
 ) -> None:
@@ -44,6 +51,7 @@ def fontes_google_dados(
             "backup": not sem_backup,
             "atividade": not sem_atividade,
             "fotos": not sem_fotos,
+            "calcular_hashes": calcular_hashes,
         },
     )
     t = Table(title="Dados do retorno do Google")
@@ -128,6 +136,13 @@ def fontes_google(
         str, typer.Option("--demais", help="E-mail, Drive, atividade, conta…: agora ou depois.")
     ] = "agora",
     reconferir: Annotated[bool, typer.Option("--reconferir", help="Relê o que já foi conferido e compara.")] = False,
+    calcular_hashes: Annotated[
+        bool,
+        typer.Option(
+            "--calcular-hashes/--sem-calcular-hashes",
+            help="Calcular também o MD5 na mesma passada da leitura dos zips.",
+        ),
+    ] = True,
     prever: Annotated[bool, typer.Option("--prever", help="Só o inventário; nada é gravado.")] = False,
     caso: CasoOpt = None,
     config: ConfigOpt = None,
@@ -146,6 +161,7 @@ def fontes_google(
         "backup": backup,
         "demais": demais,
         "reconferir": reconferir,
+        "calcular_hashes": calcular_hashes,
     }
     if prever:
         _, _, c, conn = _caso(config, caso)

@@ -60,6 +60,11 @@ class ParamsGoogle(BaseModel):
         title="Reconferir os hashes",
         description="Relê os zips já conferidos e compara. Divergência não sobrescreve nada.",
     )
+    calcular_hashes: bool = Field(
+        default=True,
+        title="Calcular hashes que faltam",
+        description="Calcula também o MD5 na mesma passada da leitura dos zips (o SHA-256 já é sempre calculado).",
+    )
 
     def agora(self) -> set[str]:
         return {g for g in GRUPOS if getattr(self, g) == "agora"}

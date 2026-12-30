@@ -15,6 +15,7 @@ from kinsight.tarefas.operacoes.complementos import ImportarTranscricoes, Import
 from kinsight.tarefas.operacoes.manutencao import (
     Reprocessar,
     LerFormatos,
+    CalcularHashes,
     Exportar,
     ExportarContasBrutas,
     RemoverFonte,
@@ -53,6 +54,7 @@ __all__ = [
     "AgruparRostos",
     "AgruparVozes",
     "AnaliseLLM",
+    "CalcularHashes",
     "CalibrarJanela",
     "CompararJanela",
     "DetectarRostos",

@@ -21029,6 +21029,45 @@
         "title": "EtapaExtracaoMidia",
         "type": "object"
       },
+      "EtapaHashes": {
+        "description": "Hashes individuais (SHA-256 e MD5) dos arquivos do caso.",
+        "properties": {
+          "com_arquivo": {
+            "title": "Com Arquivo",
+            "type": "integer"
+          },
+          "com_md5": {
+            "title": "Com Md5",
+            "type": "integer"
+          },
+          "com_sha256": {
+            "title": "Com Sha256",
+            "type": "integer"
+          },
+          "pendentes": {
+            "title": "Pendentes",
+            "type": "integer"
+          },
+          "sem_md5": {
+            "title": "Sem Md5",
+            "type": "integer"
+          },
+          "sem_sha256": {
+            "title": "Sem Sha256",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "com_arquivo",
+          "com_sha256",
+          "com_md5",
+          "sem_sha256",
+          "sem_md5",
+          "pendentes"
+        ],
+        "title": "EtapaHashes",
+        "type": "object"
+      },
       "EtapaIdentificadores": {
         "properties": {
           "com_texto": {
@@ -35988,6 +36027,9 @@
           "analise_llm": {
             "$ref": "#/components/schemas/EstimativaAnalise"
           },
+          "calcular_hashes": {
+            "$ref": "#/components/schemas/PreviaCalcularHashes"
+          },
           "completar_membros": {
             "$ref": "#/components/schemas/PreviaMembrosBanco"
           },
@@ -36090,6 +36132,7 @@
           "agrupar_rostos",
           "agrupar_vozes",
           "analise_llm",
+          "calcular_hashes",
           "completar_membros",
           "completar_respostas",
           "detectar_rostos",
@@ -36139,6 +36182,9 @@
           },
           "analise_llm": {
             "$ref": "#/components/schemas/ResultadoAnalise"
+          },
+          "calcular_hashes": {
+            "$ref": "#/components/schemas/ResultadoCalcularHashes"
           },
           "calibrar_janela": {
             "$ref": "#/components/schemas/Calibracao"
@@ -36290,6 +36336,7 @@
           "agrupar_rostos",
           "agrupar_vozes",
           "analise_llm",
+          "calcular_hashes",
           "calibrar_janela",
           "comparar_janela",
           "completar_membros",
@@ -48348,6 +48395,54 @@
         "title": "PreviaBackup",
         "type": "object"
       },
+      "PreviaCalcularHashes": {
+        "properties": {
+          "anexos": {
+            "title": "Anexos",
+            "type": "integer"
+          },
+          "audios": {
+            "title": "Audios",
+            "type": "integer"
+          },
+          "bytes_estimados": {
+            "title": "Bytes Estimados",
+            "type": "integer"
+          },
+          "fotos_perfil": {
+            "title": "Fotos Perfil",
+            "type": "integer"
+          },
+          "propagaveis": {
+            "title": "Propagaveis",
+            "type": "integer"
+          },
+          "sem_md5": {
+            "title": "Sem Md5",
+            "type": "integer"
+          },
+          "sem_sha256": {
+            "title": "Sem Sha256",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "sem_sha256",
+          "sem_md5",
+          "anexos",
+          "audios",
+          "fotos_perfil",
+          "propagaveis",
+          "bytes_estimados"
+        ],
+        "title": "PreviaCalcularHashes",
+        "type": "object"
+      },
       "PreviaContasBrutas": {
         "properties": {
           "bytes": {
@@ -53286,6 +53381,54 @@
           "faixa"
         ],
         "title": "ResultadoBusca",
+        "type": "object"
+      },
+      "ResultadoCalcularHashes": {
+        "properties": {
+          "bytes_lidos": {
+            "title": "Bytes Lidos",
+            "type": "integer"
+          },
+          "duplicatas_novas": {
+            "title": "Duplicatas Novas",
+            "type": "integer"
+          },
+          "ilegiveis": {
+            "title": "Ilegiveis",
+            "type": "integer"
+          },
+          "lidos": {
+            "title": "Lidos",
+            "type": "integer"
+          },
+          "md5_calculados": {
+            "title": "Md5 Calculados",
+            "type": "integer"
+          },
+          "propagados": {
+            "title": "Propagados",
+            "type": "integer"
+          },
+          "sha256_calculados": {
+            "title": "Sha256 Calculados",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "propagados",
+          "lidos",
+          "sha256_calculados",
+          "md5_calculados",
+          "bytes_lidos",
+          "ilegiveis",
+          "duplicatas_novas"
+        ],
+        "title": "ResultadoCalcularHashes",
         "type": "object"
       },
       "ResultadoConclusao": {
@@ -58317,6 +58460,16 @@
             "title": "Fonte Id",
             "type": "integer"
           },
+          "hashes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtapaHashes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "identificadores": {
             "anyOf": [
               {
@@ -58460,6 +58613,16 @@
           "google_fotos": {
             "title": "Google Fotos",
             "type": "integer"
+          },
+          "hashes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtapaHashes"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "identificadores": {
             "anyOf": [
@@ -97834,6 +97997,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/EstimativaAnalise"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaCalcularHashes"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaMembrosBanco"

@@ -42,6 +42,7 @@ def ingerir_ufdr(
     progresso: Progresso | None = None,
     rel: Relatorio | None = None,
     arquivos_aparelho: bool = False,
+    calcular_hashes: bool = True,
 ) -> tuple[ResultadoUfdr, Relatorio]:
     """Grava (ou atualiza) o conteúdo do UFDR na fonte indicada, numa única transação.
 
@@ -53,7 +54,16 @@ def ingerir_ufdr(
     res = ResultadoUfdr()
     with zipfile.ZipFile(caminho) as zf:
         rel = rel or ler_relatorio(zf)
-        g = _Gravador(conn, fonte_id, zf, rel, pasta_midia, ZoneInfo(timezone), res)
+        g = _Gravador(
+            conn,
+            fonte_id,
+            zf,
+            rel,
+            pasta_midia,
+            ZoneInfo(timezone),
+            res,
+            calcular_hashes=calcular_hashes,
+        )
         with transaction(conn), _fechando(g.tars):
             _gravar_aparelho(conn, fonte_id, rel)
             genie: list[dict] = []
@@ -133,7 +143,7 @@ def ingerir_ufdr(
                     fonte_id=fonte_id,
                     pasta_midia=pasta_midia,
                     tz=g.tz,
-                    copiar=partial(copiar_do_zip, tars=g.tars),
+                    copiar=partial(copiar_do_zip, tars=g.tars, calcular_md5=calcular_hashes),
                 ).__dict__
             conn.execute(
                 "UPDATE audios SET resposta_id = (SELECT r.id FROM audios r WHERE r.fonte_id = "

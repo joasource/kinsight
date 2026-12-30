@@ -506,10 +506,13 @@ def situacao(
     midia = _midia(conn, conversas, fonte_de, google_fotos)
     extra = None if conversas else _busca_vozes(conn, cfg, fonte_de, google_fotos, memo)
     minis = None
+    hashes = None
     if not conversas:  # uma varredura só para o caso e as fontes
+        from kinsight import hashes_arquivos
         from kinsight.midia.arquivos import situacao_miniaturas
 
         minis = situacao_miniaturas(conn)
+        hashes = hashes_arquivos.situacao(conn)
 
     def montar(f: Fontes) -> dict:
         m = midia(f)
@@ -525,6 +528,11 @@ def situacao(
         if minis:
             vazia = {"midias": 0, "prontas": 0, "com_senha": 0, "pendentes": 0}
             out["miniaturas"] = minis[0] if f is None else {k: sum(minis[1].get(i, vazia)[k] for i in f) for k in vazia}
+        if hashes:
+            vazia_h = hashes_arquivos._vazio_contagem()
+            out["hashes"] = (
+                hashes[0] if f is None else {k: sum(hashes[1].get(i, vazia_h)[k] for i in f) for k in vazia_h}
+            )
         return out
 
     out = montar(escolhidas)

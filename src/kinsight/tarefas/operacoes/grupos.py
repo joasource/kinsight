@@ -211,6 +211,7 @@ class ImportarGrupoApple(Operacao):
             backup_miniaturas=p.backup_miniaturas,
             telefone_whatsapp=p.telefone_whatsapp,
             registrar_sha=True,
+            calcular_hashes=getattr(p, "calcular_hashes", True),
             progresso=ctx.progresso,
             log=ctx.log,
         )

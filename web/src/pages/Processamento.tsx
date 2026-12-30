@@ -18,6 +18,7 @@ import {
   FileText,
   Film,
   Fingerprint,
+  Hash,
   Image as ImageIcon,
   ListChecks,
   Mic,
@@ -51,6 +52,7 @@ import { TarefasAtivas } from "./processamento/TarefasAtivas";
 import { type Alvo, ConfirmarRefazer } from "./processamento/refazer";
 import { type EtapaLinha, LinhasFonte, numeros, ResumoFontes } from "./processamento/fontes";
 import { type ColunaMatriz, MatrizFontes } from "./processamento/Matriz";
+import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
@@ -93,6 +95,7 @@ export default function Processamento() {
   const [requisitos, setRequisitos] = useState(false);
   const operacao = useOperacao();
   const [miniaturas, setMiniaturas] = useState<{ fontes: number[] } | null>(null);
+  const [hashes, setHashes] = useState<{ fontes: number[] } | null>(null);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -196,6 +199,7 @@ export default function Processamento() {
         ocupado={lancar.isPending}
         naFila={(e, f) => naFila(e, [f])}
         prepararMiniaturas={(f) => setMiniaturas({ fontes: [f] })}
+        calcularHashes={(f) => setHashes({ fontes: [f] })}
         lancar={(e, f) => lancarEm(e, [f])}
       />
     ) : null;
@@ -683,7 +687,7 @@ export default function Processamento() {
                 </>
               )}
 
-              {((s.exibicao?.videos ?? 0) > 0 || !!s.miniaturas?.midias || !!s.membros?.length) && (
+              {((s.exibicao?.videos ?? 0) > 0 || !!s.miniaturas?.midias || !!s.hashes?.com_arquivo || !!s.membros?.length) && (
                 <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-faint">Manutenção</h2>
               )}
 
@@ -728,6 +732,28 @@ export default function Processamento() {
                     </span>
                   )}
                   <Contador n={s.exibicao.falhas} rotulo="falharam" cor="warn" />
+                </Etapa>
+              )}
+
+              {!!s.hashes?.com_arquivo && (
+                <Etapa
+                  titulo="Hashes dos arquivos (SHA-256 e MD5)"
+                  icone={<Hash />}
+                  porFonte={linhas("hashes")}
+                  descricao="Calcula os hashes individuais (SHA-256 e MD5) que faltam nas extrações e telemáticas, inclusive dentro de zips. Não altera arquivos originais nem marca hash_ok sem referência da origem."
+                  feito={s.hashes.com_arquivo - s.hashes.pendentes}
+                  total={s.hashes.com_arquivo}
+                  acoes={
+                    podeEditar &&
+                    s.hashes.pendentes > 0 && (
+                      <button className="btn" onClick={() => setHashes({ fontes: ids })}>
+                        <Hash className="size-3.5" /> Calcular {num(s.hashes.pendentes)}
+                      </button>
+                    )
+                  }
+                >
+                  <Contador n={s.hashes.sem_sha256} rotulo="sem SHA-256" cor="accent" />
+                  <Contador n={s.hashes.sem_md5} rotulo="sem MD5" cor="accent" />
                 </Etapa>
               )}
 
@@ -813,6 +839,7 @@ export default function Processamento() {
       )}
       {requisitos && <JanelaRequisitos onClose={() => setRequisitos(false)} />}
       {miniaturas && <PrepararMiniaturas fontes={miniaturas.fontes} onClose={() => setMiniaturas(null)} />}
+      {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );
 }

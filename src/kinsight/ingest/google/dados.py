@@ -157,7 +157,15 @@ def _contas_do_caso(conn: sqlite3.Connection) -> dict[str, str]:
     }
 
 
-def _gravar_agenda(conn, g: GravadorGoogle, gaia: str | None, lido: _Lido, res: ResultadoDados) -> None:
+def _gravar_agenda(
+    conn,
+    g: GravadorGoogle,
+    gaia: str | None,
+    lido: _Lido,
+    res: ResultadoDados,
+    *,
+    calcular_hashes: bool = False,
+) -> None:
     conhecidas = _contas_do_caso(conn)
     vistos: set[tuple] = set()
     for linha, membro, dados in lido.agendas:
@@ -174,6 +182,7 @@ def _gravar_agenda(conn, g: GravadorGoogle, gaia: str | None, lido: _Lido, res: 
             continue
         conversa = g.conversa(f"calendario:{calendario}", f"Calendário — {calendario}", app="calendario", notas=notas)
         sha = hashlib.sha256(dados).hexdigest().upper()
+        md5 = hashlib.md5(dados, usedforsecurity=False).hexdigest().upper() if calcular_hashes else None
         for n, e in enumerate(eventos, 1):
             ev = e.ev
             excecao = e.excecao_de.strftime("%Y-%m-%dT%H:%M:%SZ") if e.excecao_de else None
@@ -203,6 +212,7 @@ def _gravar_agenda(conn, g: GravadorGoogle, gaia: str | None, lido: _Lido, res: 
                 ts_fonte="agendado",
                 remetente=ev.organizador,
                 sha256=sha,
+                md5=md5,
                 tamanho=len(dados),
                 msg_uid=f"{ev.uid}@{excecao}" if excecao else ev.uid,
                 status_msg=ev.status,
@@ -232,6 +242,7 @@ def ler_dados(
     *,
     tz: ZoneInfo,
     gap_min: int,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> ResultadoDados:
@@ -283,7 +294,7 @@ def ler_dados(
         g.conta_info = {"ds_id": par.get("gaia"), "nome": info.get("nome")}
         res.acessos_novos = _gravar_acessos(conn, fonte_id, g.conta_id(), lido)
         res.acessos = conn.execute("SELECT count(*) FROM acessos_conta WHERE fonte_id = ?", (fonte_id,)).fetchone()[0]
-        _gravar_agenda(conn, g, par.get("gaia"), lido, res)
+        _gravar_agenda(conn, g, par.get("gaia"), lido, res, calcular_hashes=calcular_hashes)
 
         par["dados_lidos"] = {"em": now_iso(), "recusados": res.recusados, "avisos": res.avisos}
         conn.execute(

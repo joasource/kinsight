@@ -70,6 +70,7 @@ def _ler_dados(
     backup: bool = True,
     atividade: bool = True,
     fotos: bool = True,
+    calcular_hashes: bool = True,
 ) -> dict:
     """Conta, aparelhos, acessos, agenda, e-mails, Drive, backups de celular, Minha Atividade e Google Fotos de uma
     fonte, com auditoria."""
@@ -79,6 +80,7 @@ def _ler_dados(
         fonte_id,
         tz=ZoneInfo(ctx.config.timezone),
         gap_min=ctx.config.sessao_gap_minutos,
+        calcular_hashes=calcular_hashes,
         progresso=lambda n, total, nome: ctx.progresso(n, total),
         log=ctx.log,
     ).como_dict()
@@ -90,6 +92,7 @@ def _ler_dados(
             pasta_caso=ctx.caso.pasta,
             tz=ZoneInfo(ctx.config.timezone),
             gap_min=ctx.config.sessao_gap_minutos,
+            calcular_hashes=calcular_hashes,
             progresso=lambda feito, total, nome: ctx.progresso(feito, total),
             log=ctx.log,
         ).como_dict()
@@ -109,6 +112,7 @@ def _ler_dados(
             pasta_caso=ctx.caso.pasta,
             tz=ZoneInfo(ctx.config.timezone),
             gap_min=ctx.config.sessao_gap_minutos,
+            calcular_hashes=calcular_hashes,
             progresso=lambda feito, total, nome: ctx.progresso(feito, total),
             log=ctx.log,
         ).como_dict()
@@ -149,6 +153,7 @@ def _ler_dados(
             pasta_caso=ctx.caso.pasta,
             tz=ZoneInfo(ctx.config.timezone),
             gap_min=ctx.config.sessao_gap_minutos,
+            calcular_hashes=calcular_hashes,
             progresso=lambda feito, total, nome: ctx.progresso(feito, total),
             log=ctx.log,
         ).como_dict()
@@ -168,6 +173,7 @@ def _ler_dados(
             pasta_caso=ctx.caso.pasta,
             tz=ZoneInfo(ctx.config.timezone),
             gap_min=ctx.config.sessao_gap_minutos,
+            calcular_hashes=calcular_hashes,
             progresso=lambda feito, total, nome: ctx.progresso(feito, total),
             log=ctx.log,
         ).como_dict()

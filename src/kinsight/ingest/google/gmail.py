@@ -157,11 +157,13 @@ class _Mbox:
     res: ResultadoGmail
     emails: int = 0
     repetidos: int = 0
+    calcular_hashes: bool = False
     alterados: int = 0
 
     def gravar(self, m: mbox.Email) -> None:
         g, membro, nome_interno = self.g, self.info.filename, self.interno["zip_nome"]
         sha = hashlib.sha256(m.dados).hexdigest().upper()
+        md5 = hashlib.md5(m.dados, usedforsecurity=False).hexdigest().upper() if self.calcular_hashes else None
         origem = {
             "arquivo": f"{self.externo_nome} › {nome_interno} › {membro}",
             "tabela": None,
@@ -181,7 +183,7 @@ class _Mbox:
                 f"{nome_interno}: o e-mail {m.server_id} aparece com conteúdo diferente (item próprio)"
             )
 
-        em = ler_email(m.dados)
+        em = ler_email(m.dados, com_md5=self.calcular_hashes)
         rotulos, thread = _cabecalhos(m.dados)
         info = self.mi.get(m.server_id) or {}
         marcas = info.get("datas") or {}
@@ -240,6 +242,7 @@ class _Mbox:
             deleted=int(apagado or lixeira),
             estado_origem=estado,
             sha256=sha,
+            md5=md5,
             tamanho=len(m.dados),
             msg_uid=em.message_id or f"gmail:{m.server_id}",
             detalhes={
@@ -262,6 +265,7 @@ class _Mbox:
                 mime=a["mime"],
                 tamanho=a["tamanho"],
                 sha256=a["sha256"],
+                md5=a.get("md5"),
                 membro=membro,
                 contentor_id=self.linha_id,
                 eml_deslocamento=m.inicio,
@@ -404,6 +408,7 @@ def ler_gmail(
     pasta_caso: Path,
     tz: ZoneInfo,
     gap_min: int,
+    calcular_hashes: bool = False,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
 ) -> ResultadoGmail:
@@ -455,7 +460,9 @@ def ler_gmail(
                         interno["id"],
                     ),
                 ).lastrowid
-                um = _Mbox(g, interno, externo_nome, info, linha_id, mi, existentes, res)
+                um = _Mbox(
+                    g, interno, externo_nome, info, linha_id, mi, existentes, res, calcular_hashes=calcular_hashes
+                )
 
                 def ao_email(m: mbox.Email, um=um, nome=nome) -> None:
                     tick(nome, m.inicio)

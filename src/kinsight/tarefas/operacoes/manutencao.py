@@ -8,10 +8,11 @@ import shutil
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from kinsight import formatos
+from kinsight import formatos, hashes_arquivos
 from kinsight.api.respostas.operacoes import contas as resp_contas
 from kinsight.api.respostas.operacoes import importacao as resp
 from kinsight.casos import ConfigCaso, pasta_saida
@@ -86,6 +87,83 @@ class LerFormatos(Operacao):
         r = formatos.preencher(ctx.conn, ctx.contador(n), alvo)
         ctx.log(
             f"Formato lido de {r['lidos']} arquivo(s) · não abriram {r['ilegiveis']}",
+            "aviso" if r["ilegiveis"] else "info",
+        )
+        return r
+
+
+# ─── Calcular hashes dos arquivos (SHA-256 e MD5) ────────────────────────────
+
+
+class ParamsCalcularHashes(BaseModel):
+    fontes: list[int] = Field(
+        default_factory=list,
+        title="Fontes",
+        description="Fontes a examinar (vazio: todas as fontes ativas do caso).",
+    )
+    algoritmos: list[Literal["sha256", "md5"]] = Field(
+        default_factory=lambda: ["sha256", "md5"],
+        min_length=1,
+        title="Algoritmos",
+        description="Quais hashes calcular quando ausentes (sha256 e/ou md5).",
+    )
+
+    @field_validator("fontes")
+    @classmethod
+    def _fontes(cls, v: list[int]) -> list[int]:
+        return sorted(set(v))
+
+    @field_validator("algoritmos")
+    @classmethod
+    def _algoritmos(cls, v: list[Literal["sha256", "md5"]]) -> list[Literal["sha256", "md5"]]:
+        return [a for a in ("sha256", "md5") if a in v]
+
+
+@registrar
+class CalcularHashes(Operacao):
+    nome = "calcular_hashes"
+    titulo = "Calcular hashes dos arquivos"
+    descricao = (
+        "Calcula os hashes individuais (SHA-256 e/ou MD5) que faltam nos arquivos das extrações e telemáticas "
+        "(inclusive dentro de zips). Não altera hash_ok nem os arquivos originais."
+    )
+    Params = ParamsCalcularHashes
+    Previa = resp.PreviaCalcularHashes
+    Resultado = resp.ResultadoCalcularHashes
+    tem_previa = True
+
+    def validar(self, p: ParamsCalcularHashes, conn: sqlite3.Connection) -> None:
+        for fonte_id in p.fontes:
+            _fonte(conn, fonte_id)
+
+    def prever(self, p: ParamsCalcularHashes, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
+        return hashes_arquivos.prever(conn, fontes=p.fontes or None, algoritmos=p.algoritmos)
+
+    def parcial(self, resultado: dict) -> str | None:
+        if n := resultado["ilegiveis"]:
+            return f"{n} arquivo(s) não abriram (disco desligado ou zip alterado?); rode de novo quando acessíveis."
+        return None
+
+    def executar(self, ctx: Contexto, p: ParamsCalcularHashes) -> dict:
+        previa = hashes_arquivos.prever(ctx.conn, fontes=p.fontes or None, algoritmos=p.algoritmos)
+        ctx.etapa("Calculando hashes dos arquivos", previa["total"])
+        r = hashes_arquivos.preencher(
+            ctx.conn,
+            fontes=p.fontes or None,
+            algoritmos=p.algoritmos,
+            progresso=lambda feito, total, msg: ctx.progresso(feito, total, msg),
+            log=lambda msg, nivel="info": ctx.log(msg, nivel),
+        )
+        audit(
+            ctx.conn,
+            ctx.usuario,
+            "hashes_calcular",
+            ",".join(map(str, p.fontes)) if p.fontes else "todas",
+            json.dumps(r, ensure_ascii=False),
+        )
+        ctx.log(
+            f"SHA-256 calculados: {r['sha256_calculados']} · MD5 calculados: {r['md5_calculados']} · "
+            f"propagados sem reler disco: {r['propagados']} · ilegíveis: {r['ilegiveis']}",
             "aviso" if r["ilegiveis"] else "info",
         )
         return r

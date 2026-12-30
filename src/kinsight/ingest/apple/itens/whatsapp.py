@@ -201,6 +201,7 @@ def gravar_midia(
     sha: str,
     *,
     so_miniatura: bool = False,
+    md5: str | None = None,
 ) -> int:
     """Grava um item do backup do WhatsApp. Áudio: o arquivo fica em ``audios.contentor_*``; os demais tipos, num
     anexo (o que o OCR, a visão e os rostos leem). Reexecução atualiza pelo ``origem_id`` sem duplicar."""
@@ -233,6 +234,7 @@ def gravar_midia(
         ts=ts,
         ts_fonte="mtime_backup",
         sha256=sha,
+        md5=md5,
         tamanho=m.tamanho,
         estado_origem="so_miniatura" if so_miniatura else None,
         detalhes=detalhes,
@@ -250,6 +252,7 @@ def gravar_midia(
         mime=None,
         tamanho=m.tamanho,
         sha256=sha,
+        md5=md5,
         membro=m.rel,
         contentor_id=z["id"],
         deslocamento=m.deslocamento,

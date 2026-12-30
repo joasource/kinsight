@@ -227,6 +227,13 @@ def fontes_ufdr(
             help="Importar também os arquivos das pastas do usuário que não são anexo de mensagem.",
         ),
     ] = False,
+    calcular_hashes: Annotated[
+        bool,
+        typer.Option(
+            "--calcular-hashes/--sem-calcular-hashes",
+            help="Calcular SHA-256 e MD5 na mesma passada para arquivos sem hash no relatório.",
+        ),
+    ] = True,
     simular: Annotated[bool, typer.Option("--simular", help="Só a pré-visualização; nada é gravado.")] = False,
     caso: CasoOpt = None,
     config: ConfigOpt = None,
@@ -241,6 +248,7 @@ def fontes_ufdr(
         "rotulo": rotulo,
         "preencher_capa": not sem_capa,
         "arquivos_aparelho": arquivos_aparelho,
+        "calcular_hashes": calcular_hashes,
     }
     if simular:
         _, _, c, conn = _caso(config, caso)

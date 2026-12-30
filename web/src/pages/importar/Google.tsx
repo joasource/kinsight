@@ -28,7 +28,8 @@ export function ImportarGoogle({ rotulo }: { rotulo: string }) {
   const [contas, setContas] = useState<string[] | null>(null); // null: todas
   const [quando, setQuando] = useState<Record<Grupo, Quando>>({ fotos: "agora", backup: "agora", demais: "agora" });
   const [reconferir, setReconferir] = useState(false);
-  const parametros = { pasta, contas: contas ?? [], rotulo: rotulo.trim() || null, ...quando, reconferir };
+  const [calcularHashes, setCalcularHashes] = useState(true);
+  const parametros = { pasta, contas: contas ?? [], rotulo: rotulo.trim() || null, ...quando, reconferir, calcular_hashes: calcularHashes };
   const algum = Object.values(quando).includes("agora");
 
   const previa = useMutation({
@@ -234,6 +235,18 @@ export function ImportarGoogle({ rotulo }: { rotulo: string }) {
             <div>
               <div className="text-sm font-medium">Reconferir os hashes do que já foi conferido</div>
               <div className="text-xs text-muted">Relê tudo e compara. Divergência não sobrescreve o cadastro.</div>
+            </div>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-3">
+            <input
+              type="checkbox"
+              className="mt-1 size-4 accent-[var(--accent)]"
+              checked={calcularHashes}
+              onChange={(e) => setCalcularHashes(e.target.checked)}
+            />
+            <div>
+              <div className="text-sm font-medium">Calcular hashes que faltam (MD5) na mesma passada</div>
+              <div className="text-xs text-muted">O SHA-256 já é sempre calculado na leitura dos zips. Marcar evita reler os arquivos depois.</div>
             </div>
           </label>
           <div className="flex justify-end border-t border-border pt-4">

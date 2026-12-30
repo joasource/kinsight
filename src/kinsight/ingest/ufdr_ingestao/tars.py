@@ -54,7 +54,7 @@ class Tars:
         self.abertos[membro] = t
         return t
 
-    def copiar(self, a: Arquivo, pasta: Path) -> tuple[str | None, int | None]:
+    def copiar(self, a: Arquivo, pasta: Path, *, calcular_md5: bool = False) -> tuple[str | None, int | None]:
         """(arquivo local, hash_ok). Sem hash do arquivo no relatório, vale o do tar (conferido) e o SHA-256
         calculado aqui fica em ``a.sha256``, para casar conteúdo igual."""
         t = self.abrir(a.tar) if a.tar else None
@@ -72,12 +72,17 @@ class Tars:
             return None, None
         destino = pasta / a.tar / a.no_tar
         destino.parent.mkdir(parents=True, exist_ok=True)
-        h = hashlib.sha256()
+        h_sha = hashlib.sha256()
+        h_md5 = hashlib.md5(usedforsecurity=False) if calcular_md5 and not a.md5 else None
         with src, open(destino, "wb") as dst:
             while bloco := src.read(1 << 20):
-                h.update(bloco)
+                h_sha.update(bloco)
+                if h_md5 is not None:
+                    h_md5.update(bloco)
                 dst.write(bloco)
-        calc = h.hexdigest().upper()
+        calc = h_sha.hexdigest().upper()
+        if h_md5 is not None:
+            a.md5 = h_md5.hexdigest().upper()
         if a.sha256:
             ok = int(calc == a.sha256)
         else:
@@ -106,25 +111,43 @@ def _membro_tar(t: tarfile.TarFile, nome: str) -> tarfile.TarInfo | None:
 
 
 def copiar_do_zip(
-    zf: zipfile.ZipFile, a: Arquivo, pasta: Path, tars: Tars | None = None
+    zf: zipfile.ZipFile,
+    a: Arquivo,
+    pasta: Path,
+    tars: Tars | None = None,
+    *,
+    calcular_md5: bool = False,
 ) -> tuple[str | None, int | None]:
     """Copia o membro do UFDR para ``pasta/<membro>`` conferindo o SHA-256 do relatório: (arquivo local, hash_ok).
+    Quando o relatório não traz SHA-256, guarda o hash calculado em ``a.sha256`` e mantém ``hash_ok`` como ``None``.
+    Com ``calcular_md5``, preenche ``a.md5`` na mesma passada quando ausente.
     Conteúdo só dentro de um tar: lido pelo ``tars``."""
     if a.tar:
-        return tars.copiar(a, pasta) if tars is not None else (None, None)
+        return tars.copiar(a, pasta, calcular_md5=calcular_md5) if tars is not None else (None, None)
     if not a.local:
         return None, None
     destino = pasta / a.local
     destino.parent.mkdir(parents=True, exist_ok=True)
-    h = hashlib.sha256()
+    h_sha = hashlib.sha256()
+    h_md5 = hashlib.md5(usedforsecurity=False) if calcular_md5 and not a.md5 else None
     try:
         with zf.open(a.local) as src, open(destino, "wb") as dst:
             while bloco := src.read(1 << 20):
-                h.update(bloco)
+                h_sha.update(bloco)
+                if h_md5 is not None:
+                    h_md5.update(bloco)
                 dst.write(bloco)
     except KeyError:
         return None, None
-    return str(destino.resolve()), (int(h.hexdigest().upper() == a.sha256) if a.sha256 else None)
+    calc = h_sha.hexdigest().upper()
+    if h_md5 is not None:
+        a.md5 = h_md5.hexdigest().upper()
+    if a.sha256:
+        ok: int | None = int(calc == a.sha256)
+    else:
+        a.sha256 = calc
+        ok = None
+    return str(destino.resolve()), ok
 
 
 @contextmanager

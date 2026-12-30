@@ -84,6 +84,7 @@ def _ler_tudo(
     telefone_whatsapp: str | None = None,
     pequenas: bool = True,
     registrar_sha: bool = False,
+    calcular_hashes: bool = True,
     progresso: Callable[[int, int, str], None] | None = None,
     log: Callable[[str, str], None] | None = None,
     _res: ResultadoItens | None = None,
@@ -125,7 +126,17 @@ def _ler_tudo(
                 res.recusados.append(f"{z['zip_nome']}: {e}")
                 continue
             with zf:
-                c = Contexto(g, zf, z["zip_nome"], z["zip_caminho"], z["id"], res, tz, tick)
+                c = Contexto(
+                    g,
+                    zf,
+                    z["zip_nome"],
+                    z["zip_caminho"],
+                    z["id"],
+                    res,
+                    tz,
+                    tick,
+                    calcular_hashes=calcular_hashes,
+                )
                 cat = z["categoria"]
                 if cat == "MAIL":
                     ler_emails(c, so_cabecalho=False)
@@ -147,7 +158,16 @@ def _ler_tudo(
             )
         )
         if zf:
-            ler_fotos(conn, g, zf, res, progresso=progresso, log=log, registrar_sha=registrar_sha)
+            ler_fotos(
+                conn,
+                g,
+                zf,
+                res,
+                progresso=progresso,
+                log=log,
+                registrar_sha=registrar_sha,
+                calcular_hashes=calcular_hashes,
+            )
     if drive or whatsapp:
         zd = list(
             conn.execute(
@@ -164,6 +184,7 @@ def _ler_tudo(
                 drive=drive,
                 whatsapp=whatsapp,
                 miniaturas=miniaturas,
+                calcular_hashes=calcular_hashes,
                 progresso=progresso,
                 log=log,
             )
@@ -191,6 +212,7 @@ def _ler_tudo(
                 documentos=backup_documentos,
                 miniaturas=backup_miniaturas,
                 telefone=telefone_whatsapp,
+                calcular_hashes=calcular_hashes,
                 progresso=progresso,
                 log=log,
             )

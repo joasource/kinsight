@@ -84,6 +84,11 @@ class ParamsApple(BaseModel):
         title="Ler o iCloud Drive",
         description="Os arquivos do Drive (documentos, fotos, vídeos), um item por arquivo, lidos no lugar.",
     )
+    calcular_hashes: bool = Field(
+        default=True,
+        title="Calcular hashes que faltam",
+        description="Calcula também o MD5 na mesma passada da leitura dos zips (o SHA-256 já é sempre calculado).",
+    )
 
     whatsapp: bool = Field(
         default=True,
@@ -224,6 +229,7 @@ def _ler_itens(ctx: Contexto, fonte_id: int, p) -> dict:
         backup_documentos=p.backup_documentos,
         backup_miniaturas=p.backup_miniaturas,
         telefone_whatsapp=p.telefone_whatsapp,
+        calcular_hashes=getattr(p, "calcular_hashes", True),
         progresso=ctx.progresso,
         log=ctx.log,
     )
