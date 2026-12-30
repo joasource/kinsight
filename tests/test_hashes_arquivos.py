@@ -112,3 +112,53 @@ def test_hashes_arquivos_propaga_sql_e_le_solto(conn, tmp_path: Path) -> None:
     # Segunda passada: nada pendente
     total, _ = hashes_arquivos.situacao(conn)
     assert total["pendentes"] == 0
+
+
+def test_hashes_arquivos_le_varios_membros_no_mesmo_zip_stored(conn, tmp_path: Path) -> None:
+    d1 = b"primeiro arquivo no zip stored"
+    d2 = b"segundo arquivo no zip stored"
+    zp = tmp_path / "apple.zip"
+    with zipfile.ZipFile(zp, "w", compression=zipfile.ZIP_STORED) as zf:
+        zf.writestr("a.bin", d1)
+        zf.writestr("b.bin", d2)
+
+    from kinsight.ingest.apple.zips import ler_zip
+
+    membros = {m.nome: m for m in ler_zip(str(zp), com_deslocamento=True)}
+    fonte_id = conn.execute(
+        "INSERT INTO fontes(tipo, rotulo, caminho, importado_em, atualizado_em) "
+        "VALUES ('apple_telematico', 'Apple', ?, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+        (str(zp),),
+    ).lastrowid
+    fa_id = conn.execute(
+        "INSERT INTO fonte_arquivos(fonte_id, zip_nome, zip_caminho, tamanho, categoria) "
+        "VALUES (?, 'apple.zip', ?, ?, 'ICLOUDDRIVE')",
+        (fonte_id, str(zp), zp.stat().st_size),
+    ).lastrowid
+    conta_id = conn.execute("INSERT INTO contas(numero, app) VALUES ('icloud:x@test', 'icloud_drive')").lastrowid
+    conversa_id = conn.execute(
+        "INSERT INTO conversas(conta_id, jid, tipo, app) VALUES (?, 'drive:a', 'arquivos', 'icloud_drive')",
+        (conta_id,),
+    ).lastrowid
+
+    ids = []
+    for nome, dados in (("a.bin", d1), ("b.bin", d2)):
+        m = membros[nome]
+        aid = conn.execute(
+            "INSERT INTO audios(fonte_id, nome, conta_id, conversa_id, tipo, sha256, tamanho) "
+            "VALUES (?, ?, ?, ?, 'documento', ?, ?)",
+            (fonte_id, nome, conta_id, conversa_id, hashlib.sha256(dados).hexdigest().upper(), len(dados)),
+        ).lastrowid
+        nid = conn.execute(
+            "INSERT INTO anexos(audio_id, seq, tipo, nome, sha256, tamanho, contentor_id, contentor_offset, "
+            "contentor_tamanho) VALUES (?, 1, 'documento', ?, ?, ?, ?, ?, ?)",
+            (aid, nome, hashlib.sha256(dados).hexdigest().upper(), len(dados), fa_id, m.deslocamento, len(dados)),
+        ).lastrowid
+        ids.append((aid, nid, hashlib.md5(dados, usedforsecurity=False).hexdigest().upper()))
+    conn.commit()
+
+    res = hashes_arquivos.preencher(conn, algoritmos=("md5",))
+    assert res["ilegiveis"] == 0
+    for aid, nid, md5_esp in ids:
+        assert conn.execute("SELECT md5 FROM anexos WHERE id = ?", (nid,)).fetchone()["md5"] == md5_esp
+        assert conn.execute("SELECT md5 FROM audios WHERE id = ?", (aid,)).fetchone()["md5"] == md5_esp

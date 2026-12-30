@@ -567,13 +567,12 @@ def preencher(
                         _registrar(row, s_c, m_c, f_c)
                         _tick(os.path.basename(zp))
                         continue
-                    fatia = anexos_io.Fatia(zf, int(row["contentor_offset"] or 0), int(row["contentor_tamanho"] or 0))
-                    # não fechar zf ao sair da fatia
+                    ini = int(row["contentor_offset"] or 0)
+                    restante = int(row["contentor_tamanho"] or 0)
                     h_sha = hashlib.sha256() if precisa_sha else None
                     h_md5 = hashlib.md5(usedforsecurity=False) if precisa_md5 else None
                     cab = b""
-                    zf.seek(fatia._ini)
-                    restante = fatia._tam
+                    zf.seek(ini)
                     while restante > 0:
                         pedaco = zf.read(min(BLOCO, restante))
                         if not pedaco:
