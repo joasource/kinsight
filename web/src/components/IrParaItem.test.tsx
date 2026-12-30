@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { ToastProvider } from "@/components/ui";
 import { Envoltorio, fetchFalso } from "@/test/util";
-import { CampoIrParaItem, ComLinksDeItem, lerAlvo, lerAlvoExplicito } from "./IrParaItem";
+import { CampoIrParaItem, ComLinksDeItem, lerAlvo, lerAlvoExplicito, lerHash } from "./IrParaItem";
 
 describe("lerAlvo", () => {
   it("aceita número, #número, item e anexo", () => {
@@ -21,6 +21,20 @@ describe("lerAlvo", () => {
     expect(lerAlvoExplicito("#12")).toEqual({ tipo: "item", id: 12 });
     expect(lerAlvoExplicito("anexo 5")).toEqual({ tipo: "anexo", id: 5 });
     expect(lerAlvoExplicito("itemizado 5")).toBeNull();
+  });
+});
+
+const SHA = "ab".repeat(32);
+const MD5 = "CD".repeat(16);
+
+describe("lerHash", () => {
+  it("MD5 e SHA-256, com ou sem o prefixo; o resto é texto", () => {
+    expect(lerHash(` ${SHA} `)).toBe(SHA);
+    expect(lerHash(`MD5: ${MD5}`)).toBe(MD5);
+    expect(lerHash(`sha-256:${SHA}`)).toBe(SHA);
+    expect(lerHash(`"${MD5}"`)).toBeNull();
+    expect(lerHash("a".repeat(40))).toBeNull();
+    expect(lerHash("12345")).toBeNull();
   });
 });
 
@@ -55,6 +69,26 @@ describe("Ir para item", () => {
     fireEvent.change(campo, { target: { value: "#5" } });
     fireEvent.submit(campo);
     await screen.findByText("Item #5 não existe neste caso.");
+    expect(screen.getByTestId("onde").textContent).toBe("/");
+  });
+  const colarHash = async (total: number) => {
+    fetchFalso({ "/api/audios": { total, itens: total ? [{ id: 42 }] : [] }, "/api/audios/42": { id: 42 } });
+    montar(<CampoIrParaItem />);
+    const campo = screen.getByLabelText("Ir para item ou anexo");
+    fireEvent.change(campo, { target: { value: SHA } });
+    fireEvent.submit(campo);
+  };
+  it("hash de um item só abre o item", async () => {
+    await colarHash(1);
+    await waitFor(() => expect(screen.getByTestId("onde").textContent).toBe("/explorar?audio=42"));
+  });
+  it("hash de vários itens abre a lista filtrada", async () => {
+    await colarHash(3);
+    await waitFor(() => expect(screen.getByTestId("onde").textContent).toBe(`/explorar?sha256=${SHA}`));
+  });
+  it("hash sem item avisa e não sai da página", async () => {
+    await colarHash(0);
+    await screen.findByText(/Nenhum item das fontes ativas tem esse hash/);
     expect(screen.getByTestId("onde").textContent).toBe("/");
   });
   it("título de tarefa com item e anexo clicáveis", async () => {

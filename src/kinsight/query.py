@@ -231,6 +231,30 @@ def principal(alias: str = "a") -> str:
     )
 
 
+# MD5 (32) ou SHA-256 (64): o comprimento diz qual é.
+HASH_RE = r"^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$"
+
+
+def cond_hash(alias: str, h: str) -> tuple[str, list]:
+    """Condição SQL: o item ``alias``, ou um anexo dele, tem o hash. Compara nas duas caixas sem função sobre a coluna,
+    para o índice do SHA-256 valer. O MD5 das mídias do backup do Google só existe nos ``detalhes`` do item."""
+    coluna = "md5" if len(h) == 32 else "sha256"
+    partes = [
+        f"SELECT id FROM audios WHERE {coluna} IN (?, ?)",
+        f"SELECT audio_id FROM anexos WHERE {coluna} IN (?, ?)",
+    ]
+    params = [h.upper(), h.lower()] * 2
+    if coluna == "md5":
+        # Só as conversas do backup, para não ler o JSON de todos os itens do caso.
+        partes.append(
+            "SELECT bg.id FROM audios bg JOIN conversas cb ON cb.id = bg.conversa_id "
+            "WHERE (cb.jid LIKE 'backup_google:%' OR cb.jid LIKE 'google_one:%') "
+            "AND json_extract(bg.detalhes, '$.backup_google.md5') = ?"
+        )
+        params.append(h.lower())
+    return f"{alias}.id IN ({' UNION ALL '.join(partes)})", params
+
+
 # Categoria virtual em ``itens`` / ``nao_itens`` (sem alterar ``audios.tipo``).
 # Em Apple/Google, imagem/vídeo/documento/figurinha guardam o arquivo só em ``anexos.contentor_id``, então checamos
 # ``audios`` e ``anexos``. Anexos ``link`` e ``outro`` sem arquivo não contam (mesmo critério do selo da interface).
@@ -530,8 +554,9 @@ class Filtros:
             if cond:
                 w.append(f"({' OR '.join(cond)})")
         if self.sha256:
-            w.append("a.sha256 = ?")
-            p.append(self.sha256.upper())
+            cond_h, params_h = cond_hash("a", self.sha256)
+            w.append(cond_h)
+            p.extend(params_h)
         if self.llm_rel_min is not None:
             w.append("l.relevancia >= ?")
             p.append(self.llm_rel_min)
@@ -664,6 +689,11 @@ class Filtros:
             if recorte:
                 cond.append(recorte)
                 ps.extend(params_recorte)
+            # A principal só esconde a cópia se também tiver o hash: se só a cópia o tem, sumiria do resultado.
+            if self.sha256:
+                cond_h, params_h = cond_hash("dp", self.sha256)
+                cond.append(cond_h)
+                ps.extend(params_h)
             w.append(f"(a.duplicata_de IS NULL OR NOT EXISTS (SELECT 1 FROM audios dp WHERE {' AND '.join(cond)}))")
             p.extend(ps)
         return (" AND ".join(w) if w else "1=1"), p
@@ -805,7 +835,7 @@ def _valor_ok(k: str, s: str) -> bool:
         if k == "duplicatas":
             return s in ("ocultar", "so", "todas")
         if k == "sha256":
-            return bool(re.fullmatch(r"[0-9A-Fa-f]{64}", s))
+            return bool(re.fullmatch(HASH_RE, s))
         if k == "dia_semana":
             return bool(re.fullmatch(r"[0-6](,[0-6])*", s))
         if k == "rotina":

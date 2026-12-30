@@ -10,11 +10,11 @@ import FilterBar from "./FilterBar";
 vi.mock("@/lib/caso", () => ({ useCaso: () => ({ caso: { slug: "teste", nome: "Teste" }, casos: [] }) }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ podeEditar: true, admin: false }) }));
 
-function Barra({ modoInicial }: { modoInicial: boolean }) {
+function Barra({ modoInicial, itens }: { modoInicial: boolean; itens: boolean }) {
   const { filtros, set, limpar } = useFiltros();
   return (
     <>
-      <FilterBar filtros={filtros} set={set} limpar={limpar} modoInicial={modoInicial} />
+      <FilterBar filtros={filtros} set={set} limpar={limpar} modoInicial={modoInicial} irParaItem={itens ? async () => true : undefined} />
       <output data-testid="endereco">{useLocation().search}</output>
     </>
   );
@@ -22,7 +22,7 @@ function Barra({ modoInicial }: { modoInicial: boolean }) {
 
 let meta: ReturnType<typeof vi.fn>;
 
-async function montar({ url = "/explorar", indice = true, modoInicial = true } = {}) {
+async function montar({ url = "/explorar", indice = true, modoInicial = true, itens = false } = {}) {
   meta = vi.fn(() => resposta({ busca_significado: indice, contas: [], tags: [], fontes: [], tipos_item: {}, tipos_conversa: {}, status: {} }));
   vi.stubGlobal(
     "fetch",
@@ -34,7 +34,7 @@ async function montar({ url = "/explorar", indice = true, modoInicial = true } =
   );
   render(
     <Envoltorio url={url}>
-      <Barra modoInicial={modoInicial} />
+      <Barra modoInicial={modoInicial} itens={itens} />
     </Envoltorio>,
   );
   await waitFor(() => expect(meta).toHaveBeenCalled());
@@ -144,7 +144,7 @@ describe("filtro Tipo de imagem", () => {
     );
     render(
       <Envoltorio url="/explorar">
-        <Barra modoInicial={false} />
+        <Barra modoInicial={false} itens={false} />
       </Envoltorio>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
@@ -176,5 +176,31 @@ describe("filtro Tipo de imagem", () => {
   it("some sem imagem descrita", async () => {
     await abrir([]);
     expect(screen.queryByText("Tipo de imagem")).toBeNull();
+  });
+});
+
+describe("hash colado na busca", () => {
+  const MD5 = "cd".repeat(16);
+
+  it("nas listas de itens vira filtro e sai da caixa", async () => {
+    await montar({ itens: true });
+    digitar(MD5);
+    await waitFor(() => expect(endereco().get("sha256")).toBe(MD5));
+    expect(endereco().get("q")).toBeNull();
+    expect(caixa().value).toBe("");
+  });
+
+  it("entre aspas, ou no Painel e na Rede, continua sendo texto", async () => {
+    await montar({ itens: true });
+    digitar(`"${MD5}"`);
+    await gravou(`"${MD5}"`);
+    expect(endereco().get("sha256")).toBeNull();
+  });
+
+  it("sem abrir item, o hash é texto buscado", async () => {
+    await montar();
+    digitar(MD5);
+    await gravou(MD5);
+    expect(endereco().get("sha256")).toBeNull();
   });
 });

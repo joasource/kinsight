@@ -407,9 +407,13 @@ function duplicatas(q: URLSearchParams, t: TabelaExplorador, meta: MetaExplorado
   const conversas = inteiros(q.get("conversas"));
   const fontes = inteiros(q.get("fontes"));
   const mesma = q.get("duplicatas_na_conversa") === "1";
+  // A principal só esconde a cópia se também tiver o hash pedido (a regra do servidor): se só a cópia o tem, sumiria.
+  const hash = normalizarHash(q.get("sha256") ?? "");
+  const comHash = hash ? t.mascarasItens.get(chaveMascara.sha(hash)) : null;
   return (i) => {
     const p = t.dpd[i] == null ? undefined : linha.get(t.dpd[i] as number);
     if (p === undefined) return true; // não é cópia, ou a principal ficou fora do pacote: a cópia é o único registro
+    if (hash && comHash?.[p] !== 1) return true;
     if (mesma && t.conv[p] !== t.conv[i]) return true;
     if (conversas.length && !conversas.includes(t.conv[p])) return true;
     if (fontes.length && !fontes.includes(idDaFonte(meta, t.fonte[p]))) return true;

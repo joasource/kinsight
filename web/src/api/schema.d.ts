@@ -25836,6 +25836,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -25985,6 +25986,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -26134,6 +26136,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -29670,6 +29673,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -29848,6 +29852,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -29998,6 +30003,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -30178,6 +30184,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -30326,6 +30333,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -30507,6 +30515,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -30653,6 +30662,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -30803,6 +30813,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -30949,6 +30960,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -33676,6 +33688,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -36993,6 +37006,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -37149,6 +37163,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -37311,6 +37326,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -37527,6 +37543,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -37678,6 +37695,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -37981,6 +37999,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */
@@ -39882,6 +39901,7 @@ export interface operations {
                 dia_semana?: string | null;
                 /** @description Recortes dia×hora do mapa da Rotina, "dias:de-até;…" (qualquer um deles) */
                 rotina?: string | null;
+                /** @description MD5 ou SHA-256 do item ou anexo */
                 sha256?: string | null;
                 llm_rel_min?: number | null;
                 /** @description Categorias da IA (vírgula: qualquer) */

@@ -66073,19 +66073,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -67290,19 +67292,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -68507,19 +68511,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -76000,19 +76006,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -77271,19 +77279,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -78531,19 +78541,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -79831,19 +79843,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -81085,19 +81099,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -82354,19 +82370,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -83577,19 +83595,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -84837,19 +84857,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -86060,19 +86082,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -92448,19 +92472,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -99869,19 +99895,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -101175,19 +101203,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -102549,19 +102579,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -103931,19 +103963,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -105187,19 +105221,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -106808,19 +106844,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },
@@ -111386,19 +111424,21 @@
             }
           },
           {
+            "description": "MD5 ou SHA-256 do item ou anexo",
             "in": "query",
             "name": "sha256",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[0-9A-Fa-f]{64}$",
+                  "pattern": "^([0-9A-Fa-f]{32}|[0-9A-Fa-f]{64})$",
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
+              "description": "MD5 ou SHA-256 do item ou anexo",
               "title": "Sha256"
             }
           },

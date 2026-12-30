@@ -14,6 +14,7 @@ import { ROTULO_EXTRACAO } from "@/components/TextoMidia";
 import { Ampliada, anexosVisiveis, CapaPdf, descricaoLigacao, ehAudio, ehPdf, ItemDrawer, nomeTipo, Selos } from "@/components/ItemConversa";
 import FilterBar from "@/components/FilterBar";
 import { useIrParaItem } from "@/components/IrParaItem";
+import { VazioDaLista } from "@/components/VazioDaLista";
 import { BotaoColunas, ORDENS_EXPLORADOR as ORDENS, useColunasExplorador } from "@/components/Colunas";
 import { Cabecalho, useMeta } from "@/components/Layout";
 import { Carregando, Destaque, Erro, RelBadge, StatusBadge, useToast, Vazio } from "@/components/ui";
@@ -378,7 +379,7 @@ export default function Explorador() {
           ) : q.isLoading ? (
             <Carregando />
           ) : itens.length === 0 ? (
-            <Vazio titulo={variosTipos ? "Nenhum item encontrado" : "Nenhum áudio encontrado"}>Ajuste a busca ou os filtros.</Vazio>
+            <VazioDaLista titulo={variosTipos ? "Nenhum item encontrado" : "Nenhum áudio encontrado"} filtros={filtros} set={set} />
           ) : (
             <div style={{ height: virt.getTotalSize(), position: "relative" }}>
               {vitens.map((v) => {

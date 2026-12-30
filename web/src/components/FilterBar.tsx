@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Filtros, porCampo, semCampo } from "@/lib/filtros";
 import { aoBuscar, modoAoClicar, modoMarcado, modoPadrao, temOu } from "@/lib/modoBusca";
 import { usePreferencia } from "@/lib/preferencias";
-import { type Alvo, lerAlvoExplicito } from "./IrParaItem";
+import { type Alvo, lerAlvoExplicito, lerHash } from "./IrParaItem";
 import { detalheFonte, nomeFonte, useFontes } from "@/lib/fontes";
 import { FontesSuspenso, corDaFonte, lerFontes } from "@/components/FontesChips";
 import { CaixaBusca } from "@/components/CaixaBusca";
@@ -83,7 +83,12 @@ export default function FilterBar({
   // Numa referência porque a espera abaixo dispara depois: um botão de modo clicado nesse meio tempo tem que valer.
   const gravarQ = useRef((_: string) => {});
   gravarQ.current = (v) => {
-    if (v !== (filtros.q ?? "")) set(aoBuscar(filtros, v, padrao));
+    if (v === (filtros.q ?? "")) return;
+    // Nas listas de itens, um hash colado vira filtro (chip "Hash"), somado aos demais, em vez de texto buscado.
+    const hash = irParaItem ? lerHash(v) : null;
+    if (!hash) return set(aoBuscar(filtros, v, padrao));
+    setQ("");
+    set({ sha256: hash, q: undefined });
   };
   useEffect(() => {
     if (irParaItem && lerAlvoExplicito(q)) return; // espera o Enter
@@ -96,7 +101,7 @@ export default function FilterBar({
   const nomeValor = useNomeFiltro();
   const marcado = modoMarcado(filtros, padrao);
   const modo = MODOS.find((m) => m.v === marcado) ?? MODOS[0];
-  const dicaOu = busca && modoInicial && modo.v === "hibrida" && !!q.trim() && !temOu(q) && !(irParaItem && lerAlvoExplicito(q));
+  const dicaOu = busca && modoInicial && modo.v === "hibrida" && !!q.trim() && !temOu(q) && !(irParaItem && (lerAlvoExplicito(q) || lerHash(q)));
   const opcoesFonte = [...fontes].sort((a, b) => a.id - b.id).map((f) => ({ id: f.id, nome: nomeFonte(f, f.id), detalhe: detalheFonte(f) }));
   const idsFonte = lerFontes(filtros.fontes ?? null);
   const setFontes = (ids: number[]) => set({ fontes: ids.length ? ids.join(",") : undefined });
@@ -133,7 +138,7 @@ export default function FilterBar({
                 return false;
               }}
               placeholder={modo.placeholder}
-              title={irParaItem ? 'Para abrir um item pelo número: "#12345" ou "anexo 678" e Enter' : undefined}
+              title={irParaItem ? 'Para abrir um item pelo número: "#12345" ou "anexo 678" e Enter. Para achar um arquivo: cole o MD5 ou o SHA-256' : undefined}
             />
           </div>
         )}
