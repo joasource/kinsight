@@ -76,7 +76,8 @@ export function Apps({ apps, onApp, ativo }: { apps: PainelAtividadeAparelho["ap
             <div className="flex justify-between gap-2 text-sm">
               <span className={ativo === a.app ? "font-semibold text-accent" : ""}>{nomeApp(a.app)}</span>
               <span className="text-muted tabular-nums">
-                {num(a.aberturas)} {a.aberturas === 1 ? "abertura" : "aberturas"} · {tamanho(a.bytes_rx + a.bytes_tx)}
+                {num(a.aberturas)} {a.aberturas === 1 ? "abertura" : "aberturas"} ·{" "}
+                {tamanho(a.bytes_rx === null && a.bytes_tx === null ? null : (a.bytes_rx ?? 0) + (a.bytes_tx ?? 0))}
               </span>
             </div>
             <div className="mt-1 h-2 rounded bg-surface-3">

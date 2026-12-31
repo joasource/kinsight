@@ -303,6 +303,11 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- E-mails do Gmail e da Apple: imagem colada no corpo e e-mail que é só um arquivo passam a aparecer como anexo (nos e-mails já importados, só depois de importar de novo).
+- Retorno do Google: um arquivo de outra entrega da mesma conta com o mesmo nome de um já cadastrado passa a ser avisado como não lido (antes ficava de fora em silêncio).
+- E-mail tirado de um mbox do Gmail é conferido pelo SHA-256 ao abrir.
+- Claude (MCP): o endereço registrado na auditoria não pode mais ser forjado por quem acessa direto pela rede.
+- Atividade do aparelho: tráfego que o aparelho não informou aparece como "—", e não como "0 B".
 - Retorno do Google (e da Apple): um e-mail com data ou codificação malformada, um evento de agenda com data absurda ou uma ficha estranha do Drive não derrubam mais a importação inteira.
 - Retorno do Google: um zip interno ilegível não descarta mais os outros do mesmo arquivo; produto que o kinsight ainda não lê, arquivo não reconhecido e foto que só está em álbum passam a ser avisados.
 - Retorno do Google: o MessageInformation que chega depois dos e-mails traz as ações com IP ao ler de novo; fotos diferentes com o mesmo nome ficam cada uma com a sua ficha.

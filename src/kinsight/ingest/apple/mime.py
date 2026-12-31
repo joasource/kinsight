@@ -29,9 +29,35 @@ def _mime(p: Message, nome: str | None) -> str:
 
 def partes_anexas(msg: Message) -> list[Message]:
     try:
-        return list(msg.iter_attachments())  # type: ignore[attr-defined]
+        partes = list(msg.iter_attachments())  # type: ignore[attr-defined]
     except Exception:  # e-mail malformado: sem anexos, o texto continua valendo
-        return []
+        partes = []
+    try:
+        # As que ficam de fora (imagem colada no corpo, e-mail que é só um arquivo) entram no FIM: o índice das de
+        # cima é o que os bancos já gravaram.
+        return partes + _outras_partes(msg, partes)
+    except Exception:
+        return partes
+
+
+def _outras_partes(msg: Message, listadas: list[Message]) -> list[Message]:
+    corpos = []
+    for tipo in ("plain", "html"):
+        corpo = msg.get_body(preferencelist=(tipo,))  # type: ignore[attr-defined]
+        if corpo is not None:
+            corpos.append(corpo)
+    fora = {id(p) for p in (*listadas, *corpos)}
+    achadas: list[Message] = []
+    pilha = [msg]
+    while pilha:
+        p = pilha.pop()
+        if id(p) in fora:
+            continue
+        if p.get_content_maintype() == "multipart":
+            pilha += reversed([x for x in p.get_payload() if isinstance(x, Message)])
+        elif p.get_content_maintype() != "text" or p.get_filename() or p.get_content_disposition() == "attachment":
+            achadas.append(p)
+    return achadas
 
 
 def conteudo(p: Message) -> bytes:

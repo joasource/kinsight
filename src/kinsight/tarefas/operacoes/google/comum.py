@@ -236,11 +236,20 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
             divergentes.append(f"{nome}: tamanho {e.tamanho} ≠ cadastrado {r['tamanho']}")
             continue
         for i in (i for i in conta.internos if i.externo == nome):
-            _upsert(
+            x = _upsert(
                 conn, fonte_id, i.nome, e.caminho,
                 tamanho=i.tamanho, categoria=i.dados.produto, alvo=i.dados.codigo, parte=i.dados.parte,
                 contentor_pai_id=r["id"], sha512_google=i.sha512_google,
             )  # fmt: skip
+            outro_conteudo = x["tamanho"] != i.tamanho or (
+                i.sha512_google and x["sha512_google"] and i.sha512_google != x["sha512_google"]
+            )
+            # O nome do zip interno se repete em toda entrega: o de outra entrega fica de fora, e isso tem de aparecer.
+            if x["contentor_pai_id"] != r["id"] and outro_conteudo:
+                divergentes.append(
+                    f"{i.nome} (em {nome}): outra entrega desta conta com um arquivo do mesmo nome já cadastrado; "
+                    "este NÃO foi lido (importe-o em outro caso)"
+                )
     return {"fonte_id": fonte_id, "chave": conta.chave, "email": conta.email, "gaia": conta.gaia, "criada": f is None}
 
 

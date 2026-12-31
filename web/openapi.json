@@ -3430,12 +3430,26 @@
             "type": "string"
           },
           "bytes_rx": {
-            "title": "Bytes Rx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Rx"
           },
           "bytes_tx": {
-            "title": "Bytes Tx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Tx"
           }
         },
         "required": [
@@ -51351,12 +51365,26 @@
             "title": "App"
           },
           "bytes_rx": {
-            "title": "Bytes Rx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Rx"
           },
           "bytes_tx": {
-            "title": "Bytes Tx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Tx"
           },
           "janelas": {
             "title": "Janelas",

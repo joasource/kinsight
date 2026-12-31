@@ -608,7 +608,10 @@ class AutenticacaoMCP:
         if achado is None:
             return await self._negar(send, 401, "Token ausente, inválido, expirado, revogado ou suspenso.")
         cliente = scope.get("client")
-        ip = cab.get("cf-connecting-ip") or (cliente[0] if cliente else None)
+        ip = cliente[0] if cliente else None
+        # O cloudflared roda na própria máquina; de outra origem, o cabeçalho é do cliente e não vale na auditoria.
+        if ip in ("127.0.0.1", "::1"):
+            ip = cab.get("cf-connecting-ip") or ip
         marca = _IDENT.set({"token": token, "ip": ip})
         try:
             await self.app(scope, receive, send)

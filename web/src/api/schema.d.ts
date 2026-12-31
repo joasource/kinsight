@@ -7680,9 +7680,9 @@ export interface components {
             /** App */
             app: string;
             /** Bytes Rx */
-            bytes_rx: number;
+            bytes_rx: number | null;
             /** Bytes Tx */
-            bytes_tx: number;
+            bytes_tx: number | null;
         };
         /**
          * AppBackupGoogle
@@ -21430,9 +21430,9 @@ export interface components {
             /** App */
             app: string | null;
             /** Bytes Rx */
-            bytes_rx: number;
+            bytes_rx: number | null;
             /** Bytes Tx */
-            bytes_tx: number;
+            bytes_tx: number | null;
             /** Janelas */
             janelas: number;
             /** Modo */

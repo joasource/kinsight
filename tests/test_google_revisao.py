@@ -8,7 +8,7 @@ import pytest
 
 from kinsight import tarefas
 from kinsight.ingest import remover_fonte
-from kinsight.ingest.apple.itens.formatos import Linha, data_ics
+from kinsight.ingest.apple.itens.formatos import Linha, data_ics, ler_email
 from kinsight.ingest.google import inventario
 from kinsight.ingest.google.hashes_pdf import interpretar, interpretar_carta
 from tests import google_sintetico as s
@@ -171,3 +171,42 @@ def test_message_information_que_chega_depois_traz_as_acoes(cfg, inst, caso, con
     (g / f"{s.PROTOCOLO}-2.zip").write_bytes(s.zip_bytes(depois))
     _rodar(cfg, inst, caso, conn, pasta=str(g))
     assert conn.execute(sql).fetchone()[0] > 0
+
+
+def _mensagem_com_imagem_no_corpo() -> bytes:
+    """O formato comum do Gmail: imagem colada dentro do ``related``, com um PDF anexado ao lado."""
+    return b"\r\n".join(
+        [
+            b"From: a@x.com",
+            b"MIME-Version: 1.0",
+            b"Content-Type: multipart/mixed; boundary=M",
+            b"",
+            b"--M",
+            b"Content-Type: multipart/related; boundary=R",
+            b"",
+            b"--R",
+            b"Content-Type: text/html",
+            b"",
+            b"<img src=cid:i>",
+            b"--R",
+            b"Content-Type: image/png; name=print.png",
+            b"Content-Disposition: inline; filename=print.png",
+            b"Content-ID: <i>",
+            b"",
+            b"png",
+            b"--R--",
+            b"--M",
+            b"Content-Type: application/pdf",
+            b"Content-Disposition: attachment; filename=c.pdf",
+            b"",
+            b"%PDF",
+            b"--M--",
+            b"",
+        ]
+    )
+
+
+def test_imagem_colada_no_corpo_e_email_que_e_so_um_arquivo_sao_anexos():
+    assert [a["nome"] for a in ler_email(_mensagem_com_imagem_no_corpo()).anexos] == ["c.pdf", "print.png"]
+    so_arquivo = b"Content-Type: application/pdf\r\nContent-Disposition: attachment; filename=s.pdf\r\n\r\n%PDF"
+    assert [a["nome"] for a in ler_email(so_arquivo).anexos] == ["s.pdf"]
