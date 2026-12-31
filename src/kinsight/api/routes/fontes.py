@@ -1,18 +1,19 @@
 from __future__ import annotations
 
 import json
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from kinsight import fontes_ativas
 from kinsight.anexos_io import tem_arquivo_sql
 from kinsight.api.deps import Audit, Conn, PodeEditar, User
 from kinsight.api.respostas import Ok, contrato
-from kinsight.api.respostas.fontes import Fonte, ResultadoNoCaso
+from kinsight.api.respostas.fontes import ComparacaoEntregas, Fonte, ResultadoNoCaso
 from kinsight.ingest import fotos_perfil
 from kinsight.ingest.apple import grupos
-from kinsight.ingest.google import backup, drive, fotos, gmail, minha_atividade, retornos
+from kinsight.ingest.google import backup, comparacao, drive, fotos, gmail, minha_atividade, retornos
 from kinsight.ingest.google import grupos as grupos_google
 from kinsight.ingest.google.citacao import contagens_atividade, contagens_internos
 from kinsight.ingest.google.conta import lista_logins
@@ -166,3 +167,26 @@ def rotular(fonte_id: int, body: Rotulo, conn: Conn, auditar: Audit, _u=PodeEdit
     conn.commit()
     auditar("fonte_rotular", str(fonte_id), body.rotulo)
     return {"ok": True}
+
+
+@router.get("/{fonte_id}/entregas", **contrato(ComparacaoEntregas))
+def comparar_entregas(
+    fonte_id: int,
+    conn: Conn,
+    _u: User,
+    categoria: Literal["estado", "conteudo", "so_nova", "so_antiga"] | None = None,
+    inicio: Annotated[int, Query(ge=0)] = 0,
+    limite: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> dict:
+    """O que mudou desta entrega da conta do Google em relação à anterior."""
+    antes = comparacao.anterior_de(conn, fonte_id)
+    if not antes:
+        raise HTTPException(404, "Esta fonte não tem entrega anterior da mesma conta.")
+    resumo, linhas = comparacao.comparar(conn, antes["id"], fonte_id)
+    escolhidas = [x for x in linhas if categoria in (None, x["categoria"])]
+    return {
+        "anterior": antes["id"],
+        "resumo": resumo,
+        "total": len(escolhidas),
+        "linhas": escolhidas[inicio : inicio + limite],
+    }

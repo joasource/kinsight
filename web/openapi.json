@@ -10654,6 +10654,40 @@
         "title": "Comparacao",
         "type": "object"
       },
+      "ComparacaoEntregas": {
+        "properties": {
+          "anterior": {
+            "title": "Anterior",
+            "type": "integer"
+          },
+          "linhas": {
+            "items": {
+              "$ref": "#/components/schemas/DiferencaEntrega"
+            },
+            "title": "Linhas",
+            "type": "array"
+          },
+          "resumo": {
+            "items": {
+              "$ref": "#/components/schemas/ResumoEntrega"
+            },
+            "title": "Resumo",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "anterior",
+          "resumo",
+          "total",
+          "linhas"
+        ],
+        "title": "ComparacaoEntregas",
+        "type": "object"
+      },
       "ComunidadeRede": {
         "properties": {
           "coesao": {
@@ -17958,6 +17992,83 @@
           "fontes"
         ],
         "title": "Dialogo",
+        "type": "object"
+      },
+      "DiferencaEntrega": {
+        "properties": {
+          "categoria": {
+            "enum": [
+              "estado",
+              "conteudo",
+              "so_nova",
+              "so_antiga"
+            ],
+            "title": "Categoria",
+            "type": "string"
+          },
+          "estado_antes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Antes"
+          },
+          "estado_depois": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Depois"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item"
+          },
+          "item_anterior": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Anterior"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "categoria",
+          "grupo",
+          "titulo",
+          "item_anterior",
+          "item",
+          "estado_antes",
+          "estado_depois"
+        ],
+        "title": "DiferencaEntrega",
         "type": "object"
       },
       "DirecaoMes": {
@@ -56666,6 +56777,55 @@
         "title": "ResumoAtividadeAparelho",
         "type": "object"
       },
+      "ResumoEntrega": {
+        "description": "Um serviço nas duas entregas.",
+        "properties": {
+          "antes": {
+            "title": "Antes",
+            "type": "integer"
+          },
+          "conteudo": {
+            "title": "Conteudo",
+            "type": "integer"
+          },
+          "depois": {
+            "title": "Depois",
+            "type": "integer"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "integer"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "iguais": {
+            "title": "Iguais",
+            "type": "integer"
+          },
+          "so_antiga": {
+            "title": "So Antiga",
+            "type": "integer"
+          },
+          "so_nova": {
+            "title": "So Nova",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "grupo",
+          "antes",
+          "depois",
+          "iguais",
+          "estado",
+          "conteudo",
+          "so_nova",
+          "so_antiga"
+        ],
+        "title": "ResumoEntrega",
+        "type": "object"
+      },
       "ResumoGrupoAtividade": {
         "properties": {
           "grupo": {
@@ -93787,6 +93947,112 @@
           }
         },
         "summary": "Rotular",
+        "tags": [
+          "fontes"
+        ]
+      }
+    },
+    "/api/fontes/{fonte_id}/entregas": {
+      "get": {
+        "description": "O que mudou desta entrega da conta do Google em relação à anterior.",
+        "operationId": "comparar_entregas_api_fontes__fonte_id__entregas_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fonte_id",
+            "required": true,
+            "schema": {
+              "title": "Fonte Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "categoria",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "estado",
+                    "conteudo",
+                    "so_nova",
+                    "so_antiga"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inicio",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Inicio",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparacaoEntregas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Comparar Entregas",
         "tags": [
           "fontes"
         ]

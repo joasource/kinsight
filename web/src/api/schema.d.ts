@@ -3285,6 +3285,26 @@ export interface paths {
         patch: operations["rotular_api_fontes__fonte_id__patch"];
         trace?: never;
     };
+    "/api/fontes/{fonte_id}/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comparar Entregas
+         * @description O que mudou desta entrega da conta do Google em relação à anterior.
+         */
+        get: operations["comparar_entregas_api_fontes__fonte_id__entregas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fontes/{fonte_id}/no-caso": {
         parameters: {
             query?: never;
@@ -9701,6 +9721,17 @@ export interface components {
             totais: components["schemas"]["TotaisLados"];
             veredito?: components["schemas"]["VereditoComparacao"] | null;
         };
+        /** ComparacaoEntregas */
+        ComparacaoEntregas: {
+            /** Anterior */
+            anterior: number;
+            /** Linhas */
+            linhas: components["schemas"]["DiferencaEntrega"][];
+            /** Resumo */
+            resumo: components["schemas"]["ResumoEntrega"][];
+            /** Total */
+            total: number;
+        };
         /** ComunidadeRede */
         ComunidadeRede: {
             /** Coesao */
@@ -11686,6 +11717,26 @@ export interface components {
             lados: components["schemas"]["LadoDialogo"][];
             /** Nome */
             nome?: string | null;
+        };
+        /** DiferencaEntrega */
+        DiferencaEntrega: {
+            /**
+             * Categoria
+             * @enum {string}
+             */
+            categoria: "estado" | "conteudo" | "so_nova" | "so_antiga";
+            /** Estado Antes */
+            estado_antes: string | null;
+            /** Estado Depois */
+            estado_depois: string | null;
+            /** Grupo */
+            grupo: string;
+            /** Item */
+            item: number | null;
+            /** Item Anterior */
+            item_anterior: number | null;
+            /** Titulo */
+            titulo: string;
         };
         /** DirecaoMes */
         DirecaoMes: {
@@ -23141,6 +23192,28 @@ export interface components {
             /** Ultimo Desligamento */
             ultimo_desligamento: string | null;
         };
+        /**
+         * ResumoEntrega
+         * @description Um serviço nas duas entregas.
+         */
+        ResumoEntrega: {
+            /** Antes */
+            antes: number;
+            /** Conteudo */
+            conteudo: number;
+            /** Depois */
+            depois: number;
+            /** Estado */
+            estado: number;
+            /** Grupo */
+            grupo: string;
+            /** Iguais */
+            iguais: number;
+            /** So Antiga */
+            so_antiga: number;
+            /** So Nova */
+            so_nova: number;
+        };
         /** ResumoGrupoAtividade */
         ResumoGrupoAtividade: {
             /** Grupo */
@@ -34000,6 +34073,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparar_entregas_api_fontes__fonte_id__entregas_get: {
+        parameters: {
+            query?: {
+                categoria?: ("estado" | "conteudo" | "so_nova" | "so_antiga") | null;
+                inicio?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path: {
+                fonte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparacaoEntregas"];
                 };
             };
             /** @description Validation Error */

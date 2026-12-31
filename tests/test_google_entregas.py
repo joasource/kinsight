@@ -170,3 +170,17 @@ def test_a_conta_nao_coincide_com_ela_mesma(conn, duas):
     nomes = rotulos(conn)
     assert nomes[f1["id"]]["curto"] == f"Google · {EMAIL}"
     assert nomes[f2["id"]]["curto"] == f"Google · {EMAIL} · 2ª entrega"
+
+
+def test_comparacao_diz_o_que_mudou(api, conn, duas):
+    f1, f2 = fontes(conn)
+    r = api.get(f"/api/fontes/{f2['id']}/entregas", params={"limite": 200}).json()
+    assert r["anterior"] == f1["id"]
+    por_categoria = {(x["categoria"], x["titulo"]): x for x in r["linhas"] if x["grupo"] == "E-mails"}
+    lixeira = por_categoria["estado", "Nas duas"]
+    assert (lixeira["estado_antes"], lixeira["estado_depois"]) == ("Normal", "Lixeira")
+    assert ("conteudo", "Rascunho") in por_categoria and ("so_nova", "Só na segunda") in por_categoria
+    assert ("so_antiga", "Prêmio") in por_categoria
+    assert api.get(f"/api/fontes/{f1['id']}/entregas").status_code == 404
+    so = api.get(f"/api/fontes/{f2['id']}/entregas", params={"categoria": "so_nova"}).json()
+    assert so["total"] == len(so["linhas"]) > 0 and {x["categoria"] for x in so["linhas"]} == {"so_nova"}

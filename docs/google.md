@@ -45,3 +45,14 @@ Relatório e leitor citam conta, produto, zip interno e SHA-512 do Google; a Int
 ## Miniaturas geradas antes
 
 Tarefa `preparar_miniaturas` na Central, por fonte, opcional e com prévia, em paralelo (8 por padrão). Falhas não são gravadas (a próxima rodada tenta de novo), exceto PDF com senha, que ganha um marcador `.senha` e não é tentado outra vez.
+
+## Segunda entrega da mesma conta
+
+O Google pode entregar a mesma conta outra vez (outro pedido, outro período). Cada entrega nova vira uma **fonte própria** (`fontes.parametros.entrega = {n, data}`; sem o campo, é a 1ª), porque os zips internos repetem o nome de uma entrega para a outra e gravar as duas na mesma fonte sobrescreveria itens e o que o analista marcou neles. O esquema não muda.
+
+- **A qual fonte a entrega pertence** (`ingest/google/entregas.py`): os zips da conta são agrupados por pasta e protocolo. Entra numa fonte existente quem tem o mesmo zip externo, o mesmo protocolo, exatamente os mesmos zips internos (SHA-512 do PDF) ou é o par dados cadastrais + telemática; nunca quando há zip interno de mesmo nome e conteúdo diferente. Senão, fonte nova.
+- **Contar uma vez** (`ingest/duplicatas.py`, critério `entrega_google`): identidade do produto **e** mesmo conteúdo. Entre entregas os critérios genéricos não valem, para o conteúdo editado não sumir atrás do identificador.
+- **Uma origem só** (`origem_das_fontes`): acessos, IPs em comum, telefone de recuperação, arquivos em comum e momentos não tratam as duas entregas como coincidência entre contas.
+- **Comparar** (`ingest/google/comparacao.py`, `GET /api/fontes/{id}/entregas`): o que mudou de estado, de conteúdo e o que só está em uma. Ausência não prova exclusão.
+
+A conferir na primeira entrega real repetida: a suposição de que `drive.id`, `photo_id` e `server_id` do Gmail são estáveis entre entregas. Se não forem, o item conta duas vezes (não se perde).

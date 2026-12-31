@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from kinsight.api.respostas import Contagem, Resposta
 from kinsight.api.respostas.google import AparelhoGoogle, AparelhoNoGoogle
@@ -304,3 +304,33 @@ class ResultadoNoCaso(Resposta):
     do_analista: int
     nomes: int
     dossies_afetados: int
+
+
+class ResumoEntrega(Resposta):
+    """Um serviço nas duas entregas."""
+
+    grupo: str
+    antes: int
+    depois: int
+    iguais: int
+    estado: int  # mesmo conteúdo, outro estado (Lixeira, apagado)
+    conteudo: int
+    so_nova: int
+    so_antiga: int
+
+
+class DiferencaEntrega(Resposta):
+    categoria: Literal["estado", "conteudo", "so_nova", "so_antiga"]
+    grupo: str
+    titulo: str
+    item_anterior: int | None
+    item: int | None
+    estado_antes: str | None
+    estado_depois: str | None
+
+
+class ComparacaoEntregas(Resposta):
+    anterior: int  # a fonte da entrega anterior
+    resumo: list[ResumoEntrega]
+    total: int
+    linhas: list[DiferencaEntrega]
