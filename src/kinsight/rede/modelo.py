@@ -177,7 +177,12 @@ def _chave_conteudo(it: sqlite3.Row) -> str | None:
         return None
     if it["sha256"] and (it["n_ocorrencias"] or 0) > 1:
         return f"h:{it['sha256']}"
-    t = " ".join((it["texto"] or "").casefold().split()) if it["tipo"] == "texto" else ""
+    bruto = (it["texto"] or "") if it["tipo"] == "texto" else ""
+    minimo = MIN_TEXTO_ENCAMINHADO if it["encaminhada"] else MIN_TEXTO_REPASSE
+    # o casefold multiplica o tamanho por no máximo 3: curto demais não chega ao mínimo e não precisa ser normalizado
+    if len(bruto) * (1 if bruto.isascii() else 3) < min(minimo, MIN_TEXTO_REPASSE):
+        return None
+    t = " ".join(bruto.casefold().split())
     if len(t) >= MIN_TEXTO_REPASSE or (it["encaminhada"] and len(t) >= MIN_TEXTO_ENCAMINHADO):
         return f"x:{t}"
     return None

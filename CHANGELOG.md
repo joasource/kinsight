@@ -302,6 +302,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 - **Caso portátil: o usuário do pacote passa a ter número 1** (com 0 a interface não carregava as preferências).
 
 ### Correções
+- **Casos grandes abrem mais rápido.** Os contadores que toda página carrega são calculados com bem menos leituras e, enquanto o caso não muda, a página recarregada os recebe na hora. A Central de processamento também ficou mais rápida. Os números não mudam.
 - **Anexos de e-mail que faltavam.** Em E-mails, "Buscar anexos que faltam" (ou `kinsight fontes anexos-email`) acrescenta aos e-mails já importados do Google e da Apple a imagem colada no corpo e o arquivo que não apareciam, sem importar de novo e sem mexer no que já existe. Os novos ficam pendentes na Central de processamento.
 - **Reler uma fonte não apaga mais o texto extraído dos anexos.** Ler de novo os itens da Apple ou os arquivos do aparelho apagava o texto do OCR e do PDF (inclusive o corrigido à mão) e os rostos de arquivos que continuavam iguais.
 

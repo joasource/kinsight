@@ -129,6 +129,24 @@ def _da(fonte_de: dict[int, int], fontes: Fontes) -> Callable[[int], bool]:
     return (lambda _i: True) if fontes is None else (lambda i: fonte_de.get(i) in fontes)
 
 
+def _agrupados(itens: list, fonte_de: Callable[[object], int | None]) -> Callable[[Fontes], list]:
+    """``do_escopo(fontes)``: os itens do escopo, na ordem em que vieram. A Central pede o caso e depois cada fonte:
+    agrupar uma vez evita percorrer todos os itens de novo para cada uma."""
+    grupos: dict[int | None, list] = {}
+
+    def do_escopo(fontes: Fontes) -> list:
+        if fontes is None:
+            return itens
+        if len(fontes) > 1:  # juntar os grupos mudaria a ordem
+            return [x for x in itens if fonte_de(x) in fontes]
+        if not grupos:
+            for x in itens:
+                grupos.setdefault(fonte_de(x), []).append(x)
+        return grupos.get(next(iter(fontes)), [])
+
+    return do_escopo
+
+
 def _transcricao(conn: sqlite3.Connection, conversas: list[int] | None) -> Resumo:
     w, p = _filtro(conversas)
     rows = conn.execute(
@@ -149,9 +167,10 @@ def _transcricao(conn: sqlite3.Connection, conversas: list[int] | None) -> Resum
         ORDER BY a.ts_epoch, a.id""",
         p,
     ).fetchall()
+    do_escopo = _agrupados(rows, lambda r: r["fonte_id"])
 
     def resumo(fontes: Fontes) -> dict:
-        rs = [r for r in rows if fontes is None or r["fonte_id"] in fontes]
+        rs = do_escopo(fontes)
         todos = [r["id"] for r in rs if not r["sem_arquivo"]]
         pend = [r["id"] for r in rs if r["pend"]]
         # Versão que o botão "Adotar" da Central usa: a mais frequente entre as não adotadas (desempate pelo nome).
@@ -203,9 +222,10 @@ def _midia(
         if tipo in ja:
             (com_erro if status == "erro" else ja)[tipo].add(anexo)
 
+    do_escopo = _agrupados(linhas, lambda r: fonte_de.get(r["audio_id"]))
+
     def resumo(fontes: Fontes) -> dict:
-        da = _da(fonte_de, fontes)
-        rows = [r for r in linhas if da(r["audio_id"])]
+        rows = do_escopo(fontes)
         com = [r for r in rows if r["origem"]]  # solto ou dentro de um zip
         out: dict[str, dict] = {}
         for etapa, tipo in ETAPAS_MIDIA.items():
@@ -286,9 +306,11 @@ def _classificacao(
     classificaveis = [i for i in ids if imp.get(i, ("", False))[1] and i not in fora]
     nunca = not conn.execute("SELECT 1 FROM llm_itens LIMIT 1").fetchone()
 
+    do_escopo = _agrupados(classificaveis, fonte_de.get)
+
     def resumo(fontes: Fontes) -> dict:
+        cl = do_escopo(fontes)
         da = _da(fonte_de, fontes)
-        cl = [i for i in classificaveis if da(i)]
         pend = [i for i in cl if i not in classif]
         # Ocorrências que herdam o resultado (mesmo conteúdo) acompanham a de origem.
         desat = [i for i in cl if i in classif and classif[i][1] is None and classif[i][0] != imp[i][0]]
@@ -412,6 +434,8 @@ def _busca_vozes(
         "ocorrencias": identificadores.ocorrencias(conn)
     }
 
+    idx_do_escopo = _agrupados(idx_busca, fonte_de.get)
+
     def resumo(fontes: Fontes) -> dict:
         if fontes is None:
             busca = b
@@ -425,7 +449,7 @@ def _busca_vozes(
             }
             ids_ = ident
         else:
-            idx = [i for i in idx_busca if fonte_de.get(i) in fontes]
+            idx = idx_do_escopo(fontes)
             pend = sum(1 for i in idx if i in pend_busca)
             busca = b | {"com_transcricao": len(idx), "indexados": len(idx) - pend, "pendentes": pend}
             n = sum(vozes_f.get(f, (0, 0))[0] for f in fontes)
