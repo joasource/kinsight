@@ -1,3 +1,4 @@
+import { invalidarTudo } from "@/lib/invalidar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/api/client";
@@ -15,7 +16,7 @@ export function Rotular({ c, onClose }: { c: ConversaDetalhe; onClose: () => voi
         ? api.patch(`/participantes/${c.numero}`, { rotulo: rotulo || null }).then(() => api.patch(`/conversas/${c.id}`, { notas: notas || null }))
         : api.patch(`/conversas/${c.id}`, { rotulo: rotulo || null, notas: notas || null }),
     onSuccess: () => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       toast("Rótulo salvo.");
       onClose();
     },

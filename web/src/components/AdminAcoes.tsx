@@ -1,6 +1,7 @@
 // Ações do modo administrador sobre o acervo: confirmação com motivo/"sem rastro", edição genérica de
 // registros e ações em lote sobre áudios. Só aparecem com o modo administrador ativo.
 
+import { invalidarTudo } from "@/lib/invalidar";
 import clsx from "clsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
@@ -33,7 +34,7 @@ export function useAcaoAdmin() {
     const r = (await executar(fn)) as T | undefined;
     if (r) {
       toast(`${msg}${r.operacao ? ` Operação #${r.operacao} — pode ser desfeita em Administração → Operações.` : " (sem rastro)"}`);
-      qc.invalidateQueries();
+      invalidarTudo(qc);
     }
     return r;
   };

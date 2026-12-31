@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query
 
 from kinsight import fotos_acervo
-from kinsight.api.deps import CfgCaso, Conn, User
+from kinsight.api.deps import CfgCaso, Conn, Dia, User
 from kinsight.api.respostas import contrato
 from kinsight.api.respostas.acervo_fotos import FiltrosFotos, LocalFotos, PaginaFotos
 from kinsight.api.respostas.itens import PaginaItens
@@ -19,8 +19,6 @@ from kinsight.api.routes.audios import CAMPOS_LISTA, com_anexos, formatar
 from kinsight.query import BASE_FROM
 
 router = APIRouter(prefix="/api/fotos-acervo", tags=["fotos-acervo"])
-
-Dia = Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
 @router.get("/filtros", **contrato(FiltrosFotos))

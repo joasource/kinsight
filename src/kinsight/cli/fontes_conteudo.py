@@ -235,6 +235,12 @@ def fontes_hashes(
     if simular:
         _, _, c, conn = _caso(config, caso)
         try:
+            from kinsight.tarefas.operacoes.manutencao import CalcularHashes, ParamsCalcularHashes
+
+            try:
+                CalcularHashes().validar(ParamsCalcularHashes(**params), conn)
+            except ValueError as e:
+                raise typer.BadParameter(str(e)) from e
             p = hashes_arquivos.prever(conn, fontes=params["fontes"] or None, algoritmos=algs)
         finally:
             conn.close()

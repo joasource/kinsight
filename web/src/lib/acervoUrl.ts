@@ -1,7 +1,7 @@
 // O que as páginas de acervo (Notas, Calendário) fazem igual: o estado na URL, o que as teclas de marcador alcançam e a
 // seleção por toque longo. Abrir um item EMPILHA no histórico (o Voltar do navegador volta para a lista); a busca digitada
 // e os acertos automáticos substituem.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "@/lib/auth";
 import { useEstadoQueReinicia } from "@/lib/reinicia";
@@ -30,8 +30,19 @@ export function useEstadoNaUrl() {
 /** A caixa de busca com atraso: o que se digita vai para ``q`` da URL depois de 300 ms. */
 export function useBuscaNaUrl(q: string, ir: (novo: Record<string, string | null>, substituir?: boolean) => void) {
   const [texto, setTexto] = useState(q);
+  const enviado = useRef<string | null>(null);
+  // "q" que mudou por fora (link, Voltar, limpar os filtros) vai para a caixa; senão o atraso devolvia a busca antiga à
+  // URL. O que a própria caixa enviou não mexe nela: quem continua digitando não perde letras.
   useEffect(() => {
-    const t = setTimeout(() => texto !== q && ir({ q: texto || null }, true), 300);
+    if (enviado.current !== q) setTexto(q);
+    enviado.current = null;
+  }, [q]);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (texto === q) return;
+      enviado.current = texto;
+      ir({ q: texto || null }, true);
+    }, 300);
     return () => clearTimeout(t);
   }, [texto, q, ir]);
   return [texto, setTexto] as const;

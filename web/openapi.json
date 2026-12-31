@@ -33639,6 +33639,17 @@
             "title": "Fim",
             "type": "string"
           },
+          "fonte_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Id"
+          },
           "horas": {
             "title": "Horas",
             "type": "number"
@@ -53388,6 +53399,17 @@
           "bytes_lidos": {
             "title": "Bytes Lidos",
             "type": "integer"
+          },
+          "divergentes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divergentes"
           },
           "duplicatas_novas": {
             "title": "Duplicatas Novas",

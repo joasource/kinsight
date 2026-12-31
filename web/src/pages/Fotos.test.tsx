@@ -68,7 +68,7 @@ const FILTROS = {
   videos: 0,
 };
 
-function montar(url = "/fotos", { vazio = false } = {}) {
+function montar(url = "/fotos", { vazio = false, falha = false } = {}) {
   const chamadas: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -77,6 +77,7 @@ function montar(url = "/fotos", { vazio = false } = {}) {
       chamadas.push(href);
       const [caminho, qs = ""] = href.split("?");
       const p = new URLSearchParams(qs);
+      if (falha && caminho.startsWith("/api/fotos-acervo")) return resposta({ detail: "banco ocupado" }, 500);
       if (caminho === "/api/fotos-acervo/filtros") return resposta(vazio ? { ...FILTROS, contas: [], albuns: [], total: 0 } : FILTROS);
       if (caminho === "/api/fotos-acervo/localizar") return resposta({ item: null, origem: "fotos_icloud", conta: 1 });
       if (caminho === "/api/fontes") return resposta([]);
@@ -222,5 +223,13 @@ describe("Fotos", () => {
   it("caso sem fotos: estado vazio amigável", async () => {
     montar("/fotos", { vazio: true });
     expect(await screen.findByText("Este caso não tem fotos da nuvem")).toBeTruthy();
+  });
+});
+
+describe("Fotos com erro da API", () => {
+  it("mostra o erro, e não que o caso não tem fotos", async () => {
+    montar("/fotos", { falha: true });
+    expect(await screen.findByText("banco ocupado", {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.queryByText("Este caso não tem fotos da nuvem")).toBeNull();
   });
 });

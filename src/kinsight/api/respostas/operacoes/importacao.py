@@ -450,4 +450,5 @@ class ResultadoCalcularHashes(Resposta):
     md5_calculados: int
     bytes_lidos: int
     ilegiveis: int
+    divergentes: int | None = None
     duplicatas_novas: int

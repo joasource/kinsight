@@ -108,7 +108,7 @@ def _rostos(
     lista: list[dict] = []
     detalhes: dict[str, object] = {}
     for g in gr.listar(conn):
-        v = gr.ver(conn, g["id"])
+        v = gr.ver(conn, g["id"], limite=-1)  # sem corte: o recorte ao pacote vem depois
         mantidos = [x for x in (_rosto_publico(r, itens, copias) for r in v["rostos"]) if x]
         if not mantidos:
             continue
@@ -277,13 +277,25 @@ def _situacao(conn: sqlite3.Connection, itens: set[int], sit: dict) -> dict:
 # ─── Vozes ───────────────────────────────────────────────────────────────────────
 
 
-def _sugestoes_voz(sug: list[dict], nomes: dict[int, str]) -> list[dict]:
+def _sugestoes_voz(sug: list[dict], nomes: dict[int, str], parcial: bool) -> list[dict]:
+    """As sugestões são calculadas sobre o caso inteiro (telefone, conversa, apoio e total): num pacote parcial elas
+    falariam de conversas que ele não leva, então não vão."""
+    if parcial:
+        return []
     return [d | {"conversa": nomes.get(d["conversa_id"]) if d.get("conversa_id") else None} for d in sug]
 
 
 def _vozes(
-    conn: sqlite3.Connection, itens: set[int], nomes: dict[int, str], copias: dict | None
+    conn: sqlite3.Connection,
+    itens: set[int],
+    nomes: dict[int, str],
+    copias: dict | None,
+    parcial: bool,
+    triagem: bool,
 ) -> tuple[dict[str, object], dict[str, object], dict, dict[int, str]]:
+    # A relevância ajustada pelo analista é da camada de triagem; sem ela vai só a da IA.
+    so_ia = None if triagem else dict(conn.execute("SELECT audio_id, relevancia FROM llm_itens"))
+    contas_pacote = {r["conta_id"] for r in conn.execute("SELECT id, conta_id FROM audios") if r["id"] in itens}
     em_voz = {
         r["audio_id"]: r["voz_id"]
         for r in conn.execute("SELECT audio_id, voz_id FROM voz_audios")
@@ -292,13 +304,14 @@ def _vozes(
     lista: list[dict] = []
     detalhes: dict[str, object] = {}
     for v in vz.listar(conn):
-        d = vz.ver(conn, v["id"])
+        d = vz.ver(conn, v["id"], limite=-1)  # sem corte: o recorte ao pacote vem depois
         audios = [a for a in d["audios"] if a["id"] in itens]
         if not audios:
             continue
         for a in audios:
             a["conversa"] = nomes.get(a["conversa_id"]) if a.get("conversa_id") else None
-            a["resumo"] = a["resumo"]  # o resumo e a relevância são da IA: o aviso da página já diz
+            if so_ia is not None:
+                a["relevancia"] = so_ia.get(a["id"])
         por_conversa: dict[int, int] = {}
         for a in audios:
             if a.get("conversa_id"):
@@ -321,10 +334,13 @@ def _vozes(
             "n_conversas": len(por_conversa),
             "decidido_por": None,
             "decidido_em": None,
-            "sugestoes": _sugestoes_voz(d["sugestoes"], nomes),
+            "sugestoes": _sugestoes_voz(d["sugestoes"], nomes, parcial),
         }
         amostras = [a for a in v["amostras"] if a in itens]
-        lista.append(base | {"alvo": bool(v["alvo"]), "contas": v["contas"], "amostras": amostras})
+        lista.append(
+            base
+            | {"alvo": bool(v["alvo"]), "contas": [c for c in v["contas"] if c in contas_pacote], "amostras": amostras}
+        )
         detalhes[str(v["id"])] = base | {
             "audios": audios,
             "conversas": [
@@ -384,6 +400,9 @@ def gerar(
     copias: dict[str, dict] | None,
     nomes: dict[int, str],
     quais: tuple[str, ...] = _BASES,
+    *,
+    parcial: bool = False,
+    triagem: bool = True,
 ) -> tuple[dict[str, dict], dict[str, str], dict]:
     """(arquivo de dados → {chave → resposta}, chave → arquivo de dados lido sob demanda, resumo para o manifesto).
     O arquivo ``dados/biometria-grupos.js`` leva as respostas pequenas; o resto vem em fatias."""
@@ -392,7 +411,9 @@ def gerar(
     with tabela(conn, itens):  # a tabela temporária garante que o escopo é o mesmo dos outros módulos
         d_r, sob_r, sit_r, arq_r = _rostos(conn, ids, pasta, copias, nomes) if "rostos" in quais else vazio
         d_v, sob_v, sit_v, _arq_v = (
-            _vozes(conn, ids, nomes, copias) if "vozes" in quais else (*vazio[:2], {"vozes": 0, "com_voz": 0}, {})
+            _vozes(conn, ids, nomes, copias, parcial, triagem)
+            if "vozes" in quais
+            else (*vazio[:2], {"vozes": 0, "com_voz": 0}, {})
         )
     vetores = {"rostos": 0, "linhas": 0}
     if "rostos" in quais and d_r:

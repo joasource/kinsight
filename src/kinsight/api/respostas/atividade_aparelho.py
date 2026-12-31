@@ -53,6 +53,7 @@ class LacunaAtividadeAparelho(Resposta):
     horas: float
     apos_desligamento: bool  # houve um desligamento dentro do intervalo
     janelas_rede: int  # janelas de tráfego que cruzam o intervalo (aparelho ligado e conectado)
+    fonte_id: int | None = None  # de qual aparelho é o intervalo, quando há mais de um
 
 
 class PainelAtividadeAparelho(Resposta):

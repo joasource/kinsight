@@ -16107,6 +16107,8 @@ export interface components {
             apos_desligamento: boolean;
             /** Fim */
             fim: string;
+            /** Fonte Id */
+            fonte_id?: number | null;
             /** Horas */
             horas: number;
             /** Inicio */
@@ -22040,6 +22042,8 @@ export interface components {
         ResultadoCalcularHashes: {
             /** Bytes Lidos */
             bytes_lidos: number;
+            /** Divergentes */
+            divergentes?: number | null;
             /** Duplicatas Novas */
             duplicatas_novas: number;
             /** Ilegiveis */

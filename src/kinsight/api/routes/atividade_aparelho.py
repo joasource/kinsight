@@ -8,13 +8,11 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Query
 
 from kinsight import atividade_aparelho
-from kinsight.api.deps import CfgCaso, Conn, User
+from kinsight.api.deps import CfgCaso, Conn, Dia, User
 from kinsight.api.respostas import contrato
 from kinsight.api.respostas.atividade_aparelho import LinhaDoTempoAtividadeAparelho, PainelAtividadeAparelho
 
 router = APIRouter(prefix="/api/atividade-aparelho", tags=["atividade-aparelho"])
-
-Dia = Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
 @router.get("", **contrato(PainelAtividadeAparelho))

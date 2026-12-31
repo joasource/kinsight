@@ -247,3 +247,26 @@ def test_sem_vetores_nao_ha_busca(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_voz_no_pacote_parcial_sem_sugestao_nem_conta_de_fora(com_biometria, visualizador, tmp_path):  # noqa: F811
+    conn, _, _ = com_biometria
+    voz = conn.execute("SELECT voz_id, audio_id FROM voz_audios ORDER BY audio_id LIMIT 1").fetchone()
+    conn.execute(
+        "INSERT INTO voz_sugestoes(voz_id, tipo, telefone, apoio, total, justificativa, criado_em) "
+        "VALUES (?, 'titular', '5511999990000', 7, 9, 'SENTINELA-APOIO-DE-FORA', '2024-01-01T00:00:00Z')",
+        (voz["voz_id"],),
+    )
+    conn.execute("INSERT OR REPLACE INTO revisoes(audio_id, relevancia) VALUES (?, 3)", (voz["audio_id"],))
+    itens = [voz["audio_id"]]
+    nomes: dict[int, str] = {}
+
+    def vozes(**kw):
+        arquivos, _, _ = bg.gerar(conn, itens, tmp_path, None, nomes, ("vozes",), **kw)
+        return {k: v for dados in arquivos.values() for k, v in dados.items()}[f"/vozes/{voz['voz_id']}"]
+
+    inteiro = vozes()
+    assert inteiro["sugestoes"] and inteiro["audios"][0]["relevancia"] == 3
+    parcial = vozes(parcial=True, triagem=False)
+    assert parcial["sugestoes"] == [] and parcial["audios"][0]["relevancia"] != 3
+    assert "SENTINELA-APOIO-DE-FORA" not in json.dumps(parcial)

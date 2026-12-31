@@ -34,7 +34,10 @@ _CATEGORIA = (
     + " ELSE 'conversa' END)"
 )
 _CAMPOS_TEXTO = "length(coalesce(a.texto, '')) + length(coalesce(a.transcricao, '')) + length(coalesce(a.midia, ''))"
-_APAGADO = "(coalesce(a.deleted, 0) = 1 OR coalesce(a.estado_origem, '') IN ('Deleted', 'Trash', 'Lixeira'))"
+_APAGADO = (
+    "(coalesce(a.deleted, 0) = 1 OR coalesce(a.carved, 0) = 1 "
+    "OR coalesce(a.estado_origem, '') IN ('Deleted', 'Trash', 'Lixeira'))"
+)
 
 
 class ParamsMarkdown(BaseModel):
@@ -332,7 +335,7 @@ def itens_da_conversa(
     return conn.execute(
         f"""SELECT a.id, a.ts_utc, a.ts_fonte, a.tipo, a.app, a.duracao, a.transcricao, a.confianca,
                    a.status_transcricao, a.transcricao_versao, a.texto, a.remetente, a.de_titular,
-                   coalesce(nf.nome_fonte, a.remetente_nome) AS remetente_nome, a.encaminhada, a.deleted,
+                   coalesce(nf.nome_fonte, a.remetente_nome) AS remetente_nome, a.encaminhada, a.deleted, a.carved,
                    a.estado_origem, a.resposta_id, a.duplicata_de, a.detalhes, a.nome, a.sha256, a.fonte_id
             {_FROM_ITENS}
             WHERE {onde} AND {wi} ORDER BY {_ORDEM_ITENS}""",

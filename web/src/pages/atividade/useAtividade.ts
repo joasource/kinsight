@@ -63,6 +63,22 @@ export function useAtividade() {
     placeholderData: keepPreviousData, // o resumo por produto não some enquanto o filtro novo carrega
   });
   const itens = useMemo<RegistroAtividade[]>(() => lista.data?.pages.flatMap((p) => p.itens) ?? [], [lista.data]);
+  // Item que chegou pelo link e não está nas páginas já carregadas: carrega as seguintes até achá-lo (com teto). Só esse:
+  // depois que o analista abre outro, busca ou muda o filtro, o registro aberto pode ficar fora do resultado, e procurá-lo
+  // baixava a atividade inteira. O link não traz busca.
+  const procurado = useRef<{ item: number | null; filtros: string | null }>({ item: q ? null : item, filtros: null });
+  const chave = JSON.stringify(filtros);
+  const entrando = entrou.current; // lido no desenho: enquanto o servidor localiza o item, os filtros ainda vão mudar
+  const pronta = lista.data != null && !lista.isPlaceholderData;
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = lista;
+  const paginas = lista.data?.pages.length ?? 0;
+  useEffect(() => {
+    const p = procurado.current;
+    if (p.item == null || entrando || !pronta) return;
+    p.filtros ??= chave;
+    if (item !== p.item || chave !== p.filtros || itens.some((r) => r.id === p.item)) p.item = null;
+    else if (hasNextPage && !isFetching && !isFetchNextPageError && paginas < 50) void fetchNextPage();
+  }, [item, chave, itens, entrando, pronta, hasNextPage, isFetching, isFetchNextPageError, paginas, fetchNextPage]);
   const primeira = lista.data?.pages[0];
   const marcacao = useAlvoDeMarcador(item, [produto, grupo, de, ate, q, lugares, todos], "Abra um registro ou selecione registros");
   return {

@@ -71,6 +71,8 @@ class Tars:
         if src is None:
             return None, None
         destino = pasta / a.tar / a.no_tar
+        if not _dentro(destino, pasta):
+            return None, None
         destino.parent.mkdir(parents=True, exist_ok=True)
         h_sha = hashlib.sha256()
         h_md5 = hashlib.md5(usedforsecurity=False) if calcular_md5 and not a.md5 else None
@@ -110,6 +112,11 @@ def _membro_tar(t: tarfile.TarFile, nome: str) -> tarfile.TarInfo | None:
     return None
 
 
+def _dentro(destino: Path, pasta: Path) -> bool:
+    """O caminho vem do relatório ou do tar, que podem ser forjados: nada se grava fora da pasta do caso."""
+    return destino.resolve().is_relative_to(pasta.resolve())
+
+
 def copiar_do_zip(
     zf: zipfile.ZipFile,
     a: Arquivo,
@@ -127,6 +134,8 @@ def copiar_do_zip(
     if not a.local:
         return None, None
     destino = pasta / a.local
+    if not _dentro(destino, pasta):
+        return None, None
     destino.parent.mkdir(parents=True, exist_ok=True)
     h_sha = hashlib.sha256()
     h_md5 = hashlib.md5(usedforsecurity=False) if calcular_md5 and not a.md5 else None

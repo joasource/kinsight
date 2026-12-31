@@ -102,6 +102,8 @@ _DESCARTADAS = {
     "script", "iframe", "frame", "frameset", "object", "embed", "applet", "noscript", "template", "svg", "math",
     "title", "audio", "video", "canvas",
 }  # fmt: skip
+# sem fechamento no HTML: sai só a marca (esperar o fim dela esconderia o resto do e-mail)
+_DESCARTADAS_SEM_FIM = {"embed", "frame"}
 _ATRIBUTOS = {
     "align", "valign", "width", "height", "colspan", "rowspan", "bgcolor", "color", "face", "size", "border",
     "cellpadding", "cellspacing", "dir", "lang", "alt", "title", "class", "style", "nowrap", "start", "type",
@@ -145,7 +147,7 @@ class _Higienizador(HTMLParser):
                 self._prof += 1
             return
         if tag in _DESCARTADAS:
-            if tag not in _VAZIAS:
+            if tag not in _DESCARTADAS_SEM_FIM:
                 self._pular, self._prof = tag, 1
             return
         if tag == "style":
@@ -168,12 +170,14 @@ class _Higienizador(HTMLParser):
                 partes.append(f'src="{novo}"')
             elif nome == "style":
                 partes.append(f'style="{html.escape(_css(valor, self.saida), quote=True)}"')
-            elif nome in _ATRIBUTOS:
+            elif nome in _ATRIBUTOS and not (tag == "a" and nome == "title"):
                 partes.append(f'{nome}="{html.escape(valor, quote=True)}"')
-        if href and href.strip().lower().startswith(
-            ("http://", "https://", "mailto:")
-        ):  # o link não navega (iframe sem popups): o endereço fica à vista para o analista conferir
+        # O link não navega (iframe sem popups): o endereço fica à vista para o analista conferir, no lugar do ``title``
+        # que o e-mail trouxe (o navegador mostraria o primeiro, e o remetente escolheria o que se lê).
+        if href and href.strip().lower().startswith(("http://", "https://", "mailto:")):
             partes.append(f'title="{html.escape(href, quote=True)}"')
+        elif tag == "a" and (titulo := dict(attrs).get("title")):
+            partes.append(f'title="{html.escape(titulo, quote=True)}"')
         self.saida.pecas.append(f"<{tag}{(' ' + ' '.join(partes)) if partes else ''}>")
 
     def handle_startendtag(self, tag: str, attrs: list) -> None:
@@ -211,7 +215,7 @@ class _Higienizador(HTMLParser):
             uri = self.cids.get(s[4:].strip().strip("<>").lower())
             if uri:
                 self.saida.embutidas += 1
-                return uri
+                return html.escape(uri, quote=True)  # o tipo vem do cabeçalho da parte: não é confiável
             return None
         if baixa.startswith("data:image/") and "svg" not in baixa.split(",", 1)[0]:
             return html.escape(s, quote=True)

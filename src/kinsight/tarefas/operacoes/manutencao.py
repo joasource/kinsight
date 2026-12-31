@@ -140,9 +140,12 @@ class CalcularHashes(Operacao):
         return hashes_arquivos.prever(conn, fontes=p.fontes or None, algoritmos=p.algoritmos)
 
     def parcial(self, resultado: dict) -> str | None:
+        avisos = []
         if n := resultado["ilegiveis"]:
-            return f"{n} arquivo(s) não abriram (disco desligado ou zip alterado?); rode de novo quando acessíveis."
-        return None
+            avisos.append(f"{n} arquivo(s) não abriram (disco desligado ou zip alterado?); rode de novo quando der.")
+        if n := resultado.get("divergentes"):
+            avisos.append(f"{n} arquivo(s) com SHA-256 diferente do registrado: nada foi gravado neles.")
+        return " ".join(avisos) or None
 
     def executar(self, ctx: Contexto, p: ParamsCalcularHashes) -> dict:
         previa = hashes_arquivos.prever(ctx.conn, fontes=p.fontes or None, algoritmos=p.algoritmos)

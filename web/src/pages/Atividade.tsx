@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
 import { useAplicarMarcadores } from "@/components/Marcadores";
-import { Carregando, Vazio } from "@/components/ui";
+import { Carregando, Erro, Vazio } from "@/components/ui";
 import { usePC } from "@/lib/celular";
 import { num } from "@/lib/format";
 import { emPacote } from "@/lib/pacote";
@@ -46,7 +46,7 @@ export default function Atividade() {
   const { aplicar } = useAplicarMarcadores();
   const [info, setInfo] = useState(false);
   const filtrado = !!(produto || grupo || de || ate || a.q || lugares);
-  const vazio = !lista.isLoading && total === 0 && !filtrado && !todos && escondidos === 0;
+  const vazio = lista.isSuccess && total === 0 && !filtrado && !todos && escondidos === 0;
   const abrir = (id: number | null) => ir({ item: id ? String(id) : null });
   const clique = (r: { id: number }, ev: React.MouseEvent) => {
     if ((ev.ctrlKey || ev.metaKey || (!pc && sel.size > 0)) && podeEditar) alternar(r.id);
@@ -138,6 +138,8 @@ export default function Atividade() {
 
   const corpo = lista.isLoading ? (
     <Carregando />
+  ) : lista.isError && !itens.length ? (
+    <Erro erro={lista.error} />
   ) : itens.length === 0 ? (
     <Vazio titulo="Nenhum registro com esse filtro">
       {!todos && escondidos > 0 ? "Navegação, uso de apps e vídeos estão escondidos: marque “Mostrar tudo”." : "Tire a busca, as datas ou o produto."}

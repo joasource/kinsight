@@ -436,6 +436,7 @@ export default function Rotulagem({ amostraId, podeEditar, onSair }: { amostraId
   const audioRef = useRef<HTMLAudioElement>(null);
   const ajusteScroll = useRef<number | null>(null);
   const rolouItem = useRef<number | null>(null);
+  const itemNaTela = useRef<number | null>(null); // o contexto que chega atrasado não pode cair sobre outro item
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["calibracao-item", amostraId, ordem, versao],
@@ -443,6 +444,7 @@ export default function Rotulagem({ amostraId, podeEditar, onSair }: { amostraId
   });
 
   useEffect(() => {
+    itemNaTela.current = data?.item.id ?? null;
     setNota(data?.rotulo.nota ?? "");
     setComNota(!!data?.rotulo.nota);
     setMais(null);
@@ -501,9 +503,12 @@ export default function Rotulagem({ amostraId, podeEditar, onSair }: { amostraId
       if (lado === "antes" && scrollRef.current) {
         ajusteScroll.current = scrollRef.current.scrollHeight;
       }
-      return api.get<VizinhosRef>(`/calibracao/itens/${data!.item.id}/vizinhos`, { antes: novoAntes, depois: novoDepois });
+      const id = data!.item.id;
+      return { id, vizinhos: await api.get<VizinhosRef>(`/calibracao/itens/${id}/vizinhos`, { antes: novoAntes, depois: novoDepois }) };
     },
-    onSuccess: setMais,
+    onSuccess: ({ id, vizinhos }) => {
+      if (id === itemNaTela.current) setMais(vizinhos);
+    },
     onError: (e) => {
       ajusteScroll.current = null;
       toast(e instanceof Error ? e.message : "Erro ao carregar contexto", "erro");

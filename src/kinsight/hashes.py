@@ -6,6 +6,7 @@ zips do caso (``fonte_arquivos``, ``fontes``) ficam em minúsculas, como já est
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from typing import IO
@@ -63,3 +64,13 @@ def sha256_fluxo(f: IO[bytes], tick: Callable[[int], None] | None = None, bloco:
 def sha256_hex(caminho: str | Path, tick: Callable[[int], None] | None = None, bloco: int = BLOCO) -> str:
     with open(caminho, "rb") as f:
         return sha256_fluxo(f, tick, bloco)
+
+
+def md5_dos_anexos(conn: sqlite3.Connection, item_id: int) -> dict[str, str]:
+    """SHA-256 → MD5 dos anexos do item, para quem os apaga e regrava sem calcular o MD5 de novo."""
+    sql = "SELECT sha256, md5 FROM anexos WHERE audio_id = ? AND sha256 IS NOT NULL AND md5 IS NOT NULL"
+    return dict(conn.execute(sql, (item_id,)).fetchall())
+
+
+# No upsert de ``audios``: reimportar sem calcular o MD5 não apaga o que havia, se o conteúdo registrado é o mesmo.
+MANTER_MD5 = "coalesce(excluded.md5, CASE WHEN audios.sha256 IS excluded.sha256 THEN audios.md5 END)"

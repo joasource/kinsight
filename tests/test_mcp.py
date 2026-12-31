@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from kinsight import config as config_mod
 from kinsight.auth import criar_token, criar_usuario, revogar_token, usuario_do_token
 from kinsight.casos import abrir_caso, ler_config, salvar_config
+from kinsight.db import connect
 from kinsight.mcp import ferramentas as f
 from kinsight.mcp.formato import AVISO as AVISO_ESPERADO
 from kinsight.mcp.nucleo import Contexto
@@ -860,7 +861,9 @@ def test_buscar_itens_midia_trecho_e_filtros(mcp_ok):
     comp = f.buscar_itens(ctx, caso.slug, "estacionado", compacto=True)
     assert [i["id"] for i in comp["itens"]] == [foto_id]
     assert "veículo branco estacionado" in comp["itens"][0]["trecho"]
-    assert set(comp["itens"][0]) == {"id", "conversa_id", "conversa", "quando", "remetente", "tipo", "trecho"}
+    assert set(comp["itens"][0]) == {
+        "id", "conversa_id", "conversa", "quando", "remetente", "tipo", "trecho", "origem_trecho",
+    }  # fmt: skip
 
     # quando há legenda, ela continua tendo prioridade no trecho
     leg = f.buscar_itens(ctx, caso.slug, "corredor", tipos=["video"])
@@ -878,3 +881,68 @@ def test_buscar_itens_midia_trecho_e_filtros(mcp_ok):
         f.buscar_itens(ctx, caso.slug, na_imagem=["inexistente"])
     with pytest.raises(f.ErroFerramenta, match="modo exata"):
         f.buscar_itens(ctx, caso.slug, na_imagem=["veiculo"], modo="semantica")
+
+
+def test_ler_item_no_teto_leva_o_item_pedido_e_registra_so_o_que_saiu(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    _config(cfg, habilitado=True, allow_remote=True, max_caracteres=2000)
+    c = abrir_caso(caso)
+    conv = c.execute("SELECT conversa_id FROM audios WHERE id = 1").fetchone()[0]
+    c.execute("UPDATE audios SET texto = ?, transcricao = ? WHERE conversa_id = ?", ("palavra " * 200,) * 2 + (conv,))
+    ids = [r[0] for r in c.execute("SELECT id FROM audios WHERE conversa_id = ? ORDER BY ts_epoch, id", (conv,))]
+    c.commit()
+    c.close()
+    alvo = ids[len(ids) // 2]
+    r = f.ler_item(_ctx(cfg, inst, token), caso.slug, alvo, contexto=5)
+    assert r["truncado"] and f"**#{alvo}**" in r["markdown"] and len(r["markdown"]) <= 2000
+    c = abrir_caso(caso)
+    det = json.loads(c.execute("SELECT detalhes FROM auditoria WHERE acao = 'mcp_ler_item'").fetchone()[0])
+    c.close()
+    assert alvo in det["itens"] and all(f"**#{i}**" in r["markdown"] for i in det["itens"])
+
+
+def test_caso_sem_autorizacao_nao_e_migrado_e_erro_fica_na_auditoria(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    ctx = _ctx(cfg, inst, token)
+    with pytest.raises(f.ErroFerramenta):
+        f.ler_item(ctx, caso.slug, 999999)
+    c = abrir_caso(caso)
+    assert c.execute("SELECT count(*) FROM auditoria WHERE acao = 'mcp_erro'").fetchone()[0] == 1
+    versao = c.execute("PRAGMA user_version").fetchone()[0]
+    c.execute(f"PRAGMA user_version = {versao - 1}")
+    c.close()
+    _autorizar_sem_migrar(caso, None)
+    assert f.listar_casos(ctx)["ocultos_sem_autorizacao"] == 1
+    with pytest.raises(Exception, match="autorização"):
+        f.painel_caso(ctx, caso.slug)
+    c = connect(caso.db_path)
+    assert c.execute("PRAGMA user_version").fetchone()[0] == versao - 1
+    c.close()
+
+
+def _autorizar_sem_migrar(caso, texto):
+    c = connect(caso.db_path)
+    cc = ler_config(c, caso.nome)
+    cc.autorizacao_llm_externo = texto
+    salvar_config(c, cc)
+    c.close()
+
+
+def test_busca_de_pessoa_so_casa_nome_confirmado(mcp_ok):
+    cfg, inst, caso, token = mcp_ok
+    c = abrir_caso(caso)
+    eid = c.execute(
+        "INSERT INTO entidades(nome, tipo, origem, criado_em, atualizado_em) "
+        "VALUES ('Pessoa Sintética', 'pessoa', 'manual', 'x', 'x')"
+    ).lastrowid
+    for valor, estado in (("Apelidocerto", "confirmado"), ("Apelidosugerido", "sugerido")):
+        c.execute(
+            "INSERT INTO entidade_ids(entidade_id, tipo, valor, valor_norm, origem, estado) "
+            "VALUES (?, 'apelido', ?, ?, 'ia', ?)",
+            (eid, valor, valor.lower(), estado),
+        )
+    c.commit()
+    c.close()
+    ctx = _ctx(cfg, inst, token)
+    assert [p["id"] for p in f.listar_pessoas(ctx, caso.slug, "apelidocerto")["pessoas"]] == [eid]
+    assert f.listar_pessoas(ctx, caso.slug, "apelidosugerido")["pessoas"] == []

@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
+from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Query, Request, status
+from pydantic import AfterValidator
 
 from kinsight.auth import nivel_acesso, usuario_da_sessao
 from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, obter_caso
@@ -22,6 +24,16 @@ ROTINA_PADRAO = f"^{ROTINA_RE.pattern}$"
 
 COOKIE = "kinsight_sessao"
 CASO_HEADER = "x-kinsight-caso"
+
+
+def _dia_valido(dia: str | None) -> str | None:
+    """Recusa data que tem o formato certo e não existe (31 de fevereiro): sem isto a consulta quebrava com 500."""
+    if dia:
+        date.fromisoformat(dia)
+    return dia
+
+
+Dia = Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$"), AfterValidator(_dia_valido)]
 
 
 def get_cfg() -> Config:
@@ -198,8 +210,8 @@ def get_filtros(
         str | None, Query(description="Tipos de item: audio,texto,imagem,video,documento,…,midia_ausente")
     ] = None,
     conteudo: Annotated[str | None, Query(description="Natureza: conversa,email,ligacao,arquivos,fotos,…")] = None,
-    de: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
-    ate: Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")] = None,
+    de: Dia = None,
+    ate: Dia = None,
     q: str | None = None,
     status_transcricao: Annotated[str | None, Query(alias="status")] = None,
     origem: str | None = None,

@@ -1,5 +1,6 @@
 /** Usar como rótulo, em lote, os nomes que o aparelho dá aos números (agenda, contatos, perfis — UFDR). */
 
+import { invalidarTudo } from "@/lib/invalidar";
 import clsx from "clsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookUser } from "lucide-react";
@@ -30,7 +31,7 @@ export function UsarNomes({ ps, onFechar }: { ps: Participante[]; onFechar: () =
     mutationFn: () =>
       api.post<{ rotulados: number; pessoas_sugeridas: number; ignorados: string[] }>("/participantes/usar-nomes", { numeros: [...marcados], pessoas }),
     onSuccess: (r) => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       toast(
         `${num(r.rotulados)} número(s) rotulado(s)` +
           (pessoas ? `, ${num(r.pessoas_sugeridas)} pessoa(s) sugerida(s) em Pessoas` : "") +

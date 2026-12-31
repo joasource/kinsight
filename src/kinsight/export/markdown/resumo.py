@@ -10,6 +10,7 @@ import json
 import sqlite3
 
 from kinsight.export.markdown.formato import escapar
+from kinsight.export.markdown.selecao import ParamsMarkdown, ids_da_conversa
 from kinsight.query import ativa
 
 _SECOES = (
@@ -18,6 +19,10 @@ _SECOES = (
     ("cronologia", "Cronologia"),
     ("pontos_atencao", "Pontos de atenção"),
 )
+
+
+# Todos os itens que uma conversa teria sem recorte nenhum (as cópias de outra fonte não contam).
+_SEM_RECORTE = ParamsMarkdown(atividade_completa=True)
 
 
 def _refs(ids: list | None) -> str:
@@ -60,22 +65,30 @@ def _fato(f: sqlite3.Row) -> str:
     )
 
 
-def montar(conn: sqlite3.Connection, conversas: list[dict]) -> tuple[str, dict]:
-    """O texto de ``01-resumo.md`` e as contagens (dossiês, fatos confirmados, fatos sugeridos)."""
+def montar(conn: sqlite3.Connection, conversas: list[dict], p: ParamsMarkdown, tz: str) -> tuple[str, dict]:
+    """O texto de ``01-resumo.md`` e as contagens (dossiês, fatos confirmados, fatos sugeridos).
+
+    O resumo obedece ao mesmo recorte das conversas: fato só de item que entrou no pacote (o trecho literal é o próprio
+    item), e o dossiê, que resume a conversa inteira, só quando a conversa inteira entrou."""
     n_dossies = n_confirmados = n_sugeridos = 0
     corpo: list[str] = []
     for c in conversas:
         parte: list[str] = []
+        ids = set(ids_da_conversa(conn, p, tz, c["id"]))
         d = conn.execute("SELECT * FROM dossies WHERE conversa_id = ?", (c["id"],)).fetchone()
         if d is not None:
-            parte += _dossie(d)
-            n_dossies += 1
+            if set(ids_da_conversa(conn, _SEM_RECORTE, tz, c["id"])) <= ids:
+                parte += _dossie(d)
+                n_dossies += 1
+            else:
+                parte += ["Dossiê não incluído: ele resume a conversa inteira, e o pacote leva só parte dela.", ""]
         fatos = conn.execute(
             f"""SELECT f.* FROM fatos f JOIN audios a ON a.id = f.audio_id
                 WHERE f.conversa_id = ? AND f.estado != 'descartado' AND {ativa()}
                 ORDER BY a.ts_epoch IS NULL, a.ts_epoch, f.id""",
             (c["id"],),
         ).fetchall()
+        fatos = [f for f in fatos if f["audio_id"] in ids]
         if fatos:
             parte += ["### Fatos extraídos", *(_fato(f) for f in fatos), ""]
             n_confirmados += sum(f["estado"] == "confirmado" for f in fatos)

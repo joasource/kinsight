@@ -8,7 +8,10 @@ Princípios:
   mesma localização física); depois lê cada arquivo físico uma única vez, agrupando por contentor e em ordem de offset.
 - **Preserva ``fmt``**: os gatilhos ``audios_fmt_au`` e ``anexos_fmt_au`` zeram ``fmt`` ao alterar ``sha256``; aqui
   capturamos o cabeçalho (16 bytes) no mesmo stream ou restauramos o ``fmt`` pré-existente.
-- **Lotes curtos**: grava e confirma a cada ``LOTE`` arquivos, permitindo cancelar sem perder o que já foi calculado.
+- **Confere antes de gravar**: toda leitura recalcula o SHA-256; se não bate com o registrado, nada é gravado (o MD5
+  seria de outro conteúdo) e o arquivo é contado como divergente. Item com ``hash_ok = 0`` recebe o MD5 do arquivo que
+  está no caso, mas nunca serve de origem nem de destino da propagação por SHA-256.
+- **Lotes curtos**: grava e confirma a cada ``LOTE`` arquivos (ou ``LOTE_BYTES`` lidos) e também ao cancelar ou falhar.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import hashlib
 import os
 import sqlite3
 import zipfile
+import zlib
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -32,6 +36,10 @@ from kinsight.ingest.google import acesso
 from kinsight.query import ativa
 
 LOTE = 500
+LOTE_BYTES = 1 << 30
+# Um arquivo que não abre ou não descomprime conta como ilegível; não derruba os outros.
+_ERROS_DE_LEITURA = (OSError, EOFError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error)
+_ERROS_DE_LEITURA += (acesso.FluxoCorrompido,)
 ALGORITMOS_VALIDOS = ("sha256", "md5")
 
 
@@ -160,7 +168,8 @@ def prever(
     ra = conn.execute(
         f"SELECT count(*) AS n, sum(a.sha256 IS NULL) AS s, sum(a.md5 IS NULL) AS m, "
         f"coalesce(sum(a.tamanho), 0) AS bytes "
-        f"FROM audios a WHERE {filtro_a} AND {tem_a} AND {falta_a}",
+        f"FROM audios a WHERE {filtro_a} AND {tem_a} AND {falta_a} "
+        f"AND NOT EXISTS (SELECT 1 FROM anexos n WHERE n.audio_id = a.id AND {tem_n} AND {falta_n})",
         params_a,
     ).fetchone()
     rf = (
@@ -200,7 +209,6 @@ def prever(
             or 0
         )
 
-    # Estimativa aproximada sem contar duas vezes o tamanho dos áudios espelhados em anexos.
     bytes_est = int((rn["bytes"] or 0) + (ra["bytes"] or 0))
     return {
         "total": n_anexos + n_audios + n_fotos,
@@ -234,11 +242,12 @@ def _propagar_sql(
 
             # Conteúdo vazio conhecido
             mudou += conn.execute(
-                f"UPDATE audios AS a SET md5 = ? WHERE {filtro_a} AND a.md5 IS NULL AND a.sha256 = ?",
+                f"UPDATE audios AS a SET md5 = ? WHERE {filtro_a} AND a.md5 IS NULL AND a.sha256 = ? "
+                "AND a.hash_ok IS NOT 0",
                 (*params_a, MD5_VAZIO, SHA256_VAZIO),
             ).rowcount
             mudou += conn.execute(
-                "UPDATE anexos SET md5 = ? WHERE md5 IS NULL AND sha256 = ? "
+                "UPDATE anexos SET md5 = ? WHERE md5 IS NULL AND sha256 = ? AND hash_ok IS NOT 0 "
                 f"AND audio_id IN (SELECT a.id FROM audios a WHERE {filtro_a})",
                 (MD5_VAZIO, SHA256_VAZIO, *params_a),
             ).rowcount
@@ -246,34 +255,38 @@ def _propagar_sql(
             # audios ↔ anexos pelo mesmo sha256 dentro do caso
             mudou += conn.execute(
                 "UPDATE anexos SET md5 = (SELECT x.md5 FROM audios x WHERE x.sha256 = anexos.sha256 "
-                "AND x.md5 IS NOT NULL LIMIT 1) "
-                "WHERE md5 IS NULL AND sha256 IS NOT NULL "
+                "AND x.md5 IS NOT NULL AND x.hash_ok IS NOT 0 LIMIT 1) "
+                "WHERE md5 IS NULL AND sha256 IS NOT NULL AND hash_ok IS NOT 0 "
                 f"AND audio_id IN (SELECT a.id FROM audios a WHERE {filtro_a}) "
-                "AND EXISTS (SELECT 1 FROM audios x WHERE x.sha256 = anexos.sha256 AND x.md5 IS NOT NULL)",
+                "AND EXISTS (SELECT 1 FROM audios x WHERE x.sha256 = anexos.sha256 AND x.md5 IS NOT NULL "
+                "AND x.hash_ok IS NOT 0)",
                 params_a,
             ).rowcount
             mudou += conn.execute(
                 f"UPDATE audios AS a SET md5 = (SELECT x.md5 FROM anexos x WHERE x.sha256 = a.sha256 "
-                "AND x.md5 IS NOT NULL LIMIT 1) "
-                f"WHERE {filtro_a} AND a.md5 IS NULL AND a.sha256 IS NOT NULL "
-                "AND EXISTS (SELECT 1 FROM anexos x WHERE x.sha256 = a.sha256 AND x.md5 IS NOT NULL)",
+                "AND x.md5 IS NOT NULL AND x.hash_ok IS NOT 0 LIMIT 1) "
+                f"WHERE {filtro_a} AND a.md5 IS NULL AND a.sha256 IS NOT NULL AND a.hash_ok IS NOT 0 "
+                "AND EXISTS (SELECT 1 FROM anexos x WHERE x.sha256 = a.sha256 AND x.md5 IS NOT NULL "
+                "AND x.hash_ok IS NOT 0)",
                 params_a,
             ).rowcount
             # Entre anexos com mesmo sha256
             mudou += conn.execute(
                 "UPDATE anexos SET md5 = (SELECT x.md5 FROM anexos x WHERE x.sha256 = anexos.sha256 "
-                "AND x.md5 IS NOT NULL LIMIT 1) "
-                "WHERE md5 IS NULL AND sha256 IS NOT NULL "
+                "AND x.md5 IS NOT NULL AND x.hash_ok IS NOT 0 LIMIT 1) "
+                "WHERE md5 IS NULL AND sha256 IS NOT NULL AND hash_ok IS NOT 0 "
                 f"AND audio_id IN (SELECT a.id FROM audios a WHERE {filtro_a}) "
-                "AND EXISTS (SELECT 1 FROM anexos x WHERE x.sha256 = anexos.sha256 AND x.md5 IS NOT NULL)",
+                "AND EXISTS (SELECT 1 FROM anexos x WHERE x.sha256 = anexos.sha256 AND x.md5 IS NOT NULL "
+                "AND x.hash_ok IS NOT 0)",
                 params_a,
             ).rowcount
             # Entre audios com mesmo sha256
             mudou += conn.execute(
                 f"UPDATE audios AS a SET md5 = (SELECT x.md5 FROM audios x WHERE x.sha256 = a.sha256 "
-                "AND x.md5 IS NOT NULL LIMIT 1) "
-                f"WHERE {filtro_a} AND a.md5 IS NULL AND a.sha256 IS NOT NULL "
-                "AND EXISTS (SELECT 1 FROM audios x WHERE x.sha256 = a.sha256 AND x.md5 IS NOT NULL)",
+                "AND x.md5 IS NOT NULL AND x.hash_ok IS NOT 0 LIMIT 1) "
+                f"WHERE {filtro_a} AND a.md5 IS NULL AND a.sha256 IS NOT NULL AND a.hash_ok IS NOT 0 "
+                "AND EXISTS (SELECT 1 FROM audios x WHERE x.sha256 = a.sha256 AND x.md5 IS NOT NULL "
+                "AND x.hash_ok IS NOT 0)",
                 params_a,
             ).rowcount
 
@@ -374,7 +387,7 @@ def _coletar_linhas(
     linhas: list[dict[str, Any]] = []
 
     for r in conn.execute(
-        f"SELECT 'anexos' AS tabela, n.id, n.sha256, n.md5, n.fmt, n.tamanho, n.arquivo_local, "
+        f"SELECT 'anexos' AS tabela, n.id, n.sha256, n.md5, n.hash_ok, n.fmt, n.tamanho, n.arquivo_local, "
         f"n.contentor_id, n.contentor_offset, n.contentor_tamanho, n.contentor_membro, n.contentor_parte, "
         f"fa.zip_caminho, fa.tamanho AS zip_tamanho, fa.sha512 AS zip_sha512, "
         f"fa.contentor_pai_id "
@@ -387,7 +400,7 @@ def _coletar_linhas(
         linhas.append(dict(r))
 
     for r in conn.execute(
-        f"SELECT 'audios' AS tabela, a.id, a.sha256, a.md5, a.fmt, a.tamanho, a.arquivo_local, "
+        f"SELECT 'audios' AS tabela, a.id, a.sha256, a.md5, a.hash_ok, a.fmt, a.tamanho, a.arquivo_local, "
         f"a.contentor_id, a.contentor_offset, a.contentor_tamanho, a.contentor_membro, NULL AS contentor_parte, "
         f"fa.zip_caminho, fa.tamanho AS zip_tamanho, fa.sha512 AS zip_sha512, "
         f"fa.contentor_pai_id "
@@ -400,7 +413,8 @@ def _coletar_linhas(
 
     if quer_sha:
         for r in conn.execute(
-            f"SELECT 'fotos_perfil' AS tabela, f.id, f.sha256, NULL AS md5, NULL AS fmt, NULL AS tamanho, "
+            f"SELECT 'fotos_perfil' AS tabela, f.id, f.sha256, NULL AS md5, NULL AS hash_ok, NULL AS fmt, "
+            f"NULL AS tamanho, "
             f"f.arquivo_local, NULL AS contentor_id, NULL AS contentor_offset, NULL AS contentor_tamanho, "
             f"NULL AS contentor_membro, NULL AS contentor_parte, NULL AS zip_caminho, NULL AS zip_tamanho, "
             f"NULL AS zip_sha512, NULL AS contentor_pai_id "
@@ -437,6 +451,7 @@ def preencher(
             "md5_calculados": 0,
             "bytes_lidos": 0,
             "ilegiveis": 0,
+            "divergentes": 0,
             "duplicatas_novas": 0,
         }
 
@@ -444,7 +459,9 @@ def preencher(
     sha_para_md5: dict[str, str] = {}
     if quer_md5:
         for t in ("audios", "anexos"):
-            for s, m in conn.execute(f"SELECT sha256, md5 FROM {t} WHERE sha256 IS NOT NULL AND md5 IS NOT NULL"):
+            for s, m in conn.execute(
+                f"SELECT sha256, md5 FROM {t} WHERE sha256 IS NOT NULL AND md5 IS NOT NULL AND hash_ok IS NOT 0"
+            ):
                 sha_para_md5.setdefault(s, m)
 
     # Descobrir pasta do caso para zips internos Google.
@@ -456,11 +473,14 @@ def preencher(
     bytes_lidos = 0
     sha_calc_total = 0
     md5_calc_total = 0
+    divergentes = 0
+    bytes_no_lote = 0
     pendentes_db: list[tuple[str, int, str | None, str | None, str | None]] = []
     por_fisico: dict[tuple, tuple[str | None, str | None, str | None]] = {}
 
     def _flush() -> None:
-        nonlocal sha_calc_total, md5_calc_total
+        nonlocal sha_calc_total, md5_calc_total, bytes_no_lote
+        bytes_no_lote = bytes_lidos
         if pendentes_db:
             sn, mn = _gravar_lote(conn, pendentes_db)
             sha_calc_total += sn
@@ -473,6 +493,14 @@ def preencher(
         md5: str | None,
         fmt_novo: str | None,
     ) -> None:
+        """``sha`` é o do que foi lido agora (``None`` quando o MD5 veio da propagação, sem leitura)."""
+        nonlocal divergentes
+        confiavel = row["hash_ok"] != 0
+        if confiavel and sha is not None and row["sha256"] is not None and sha != row["sha256"].upper():
+            divergentes += 1
+            if log and divergentes <= 20:
+                log(f"SHA-256 diferente do registrado, nada gravado ({row['tabela']} #{row['id']})", "aviso")
+            return
         sha_upd = sha if (quer_sha and row["sha256"] is None and sha is not None) else None
         md5_upd = (
             md5 if (quer_md5 and row["tabela"] != "fotos_perfil" and row["md5"] is None and md5 is not None) else None
@@ -480,12 +508,15 @@ def preencher(
         fmt_upd = (row["fmt"] or fmt_novo) if sha_upd is not None else None
         if sha_upd is not None or md5_upd is not None:
             pendentes_db.append((row["tabela"], row["id"], sha_upd, md5_upd, fmt_upd))
-            if sha and md5:
-                sha_para_md5.setdefault(sha, md5)
-            elif row["sha256"] and md5:
-                sha_para_md5.setdefault(row["sha256"], md5)
-        if len(pendentes_db) >= LOTE:
+            if confiavel and md5 and (sha or row["sha256"]):
+                sha_para_md5.setdefault(sha or row["sha256"], md5)
+        if len(pendentes_db) >= LOTE or bytes_lidos - bytes_no_lote >= LOTE_BYTES:
             _flush()
+
+    def _propagavel(row: dict[str, Any]) -> bool:
+        """Só falta o MD5 e outro arquivo conferido com o mesmo SHA-256 já o tem: não precisa ler."""
+        falta_so_md5 = quer_md5 and row["md5"] is None and not (quer_sha and row["sha256"] is None)
+        return falta_so_md5 and row["hash_ok"] != 0 and row["sha256"] in sha_para_md5
 
     # Agrupar por tipo físico para leitura sequencial eficiente.
     soltos: list[dict[str, Any]] = []
@@ -511,192 +542,175 @@ def preencher(
     def _tick(rotulo: str) -> None:
         nonlocal feitos
         feitos += 1
-        if progresso and (feitos % 50 == 0 or feitos == total):
+        if progresso:
             progresso(feitos, total, rotulo)
 
-    # 1. Arquivos soltos
-    for row in soltos:
-        s_atual = row["sha256"]
-        precisa_sha = quer_sha and s_atual is None
-        precisa_md5 = quer_md5 and row["tabela"] != "fotos_perfil" and row["md5"] is None
-        if not precisa_sha and precisa_md5 and s_atual in sha_para_md5:
-            _registrar(row, None, sha_para_md5[s_atual], None)
-            _tick("Propagando MD5")
-            continue
-        chave_f = ("arq", row["arquivo_local"])
-        if chave_f in por_fisico:
-            s_c, m_c, f_c = por_fisico[chave_f]
-            _registrar(row, s_c, m_c, f_c)
-            _tick(os.path.basename(row["arquivo_local"]))
-            continue
-        try:
-            with open(row["arquivo_local"], "rb") as f:
-                s_c, m_c, cab = _calcular_stream(f, quer_sha=precisa_sha, quer_md5=precisa_md5, ler_cab=precisa_sha)
-            bytes_lidos += int(row["tamanho"] or os.path.getsize(row["arquivo_local"]))
-            lidos += 1
-            f_c = formatos.do_cabecalho(cab) if precisa_sha else None
-            por_fisico[chave_f] = (s_c or s_atual, m_c, f_c)
-            _registrar(row, s_c or s_atual, m_c, f_c)
-        except OSError:
-            ilegiveis += 1
-        _tick(os.path.basename(row["arquivo_local"]))
-
-    # 2. Zips stored (Apple) — abre cada zip uma única vez em ordem de offset
-    for cid in sorted(zips_stored):
-        itens = sorted(zips_stored[cid], key=lambda r: (r["contentor_offset"] or 0, r["id"]))
-        zp = itens[0]["zip_caminho"]
-        tam_esp = itens[0]["zip_tamanho"]
-        try:
-            if tam_esp is not None and os.path.getsize(zp) != tam_esp:
-                ilegiveis += len(itens)
-                if log:
-                    log(f"Zip alterado (tamanho diferente), pulado: {os.path.basename(zp)}", "aviso")
-                continue
-            with open(zp, "rb") as zf:
-                for row in itens:
-                    s_atual = row["sha256"]
-                    precisa_sha = quer_sha and s_atual is None
-                    precisa_md5 = quer_md5 and row["md5"] is None
-                    if not precisa_sha and precisa_md5 and s_atual in sha_para_md5:
-                        _registrar(row, None, sha_para_md5[s_atual], None)
-                        _tick(os.path.basename(zp))
-                        continue
-                    chave_f = ("zip", cid, row["contentor_offset"], row["contentor_tamanho"])
-                    if chave_f in por_fisico:
-                        s_c, m_c, f_c = por_fisico[chave_f]
-                        _registrar(row, s_c, m_c, f_c)
-                        _tick(os.path.basename(zp))
-                        continue
-                    ini = int(row["contentor_offset"] or 0)
-                    restante = int(row["contentor_tamanho"] or 0)
-                    h_sha = hashlib.sha256() if precisa_sha else None
-                    h_md5 = hashlib.md5(usedforsecurity=False) if precisa_md5 else None
-                    cab = b""
-                    zf.seek(ini)
-                    while restante > 0:
-                        pedaco = zf.read(min(BLOCO, restante))
-                        if not pedaco:
-                            break
-                        if precisa_sha and len(cab) < 16:
-                            cab += pedaco[: 16 - len(cab)]
-                        if h_sha is not None:
-                            h_sha.update(pedaco)
-                        if h_md5 is not None:
-                            h_md5.update(pedaco)
-                        restante -= len(pedaco)
-                    s_c = h_sha.hexdigest().upper() if h_sha is not None else s_atual
-                    m_c = h_md5.hexdigest().upper() if h_md5 is not None else None
-                    f_c = formatos.do_cabecalho(cab) if precisa_sha else None
-                    bytes_lidos += int(row["contentor_tamanho"] or 0)
-                    lidos += 1
-                    por_fisico[chave_f] = (s_c, m_c, f_c)
-                    _registrar(row, s_c, m_c, f_c)
-                    _tick(os.path.basename(zp))
-        except OSError:
-            ilegiveis += len(itens)
-
-    # 3. Zips internos Google (contentor_membro) — abre cada zip interno uma única vez
-    for cid in sorted(zips_membro):
-        itens = zips_membro[cid]
-        if pasta_caso is None:
-            ilegiveis += len(itens)
-            continue
-        linha_fa = conn.execute("SELECT * FROM fonte_arquivos WHERE id = ?", (cid,)).fetchone()
-        if linha_fa is None:
-            ilegiveis += len(itens)
-            continue
-        try:
-            with acesso.zip_do_interno(linha_fa, pasta_caso) as z:
-                infos = {i.filename: i for i in z.infolist() if not i.is_dir()}
-                itens_ord = sorted(
-                    itens,
-                    key=lambda r: (
-                        infos[r["contentor_membro"]].header_offset if r["contentor_membro"] in infos else 0,
-                        r["id"],
-                    ),
-                )
-                for row in itens_ord:
-                    s_atual = row["sha256"]
-                    precisa_sha = quer_sha and s_atual is None
-                    precisa_md5 = quer_md5 and row["md5"] is None
-                    if not precisa_sha and precisa_md5 and s_atual in sha_para_md5:
-                        _registrar(row, None, sha_para_md5[s_atual], None)
-                        _tick(linha_fa["zip_nome"])
-                        continue
-                    chave_f = ("membro", cid, row["contentor_membro"])
-                    if chave_f in por_fisico:
-                        s_c, m_c, f_c = por_fisico[chave_f]
-                        _registrar(row, s_c, m_c, f_c)
-                        _tick(linha_fa["zip_nome"])
-                        continue
-                    info = infos.get(row["contentor_membro"])
-                    if info is None:
-                        ilegiveis += 1
-                        _tick(linha_fa["zip_nome"])
-                        continue
-                    with z.open(info) as f:
-                        s_c, m_c, cab = _calcular_stream(
-                            f, quer_sha=precisa_sha, quer_md5=precisa_md5, ler_cab=precisa_sha
-                        )
-                    bytes_lidos += int(info.file_size or 0)
-                    lidos += 1
-                    f_c = formatos.do_cabecalho(cab) if precisa_sha else None
-                    por_fisico[chave_f] = (s_c or s_atual, m_c, f_c)
-                    _registrar(row, s_c or s_atual, m_c, f_c)
-                    _tick(linha_fa["zip_nome"])
-        except (OSError, zipfile.BadZipFile, acesso.FluxoCorrompido):
-            ilegiveis += len(itens)
-
-    # 4. Partes MIME de .eml (Apple / Gmail) — parse do .eml uma única vez por e-mail
-    for (_cid, _off, _tam), itens in sorted(partes_eml.items()):
-        pendentes_eml = []
-        for row in itens:
-            sem_sha = quer_sha and row["sha256"] is None
-            if not sem_sha and quer_md5 and row["md5"] is None and row["sha256"] in sha_para_md5:
+    try:
+        # 1. Arquivos soltos
+        for row in soltos:
+            precisa_md5 = quer_md5 and row["tabela"] != "fotos_perfil" and row["md5"] is None
+            if _propagavel(row):
                 _registrar(row, None, sha_para_md5[row["sha256"]], None)
-                _tick("Propagando MD5 (e-mail)")
-            else:
-                pendentes_eml.append(row)
-        if not pendentes_eml:
-            continue
-        try:
-            ref = pendentes_eml[0]
-            origem_eml = anexos_io.referencia(conn, ref["id"], "anexos")
-            if origem_eml is None:
+                _tick("Propagando MD5")
+                continue
+            chave_f = ("arq", row["arquivo_local"])
+            if chave_f not in por_fisico or (precisa_md5 and por_fisico[chave_f][1] is None):
+                try:
+                    with open(row["arquivo_local"], "rb") as f:
+                        s_c, m_c, cab = _calcular_stream(f, quer_sha=True, quer_md5=quer_md5, ler_cab=True)
+                    bytes_lidos += int(row["tamanho"] or os.path.getsize(row["arquivo_local"]))
+                    lidos += 1
+                    por_fisico[chave_f] = (s_c, m_c, formatos.do_cabecalho(cab))
+                except _ERROS_DE_LEITURA:
+                    ilegiveis += 1
+                    _tick(os.path.basename(row["arquivo_local"]))
+                    continue
+            _registrar(row, *por_fisico[chave_f])
+            _tick(os.path.basename(row["arquivo_local"]))
+
+        # 2. Zips stored (Apple) — abre cada zip uma única vez em ordem de offset
+        for cid in sorted(zips_stored):
+            itens = sorted(zips_stored[cid], key=lambda r: (r["contentor_offset"] or 0, r["id"]))
+            zp = itens[0]["zip_caminho"]
+            tam_esp = itens[0]["zip_tamanho"]
+            restam = len(itens)
+            try:
+                if tam_esp is not None and os.path.getsize(zp) != tam_esp:
+                    ilegiveis += restam
+                    if log:
+                        log(f"Zip alterado (tamanho diferente), pulado: {os.path.basename(zp)}", "aviso")
+                    continue
+                with open(zp, "rb") as zf:
+                    for row in itens:
+                        restam -= 1
+                        if _propagavel(row):
+                            _registrar(row, None, sha_para_md5[row["sha256"]], None)
+                            _tick(os.path.basename(zp))
+                            continue
+                        chave_f = ("zip", cid, row["contentor_offset"], row["contentor_tamanho"])
+                        if chave_f not in por_fisico:
+                            restante = int(row["contentor_tamanho"] or 0)
+                            h_sha = hashlib.sha256()
+                            h_md5 = hashlib.md5(usedforsecurity=False) if quer_md5 else None
+                            cab = b""
+                            zf.seek(int(row["contentor_offset"] or 0))
+                            while restante > 0:
+                                pedaco = zf.read(min(BLOCO, restante))
+                                if not pedaco:
+                                    break
+                                if len(cab) < 16:
+                                    cab += pedaco[: 16 - len(cab)]
+                                h_sha.update(pedaco)
+                                if h_md5 is not None:
+                                    h_md5.update(pedaco)
+                                restante -= len(pedaco)
+                            if restante:  # zip truncado: o hash do trecho não é o do arquivo
+                                ilegiveis += 1
+                                _tick(os.path.basename(zp))
+                                continue
+                            bytes_lidos += int(row["contentor_tamanho"] or 0)
+                            lidos += 1
+                            m_c = h_md5.hexdigest().upper() if h_md5 is not None else None
+                            por_fisico[chave_f] = (h_sha.hexdigest().upper(), m_c, formatos.do_cabecalho(cab))
+                        _registrar(row, *por_fisico[chave_f])
+                        _tick(os.path.basename(zp))
+            except OSError:
+                ilegiveis += restam + (restam < len(itens))
+
+        # 3. Zips internos Google (contentor_membro) — abre cada zip interno uma única vez
+        for cid in sorted(zips_membro):
+            itens = zips_membro[cid]
+            linha_fa = conn.execute("SELECT * FROM fonte_arquivos WHERE id = ?", (cid,)).fetchone()
+            if pasta_caso is None or linha_fa is None:
+                ilegiveis += len(itens)
+                continue
+            vistos = 0
+            try:
+                with acesso.zip_do_interno(linha_fa, pasta_caso) as z:
+                    infos = {i.filename: i for i in z.infolist() if not i.is_dir()}
+                    itens_ord = sorted(
+                        itens,
+                        key=lambda r: (
+                            infos[r["contentor_membro"]].header_offset if r["contentor_membro"] in infos else 0,
+                            r["id"],
+                        ),
+                    )
+                    for row in itens_ord:
+                        vistos += 1
+                        if _propagavel(row):
+                            _registrar(row, None, sha_para_md5[row["sha256"]], None)
+                            _tick(linha_fa["zip_nome"])
+                            continue
+                        chave_f = ("membro", cid, row["contentor_membro"])
+                        if chave_f not in por_fisico:
+                            info = infos.get(row["contentor_membro"])
+                            try:
+                                if info is None:
+                                    raise KeyError(row["contentor_membro"])
+                                with z.open(info) as f:
+                                    s_c, m_c, cab = _calcular_stream(f, quer_sha=True, quer_md5=quer_md5, ler_cab=True)
+                            except _ERROS_DE_LEITURA:
+                                ilegiveis += 1
+                                _tick(linha_fa["zip_nome"])
+                                continue
+                            bytes_lidos += int(info.file_size or 0)
+                            lidos += 1
+                            por_fisico[chave_f] = (s_c, m_c, formatos.do_cabecalho(cab))
+                        _registrar(row, *por_fisico[chave_f])
+                        _tick(linha_fa["zip_nome"])
+            except _ERROS_DE_LEITURA as e:
+                ilegiveis += len(itens) - vistos
+                if log:
+                    log(f"Zip interno não abriu: {linha_fa['zip_nome']} ({type(e).__name__})", "aviso")
+
+        # 4. Partes MIME de .eml (Apple / Gmail) — parse do .eml uma única vez por e-mail
+        for (_cid, _off, _tam), itens in sorted(partes_eml.items()):
+            pendentes_eml = []
+            for row in itens:
+                if _propagavel(row):
+                    _registrar(row, None, sha_para_md5[row["sha256"]], None)
+                    _tick("Propagando MD5 (e-mail)")
+                else:
+                    pendentes_eml.append(row)
+            if not pendentes_eml:
+                continue
+            try:
+                origem_eml = anexos_io.referencia(conn, pendentes_eml[0]["id"], "anexos")
+                if origem_eml is None:
+                    ilegiveis += len(pendentes_eml)
+                    continue
+                # Abre o .eml inteiro removendo parte para reutilizar o mesmo parse
+                origem_sem_parte = anexos_io.Origem(
+                    arquivo=origem_eml.arquivo,
+                    zip=origem_eml.zip,
+                    offset=origem_eml.offset,
+                    tamanho=origem_eml.tamanho,
+                    tamanho_zip=origem_eml.tamanho_zip,
+                    cache=origem_eml.cache,
+                    aninhado=origem_eml.aninhado,
+                )
+                with origem_sem_parte.abrir() as f:
+                    eml_bytes = f.read()
+            except _ERROS_DE_LEITURA:
                 ilegiveis += len(pendentes_eml)
                 continue
-            # Abre o .eml inteiro removendo parte para reutilizar o mesmo parse
-            origem_sem_parte = anexos_io.Origem(
-                arquivo=origem_eml.arquivo,
-                zip=origem_eml.zip,
-                offset=origem_eml.offset,
-                tamanho=origem_eml.tamanho,
-                tamanho_zip=origem_eml.tamanho_zip,
-                cache=origem_eml.cache,
-                aninhado=origem_eml.aninhado,
-            )
-            with origem_sem_parte.abrir() as f:
-                eml_bytes = f.read()
             bytes_lidos += len(eml_bytes)
             for row in pendentes_eml:
-                dados = apple_mime.conteudo_da_parte(eml_bytes, int(row["contentor_parte"] or 0))
+                try:
+                    dados = apple_mime.conteudo_da_parte(eml_bytes, int(row["contentor_parte"] or 0))
+                except _ERROS_DE_LEITURA:
+                    dados = None
                 if dados is None:
                     ilegiveis += 1
                     _tick("Anexo de e-mail")
                     continue
-                s_atual = row["sha256"]
-                precisa_sha = quer_sha and s_atual is None
-                precisa_md5 = quer_md5 and row["md5"] is None
-                s_c = hashlib.sha256(dados).hexdigest().upper() if precisa_sha else s_atual
-                m_c = hashlib.md5(dados, usedforsecurity=False).hexdigest().upper() if precisa_md5 else None
-                f_c = formatos.do_cabecalho(dados[:16]) if precisa_sha else None
+                s_c = hashlib.sha256(dados).hexdigest().upper()
+                m_c = hashlib.md5(dados, usedforsecurity=False).hexdigest().upper() if quer_md5 else None
                 lidos += 1
-                _registrar(row, s_c, m_c, f_c)
+                _registrar(row, s_c, m_c, formatos.do_cabecalho(dados[:16]))
                 _tick("Anexo de e-mail")
-        except OSError:
-            ilegiveis += len(pendentes_eml)
-
-    _flush()
+    finally:  # cancelar (ou um erro inesperado) não joga fora o que já foi calculado
+        _flush()
 
     # Pós-passe: propaga md5 recém-calculados e atualiza ocorrências/duplicatas se novos sha256.
     propagados += _propagar_sql(conn, fontes, quer_sha, quer_md5)
@@ -717,5 +731,6 @@ def preencher(
         "md5_calculados": md5_calc_total,
         "bytes_lidos": bytes_lidos,
         "ilegiveis": ilegiveis,
+        "divergentes": divergentes,
         "duplicatas_novas": duplicatas_novas,
     }

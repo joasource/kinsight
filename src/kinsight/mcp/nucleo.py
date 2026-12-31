@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
 from dataclasses import dataclass
@@ -14,10 +15,10 @@ from kinsight.auth import (
     registrar_uso,
     token_e_admin,
 )
-from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, obter_caso
+from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, abrir_caso_leitura, ler_config, obter_caso
 from kinsight.config import Config
-from kinsight.db import audit
-from kinsight.mcp.barreira import Recusa, conferir_envio_externo
+from kinsight.db import audit, connect
+from kinsight.mcp.barreira import Recusa, conferir_envio_externo, liberado
 from kinsight.rede.montagem import impressao_atual, reancorar
 
 LIMITE_IDS_AUDITADOS = 500
@@ -163,8 +164,14 @@ class SessaoCaso:
             self._recusar(self.ctx.inst, str(e), str(e), self.slug)
             raise
         try:
-            self.conn = abrir_caso(self.caso)
-        except CasoErro:
+            # Primeiro só leitura: chamada a caso sem autorização não pode migrar o banco dele.
+            leitura = abrir_caso_leitura(self.caso)
+            try:
+                cc = ler_config(leitura, self.caso.nome)
+            finally:
+                leitura.close()
+            self.conn = abrir_caso(self.caso) if liberado(self.ctx.cfg, cc) else connect(self.caso.db_path)
+        except (CasoErro, sqlite3.Error):
             motivo = "Caso indisponível (pasta movida, disco desconectado ou mudança de pasta em andamento)."
             registrar_uso(self.ctx.inst, self.ctx.token["id"], self.slug, self.ferramenta, motivo=motivo)
             raise Recusa(motivo) from None
@@ -193,6 +200,13 @@ class SessaoCaso:
 
     def __exit__(self, tipo, valor, tb) -> bool:
         try:
+            if tipo is not None:
+                # chamada que falhou também fica registrada; a falha do registro não pode esconder o erro original
+                with contextlib.suppress(sqlite3.Error):
+                    detalhes = self.ctx.detalhes(parametros=self.params, erro=tipo.__name__)
+                    antes = impressao_atual(self.conn)
+                    audit(self.conn, self.ctx.quem, "mcp_erro", self.slug, detalhes, self.ctx.ip)
+                    reancorar(self.conn, antes)
             if tipo is None:
                 antes = impressao_atual(self.conn)
                 detalhes = {

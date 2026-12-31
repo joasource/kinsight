@@ -689,11 +689,9 @@ class Filtros:
             if recorte:
                 cond.append(recorte)
                 ps.extend(params_recorte)
-            # A principal só esconde a cópia se também tiver o hash: se só a cópia o tem, sumiria do resultado.
-            if self.sha256:
-                cond_h, params_h = cond_hash("dp", self.sha256)
-                cond.append(cond_h)
-                ps.extend(params_h)
+            cond_h, params_h = cond_principal_hash(self, tz)
+            cond.extend(cond_h)
+            ps.extend(params_h)
             w.append(f"(a.duplicata_de IS NULL OR NOT EXISTS (SELECT 1 FROM audios dp WHERE {' AND '.join(cond)}))")
             p.extend(ps)
         return (" AND ".join(w) if w else "1=1"), p
@@ -930,6 +928,23 @@ def _sql_combinado(no: dict, tz: str) -> tuple[str, list]:
         p = [v for _, ps in partes for v in ps]
     # NÃO: o que dá NULL (ex.: sem análise da IA) não passa no filtro, então passa na negação.
     return (f"NOT coalesce(({cond}), 0)", p) if no.get("n") else (f"({cond})", p)
+
+
+def cond_principal_hash(f: Filtros, tz: str) -> tuple[list[str], list]:
+    """O que a principal ``dp`` precisa ter a mais para esconder a cópia quando o filtro é por hash (o da barra ou um
+    bloco do combinado): se só a cópia tem o hash, sumiria do resultado."""
+    cond: list[str] = []
+    params: list = []
+    if f.sha256:
+        cond_h, params_h = cond_hash("dp", f.sha256)
+        cond.append(cond_h)
+        params.extend(params_h)
+    if f.combinado and any("sha256" in b["f"] for b in blocos_do_combinado(f.combinado)):
+        # A expressão inteira, não só o hash: num OU, a principal também passa por outro bloco.
+        cond_c, params_c = _sql_combinado(f.combinado, tz)
+        cond.append(f"dp.id IN (SELECT a.id {BASE_FROM} WHERE {cond_c})")
+        params.extend(params_c)
+    return cond, params
 
 
 BASE_FROM = """

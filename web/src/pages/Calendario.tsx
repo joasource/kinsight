@@ -6,7 +6,7 @@ import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
 import { useAplicarMarcadores } from "@/components/Marcadores";
 import { maiuscula } from "@/components/ItemConversa";
-import { Carregando, Vazio } from "@/components/ui";
+import { Carregando, Erro, Vazio } from "@/components/ui";
 import { usePC } from "@/lib/celular";
 import { num } from "@/lib/format";
 import { emPacote } from "@/lib/pacote";
@@ -47,7 +47,7 @@ export default function Calendario() {
   const { aplicar } = useAplicarMarcadores();
   const [info, setInfo] = useState(false);
   const cals = calendarios.data?.calendarios ?? [];
-  const vazio = !calendarios.isLoading && cals.length === 0;
+  const vazio = calendarios.isSuccess && cals.length === 0;
   const doDia = de && de === ate;
   const mesEventos = doMes.data?.itens ?? [];
   const abrir = (id: number | null) => ir({ item: id ? String(id) : null });
@@ -158,6 +158,8 @@ export default function Calendario() {
     visao === "lista" ? (
       lista.isLoading ? (
         <Carregando />
+      ) : lista.isError && !eventos.length ? (
+        <Erro erro={lista.error} />
       ) : eventos.length === 0 ? (
         <Vazio titulo="Nenhum evento com esse filtro">Tire a busca, as datas ou troque o calendário.</Vazio>
       ) : (
@@ -180,6 +182,8 @@ export default function Calendario() {
       )
     ) : doMes.isLoading ? (
       <Carregando />
+    ) : doMes.isError && !doMes.data ? (
+      <Erro erro={doMes.error} />
     ) : (
       <Mes mes={mes} eventos={mesEventos} aberto={item} pc={pc} onDia={verDia} onEvento={abrir} />
     );
@@ -218,7 +222,11 @@ export default function Calendario() {
 
   return (
     <div className="flex h-full" data-testid={pc ? "calendario-pc" : "calendario-celular"}>
-      {vazio ? (
+      {calendarios.isError && !calendarios.data ? (
+        <div className="flex-1 p-4">
+          <Erro erro={calendarios.error} />
+        </div>
+      ) : vazio ? (
         <div className="flex-1">
           <Vazio titulo="Este caso não tem eventos de calendário">Entram pela importação do retorno da Apple (iCloud Calendar) e do Google (Agenda).</Vazio>
         </div>

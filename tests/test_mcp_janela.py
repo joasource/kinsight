@@ -39,7 +39,7 @@ def _linhas_antigas(conn, p, tz, conversa_id):
         f"""SELECT a.id, a.ts_utc, a.ts_fonte, a.tipo, a.app, a.duracao, a.transcricao, a.confianca,
                    a.status_transcricao, a.transcricao_versao, a.texto, a.remetente, a.de_titular,
                    coalesce(nf.nome_fonte, a.remetente_nome) AS remetente_nome, a.encaminhada, a.deleted,
-                   a.estado_origem, a.resposta_id, a.duplicata_de, a.detalhes, a.nome, a.sha256, a.fonte_id
+                   a.carved, a.estado_origem, a.resposta_id, a.duplicata_de, a.detalhes, a.nome, a.sha256, a.fonte_id
             FROM audios a JOIN conversas c ON c.id = a.conversa_id LEFT JOIN nomes_fonte nf ON nf.chave = a.remetente
             LEFT JOIN llm_itens l ON l.audio_id = a.id LEFT JOIN revisoes r ON r.audio_id = a.id
             WHERE a.conversa_id = ? AND {wi} ORDER BY a.ts_epoch IS NULL, a.ts_epoch, a.id""",
@@ -102,6 +102,7 @@ def _ler_item_antigo(ctx, caso, item_id, contexto=3, incluir_sugestoes=False):
             "item": refs.get(item_id),
             "conversa_id": cid,
             "markdown": "\n".join(b.texto for b in blocos)[: ctx.cfg.mcp.max_caracteres],
+            "truncado": False,
             "marcado": f"#{item_id}",
         }
         if incluir_sugestoes:
@@ -158,8 +159,9 @@ def _ler_conversa_antiga(
             "offset": offset,
             "proximo_offset": proximo,
             "truncado": truncado,
-            "markdown": "\n".join(b.texto for b in pagina),
+            "markdown": "\n".join(b.texto for b in pagina)[: ctx.cfg.mcp.max_caracteres],
         }
+        resp["truncado"] = truncado = truncado or len("\n".join(b.texto for b in pagina)) > ctx.cfg.mcp.max_caracteres
         if tem_voz and any("  Falante (voz): " in b.texto for b in pagina):
             resp["aviso_voz"] = f.AVISO_VOZ
         if tem_rosto and any("  Rostos: " in b.texto for b in pagina):

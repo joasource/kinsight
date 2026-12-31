@@ -8,13 +8,11 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query
 
 from kinsight import calendario
-from kinsight.api.deps import CfgCaso, Conn, User
+from kinsight.api.deps import CfgCaso, Conn, Dia, User
 from kinsight.api.respostas import contrato
 from kinsight.api.respostas.acervo_calendario import Calendarios, ListaEventos, LocalEvento
 
 router = APIRouter(prefix="/api/calendario", tags=["calendario"])
-
-Dia = Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
 @router.get("/calendarios", **contrato(Calendarios))

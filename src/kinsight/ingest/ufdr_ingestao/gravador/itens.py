@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import PurePosixPath
 
+from kinsight.hashes import MANTER_MD5, md5_dos_anexos
 from kinsight.ingest.ufdr import (
     Arquivo,
 )
@@ -93,6 +94,10 @@ class _Itens(_Base):
         )
         cols = ", ".join(vals)
         upd = ", ".join(f"{c} = excluded.{c}" for c in vals if c not in ("fonte_id", "origem_id", "status_transcricao"))
+        upd = upd.replace(
+            "md5 = excluded.md5",
+            f"md5 = {MANTER_MD5}",
+        )
         # outro caminho pode ser outro arquivo (extração sem hash): o formato é lido de novo (formatos.py)
         upd += ", fmt = CASE WHEN audios.arquivo_local IS excluded.arquivo_local THEN audios.fmt END"
         row = self.conn.execute(
@@ -105,6 +110,7 @@ class _Itens(_Base):
         return row[0]
 
     def anexos(self, item_id: int, lista: list[tuple[dict, Arquivo | None, str | None]]) -> None:
+        md5_de = md5_dos_anexos(self.conn, item_id)
         self.conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item_id,))
         for seq, (an, a, vinculo) in enumerate(lista, 1):
             local, ok = self.extrair(a) if a else (None, None)
@@ -120,7 +126,7 @@ class _Itens(_Base):
                     an.get("ContentType"),
                     a.tamanho if a else None,
                     a.sha256 if a else None,
-                    a.md5 if a else None,
+                    (a.md5 or md5_de.get(a.sha256)) if a else None,
                     a.caminho if a else None,
                     a.membro if a else None,
                     local,

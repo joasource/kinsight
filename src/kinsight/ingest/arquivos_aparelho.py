@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
+from kinsight.hashes import MANTER_MD5, md5_dos_anexos
 from kinsight.ingest.ufdr import Arquivo, Relatorio
 
 REGRAS = "pastas-usuario-3"  # versão das regras abaixo (gravada na fonte e em cada item); 2: + iPhone;
@@ -434,6 +435,10 @@ def gravar(
         )
         cols = ", ".join(vals)
         upd = ", ".join(f"{c} = excluded.{c}" for c in vals if c not in ("fonte_id", "origem_id", "status_transcricao"))
+        upd = upd.replace(
+            "md5 = excluded.md5",
+            f"md5 = {MANTER_MD5}",
+        )
         # outro caminho pode ser outro arquivo (extração sem hash): o formato é lido de novo (formatos.py)
         upd += ", fmt = CASE WHEN audios.arquivo_local IS excluded.arquivo_local THEN audios.fmt END"
         item = conn.execute(
@@ -441,11 +446,24 @@ def gravar(
             f"ON CONFLICT(fonte_id, origem_id) WHERE origem_id IS NOT NULL DO UPDATE SET {upd} RETURNING id",
             tuple(vals.values()),
         ).fetchone()[0]
+        md5_de = md5_dos_anexos(conn, item)
         conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
         conn.execute(
             "INSERT INTO anexos(audio_id, seq, tipo, nome, tamanho, sha256, md5, caminho_origem, membro, "
             "arquivo_local, hash_ok, vinculo, origem_id) VALUES (?,1,?,?,?,?,?,?,?,?,?,'arquivo',?)",
-            (item, tipo, nome, a.tamanho, a.sha256, a.md5, a.caminho, a.membro, local, ok, a.id),
+            (
+                item,
+                tipo,
+                nome,
+                a.tamanho,
+                a.sha256,
+                a.md5 or md5_de.get(a.sha256),
+                a.caminho,
+                a.membro,
+                local,
+                ok,
+                a.id,
+            ),
         )
         res.incluidos += 1
         res.por_pasta[pasta.rotulo] = res.por_pasta.get(pasta.rotulo, 0) + 1

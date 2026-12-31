@@ -78,6 +78,7 @@ function montar(url = "/arquivos") {
     const [caminho, qs = ""] = href.split("?");
     const p = new URLSearchParams(qs);
     if (caminho === "/api/arquivos/raizes") return resposta({ raizes: [RAIZ] });
+    if (caminho === "/api/arquivos/localizar" && p.get("item") === "999") return resposta({ detail: "Arquivo não encontrado." }, 404);
     if (caminho === "/api/arquivos/localizar") return resposta({ raiz: RAIZ.id, caminho: "Obra", item: p.get("item") ? Number(p.get("item")) : null });
     if (caminho === "/api/arquivos/pasta") {
       const c = p.get("caminho") ?? "";
@@ -158,5 +159,13 @@ describe("Arquivos", () => {
     expect(screen.getByTestId("rota").textContent).not.toContain("conversa=");
     expect(chamadas.some((c) => c.startsWith("/api/arquivos/localizar"))).toBe(true);
     expect((await screen.findByTestId("visualizador")).textContent).toContain("item 5 de 1");
+  });
+});
+
+describe("Arquivos com link para item que não existe", () => {
+  it("diz que não achou, e não que a pasta está vazia", async () => {
+    montar("/arquivos?item=999");
+    expect(await screen.findByText("Arquivo não encontrado")).toBeTruthy();
+    expect(screen.queryByText("Pasta vazia")).toBeNull();
   });
 });

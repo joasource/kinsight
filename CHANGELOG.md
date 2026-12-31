@@ -303,6 +303,20 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Filtro por hash dentro do filtro combinado: a cópia de outra fonte que só ela tem o hash deixa de sumir do resultado.
+- Resposta a uma mensagem repetida em várias conversas (lista de transmissão) passa a apontar para a mensagem da própria conversa. Vale para as próximas importações; nas fontes já importadas, em Fontes › Respostas.
+- MCP: a lista de fotos de perfil também respeita o teto de texto por resposta (o mapa por número acompanha a página).
+- Importação de UFDR: um relatório forjado não consegue mais gravar arquivo fora da pasta do caso.
+- Atividade do aparelho: com mais de um aparelho, as lacunas sem uso são calculadas por aparelho (o uso de um escondia o silêncio do outro); data que não existe no filtro é recusada em vez de dar erro interno.
+- Claude (MCP): o item pedido em `ler_item` não é mais cortado em silêncio (os vizinhos é que ficam de fora, com aviso), o teto de texto vale também nas listas e no primeiro item da conversa, e a auditoria registra só o que saiu, além das chamadas que falharam. Trecho lido da mídia por OCR ou IA vem marcado.
+- Claude (MCP): caso sem autorização não tem mais o banco atualizado por uma consulta recusada; a busca de pessoas só casa nome e número confirmados.
+- Cruzamento entre casos: registrar uma decisão não trava o banco geral enquanto espera um caso ocupado.
+- Arquivos, Fotos, Atividade, Notas, Calendário, E-mails e Atividade do aparelho: quando o servidor devolve erro, a tela mostra o erro, e não que o caso não tem nada; a falha numa página seguinte não apaga o que já apareceu nem fica sendo pedida sem parar.
+- Busca apagada por um link ou pelo botão Voltar não reaparece; link para um registro de atividade além da primeira página o encontra; na calibração, o contexto de um item não cai mais sobre outro.
+- Pacote para outra IA: o resumo (fatos e dossiê) passa a obedecer ao mesmo recorte das conversas, e item recuperado do espaço livre do banco é tratado como apagado.
+- Caso portátil: vozes e rostos de grupos grandes não somem mais; num pacote parcial não vão as sugestões de identidade das vozes, calculadas sobre o caso inteiro; sem as camadas, não vão a relevância ajustada pelo analista nem o SHA-256 dos anexos de notas; no pacote de uma fonte, fotos e outros itens que também estão em outra fonte voltam a aparecer nas páginas de acervo.
+- Cálculo de hashes: arquivo cujo conteúdo não bate mais com o SHA-256 registrado não ganha MD5 (a tarefa termina como parcial e avisa); cancelar guarda o que já foi calculado; um arquivo que não abre não derruba os outros; a prévia não conta o mesmo arquivo duas vezes; reimportar sem calcular hashes não apaga o MD5 já gravado.
+- E-mail em HTML: uma marca antiga (`embed`, `frame`) não esconde mais o resto do e-mail; o endereço de um link aparece ao pousar o mouse mesmo quando o e-mail traz outro texto para ele; o tipo declarado de uma imagem do próprio e-mail não entra mais sem escape.
 - Filtro de hash: uma cópia vinda de outra fonte não é mais escondida quando só ela tem o hash procurado; hash gravado em minúsculas também é achado.
 - No celular, o botão "Abrir o Explorador" da Análise perdia o primeiro filtro.
 - **Claude (MCP): muitas chamadas ao mesmo tempo entram em fila em vez de travar o servidor.** Rodam no máximo duas ferramentas por vez (`mcp.max_simultaneas` no `config.yaml`); as demais esperam e, passados 30 segundos (`mcp.espera_maxima_s`), recebem o erro **Servidor ocupado**, sem executar.

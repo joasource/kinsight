@@ -16,7 +16,7 @@ from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from kinsight.emails import indexar
-from kinsight.hashes import sha256_fluxo
+from kinsight.hashes import md5_dos_anexos, sha256_fluxo
 from kinsight.ingest.apple.zips import ZipIlegivel, decodificar_nome, ler_zip
 from kinsight.ingest.ufdr import telefone_do_id
 from kinsight.ingest.ufdr_ingestao.comum import tipo_anexo
@@ -299,6 +299,7 @@ def ler_notas(c: Contexto) -> None:
                 },
             )
             c.res.notas += 1
+            md5_de = md5_dos_anexos(c.g.conn, item)
             c.g.conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
             for seq, (ai, an) in enumerate(sorted(outros, key=lambda x: x[1]), 1):
                 m = desl.get(an)
@@ -316,7 +317,7 @@ def ler_notas(c: Contexto) -> None:
                     mime=mime,
                     tamanho=ai.file_size,
                     sha256=sha_an,
-                    md5=md5_an,
+                    md5=md5_an or md5_de.get(sha_an),
                     membro=an,
                     contentor_id=c.zip_id,
                     deslocamento=m.deslocamento,

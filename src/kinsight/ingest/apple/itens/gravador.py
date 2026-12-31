@@ -8,6 +8,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
+from kinsight.hashes import MANTER_MD5
 from kinsight.ingest.paths import uf_from_number
 
 ORIGEM = "apple"
@@ -163,7 +164,7 @@ class GravadorApple:
         )
         cols = ", ".join(vals)
         upd = ", ".join(
-            f"{c} = coalesce(excluded.md5, audios.md5)" if c == "md5" else f"{c} = excluded.{c}"
+            f"{c} = {MANTER_MD5}" if c == "md5" else f"{c} = excluded.{c}"
             for c in vals
             if c not in ("fonte_id", "origem_id")
         )
@@ -238,7 +239,8 @@ class GravadorApple:
             "contentor_offset, contentor_tamanho, contentor_parte, vinculo, origem_id) "
             "VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,'email',?) "
             "ON CONFLICT(audio_id, seq) DO UPDATE SET tipo=excluded.tipo, nome=excluded.nome, mime=excluded.mime, "
-            "tamanho=excluded.tamanho, sha256=excluded.sha256, md5=coalesce(excluded.md5, anexos.md5), hash_ok=1, "
+            "tamanho=excluded.tamanho, sha256=excluded.sha256, "
+            "md5=coalesce(excluded.md5, CASE WHEN anexos.sha256 IS excluded.sha256 THEN anexos.md5 END), hash_ok=1, "
             "membro=excluded.membro, contentor_id=excluded.contentor_id, contentor_offset=excluded.contentor_offset, "
             "contentor_tamanho=excluded.contentor_tamanho, contentor_parte=excluded.contentor_parte, "
             "vinculo='email', origem_id=excluded.origem_id",

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from kinsight.db import now_iso
 from kinsight.ingest.ufdr import Relatorio, app_da_fonte, banco_whatsapp, modelos
-from kinsight.ingest.ufdr_ingestao.comum import resposta_do_modelo
+from kinsight.ingest.ufdr_ingestao.comum import SQL_ALVO_RESPOSTA, resposta_do_modelo
 
 
 @dataclass
@@ -114,13 +114,9 @@ def completar(conn: sqlite3.Connection, zf: zipfile.ZipFile, rel: Relatorio, fon
             alteradas += cur.rowcount
 
     cur = conn.execute(
-        "UPDATE audios SET resposta_id = (SELECT r.id FROM audios r WHERE r.fonte_id = "
-        "audios.fonte_id AND coalesce(r.app, '') = coalesce(audios.app, '') "
-        "AND r.msg_uid = audios.resposta_uid LIMIT 1) "
+        f"UPDATE audios SET resposta_id = {SQL_ALVO_RESPOSTA} "
         "WHERE fonte_id = ? AND resposta_uid IS NOT NULL "
-        "AND coalesce(resposta_id, -1) != coalesce((SELECT r.id FROM audios r WHERE r.fonte_id = "
-        "audios.fonte_id AND coalesce(r.app, '') = coalesce(audios.app, '') "
-        "AND r.msg_uid = audios.resposta_uid LIMIT 1), -1)",
+        f"AND coalesce(resposta_id, -1) != coalesce({SQL_ALVO_RESPOSTA}, -1)",
         (fonte_id,),
     )
     alteradas += cur.rowcount

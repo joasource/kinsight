@@ -166,3 +166,34 @@ def test_triagem_conta_so_o_pacote_e_so_com_ia(mensagens):
     so_ia = acervos.gerar(conn, CFG, dentro, Recorte(camadas=frozenset({"ia"})))["triagem"]["resumo"]
     assert so_ia["triagem"] == {"pendente": 2}
     assert "triagem" not in acervos.gerar(conn, CFG, dentro, Recorte(camadas=frozenset()))
+
+
+def test_anexo_de_nota_sem_hash_fora_da_camada(acervo):
+    conn, ids, dentro = acervo
+    conn.execute(
+        "INSERT INTO anexos(audio_id, seq, nome, tipo, sha256) VALUES (?, 0, 'foto.jpg', 'imagem', ?)",
+        (ids["nota"], "ab" * 32),
+    )
+    sem = acervos.gerar(conn, CFG, dentro, Recorte(camadas=frozenset()))["notas"]
+    assert sem["itens"][0]["anexos"] and "ab" * 32 not in json.dumps(sem)
+    com = acervos.gerar(conn, CFG, dentro, Recorte(camadas=frozenset({"hashes"})))["notas"]
+    assert "ab" * 32 in json.dumps(com)
+
+
+def test_copia_de_principal_fora_do_pacote_conta_uma_vez(acervo):
+    conn, ids, _ = acervo
+    nota = ids["nota"]
+    copias = []
+    for _ in range(2):
+        copias.append(
+            conn.execute(
+                "INSERT INTO audios(fonte_id, conversa_id, app, tipo, nome, texto, ts_epoch, ts_utc, detalhes, "
+                "duplicata_de) SELECT fonte_id, conversa_id, app, tipo, nome, texto, ts_epoch, ts_utc, detalhes, id "
+                "FROM audios WHERE id = ?",
+                (nota,),
+            ).lastrowid
+        )
+    d = acervos.gerar(conn, CFG, sorted(copias), Recorte())
+    assert [x["id"] for x in d["notas"]["itens"]] == [min(copias)]
+    d = acervos.gerar(conn, CFG, sorted([nota, *copias]), Recorte())
+    assert [x["id"] for x in d["notas"]["itens"]] == [nota]
