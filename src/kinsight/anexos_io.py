@@ -113,6 +113,8 @@ class Origem:
     cache: str | None = None  # pasta das cópias temporárias
     parte: str | None = None  # anexo de e-mail: índice da parte MIME dentro do .eml que a fatia do zip contém
     sha256_parte: str | None = None  # SHA-256 (conferido na abertura) do conteúdo decodificado da parte
+    # SHA-256 da fatia inteira, conferido na abertura: o e-mail tirado de um mbox só tem o índice para achá-lo
+    sha256_fatia: str | None = None
     # mbox dentro de zip dentro de zip (Gmail): (zip interno, SHA-512 dele, membro, SHA-512 do membro); ``zip`` é o
     # externo e ``offset``/``tamanho`` valem no membro descomprimido
     aninhado: tuple[str, str, str, str] | None = None
@@ -151,7 +153,16 @@ class Origem:
             fatia = Fatia(f, self.offset, self.tamanho)  # fechada por quem recebe
         except FileNotFoundError as e:
             raise ArquivoIndisponivel(f"zip não encontrado: {z}") from e
+        if self.sha256_fatia:
+            fatia = self._conferir_fatia(fatia)
         return fatia if self.parte is None else self._abrir_parte(fatia)
+
+    def _conferir_fatia(self, fatia: BinaryIO) -> BinaryIO:
+        with fatia:
+            dados = fatia.read()
+        if hashlib.sha256(dados).hexdigest().upper() != self.sha256_fatia.upper():
+            raise ArquivoIndisponivel("o e-mail lido não confere com o SHA-256 da importação")
+        return io.BytesIO(dados)
 
     def _abrir_aninhado(self, externo: Path) -> BinaryIO:
         from kinsight.ingest.google import acesso
@@ -347,6 +358,7 @@ def referencia(conn: sqlite3.Connection, item_id: int, tabela: str = "anexos") -
         cache=str(_pasta_cache(conn)) if _pasta_cache(conn) else None,
         parte=r[5],
         sha256_parte=r[6] if r[5] is not None else None,
+        sha256_fatia=r[6] if tabela == "emails" and aninhado else None,
     )
 
 

@@ -34,6 +34,13 @@ class GravadorApple:
         self._conversas: dict[tuple[int, str], int] = {}
         self._contas_wa: dict[str, int] = {}
 
+    def esquecer_cache(self) -> None:
+        """Depois de um rollback: contas e conversas criadas na transação sumiram do banco, e o SQLite reaproveita os
+        ids. Sem esquecer, o item seguinte cairia na conversa de outra pessoa."""
+        self._conta = None
+        self._conversas.clear()
+        self._contas_wa.clear()
+
     # conta ────────────────────────────────────────────────────────────────────
     def conta_id(self) -> int:
         """``icloud:<Apple ID>``: o padrão ``<app>:<id>`` dos aplicativos que não são telefone. O mesmo Apple ID em

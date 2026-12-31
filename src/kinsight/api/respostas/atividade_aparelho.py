@@ -28,8 +28,8 @@ class ResumoAtividadeAparelho(Resposta):
 class AppAtividadeAparelho(Resposta):
     app: str
     aberturas: int
-    bytes_rx: int
-    bytes_tx: int
+    bytes_rx: int | None  # None: o aparelho não informou
+    bytes_tx: int | None
 
 
 class RedeAtividadeAparelho(Resposta):
@@ -38,8 +38,8 @@ class RedeAtividadeAparelho(Resposta):
     modo: str | None
     roaming: bool
     janelas: int
-    bytes_rx: int
-    bytes_tx: int
+    bytes_rx: int | None  # None: o aparelho não informou
+    bytes_tx: int | None
 
 
 class WifiAtividadeAparelho(Resposta):

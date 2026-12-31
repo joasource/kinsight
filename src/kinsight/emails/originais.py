@@ -71,7 +71,7 @@ class _Mbox:
         if contentor != self.contentor:
             self.fechar()
             origem = referencia(self.conn, item_id, "emails")
-            self.arquivo = dataclasses.replace(origem, offset=0, tamanho=1 << 62).abrir()
+            self.arquivo = dataclasses.replace(origem, offset=0, tamanho=1 << 62, sha256_fatia=None).abrir()
             self.contentor = contentor
         self.arquivo.seek(deslocamento)
         partes, falta = [], tamanho

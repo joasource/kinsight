@@ -30,7 +30,7 @@ from kinsight.tarefas.operacoes.google.comum import (
     _tipo_contagem,
     retornos_indicios,
 )
-from kinsight.tarefas.operacoes.google.leitura import _ler_dados, _passada
+from kinsight.tarefas.operacoes.google.leitura import _ler_dados, _passada, _recusados
 from kinsight.tarefas.operacoes.importacao import _cruzar_fontes
 
 
@@ -167,7 +167,7 @@ class ImportarGoogle(Operacao):
         }
 
     def parcial(self, resultado: dict) -> str | None:
-        n = len(resultado["divergentes"]) + len(resultado["ilegiveis"])
+        n = len(resultado["divergentes"]) + len(resultado["ilegiveis"]) + len(_recusados(resultado["fontes"]))
         return f"{n} arquivos divergentes ou ilegíveis: veja o registro da tarefa." if n else None
 
     def executar(self, ctx: Contexto, p: ParamsGoogle) -> dict:
@@ -178,6 +178,7 @@ class ImportarGoogle(Operacao):
             raise ValueError("Nenhum zip do retorno do Google na pasta.")
         divergentes: list[str] = []
         ilegiveis = [f"{e.nome}: {e.erro}" for e in inv.externos if e.erro]
+        ilegiveis += [x for e in inv.externos for x in e.ruins]
         fontes = [_cadastrar(ctx, p, inv, c, divergentes) for c in inv.contas.values()]
         ids = {f["chave"]: f["fonte_id"] for f in fontes}
         retornos = {g.rotulo: _registrar_retorno(ctx, inv, g, ids) for g in inv.entregas if g.registrar}

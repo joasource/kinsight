@@ -17,9 +17,10 @@ from dataclasses import dataclass, field
 
 _CABECALHO = re.compile(
     r"^(Google LLC.*|Parkw.*|94043.*|www\.google\.com.*|Mountain View.*|Autos n.*|Ref\. Interna.*"
-    r"|Valores de Hash.*|(P[áa]gina )?\d{1,3}( (de|of) \d{1,3})?)$",
+    r"|Valores de Hash.*|P[áa]gina \d{1,3}( (de|of) \d{1,3})?|\d{1,3} (de|of) \d{1,3})$",
     re.IGNORECASE,
 )
+_NUMERO = re.compile(r"^\d{1,3}$")  # número de página, ou um pedaço de hash só com dígitos
 _MARCA = re.compile(r"SHA512-?")
 _HEX = re.compile(r"^[0-9a-fA-F]{128}")
 
@@ -54,9 +55,27 @@ class HashesPdf:
         return sorted(n for n in set(self.hashes) - tem if n.replace("-", "") not in sem_hifen)
 
 
+def _juntar(texto: str) -> str:
+    """O texto sem cabeçalhos, rodapés e espaços. Um número sozinho na linha é o da página quando está na borda dela;
+    no meio, é um pedaço do hash se falta completar os 128 caracteres."""
+    junto = ""
+    for pagina in texto.split("\f"):
+        linhas = [x for x in (ln.strip() for ln in pagina.split("\n")) if x and not _CABECALHO.match(x)]
+        while linhas and _NUMERO.match(linhas[0]):
+            linhas.pop(0)
+        while linhas and _NUMERO.match(linhas[-1]):
+            linhas.pop()
+        for ln in linhas:
+            if _NUMERO.match(ln):
+                _antes, marca, resto = junto.rpartition("SHA512")
+                if not marca or not re.fullmatch(r"-?[0-9a-fA-F]{0,127}", resto):
+                    continue
+            junto += "".join(ln.split())
+    return junto
+
+
 def interpretar(texto: str) -> HashesPdf:
-    linhas = (ln.strip() for ln in texto.replace("\f", "\n").split("\n"))
-    junto = "".join("".join(ln.split()) for ln in linhas if ln and not _CABECALHO.match(ln))
+    junto = _juntar(texto)
     pedacos = _MARCA.split(junto)
     r = HashesPdf()
     nome = pedacos[0].rstrip(":")

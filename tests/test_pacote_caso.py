@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import sqlite3
 import zipfile
 from pathlib import Path
 
@@ -376,3 +377,40 @@ def test_api_destino_sem_permissao(api, caso, tmp_path, monkeypatch):
     monkeypatch.setattr("kinsight.casos.os.access", lambda path, mode: Path(path) != destino)
     r = api.post(f"{base}/pacote", json={"destino": str(destino)})
     assert r.status_code == 400
+
+
+def test_caminho_de_fora_no_banco_do_pacote_e_anulado(cfg, inst, caso, banco, tmp_path):
+    """Um pacote adulterado, com SHA256SUMS coerente, apontando um item para um arquivo qualquer desta máquina."""
+    segredo = tmp_path / "segredo.txt"
+    segredo.write_bytes(b"nao sai")
+    item = banco.execute("SELECT min(id) FROM audios").fetchone()[0]
+    r = _empacotar(cfg, inst, caso, banco, externos=False)
+    ruim = tmp_path / "forjado.zip"
+    db = tmp_path / "forjado.db"
+    with zipfile.ZipFile(r["arquivo"]) as zf:
+        db.write_bytes(zf.read("caso/caso.db"))
+    c = sqlite3.connect(db)
+    c.execute("UPDATE audios SET arquivo_local = ? WHERE id = ?", (str(segredo), item))
+    c.commit()
+    c.close()
+    novo_sha = hashlib.sha256(db.read_bytes()).hexdigest()
+
+    def troca(n, d):
+        if n == "caso/caso.db":
+            return n, db.read_bytes()
+        if n == "SHA256SUMS":
+            linhas = [
+                f"{novo_sha}  caso/caso.db" if x.endswith("  caso/caso.db") else x for x in d.decode().splitlines()
+            ]
+            return n, ("\n".join(linhas) + "\n").encode()
+        return n, d
+
+    _reescrever(Path(r["arquivo"]), ruim, troca)
+    novo, t = _importar(cfg, inst, str(ruim))
+    assert t["estado"] == "concluida", t["erro"]
+    assert t["resultado"]["caminhos_recusados"] == 1
+    c = abrir_caso(novo)
+    try:
+        assert c.execute("SELECT arquivo_local FROM audios WHERE id = ?", (item,)).fetchone()[0] is None
+    finally:
+        c.close()

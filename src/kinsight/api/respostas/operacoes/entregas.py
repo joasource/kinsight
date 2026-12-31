@@ -293,6 +293,7 @@ class ResultadoImportarPacote(Resposta):
     schema_origem: int | None
     arquivos: int
     caminhos_ajustados: int
+    caminhos_recusados: int
     arquivos_registrados: int
     localizados: int
     nao_localizados: int

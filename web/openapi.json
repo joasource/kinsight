@@ -3430,12 +3430,26 @@
             "type": "string"
           },
           "bytes_rx": {
-            "title": "Bytes Rx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Rx"
           },
           "bytes_tx": {
-            "title": "Bytes Tx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Tx"
           }
         },
         "required": [
@@ -51351,12 +51365,26 @@
             "title": "App"
           },
           "bytes_rx": {
-            "title": "Bytes Rx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Rx"
           },
           "bytes_tx": {
-            "title": "Bytes Tx",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Tx"
           },
           "janelas": {
             "title": "Janelas",
@@ -54300,6 +54328,10 @@
             "title": "Caminhos Ajustados",
             "type": "integer"
           },
+          "caminhos_recusados": {
+            "title": "Caminhos Recusados",
+            "type": "integer"
+          },
           "caso": {
             "$ref": "#/components/schemas/CasoDoPacote"
           },
@@ -54404,6 +54436,7 @@
           "schema_origem",
           "arquivos",
           "caminhos_ajustados",
+          "caminhos_recusados",
           "arquivos_registrados",
           "localizados",
           "nao_localizados",

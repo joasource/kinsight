@@ -115,9 +115,9 @@ def apps(conn: sqlite3.Connection, tz: ZoneInfo, limite: int = 12, **filtro) -> 
     """Por app: aberturas (registro de uso) e bytes de rede. Ordem: aberturas, bytes, nome."""
     w, p = _onde(tz, **filtro)
     linhas = conn.execute(
-        f"SELECT t.app, sum(t.tipo = 'app') AS aberturas, coalesce(sum(t.bytes_rx), 0) AS rx, "
-        f"coalesce(sum(t.bytes_tx), 0) AS tx {_DE}{w} AND t.app IS NOT NULL AND t.tipo IN ('app', 'rede') "
-        "GROUP BY t.app ORDER BY aberturas DESC, rx + tx DESC, t.app LIMIT ?",
+        f"SELECT t.app, sum(t.tipo = 'app') AS aberturas, sum(t.bytes_rx) AS rx, "
+        f"sum(t.bytes_tx) AS tx {_DE}{w} AND t.app IS NOT NULL AND t.tipo IN ('app', 'rede') "
+        "GROUP BY t.app ORDER BY aberturas DESC, coalesce(rx, 0) + coalesce(tx, 0) DESC, t.app LIMIT ?",
         [*p, limite],
     ).fetchall()
     return [{"app": r["app"], "aberturas": r["aberturas"], "bytes_rx": r["rx"], "bytes_tx": r["tx"]} for r in linhas]
@@ -138,8 +138,8 @@ def rede(conn: sqlite3.Connection, tz: ZoneInfo, limite: int = 50, **filtro) -> 
             "modo": r["modo"],
             "roaming": bool(r["roaming"]),
             "janelas": r["janelas"],
-            "bytes_rx": r["rx"] or 0,
-            "bytes_tx": r["tx"] or 0,
+            "bytes_rx": r["rx"],
+            "bytes_tx": r["tx"],
         }
         for r in linhas
     ]

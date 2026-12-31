@@ -19,6 +19,7 @@ from kinsight.tarefas.base import registrar as registrar_operacao
 from kinsight.tarefas.operacoes.apple import _medir_vazao
 from kinsight.tarefas.operacoes.comum import Diretorio, _caminho, _fonte
 from kinsight.tarefas.operacoes.google import _VAZAO_MAXIMA, ImportarGoogle, ParamsGoogle, _a_ler
+from kinsight.tarefas.operacoes.google.leitura import _recusados
 from kinsight.tarefas.operacoes.grupos import Grupo
 
 
@@ -107,7 +108,7 @@ class ImportarGrupoGoogle(Operacao):
 
     def parcial(self, resultado: dict) -> str | None:
         n = len(resultado["divergentes"])
-        return f"{n} arquivos divergentes: veja o registro da tarefa." if n else None
+        return f"{n} arquivos divergentes ou não lidos: veja o registro da tarefa." if n else None
 
     def executar(self, ctx: Contexto, p: ParamsImportarGrupoGoogle) -> dict:
         conn = ctx.conn
@@ -138,7 +139,7 @@ class ImportarGrupoGoogle(Operacao):
             "pasta": pedido.pasta,
             "estado": grupos_google.estado(conn, p.fonte_id, p.grupo),
             "zips": r["externos_lidos"],
-            "divergentes": r["divergentes"],
+            "divergentes": r["divergentes"] + r["ilegiveis"] + _recusados(r["fontes"]),
             "itens": None,
             "avisos": r["avisos"],
         }

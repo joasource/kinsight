@@ -303,6 +303,21 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- E-mails do Gmail e da Apple: imagem colada no corpo e e-mail que é só um arquivo passam a aparecer como anexo (nos e-mails já importados, só depois de importar de novo).
+- Retorno do Google: um arquivo de outra entrega da mesma conta com o mesmo nome de um já cadastrado passa a ser avisado como não lido (antes ficava de fora em silêncio).
+- E-mail tirado de um mbox do Gmail é conferido pelo SHA-256 ao abrir.
+- Claude (MCP): o endereço registrado na auditoria não pode mais ser forjado por quem acessa direto pela rede.
+- Atividade do aparelho: tráfego que o aparelho não informou aparece como "—", e não como "0 B".
+- Retorno do Google (e da Apple): um e-mail com data ou codificação malformada, um evento de agenda com data absurda ou uma ficha estranha do Drive não derrubam mais a importação inteira.
+- Retorno do Google: um zip interno ilegível não descarta mais os outros do mesmo arquivo; produto que o kinsight ainda não lê, arquivo não reconhecido e foto que só está em álbum passam a ser avisados.
+- Retorno do Google: o MessageInformation que chega depois dos e-mails traz as ações com IP ao ler de novo; fotos diferentes com o mesmo nome ficam cada uma com a sua ficha.
+- Importar pacote do caso com a pasta dos zips: os arquivos dos ofícios de dados cadastrais também são religados.
+- Retorno do Google: a importação em que algum zip não pôde ser lido sai como parcial, e não como concluída.
+- Retorno do Google: MD5 que não dá para ler no backup deixa de aparecer como conferido; pasta do backup que o kinsight não reconhece é avisada; arquivos do Drive sem ficha com o mesmo nome são todos contados.
+- Retorno do Google: remover outra fonte não tira mais a conta dos acessos; abrir o mesmo anexo várias vezes ao mesmo tempo, sem o índice, não falha mais; um número sozinho no meio do hash no PDF não é mais tratado como número de página.
+- Retorno do Google: depois de um zip recusado no meio da leitura, um e-mail, mensagem ou arquivo dos zips seguintes podia ser gravado na conversa de outra pessoa, ou a importação inteira falhar.
+- Retorno do Google: reler a Minha Atividade sem um dos zips já lidos não apaga mais as exclusões registradas; o que já havia fica e a tarefa avisa.
+- Importar pacote do caso: um pacote adulterado não consegue mais apontar um item para um arquivo de fora da pasta do caso.
 - Filtro por hash dentro do filtro combinado: a cópia de outra fonte que só ela tem o hash deixa de sumir do resultado.
 - Resposta a uma mensagem repetida em várias conversas (lista de transmissão) passa a apontar para a mensagem da própria conversa. Vale para as próximas importações; nas fontes já importadas, em Fontes › Respostas.
 - MCP: a lista de fotos de perfil também respeita o teto de texto por resposta (o mapa por número acompanha a página).

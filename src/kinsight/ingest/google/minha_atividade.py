@@ -399,6 +399,15 @@ def ler_atividade(
         lidos[nome] = r["sha512"]
     res.internos = len(lidos)
 
+    # O estado (exclusões, grupos) é regravado só com o que foi lido agora: sem um zip já lido, as exclusões que só ele
+    # mostrava sumiriam. Fica como estava até todos abrirem.
+    if lidos and (faltam := sorted(set(estado.get("lidos") or {}) - set(lidos))):
+        res.recusados.append(
+            f"{', '.join(faltam)}: já lido antes e agora indisponível; a Minha Atividade ficou como estava "
+            "(os zips novos entram quando todos puderem ser lidos)"
+        )
+        lidos = {}
+
     if lidos:
         g = GravadorGoogle(conn, fonte_id, str(par.get("gaia") or ""), {"apple_id": par.get("email")}, tz)
         g.conta_info = {"ds_id": par.get("gaia"), "nome": (par.get("conta") or {}).get("nome")}
