@@ -303,6 +303,10 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Retorno do Google (e da Apple): um e-mail com data ou codificação malformada, um evento de agenda com data absurda ou uma ficha estranha do Drive não derrubam mais a importação inteira.
+- Retorno do Google: um zip interno ilegível não descarta mais os outros do mesmo arquivo; produto que o kinsight ainda não lê, arquivo não reconhecido e foto que só está em álbum passam a ser avisados.
+- Retorno do Google: o MessageInformation que chega depois dos e-mails traz as ações com IP ao ler de novo; fotos diferentes com o mesmo nome ficam cada uma com a sua ficha.
+- Importar pacote do caso com a pasta dos zips: os arquivos dos ofícios de dados cadastrais também são religados.
 - Retorno do Google: a importação em que algum zip não pôde ser lido sai como parcial, e não como concluída.
 - Retorno do Google: MD5 que não dá para ler no backup deixa de aparecer como conferido; pasta do backup que o kinsight não reconhece é avisada; arquivos do Drive sem ficha com o mesmo nome são todos contados.
 - Retorno do Google: remover outra fonte não tira mais a conta dos acessos; abrir o mesmo anexo várias vezes ao mesmo tempo, sem o índice, não falha mais; um número sozinho no meio do hash no PDF não é mais tratado como número de página.

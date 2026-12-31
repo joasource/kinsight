@@ -69,6 +69,8 @@ class _Tudo:
     """O que a primeira passada juntou de todas as partes."""
 
     fichas: dict[str, dict] = field(default_factory=dict)  # nome da mídia → ficha resumida
+    fichas_da_parte: dict[tuple[str, str], dict] = field(default_factory=dict)  # (zip, nome da mídia) → ficha
+    repetidas: set[str] = field(default_factory=set)  # nomes com fichas diferentes em partes diferentes
     nomes: set[str] = field(default_factory=set)  # nomes das mídias, em minúsculas
     albuns: dict[str, list[dict]] = field(default_factory=dict)  # SHA-256 → cópias em álbuns
     marcas: dict[str, str | None] = field(default_factory=dict)  # photoId excluído → expurgo
@@ -243,7 +245,10 @@ def _juntar_parte(tudo: _Tudo, z: zipfile.ZipFile, interno: str, res: ResultadoF
             continue
         if nome.startswith(_FOTOS):
             midia = ficha[1] + (ficha[2] or "")
-            tudo.fichas.setdefault(midia, resumir_ficha(d) | ({"consertada": True} if consertado else {}))
+            ficha_lida = resumir_ficha(d) | ({"consertada": True} if consertado else {})
+            tudo.fichas_da_parte[(interno, midia)] = ficha_lida
+            if tudo.fichas.setdefault(midia, ficha_lida) != ficha_lida:
+                tudo.repetidas.add(midia)
         else:
             _outros_json(tudo, base, d)
 
@@ -349,7 +354,10 @@ class _Gravacao:
             self.res.repetidos += 1
             cont["repetidos"] += 1
             return
-        ficha = self.tudo.fichas.get(base) or {}
+        # Fotos diferentes com o mesmo nome em partes diferentes: vale a ficha da própria parte.
+        ficha = self.tudo.fichas_da_parte.get((linha["zip_nome"], base)) or self.tudo.fichas.get(base) or {}
+        if base in self.tudo.repetidas and (linha["zip_nome"], base) not in self.tudo.fichas_da_parte:
+            self.res.avisos.append(f"{base}: há fichas diferentes com este nome; confira data e local")
         sem_repeticao = _REPETIDO.sub("", base)
         nome = ficha.get("titulo") or sem_repeticao
         ext = PurePosixPath(sem_repeticao).suffix.lower()
@@ -659,6 +667,12 @@ def ler_fotos(
                 continue
             feito += r["tamanho"] or 0
             res.internos += 1
+        gravados = {
+            str(r[0]).upper()
+            for r in conn.execute("SELECT sha256 FROM audios WHERE fonte_id = ? AND app = ?", (fonte_id, APP))
+        }
+        if so_album := sum(sha.upper() not in gravados for sha in tudo.albuns):
+            res.avisos.append(f"{so_album} fotos estão só em álbuns do Google Fotos e não viraram item")
         with transaction(conn):
             _acessos(conn, fonte_id, g.conta_id())
             _guardar(conn, fonte_id, estado, res)

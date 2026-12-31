@@ -186,7 +186,7 @@ class _Pessoas:
 
     def primeiro(self, campo) -> str | None:
         """O e-mail do primeiro usuário de ``{"user_info": [...]}``."""
-        lista = (campo or {}).get("user_info") or []
+        lista = [x for x in (campo or {}).get("user_info") or [] if isinstance(x, dict)]
         return self.nome(lista[0].get("gaia_id")) if lista else None
 
 

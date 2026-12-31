@@ -178,6 +178,7 @@ class ImportarGoogle(Operacao):
             raise ValueError("Nenhum zip do retorno do Google na pasta.")
         divergentes: list[str] = []
         ilegiveis = [f"{e.nome}: {e.erro}" for e in inv.externos if e.erro]
+        ilegiveis += [x for e in inv.externos for x in e.ruins]
         fontes = [_cadastrar(ctx, p, inv, c, divergentes) for c in inv.contas.values()]
         ids = {f["chave"]: f["fonte_id"] for f in fontes}
         retornos = {g.rotulo: _registrar_retorno(ctx, inv, g, ids) for g in inv.entregas if g.registrar}

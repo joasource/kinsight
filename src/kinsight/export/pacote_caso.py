@@ -53,7 +53,13 @@ BLOCO = 1 << 20
 ARQUIVOS = (("audios", "arquivo_local"), ("anexos", "arquivo_local"), ("fotos_perfil", "arquivo_local"))
 # Retorno da Apple ou do Google: os zips continuam onde estão (fora do pacote), mas se ficaram dentro da pasta do caso
 # o caminho gravado acompanha o caso quando ele é movido ou importado.
-PASTAS = (*ARQUIVOS, ("fontes", "pasta_audios"), ("fontes", "caminho"), ("fonte_arquivos", "zip_caminho"))
+PASTAS = (
+    *ARQUIVOS,
+    ("fontes", "pasta_audios"),
+    ("fontes", "caminho"),
+    ("fonte_arquivos", "zip_caminho"),
+    ("retorno_arquivos", "caminho"),
+)
 _TEXTO = {
     ".db",
     ".json",
@@ -682,6 +688,8 @@ def importar(
             if pasta_zips and meta.get("zips"):
                 etapa("Procurando os zips do retorno (Apple ou Google)")
                 alterados += _religar_zips(tmp, procurar_zips(pasta_zips, meta["zips"]))
+            if pasta_zips:
+                alterados += _religar_retornos(tmp, pasta_zips)
             anulados = _anular_de_fora(tmp, pasta)
             set_meta(tmp, "pasta_caso", str(pasta))
             # A pasta de saída escolhida era da instalação de origem (as saídas vieram para exports/), e a autorização
@@ -794,6 +802,23 @@ def _anular_de_fora(conn: sqlite3.Connection, pasta: Path) -> int:
                         continue
             conn.execute(f"UPDATE {t} SET {c} = NULL WHERE rowid = ?", (rowid,))
             n += 1
+    return n
+
+
+def _religar_retornos(conn: sqlite3.Connection, pasta_zips: str | Path) -> int:
+    """Os zips dos ofícios cadastrais (``retorno_arquivos``), inclusive os que não são de nenhuma fonte."""
+    if "retorno_arquivos" not in _tabelas(conn):
+        return 0
+    zips = [
+        {"fonte_id": r["id"], "zip_nome": r["nome"], "tamanho": r["tamanho"]}
+        for r in conn.execute("SELECT id, nome, tamanho FROM retorno_arquivos WHERE contentor_pai_id IS NULL")
+    ]
+    n = 0
+    for (arquivo_id, _nome), caminho in procurar_zips(pasta_zips, zips).items():
+        n += conn.execute(
+            "UPDATE retorno_arquivos SET caminho = ? WHERE (id = ? OR contentor_pai_id = ?) AND caminho <> ?",
+            (caminho, arquivo_id, arquivo_id, caminho),
+        ).rowcount
     return n
 
 

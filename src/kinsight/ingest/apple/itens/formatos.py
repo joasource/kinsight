@@ -190,12 +190,12 @@ def data_ics(ln: Linha | None, tz_padrao: ZoneInfo) -> tuple[datetime | None, bo
             d = datetime.strptime(v[:8], "%Y%m%d")
             return d.replace(tzinfo=tz_padrao).astimezone(UTC), True
         d = datetime.strptime(v.rstrip("Z"), "%Y%m%dT%H%M%S")
-    except ValueError:
+        if v.endswith("Z"):
+            return d.replace(tzinfo=UTC), False
+        z = _zona(ln.params.get("TZID")) or tz_padrao
+        return d.replace(tzinfo=z).astimezone(UTC), False
+    except (ValueError, OverflowError):  # inclui o ano 9999, que não cabe depois do fuso
         return None, False
-    if v.endswith("Z"):
-        return d.replace(tzinfo=UTC), False
-    z = _zona(ln.params.get("TZID")) or tz_padrao
-    return d.replace(tzinfo=z).astimezone(UTC), False
 
 
 def _txt(ls: list[Linha], nome: str) -> str | None:
@@ -291,6 +291,11 @@ def _enderecos(valor) -> list[tuple[str, str]]:
         return []
 
 
+def _limpo(texto: str) -> str:
+    """Sem os substitutos soltos (UTF-7 ou cabeçalho codificado malformado), que o SQLite não grava."""
+    return texto.encode("utf-8", "replace").decode("utf-8")
+
+
 def _corpo(msg) -> str:
     try:
         parte = msg.get_body(preferencelist=("plain", "html"))
@@ -340,7 +345,7 @@ def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False
             v = msg[nome]
         except Exception:  # cabeçalho malformado que o policy.default não aceita
             v = None
-        return str(v).strip() if v is not None else None
+        return _limpo(str(v).strip()) if v is not None else None
 
     de = _enderecos(cab("From"))
     data = None
@@ -348,7 +353,7 @@ def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False
         try:
             dt = email.utils.parsedate_to_datetime(d)
             data = (dt if dt.tzinfo else dt.replace(tzinfo=UTC)).astimezone(UTC)
-        except (TypeError, ValueError, IndexError):
+        except (TypeError, ValueError, IndexError, OverflowError):
             data = None
     anexos = []
     if not so_cabecalho:
@@ -357,7 +362,7 @@ def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False
             desc = {**mime.descrever(p, i, conteudo), "sha256": hashlib.sha256(conteudo).hexdigest().upper()}
             if com_md5:
                 desc["md5"] = hashlib.md5(conteudo, usedforsecurity=False).hexdigest().upper()
-            anexos.append(desc)
+            anexos.append({k: _limpo(v) if isinstance(v, str) else v for k, v in desc.items()})
     return Email(
         assunto=cab("Subject") or None,
         remetente=de[0][1] if de else None,
@@ -366,7 +371,7 @@ def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False
         cc=[a for _, a in _enderecos(cab("Cc"))],
         data=data,
         message_id=cab("Message-ID"),
-        corpo="" if so_cabecalho else _corpo(msg),
+        corpo="" if so_cabecalho else _limpo(_corpo(msg)),
         anexos=anexos,
         so_cabecalho=so_cabecalho,
         **_encadeamento(msg),

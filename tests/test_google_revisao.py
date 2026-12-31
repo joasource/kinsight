@@ -2,11 +2,13 @@
 
 import json
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from kinsight import tarefas
 from kinsight.ingest import remover_fonte
+from kinsight.ingest.apple.itens.formatos import Linha, data_ics
 from kinsight.ingest.google import inventario
 from kinsight.ingest.google.hashes_pdf import interpretar, interpretar_carta
 from tests import google_sintetico as s
@@ -118,3 +120,54 @@ def test_remover_outra_fonte_nao_zera_a_conta_dos_acessos(cfg, inst, caso, conn,
     conn.commit()
     remover_fonte(conn, outra)
     assert tuple(conn.execute(sql).fetchone()) == antes
+
+
+@pytest.mark.parametrize(
+    "cabecalho",
+    [
+        b"Date: Fri, 31 Dec 9999 23:59:59 -0300",
+        b"Content-Type: text/plain; charset=utf-7",
+    ],
+)
+def test_email_malformado_nao_derruba_a_importacao(cfg, inst, caso, conn, tmp_path, cabecalho):
+    ruim = b"From: a@x.com\r\n" + cabecalho + b"\r\n\r\n+2AA-"
+    emails = [(1, s.email_bytes(1, "Inbox")), (2, ruim), (3, s.email_bytes(3, "Inbox"))]
+    s.gerar_dados(
+        tmp_path / "g", s.internos_dados() | {f"{PRE}.Mail.Messages_001.zip": s.zip_bytes({MBOX: s.mbox_bytes(emails)})}
+    )
+    t = _rodar(cfg, inst, caso, conn, pasta=str(tmp_path / "g"))
+    assert t["estado"] == "concluida", (t["erro"], t["mensagem"])
+    assert conn.execute("SELECT count(*) FROM audios WHERE app = 'email'").fetchone()[0] == 3
+
+
+def test_evento_de_agenda_com_data_que_nao_cabe_fica_sem_data():
+    linha = Linha("DTSTART", {}, "99991231T235959")
+    assert data_ics(linha, ZoneInfo("America/Sao_Paulo")) == (None, False)
+
+
+def test_zip_interno_ilegivel_e_produto_sem_leitor_nao_descartam_os_outros(tmp_path):
+    internos = s.internos_dados() | {
+        f"{PRE}.Keep.Content_001.zip": s.zip_bytes({"Keep/nota.json": b"{}"}),
+        f"{PRE}.Drive.Drive_001.zip": b"PK isto nao e zip",
+    }
+    s.gerar_dados(tmp_path / "g", internos)
+    inv = inventario.varrer(tmp_path / "g")
+    assert [e.erro for e in inv.externos] == [None] and inv.externos[0].internos
+    assert len(inv.externos[0].ruins) == 1
+    assert any("ainda não lê: Keep" in a for a in inv.avisos)
+
+
+def test_message_information_que_chega_depois_traz_as_acoes(cfg, inst, caso, conn, tmp_path):
+    todos = s.internos_dados() | s.internos_gmail()
+    depois = {k: v for k, v in todos.items() if "MessageInformation" in k}
+    assert depois
+    g = tmp_path / "g"
+    g.mkdir()
+    (g / f"{s.PROTOCOLO}-1.zip").write_bytes(s.zip_bytes({k: v for k, v in todos.items() if k not in depois}))
+    (g / "Valores de Hash 1.pdf").write_text(s.texto_pdf(todos), encoding="utf-8")
+    _rodar(cfg, inst, caso, conn, pasta=str(g))
+    sql = "SELECT count(*) FROM acessos_conta WHERE tipo = 'email'"
+    assert conn.execute(sql).fetchone()[0] == 0
+    (g / f"{s.PROTOCOLO}-2.zip").write_bytes(s.zip_bytes(depois))
+    _rodar(cfg, inst, caso, conn, pasta=str(g))
+    assert conn.execute(sql).fetchone()[0] > 0

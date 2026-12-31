@@ -420,7 +420,11 @@ def ler_gmail(
     res = ResultadoGmail()
     pendentes = _pendentes(conn, fonte_id, pasta_caso, res)
     gmail = par.get("gmail") or {}
-    if not pendentes and gmail.get("acoes_lidas"):
+    informacoes = sorted(
+        r["sha512"] for r in leitura.internos_conferidos(conn, fonte_id, "Mail", res.recusados, "MessageInformation")
+    )
+    # O MessageInformation que chega depois dos mbox traz ações com IP: lê de novo quando muda.
+    if not pendentes and gmail.get("acoes_lidas") and gmail.get("informacoes", informacoes) == informacoes:
         _recusas(res, log)
         return res
 
@@ -505,6 +509,7 @@ def ler_gmail(
             "mboxes": [mboxes[k] for k in sorted(mboxes)],
             "sem_informacao": not tem_mi,
             "acoes_lidas": True,
+            "informacoes": informacoes,
             "recusados": res.recusados,
         }
         conn.execute(

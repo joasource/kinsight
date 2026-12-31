@@ -20,7 +20,9 @@ from kinsight.ingest.google import resumo
 from kinsight.ingest.google.hashes_pdf import Carta, HashesPdf, achar_anexo, achar_carta, achar_pdf, ler_carta, ler_pdf
 from kinsight.ingest.google.nomes import (
     PRODUTO_APARELHO,
+    PRODUTO_BACKUP,
     PRODUTO_FOTOS,
+    PRODUTOS_CADASTRO,
     ROTULOS,
     NomeInterno,
     analisar_externo,
@@ -57,6 +59,7 @@ class Externo:
     internos: list[Interno] = field(default_factory=list)
     so_fotos: bool = False  # só Google Fotos: na etapa 6 pode mudar de lugar
     erro: str | None = None
+    ruins: list[str] = field(default_factory=list)  # zips internos ilegíveis: os outros do externo valem
 
     @property
     def categoria(self) -> str:
@@ -230,6 +233,9 @@ def _ler_hashes(g: Entrega, avisos: list[str], rotulo: str) -> None:
     g.anexo = achar_anexo(g.pasta)
 
 
+_COM_LEITOR = PRODUTOS_CADASTRO | {"Calendar", "Drive", "Mail", "MyActivity", PRODUTO_BACKUP, PRODUTO_FOTOS}
+
+
 def varrer(pasta: str | os.PathLike, contas: list[str] | None = None) -> Inventario:
     """``contas``: e-mails a considerar (vazio: todas). A ordem de tudo é determinística."""
     pasta = os.fspath(pasta)
@@ -278,7 +284,12 @@ def _ler_internos(g: Entrega, ignorados: list[str], avisos: list[str], rotulo: s
                     sha = hashes.de(info.filename) if hashes else None
                     if hashes and not sha:
                         sem_hash.append(info.filename)
-                    vazio, resolucao = _abrir(z, info)
+                    try:
+                        vazio, resolucao = _abrir(z, info)
+                    except (zipfile.BadZipFile, OSError, EOFError, ValueError, NotImplementedError, zlib.error) as erro:
+                        e.ruins.append(f"{info.filename} (em {e.nome}): {erro}")
+                        avisos.append(f"{rotulo}{info.filename}: zip interno ilegível ({erro})")
+                        continue
                     e.internos.append(
                         Interno(info.filename, d, e.nome, info.file_size, info.compress_size, vazio, sha, resolucao)
                     )
@@ -288,6 +299,12 @@ def _ler_internos(g: Entrega, ignorados: list[str], avisos: list[str], rotulo: s
             avisos.append(f"{rotulo}{e.nome}: zip ilegível ({erro})")
         e.so_fotos = bool(e.internos) and all(i.dados.produto == PRODUTO_FOTOS for i in e.internos)
 
+    nomes = {e.nome for e in g.externos}
+    if fora := sorted(x for x in ignorados if x.partition(": ")[0] in nomes and ": " in x):
+        avisos.append(f"{rotulo}{len(fora)} arquivos da entrega não são reconhecidos e não são lidos: {fora[0]}…")
+    sem_leitor = sorted({i.dados.produto for e in g.externos for i in e.internos if not i.vazio} - _COM_LEITOR)
+    if sem_leitor:
+        avisos.append(f"{rotulo}o kinsight ainda não lê: {', '.join(sem_leitor)}. O conteúdo fica só nos zips.")
     g.sem_hash = sorted(sem_hash)
     if hashes:
         g.nao_entregues = [n for n in hashes.sem_arquivo(todos) if analisar_interno(n)]
