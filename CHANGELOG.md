@@ -303,6 +303,9 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Claude (MCP): o item pedido em `ler_item` não é mais cortado em silêncio (os vizinhos é que ficam de fora, com aviso), o teto de texto vale também nas listas e no primeiro item da conversa, e a auditoria registra só o que saiu, além das chamadas que falharam. Trecho lido da mídia por OCR ou IA vem marcado.
+- Claude (MCP): caso sem autorização não tem mais o banco atualizado por uma consulta recusada; a busca de pessoas só casa nome e número confirmados.
+- Cruzamento entre casos: registrar uma decisão não trava o banco geral enquanto espera um caso ocupado.
 - Arquivos, Fotos, Atividade, Notas, Calendário, E-mails e Atividade do aparelho: quando o servidor devolve erro, a tela mostra o erro, e não que o caso não tem nada; a falha numa página seguinte não apaga o que já apareceu nem fica sendo pedida sem parar.
 - Busca apagada por um link ou pelo botão Voltar não reaparece; link para um registro de atividade além da primeira página o encontra; na calibração, o contexto de um item não cai mais sobre outro.
 - Pacote para outra IA: o resumo (fatos e dossiê) passa a obedecer ao mesmo recorte das conversas, e item recuperado do espaço livre do banco é tratado como apagado.

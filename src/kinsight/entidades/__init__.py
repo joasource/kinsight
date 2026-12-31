@@ -530,16 +530,20 @@ def listar(
     tipo: str | None = None,
     busca: str | None = None,
     estados: tuple[str, ...] = ("ativa",),
+    so_confirmados: bool = False,
 ) -> list[dict]:
+    """``so_confirmados``: a busca só casa nome, apelido ou número que o analista confirmou (MCP); sem isso casa também
+    os sugeridos. O rejeitado não casa em nenhum dos dois."""
     w, p = [f"e.estado IN ({','.join('?' * len(estados))})"], list(estados)
     if tipo:
         w.append("e.tipo = ?")
         p.append(tipo)
     if busca and (b := normalizar(busca)):
         digitos = re.sub(r"\D", "", busca) or b
+        estado = "estado = 'confirmado'" if so_confirmados else "estado != 'rejeitado'"
         w.append(
-            "(e.id IN (SELECT entidade_id FROM entidade_ids WHERE valor_norm LIKE ?) OR "
-            "e.id IN (SELECT entidade_id FROM entidade_ids WHERE tipo='telefone' AND valor_norm LIKE ?))"
+            f"(e.id IN (SELECT entidade_id FROM entidade_ids WHERE valor_norm LIKE ? AND {estado}) OR "
+            f"e.id IN (SELECT entidade_id FROM entidade_ids WHERE tipo='telefone' AND valor_norm LIKE ? AND {estado}))"
         )
         p += [f"%{b}%", f"%{digitos}%"]
     rows = conn.execute(

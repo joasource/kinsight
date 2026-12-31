@@ -60,7 +60,7 @@ LIM_CONTEXTO = 10
 def listar_casos(ctx: Contexto) -> dict:
     """Casos que este token alcança e que o MCP pode devolver. Os sem autorização para LLM externo ficam de fora."""
     from kinsight.auth import acessos_visiveis, casos_do_token, registrar_uso
-    from kinsight.casos import abrir_caso
+    from kinsight.casos import abrir_caso, abrir_caso_leitura
 
     visiveis = acessos_visiveis(ctx.inst, ctx.usuario)
     escopo = None if ctx.admin else casos_do_token(ctx.token)
@@ -69,12 +69,17 @@ def listar_casos(ctx: Contexto) -> dict:
         if (escopo is not None and caso.slug not in escopo) or (visiveis is not None and caso.id not in visiveis):
             continue
         try:  # um caso em disco desligado não derruba a lista (o token admin alcança todos)
-            conn = abrir_caso(caso)
+            # a autorização é lida sem abrir para escrita: caso não autorizado não é migrado por uma consulta
+            conn = abrir_caso_leitura(caso)
             try:
                 cc = ler_config(conn, caso.nome)
-                if not liberado(ctx.cfg, cc):
-                    ocultos += 1
-                    continue
+            finally:
+                conn.close()
+            if not liberado(ctx.cfg, cc):
+                ocultos += 1
+                continue
+            conn = abrir_caso(caso)
+            try:
                 n = conn.execute(f"SELECT count(*) FROM audios a WHERE {principal()} AND {ativa()}").fetchone()[0]
             finally:
                 conn.close()
@@ -166,7 +171,13 @@ def listar_conversas(
                 for c in pagina
             ],
         }
-        return s.saida(resp)
+        n = _cabem(resp["conversas"], ctx.cfg.mcp.max_caracteres)
+        truncado = n < len(resp["conversas"])
+        resp["conversas"] = resp["conversas"][:n]
+        resp["truncado"] = truncado
+        resp["proximo_offset"] = offset + n if offset + n < len(todas) else None
+        resp["aviso_relevantes"] = "“relevantes” conta também a triagem da IA ainda não revisada pelo analista."
+        return s.saida(resp, truncado=truncado)
 
 
 def buscar_itens(
@@ -319,6 +330,12 @@ def buscar_itens(
             centrar_trechos(s.conn, itens, tipo_id, valor_id, compacto)
             resp["identificador"] = f"{tipo_id}:{valor_id}"
             resp["leitura"] = leitura(s.conn)
+        n = _cabem(itens, ctx.cfg.mcp.max_caracteres)
+        truncado = n < len(itens)
+        if truncado:
+            itens, ids = itens[:n], ids[:n]
+            resp["itens"] = itens
+            resp["truncado"], resp["proximo_offset"] = True, offset + n
         if fundidos:
             resp["grupo"] = fundidos
         if any("falante_voz" in i for i in itens):
@@ -329,7 +346,7 @@ def buscar_itens(
             resp["aviso_triagem_ia"] = AVISO_TRIAGEM_IA
         if agrupar_por_conversa:
             resp["por_conversa"] = _por_conversa(s, f)
-        return s.saida(resp, ids)
+        return s.saida(resp, ids, truncado)
 
 
 def _itens_dos_grupos(s, voz: int | None, rosto: int | None) -> tuple[list[int] | None, dict]:
@@ -431,6 +448,13 @@ def _midia_dos_itens(conn: sqlite3.Connection, achados: list[dict]) -> dict[int,
     return out
 
 
+def _origem_trecho(item: dict, midias: dict[int, str]) -> dict:
+    """Marca o trecho que não foi escrito por ninguém da conversa: veio da leitura da mídia."""
+    if item["id"] not in midias:
+        return {}
+    return {"origem_trecho": "lido da mídia por OCR ou IA (pode ser a descrição da imagem); não é texto da mensagem"}
+
+
 def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: bool = False) -> list[dict]:
     refs = referencias(s.conn, ids, s.cc.timezone)
     vozes, rostos = _biometria_dos_itens(s.conn, ids, s.biometria)
@@ -445,6 +469,7 @@ def _itens_completos(s, achados: list[dict], ids: list[int], incluir_sugestoes: 
             "trecho": trecho(i.get("texto") or i.get("transcricao") or midias.get(i["id"])),
             "similaridade": (i.get("busca") or {}).get("similaridade"),
         }
+        | _origem_trecho(i, midias)
         | _campo_voz(vozes.get(i["id"]))
         | _campo_rostos(rostos.get(i["id"]))
         | ({"marcadores": marcas[i["id"]]} if i["id"] in marcas else {})
@@ -513,6 +538,7 @@ def _itens_compactos(s, achados: list[dict], ids: list[int], modo: str, incluir_
                 "remetente": _remetente(i),
                 "trecho": t,
             }
+            | _origem_trecho(i, midias)
             | _campo_voz(vozes.get(i["id"]))
             | _campo_rostos(rostos.get(i["id"]), compacto=True)
             | (_triagem_ia_item(i, compacto=True) if incluir_sugestoes else {})
@@ -647,8 +673,9 @@ def ler_conversa(
             "offset": offset,
             "proximo_offset": proximo,
             "truncado": truncado,
-            "markdown": "\n".join(b.texto for b in pagina),
+            "markdown": "\n".join(b.texto for b in pagina)[: ctx.cfg.mcp.max_caracteres],
         }
+        resp["truncado"] = truncado = truncado or len("\n".join(b.texto for b in pagina)) > ctx.cfg.mcp.max_caracteres
 
         # O aviso sai quando a página traz a marca e a CONVERSA (no recorte) tem o dado. Quase sempre os itens
         # carregados já bastam; a consulta pela conversa inteira só ocorre se uma mensagem imitar a marca.
@@ -727,13 +754,14 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_
             incluir_triagem_ia=bool(incluir_sugestoes),
             biometria=s.biometria,
         )
-        ids = [b.id for b in blocos]
+        texto, ids, truncado = _janela_no_teto(blocos, item_id, ctx.cfg.mcp.max_caracteres)
         refs = referencias(s.conn, [item_id], s.cc.timezone)
         resp = {
             "aviso": AVISO,
             "item": refs.get(item_id),
             "conversa_id": cid,
-            "markdown": "\n".join(b.texto for b in blocos)[: ctx.cfg.mcp.max_caracteres],
+            "markdown": texto,
+            "truncado": truncado,
             "marcado": f"#{item_id}",
         }
         if incluir_sugestoes:
@@ -744,7 +772,40 @@ def ler_item(ctx: Contexto, caso: str, item_id: int, contexto: int = 3, incluir_
             resp["aviso_voz"] = AVISO_VOZ
         if tem_rosto:
             resp["aviso_rosto"] = AVISO_ROSTO
-        return s.saida(resp, ids)
+        return s.saida(resp, ids, truncado)
+
+
+def _janela_no_teto(blocos: list, alvo: int, teto: int) -> tuple[str, list[int], bool]:
+    """O item pedido e os vizinhos que cabem no teto, do mais próximo ao mais distante. O pedido sempre vai (cortado
+    só se sozinho passar do teto); devolve o texto, os ids que de fato saíram e se algo ficou de fora."""
+    pos = next((i for i, b in enumerate(blocos) if b.id == alvo), None)
+    if pos is None:
+        return "", [], False
+    ini = fim = pos
+    usados = len(blocos[pos].texto)
+    abertos = [True, True]
+    while any(abertos):
+        for lado, k in ((0, ini - 1), (1, fim + 1)):
+            if not abertos[lado]:
+                continue
+            if not 0 <= k < len(blocos) or usados + len(blocos[k].texto) + 1 > teto:
+                abertos[lado] = False
+                continue
+            usados += len(blocos[k].texto) + 1
+            ini, fim = (k, fim) if lado == 0 else (ini, k)
+    saida = blocos[ini : fim + 1]
+    texto = "\n".join(b.texto for b in saida)
+    return texto[:teto], [b.id for b in saida], len(saida) < len(blocos) or len(texto) > teto
+
+
+def _cabem(linhas: list[dict], teto: int) -> int:
+    """Quantas linhas cabem no teto de caracteres da resposta (pelo menos uma)."""
+    usados = 0
+    for n, linha in enumerate(linhas):
+        usados += len(json.dumps(linha, ensure_ascii=False))
+        if usados > teto and n:
+            return n
+    return len(linhas)
 
 
 def listar_pessoas(
@@ -752,7 +813,7 @@ def listar_pessoas(
 ) -> dict:
     limite = _teto(limite, 500)
     with SessaoCaso(ctx, caso, "listar_pessoas", {"busca": busca, "tipo": tipo, "limite": limite}) as s:
-        todas = entidades.listar(s.conn, tipo=tipo, busca=busca)
+        todas = entidades.listar(s.conn, tipo=tipo, busca=busca, so_confirmados=True)
         resp = {
             "aviso": AVISO,
             "total": len(todas),
@@ -770,4 +831,7 @@ def listar_pessoas(
                 for e in todas[:limite]
             ],
         }
-        return s.saida(resp)
+        n = _cabem(resp["pessoas"], ctx.cfg.mcp.max_caracteres)
+        resp["truncado"] = n < len(resp["pessoas"])
+        resp["pessoas"] = resp["pessoas"][:n]
+        return s.saida(resp, truncado=resp["truncado"])

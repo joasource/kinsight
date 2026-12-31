@@ -102,7 +102,7 @@ def decidir(
     par = (casos[0].id, casos[1].id, tipo, chave)
     onde = "caso_a = ? AND caso_b = ? AND tipo = ? AND chave = ?"
     if decisao is None:
-        if not inst.execute(f"DELETE FROM cruz_decisoes WHERE {onde}", par).rowcount:
+        if not inst.execute(f"SELECT 1 FROM cruz_decisoes WHERE {onde}", par).fetchone():
             raise LookupError("Não há decisão registrada para esta chave entre os dois casos.")
     else:
         # sem isto, um valor digitado iria parar na auditoria de um caso em que ele não existe
@@ -110,6 +110,20 @@ def decidir(
             sql = "SELECT 1 FROM cruz_chaves WHERE tipo = ? AND chave = ?"
             if len(dentro) != 2 or not all(s.conn.execute(sql, (tipo, chave)).fetchone() for s in dentro):
                 raise CasoErro("A chave não está no cruzamento destes dois casos.")
+    detalhes = {"chave": f"{tipo}:{chave}", "decisao": decisao}
+    # A auditoria dos casos vem antes de escrever na instância: caso ocupado não pode segurar a trava de escrita dela,
+    # e sem registro nada muda. A nota fica só na instância: pode falar do outro caso.
+    auditoria.registrar(
+        inst,
+        usuario["login"],
+        "entre_casos_decisao",
+        [(c, detalhes) for c in casos],
+        detalhes | {"nota": nota},
+        ip=ip,
+    )
+    if decisao is None:
+        inst.execute(f"DELETE FROM cruz_decisoes WHERE {onde}", par)
+    else:
         inst.execute(
             "INSERT INTO cruz_decisoes(caso_a, caso_b, tipo, chave, decisao, nota, decidido_por, decidido_em) "
             "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(caso_a, caso_b, tipo, chave) DO UPDATE SET "
@@ -117,18 +131,4 @@ def decidir(
             "decidido_em = excluded.decidido_em",
             (*par, decisao, nota, usuario["login"], now_iso()),
         )
-    detalhes = {"chave": f"{tipo}:{chave}", "decisao": decisao}
-    try:
-        # a nota fica só na instância: pode falar do outro caso
-        auditoria.registrar(
-            inst,
-            usuario["login"],
-            "entre_casos_decisao",
-            [(c, detalhes) for c in casos],
-            detalhes | {"nota": nota},
-            ip=ip,
-        )
-    except CasoErro:
-        inst.rollback()
-        raise
     inst.commit()

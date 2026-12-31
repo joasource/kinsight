@@ -19,6 +19,8 @@ class AuditoriaErro(CasoErro):
 
 def no_caso(caso: Caso, usuario: str, acao: str, detalhes: dict, ip: str | None = None) -> None:
     """Grava na auditoria do caso sem migrá-lo e sem jogar fora o cache da rede."""
+    if not caso.db_path.is_file():  # connect() criaria um banco vazio no lugar
+        raise AuditoriaErro(f"Banco do caso {caso.slug} não encontrado.")
     try:
         conn = connect(caso.db_path)
         try:
