@@ -70,3 +70,25 @@ def test_copia_fica_escondida_quando_a_principal_tambem_tem(api, rico):
     rico.commit()
     assert _ids(api, sha256=SHA) == [1]
     assert _totais(api, SHA)[:2] == (1, 1)
+
+
+def test_copia_com_o_hash_no_filtro_combinado(api, rico):
+    _copia(rico, 2, 1)
+    rico.execute("UPDATE audios SET sha256 = ? WHERE id = 2", (SHA,))
+    rico.commit()
+    hash_ = json.dumps({"f": {"sha256": SHA}})
+    assert _ids(api, combinado=hash_) == [2]
+    lista = api.get("/api/audios", params={"combinado": hash_}).json()["total"]
+    facetas = api.get("/api/audios/facetas", params={"combinado": hash_, "campos": "conversas"}).json()["campos"]
+    pastas = api.get("/api/audios/pastas", params={"combinado": hash_}).json()["fontes"]
+    assert (lista, sum(x["n"] for x in facetas["conversas"]), sum(f["n"] for f in pastas)) == (1, 1, 1)
+
+
+def test_principal_que_passa_no_combinado_por_outro_bloco_esconde_a_copia(api, rico):
+    _copia(rico, 2, 1)
+    rico.execute("UPDATE audios SET sha256 = ? WHERE id = 2", (SHA,))
+    conversa = rico.execute("SELECT conversa_id FROM audios WHERE id = 1").fetchone()[0]
+    rico.commit()
+    ou = json.dumps({"o": "ou", "i": [{"f": {"sha256": SHA}}, {"f": {"conversas": str(conversa)}}]})
+    ids = _ids(api, combinado=ou)
+    assert 1 in ids and 2 not in ids

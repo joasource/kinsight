@@ -129,3 +129,12 @@ def _segundos(duracao: Any) -> int | None:
         return int(float(s))
     except ValueError:
         return None
+
+
+# O item citado pela resposta. O mesmo msg_uid pode estar em várias conversas (lista de transmissão): vale o da própria
+# conversa e, sem ele, o primeiro gravado (resposta a um status, por exemplo).
+SQL_ALVO_RESPOSTA = (
+    "(SELECT r.id FROM audios r WHERE r.fonte_id = audios.fonte_id "
+    "AND coalesce(r.app, '') = coalesce(audios.app, '') AND r.msg_uid = audios.resposta_uid "
+    "ORDER BY r.conversa_id IS audios.conversa_id DESC, r.id LIMIT 1)"
+)

@@ -443,8 +443,9 @@ def criar_servidor_mcp() -> FastMCP:
     ) -> str:
         """Lista e mapeia as fotos de perfil do WhatsApp em cache no aparelho (apenas fontes ativas com arquivo).
         Filtre por conversa_id (coleta automaticamente os JIDs, telefones, membros, remetentes e conta titular),
-        por chaves (lista de JIDs ou telefones) ou por busca (parte da chave, telefone ou nome). Retorna por_chave
-        e fotos (com foto_id para passar em ler_foto_perfil). Até 200 por chamada."""
+        por chaves (lista de JIDs ou telefones) ou por busca (parte da chave, telefone ou nome). Retorna fotos
+        (com foto_id para passar em ler_foto_perfil) e por_chave, das fotos da página. Até 200 por chamada, menos se
+        passar do teto de texto: siga proximo_offset."""
         return await _rodar(
             fim.listar_fotos_perfil,
             caso=caso,

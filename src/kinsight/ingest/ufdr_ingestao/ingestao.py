@@ -25,7 +25,7 @@ from kinsight.ingest.ufdr_ingestao.atividade import Coletor as AtividadeColetor
 from kinsight.ingest.ufdr_ingestao.atividade import registrar as registrar_atividade
 from kinsight.nomes import atualizar_nomes
 
-from .comum import TIPOS_MODELO, Progresso, ResultadoUfdr, _ident, _j
+from .comum import SQL_ALVO_RESPOSTA, TIPOS_MODELO, Progresso, ResultadoUfdr, _ident, _j
 from .gravador import _Gravador
 from .tars import _fechando, copiar_do_zip
 from .titular import unificar_titular
@@ -146,10 +146,7 @@ def ingerir_ufdr(
                     copiar=partial(copiar_do_zip, tars=g.tars, calcular_md5=calcular_hashes),
                 ).__dict__
             conn.execute(
-                "UPDATE audios SET resposta_id = (SELECT r.id FROM audios r WHERE r.fonte_id = "
-                "audios.fonte_id AND coalesce(r.app, '') = coalesce(audios.app, '') "
-                "AND r.msg_uid = audios.resposta_uid LIMIT 1) "
-                "WHERE fonte_id = ? AND resposta_uid IS NOT NULL",
+                f"UPDATE audios SET resposta_id = {SQL_ALVO_RESPOSTA} WHERE fonte_id = ? AND resposta_uid IS NOT NULL",
                 (fonte_id,),
             )
             atualizar_ocorrencias(conn)

@@ -18,6 +18,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from kinsight.anexos_io import ArquivoIndisponivel, referencia
 from kinsight.export.markdown.formato import hora_local
 from kinsight.ingest.ufdr import telefone_do_id
+from kinsight.mcp.ferramentas import _cabem
 from kinsight.mcp.formato import AVISO, ORIGEM, referencias
 from kinsight.mcp.nucleo import Contexto, ErroFerramenta, SessaoCaso, teto
 from kinsight.midia.arquivos import caminho_quadro, capa_pdf, miniatura, mmss
@@ -351,8 +352,7 @@ def listar_fotos_perfil(
         nomes = _nomes_por_chave(s.conn)
         termo = (busca or "").strip().lower()
 
-        filtradas: list[sqlite3.Row] = []
-        por_chave: dict[str, int] = {}
+        filtradas: list[dict] = []
         for r in _fotos_ativas(s.conn):
             if not Path(r["arquivo_local"]).is_file():
                 continue
@@ -364,13 +364,17 @@ def listar_fotos_perfil(
                 if termo not in hay:
                     continue
             filtradas.append(item)
-            por_chave[r["chave"]] = r["id"]
-            if item["telefone"]:
-                por_chave[item["telefone"]] = r["id"]
 
         total = len(filtradas)
-        pagina = filtradas[off : off + lim]
-        prox = off + lim if off + lim < total else None
+        # ``por_chave`` acompanha a página (a do conjunto inteiro passaria do teto) e conta no tamanho dela.
+        linhas = [
+            {"foto": f, "por_chave": {k: f["foto_id"] for k in (f["chave"], f["telefone"]) if k}}
+            for f in filtradas[off : off + lim]
+        ]
+        linhas = linhas[: _cabem(linhas, ctx.cfg.mcp.max_caracteres)]
+        pagina = [x["foto"] for x in linhas]
+        por_chave = {k: v for x in linhas for k, v in x["por_chave"].items()}
+        prox = off + len(pagina) if off + len(pagina) < total else None
         resp = {
             "aviso": AVISO,
             "aviso_fotos": AVISO_FOTOS,

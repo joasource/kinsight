@@ -303,6 +303,9 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Filtro por hash dentro do filtro combinado: a cópia de outra fonte que só ela tem o hash deixa de sumir do resultado.
+- Resposta a uma mensagem repetida em várias conversas (lista de transmissão) passa a apontar para a mensagem da própria conversa. Vale para as próximas importações; nas fontes já importadas, em Fontes › Respostas.
+- MCP: a lista de fotos de perfil também respeita o teto de texto por resposta (o mapa por número acompanha a página).
 - Importação de UFDR: um relatório forjado não consegue mais gravar arquivo fora da pasta do caso.
 - Atividade do aparelho: com mais de um aparelho, as lacunas sem uso são calculadas por aparelho (o uso de um escondia o silêncio do outro); data que não existe no filtro é recusada em vez de dar erro interno.
 - Claude (MCP): o item pedido em `ler_item` não é mais cortado em silêncio (os vizinhos é que ficam de fora, com aviso), o teto de texto vale também nas listas e no primeiro item da conversa, e a auditoria registra só o que saiu, além das chamadas que falharam. Trecho lido da mídia por OCR ou IA vem marcado.

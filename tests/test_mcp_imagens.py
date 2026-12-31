@@ -547,3 +547,33 @@ def test_protocolo_http_mcp_retorna_image_content_sem_structured_content(mcp_ok)
         # sem Bearer -> 401
         r4 = client.post("/mcp/", json={"jsonrpc": "2.0", "id": 4, "method": "tools/list"}, headers=ACC)
         assert r4.status_code == 401
+
+
+def test_listar_fotos_perfil_respeita_o_teto_de_texto(mcp_ok):
+    cfg, inst, caso, tok = mcp_ok
+    _config(cfg, habilitado=True, allow_remote=True, max_caracteres=2000)
+    ctx = _ctx(cfg, inst, tok)
+    foto = _salvar_img(caso.pasta / "midia" / "fotos" / "a.jpg", (80, 80))
+    c = abrir_caso(caso)
+    fonte_id = c.execute("SELECT id FROM fontes ORDER BY id LIMIT 1").fetchone()[0]
+    ids = [
+        c.execute(
+            "INSERT INTO fotos_perfil(fonte_id, app, chave, titular, sha256, estado_origem, arquivo_local, hash_ok) "
+            "VALUES (?, 'whatsapp', ?, 0, ?, 'Intact', ?, 1)",
+            (fonte_id, f"55279999900{n:02d}@s.whatsapp.net", f"sha{n}", str(foto)),
+        ).lastrowid
+        for n in range(30)
+    ]
+    c.commit()
+    c.close()
+
+    vistas: list[int] = []
+    off = 0
+    while off is not None:
+        res = fim.listar_fotos_perfil(ctx, caso.slug, offset=off)
+        assert res["total"] == 30 and 0 < len(res["fotos"]) < 30
+        pagina = [f["foto_id"] for f in res["fotos"]]
+        assert set(res["por_chave"].values()) == set(pagina)
+        vistas += pagina
+        off = res["proximo_offset"]
+    assert sorted(vistas) == ids
