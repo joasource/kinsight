@@ -16817,6 +16817,7 @@ export interface components {
             agrupar_vozes: components["schemas"]["PreviaVozes"];
             analise_llm: components["schemas"]["EstimativaAnalise"];
             calcular_hashes: components["schemas"]["PreviaCalcularHashes"];
+            completar_anexos_email: components["schemas"]["PreviaAnexosEmail"];
             completar_membros: components["schemas"]["PreviaMembrosBanco"];
             completar_respostas: components["schemas"]["PreviaRespostasUfdr"];
             detectar_rostos: components["schemas"]["PreviaRostos"];
@@ -16859,6 +16860,7 @@ export interface components {
             calcular_hashes: components["schemas"]["ResultadoCalcularHashes"];
             calibrar_janela: components["schemas"]["Calibracao"];
             comparar_janela: components["schemas"]["Comparacao"];
+            completar_anexos_email: components["schemas"]["ResultadoAnexosEmail"];
             completar_membros: components["schemas"]["ResultadoMembrosDaFonte"];
             completar_respostas: components["schemas"]["ResultadoRespostasUfdr"];
             detectar_rostos: components["schemas"]["ResultadoRostos"];
@@ -20393,6 +20395,11 @@ export interface components {
             /** Sugestoes */
             sugestoes: number;
         };
+        /** PreviaAnexosEmail */
+        PreviaAnexosEmail: {
+            /** Emails */
+            emails: number;
+        };
         /** PreviaApple */
         PreviaApple: {
             /** Alvos */
@@ -21924,6 +21931,23 @@ export interface components {
             trechos_ajustados: number;
             /** Trechos Divergentes */
             trechos_divergentes: number;
+        };
+        /** ResultadoAnexosEmail */
+        ResultadoAnexosEmail: {
+            /** Acrescentados */
+            acrescentados: number;
+            /** Divergentes */
+            divergentes: number;
+            /** Emails Completados */
+            emails_completados: number;
+            /** Indices Divergentes */
+            indices_divergentes: number;
+            /** Indisponiveis */
+            indisponiveis: number;
+            /** Lidos */
+            lidos: number;
+            /** So Listados */
+            so_listados: number;
         };
         /** ResultadoApple */
         ResultadoApple: {
@@ -36198,7 +36222,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */

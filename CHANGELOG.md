@@ -302,8 +302,10 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 - **Caso portátil: o usuário do pacote passa a ter número 1** (com 0 a interface não carregava as preferências).
 
 ### Correções
+- **Anexos de e-mail que faltavam.** Em E-mails, "Buscar anexos que faltam" (ou `kinsight fontes anexos-email`) acrescenta aos e-mails já importados do Google e da Apple a imagem colada no corpo e o arquivo que não apareciam, sem importar de novo e sem mexer no que já existe. Os novos ficam pendentes na Central de processamento.
+- **Reler uma fonte não apaga mais o texto extraído dos anexos.** Ler de novo os itens da Apple ou os arquivos do aparelho apagava o texto do OCR e do PDF (inclusive o corrigido à mão) e os rostos de arquivos que continuavam iguais.
 
-- E-mails do Gmail e da Apple: imagem colada no corpo e e-mail que é só um arquivo passam a aparecer como anexo (nos e-mails já importados, só depois de importar de novo).
+- E-mails do Gmail e da Apple: imagem colada no corpo e e-mail que é só um arquivo passam a aparecer como anexo (nos e-mails já importados, pelo botão "Buscar anexos que faltam").
 - Retorno do Google: um arquivo de outra entrega da mesma conta com o mesmo nome de um já cadastrado passa a ser avisado como não lido (antes ficava de fora em silêncio).
 - E-mail tirado de um mbox do Gmail é conferido pelo SHA-256 ao abrir.
 - Claude (MCP): o endereço registrado na auditoria não pode mais ser forjado por quem acessa direto pela rede.

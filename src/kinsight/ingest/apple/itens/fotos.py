@@ -26,6 +26,7 @@ from itertools import pairwise
 from pathlib import PurePosixPath
 
 from kinsight.db import transaction
+from kinsight.hashes import limpar_anexos_trocados
 from kinsight.ingest.apple.zips import ZipIlegivel, ler_zip
 from kinsight.ingest.ufdr_ingestao.comum import tipo_anexo
 
@@ -439,7 +440,7 @@ def _gravar_zip(
                 "origem": [{"arquivo": f"{z['zip_nome']} › {m.nome}", "tabela": None, "offset": None}],
             },
         )
-        conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
+        limpar_anexos_trocados(conn, item, {1: (shas[chave], m.tamanho)})
         g.anexo_no_zip(
             item,
             1,

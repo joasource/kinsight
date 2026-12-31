@@ -10,7 +10,7 @@ from kinsight.tarefas.operacoes.apple import ImportarApple, LerItensApple
 from kinsight.tarefas.operacoes.grupos import ImportarGrupoApple, MoverGrupo
 from kinsight.tarefas.operacoes.google import ImportarGoogle, LerDadosGoogle
 from kinsight.tarefas.operacoes.google_grupos import ImportarGrupoGoogle
-from kinsight.tarefas.operacoes.emails import MontarFiosEmail
+from kinsight.tarefas.operacoes.emails import CompletarAnexosEmail, MontarFiosEmail
 from kinsight.tarefas.operacoes.complementos import ImportarTranscricoes, ImportarFotos, ImportarArquivosAparelho
 from kinsight.tarefas.operacoes.manutencao import (
     Reprocessar,
@@ -57,6 +57,7 @@ __all__ = [
     "CalcularHashes",
     "CalibrarJanela",
     "CompararJanela",
+    "CompletarAnexosEmail",
     "DetectarRostos",
     "EmpacotarCaso",
     "ExperimentoCalibracao",

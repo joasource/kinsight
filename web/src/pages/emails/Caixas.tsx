@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Archive, ChevronDown, ChevronRight, Inbox, Mail, Send, Tag, Trash2, TriangleAlert } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, Inbox, Mail, Paperclip, Send, Tag, Trash2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { CaixasEmail } from "@/api/types";
 import { num } from "@/lib/format";
@@ -158,6 +158,7 @@ export default function Caixas({
   conta,
   onConta,
   onMontar,
+  onAnexos,
 }: {
   dados: CaixasEmail | undefined;
   caixa: Caixa;
@@ -165,6 +166,7 @@ export default function Caixas({
   conta: string;
   onConta: (c: string) => void;
   onMontar?: () => void;
+  onAnexos?: () => void;
 }) {
   if (!dados) return null;
   return (
@@ -176,6 +178,15 @@ export default function Caixas({
           title="Lê o original de cada e-mail para completar o Cco e o fio pelos cabeçalhos"
         >
           <Mail className="size-4" /> Montar fios dos e-mails
+        </button>
+      )}
+      {onAnexos && (
+        <button
+          className="btn mb-3 ml-2 justify-start rounded-2xl px-4 py-2 text-xs"
+          onClick={onAnexos}
+          title="Confere o original de cada e-mail do Google e da Apple e acrescenta os anexos que não tinham sido listados"
+        >
+          <Paperclip className="size-4" /> Buscar anexos que faltam
         </button>
       )}
       {dados.contas.length > 1 && (

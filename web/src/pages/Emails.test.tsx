@@ -115,6 +115,14 @@ describe("Emails", () => {
     expect(await screen.findByRole("button", { name: /Montar fios dos e-mails/ })).toBeTruthy();
   });
 
+  it("Buscar anexos que faltam lança a tarefa", async () => {
+    const fetch = montar();
+    fireEvent.click(await screen.findByRole("button", { name: /Buscar anexos que faltam/ }));
+    await waitFor(() =>
+      expect((fetch.mock.calls as unknown[][]).some(([, o]) => String((o as RequestInit | undefined)?.body).includes("completar_anexos_email"))).toBe(true),
+    );
+  });
+
   it("a busca vai para a URL e para a consulta", async () => {
     const fetch = montar();
     fireEvent.change(await screen.findByLabelText("Buscar e-mails"), { target: { value: "de:ana tem:anexo" } });

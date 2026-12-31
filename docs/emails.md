@@ -16,7 +16,7 @@ Todo e-mail já é item do caso (tabela `audios`, `tipo='texto'`, `app='email'`)
 
 Tabela de índice `emails` (derivada do item; o item não muda): `item_id`, conta, `fio`, `in_reply_to`, `refs`, `assunto_norm`, `de`, `para`, `cc`, `cco`, pasta, categoria, rótulos, lido, `tem_anexo`, `so_cabecalho`, `cabecalhos_lidos` e o ponteiro do original com os mesmos nomes de `anexos_io` (`contentor_*`); `emails` está em `anexos_io.TABELAS`, então `referencia(conn, id, 'emails')` abre o e-mail como abre um anexo. O Message-ID não se repete: é o `audios.msg_uid`.
 
-- `emails/indice.py` grava na importação e na migração; `emails/fios.py` monta os fios por conta; `emails/originais.py` (operação **Montar fios dos e-mails**) lê o original, confere o SHA-256 do item e completa Cco e encadeamento.
+- `emails/indice.py` grava na importação e na migração; `emails/fios.py` monta os fios por conta; `emails/originais.py` (operação **Montar fios dos e-mails**) lê o original, confere o SHA-256 do item e completa Cco e encadeamento. `emails/anexos_faltantes.py` (operação **Buscar anexos que faltam**) acrescenta só os anexos ausentes, pelo mesmo caminho.
 - **Fio:** Google pelo THRID; Apple e UFDR por Message-ID + In-Reply-To + References; sem eles, pelo assunto normalizado e os mesmos participantes, com o selo "fio montado pelo assunto".
 - **Mesmo e-mail em duas contas:** cada conta mantém o seu item; em "Todas as contas" a página agrupa pelo Message-ID (fora os `gmail:<id>` e sem juntar as versões alteradas da mesma conta), com um selo por conta, e o marcador vai para todos os itens do grupo. Só itens `principal()` das fontes ativas.
 

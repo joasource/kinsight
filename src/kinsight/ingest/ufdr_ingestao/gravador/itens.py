@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import PurePosixPath
 
-from kinsight.hashes import MANTER_MD5, md5_dos_anexos
+from kinsight.hashes import MANTER_MD5, limpar_anexos_trocados, md5_dos_anexos
 from kinsight.ingest.ufdr import (
     Arquivo,
 )
@@ -111,13 +111,21 @@ class _Itens(_Base):
 
     def anexos(self, item_id: int, lista: list[tuple[dict, Arquivo | None, str | None]]) -> None:
         md5_de = md5_dos_anexos(self.conn, item_id)
-        self.conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item_id,))
+        limpar_anexos_trocados(
+            self.conn,
+            item_id,
+            {s: (a.sha256, a.tamanho) if a else (None, None) for s, (_, a, _) in enumerate(lista, 1)},
+        )
         for seq, (an, a, vinculo) in enumerate(lista, 1):
             local, ok = self.extrair(a) if a else (None, None)
             nome = (PurePosixPath(a.caminho).name if a else None) or an.get("Filename")
             self.conn.execute(
                 "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, tamanho, sha256, md5, caminho_origem, membro, "
-                "arquivo_local, hash_ok, vinculo, url, origem_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "arquivo_local, hash_ok, vinculo, url, origem_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                "ON CONFLICT(audio_id, seq) DO UPDATE SET tipo=excluded.tipo, nome=excluded.nome, mime=excluded.mime, "
+                "md5=excluded.md5, caminho_origem=excluded.caminho_origem, membro=excluded.membro, "
+                "arquivo_local=excluded.arquivo_local, hash_ok=excluded.hash_ok, vinculo=excluded.vinculo, "
+                "url=excluded.url, origem_id=excluded.origem_id",
                 (
                     item_id,
                     seq,

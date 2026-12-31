@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
 
+from kinsight.hashes import limpar_anexos_trocados
 from kinsight.ingest.apple.tar import MembroTar
 from kinsight.ingest.paths import classify_jid
 from kinsight.ingest.ufdr_ingestao.comum import tipo_anexo
@@ -243,7 +244,7 @@ def gravar_midia(
     )
     # Como no UFDR, o item de áudio guarda o arquivo nele (transcrição, vozes) e também num anexo (hash, relatório,
     # leitor): todos os arquivos de um item estão em anexos.
-    conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
+    limpar_anexos_trocados(conn, item, {1: (sha, m.tamanho)})
     g.anexo_no_zip(
         item,
         1,

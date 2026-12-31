@@ -12,6 +12,7 @@ import pytest
 from kinsight import tarefas
 from kinsight.anexos_io import abrir_anexo
 from kinsight.ingest.apple.itens.formatos import ler_email, ler_eventos, ler_vcards
+from tests.anexos_preservados import conferir_releitura
 from tests.apple_sintetico import ALVO, APPLE_ID, JPG, OUTRO_ALVO, gerar_itens, gerar_retorno
 from tests.test_portatil import visualizador  # noqa: F401 — fixture
 
@@ -346,3 +347,7 @@ def test_relatorio_e_leitor_copiam_a_imagem_de_dentro_do_zip(cfg, inst, caso, co
     )
     assert out["nao_localizados"] == 0, out  # notas são acervo: vão no Caso portátil, não no leitor exportado
     assert any(p.read_bytes() == JPG for p in Path(out["pasta"]).rglob("*") if p.is_file() and p.suffix == ".jpg")
+
+
+def test_releitura_nao_apaga_o_texto_extraido_dos_anexos(cfg, inst, caso, conn, importado):
+    conferir_releitura(cfg, inst, caso, conn)

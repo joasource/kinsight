@@ -22,7 +22,7 @@ import { AJUDA, PAGINA, useAlvoDaMarca, useCaixaDeEmails } from "./useCaixa";
 export default function EmailsCelular() {
   const caixaDeEmails = useCaixaDeEmails();
   const { podeEditar, mudar, q, caixa, conta, aberto, texto, setTexto, ancora, foco, setFoco, item, setItem } = caixaDeEmails;
-  const { recorte, caixas, fio, montar, tirar } = caixaDeEmails;
+  const { recorte, caixas, fio, montar, anexos, tirar } = caixaDeEmails;
   const [sel, setSel] = useEstadoQueReinicia(JSON.stringify([q, caixa, conta]), () => new Set<string>());
   const [gaveta, setGaveta] = useState(false);
 
@@ -114,6 +114,14 @@ export default function EmailsCelular() {
                 podeEditar && !emPacote()
                   ? () => {
                       montar.mutate();
+                      setGaveta(false);
+                    }
+                  : undefined
+              }
+              onAnexos={
+                podeEditar && !emPacote()
+                  ? () => {
+                      anexos.mutate();
                       setGaveta(false);
                     }
                   : undefined

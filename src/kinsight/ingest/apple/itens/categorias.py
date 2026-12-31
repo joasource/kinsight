@@ -16,7 +16,7 @@ from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from kinsight.emails import indexar
-from kinsight.hashes import md5_dos_anexos, sha256_fluxo
+from kinsight.hashes import limpar_anexos_trocados, md5_dos_anexos, sha256_fluxo
 from kinsight.ingest.apple.zips import ZipIlegivel, decodificar_nome, ler_zip
 from kinsight.ingest.ufdr import telefone_do_id
 from kinsight.ingest.ufdr_ingestao.comum import tipo_anexo
@@ -300,15 +300,17 @@ def ler_notas(c: Contexto) -> None:
             )
             c.res.notas += 1
             md5_de = md5_dos_anexos(c.g.conn, item)
-            c.g.conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
+            guardar = []
             for seq, (ai, an) in enumerate(sorted(outros, key=lambda x: x[1]), 1):
                 m = desl.get(an)
                 if m is None or not m.stored or m.deslocamento is None:
                     c.res.avisos.append(f"Anexo de nota não guardado sem compressão, não importado: {an}")
                     continue
+                guardar.append((seq, ai, an, m, *c.hashes(ai)))
+            limpar_anexos_trocados(c.g.conn, item, {g[0]: (g[4], g[1].file_size) for g in guardar})
+            for seq, ai, an, m, sha_an, md5_an in guardar:
                 mime = mimetypes.guess_type(an)[0]
                 nome_an = PurePosixPath(an).name
-                sha_an, md5_an = c.hashes(ai)
                 c.g.anexo_no_zip(
                     item,
                     seq,
