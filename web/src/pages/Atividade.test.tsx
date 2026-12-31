@@ -188,3 +188,52 @@ describe("Atividade", () => {
     expect(await screen.findByText("Este caso não tem atividade do Google")).toBeTruthy();
   });
 });
+
+describe("Atividade: registro de link além da primeira página", () => {
+  /** 3 páginas de um registro cada (id 101, 102, 103); a busca devolve outros três, sem o aberto. */
+  function paginado(url: string) {
+    const pedidas: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string | URL | Request) => {
+        const [caminho, qs = ""] = String(u).split("?");
+        const p = new URLSearchParams(qs);
+        if (caminho === "/api/atividade") {
+          const pagina = Number(p.get("pagina") ?? 0);
+          const base = p.get("q") ? 201 : 101;
+          pedidas.push(`${p.get("q") ?? ""}:${pagina}`);
+          const itens = [registro(base + pagina, `Registro ${base + pagina}`, "Pesquisa", "2023-11-14")];
+          return resposta({ itens, total: 600, pagina, limite: 200, produtos: [], grupos: [], escondidos: 0, marcadores: [] });
+        }
+        if (caminho.startsWith("/api/audios/")) return resposta({ id: 103, texto: "", ts_utc: null, detalhes: {} });
+        return resposta({ marcadores: [], paleta: [] });
+      }),
+    );
+    render(
+      <Envoltorio url={url}>
+        <ToastProvider>
+          <Atividade />
+        </ToastProvider>
+      </Envoltorio>,
+    );
+    return pedidas;
+  }
+
+  it("carrega as páginas seguintes até achá-lo; a busca depois disso pede só a primeira", async () => {
+    const pedidas = paginado("/atividade?produto=Pesquisa&item=103");
+    expect((await screen.findAllByText("Registro 103")).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByPlaceholderText(/Buscar no texto/), { target: { value: "placa" } });
+    expect(await screen.findByText("Registro 201")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(pedidas).toEqual([":0", ":1", ":2", "placa:0"]);
+  });
+
+  it("registro aberto por clique e fora do resultado da busca não faz baixar tudo", async () => {
+    const pedidas = paginado("/atividade");
+    fireEvent.click(await screen.findByText("Registro 101"));
+    fireEvent.change(screen.getByPlaceholderText(/Buscar no texto/), { target: { value: "placa" } });
+    expect(await screen.findByText("Registro 201")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(pedidas).toEqual([":0", "placa:0"]);
+  });
+});
