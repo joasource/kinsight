@@ -94,7 +94,7 @@ def cabecalho_item(r: sqlite3.Row | dict, remetente: str | None, tz: str) -> str
     marcas = []
     if r["encaminhada"]:
         marcas.append("[encaminhada]")
-    if r["deleted"] or r["estado_origem"] in ("Deleted", "Trash", "Lixeira"):
+    if r["deleted"] or r["carved"] or r["estado_origem"] in ("Deleted", "Trash", "Lixeira"):
         marcas.append("[apagada, recuperada]")
     if r["resposta_id"]:
         marcas.append(f"[resposta a #{r['resposta_id']}]")

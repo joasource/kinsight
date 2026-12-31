@@ -230,7 +230,14 @@ def escrever_modulos(
     if quais:
         _etapa("Montando os grupos de rostos e de vozes")
         arquivos, carga, grupos_resumo = modulo_grupos.gerar(
-            conn, ids_itens, pasta, copias if modo != mp.NENHUMA else None, nomes_conversa, quais
+            conn,
+            ids_itens,
+            pasta,
+            copias if modo != mp.NENHUMA else None,
+            nomes_conversa,
+            quais,
+            parcial=parcial,
+            triagem=r.tem("triagem"),
         )
         principal = arquivos.pop("dados/biometria-grupos.js")
         for arq, dados in arquivos.items():

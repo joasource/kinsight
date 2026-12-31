@@ -41,8 +41,20 @@ def _so_o_pacote(conn: sqlite3.Connection, itens: list[int]) -> Iterator[None]:
     conn.execute("CREATE TEMP TABLE portatil_acervo (id INTEGER PRIMARY KEY)")
     try:
         conn.executemany("INSERT OR IGNORE INTO temp.portatil_acervo VALUES (?)", ((i,) for i in itens))
+        # Cópia cuja principal ficou fora do pacote (pacote de uma fonte só) passa a contar no lugar dela; havendo
+        # várias cópias da mesma principal, só a de menor id.
+        colunas = [r[1] for r in conn.execute("PRAGMA main.table_xinfo(audios)")]
+        dentro = "SELECT id FROM temp.portatil_acervo"
+        colunas = [
+            c
+            if c != "duplicata_de"
+            else f"CASE WHEN a.duplicata_de IN ({dentro}) THEN a.duplicata_de ELSE "
+            "(SELECT min(b.id) FROM main.audios b WHERE b.duplicata_de = a.duplicata_de AND b.id < a.id "
+            f"AND b.id IN ({dentro})) END AS duplicata_de"
+            for c in colunas
+        ]
         conn.execute(
-            "CREATE TEMP VIEW audios AS SELECT * FROM main.audios WHERE id IN (SELECT id FROM temp.portatil_acervo)"
+            f"CREATE TEMP VIEW audios AS SELECT {', '.join(colunas)} FROM main.audios a WHERE a.id IN ({dentro})"
         )
         yield
     finally:
@@ -61,6 +73,18 @@ def _todas(pagina: Callable[[int], dict]) -> list[dict]:
         n += 1
 
 
+def _sem_sha256(valor: object) -> None:
+    """Anula todo ``sha256`` da linha, inclusive o dos anexos aninhados."""
+    if isinstance(valor, dict):
+        if "sha256" in valor:
+            valor["sha256"] = None
+        for v in valor.values():
+            _sem_sha256(v)
+    elif isinstance(valor, list):
+        for v in valor:
+            _sem_sha256(v)
+
+
 def _limpar(linhas: list[dict], r: Recorte) -> list[dict]:
     """O que as camadas do recorte tiram de cada linha, seja qual for a página."""
     for x in linhas:
@@ -70,8 +94,8 @@ def _limpar(linhas: list[dict], r: Recorte) -> list[dict]:
             x["relevancia_ia"] = None
         if not r.tem("triagem"):
             x["relevancia"] = None
-        if "sha256" in x and not r.tem("hashes"):
-            x["sha256"] = None
+        if not r.tem("hashes"):
+            _sem_sha256(x)
         if not r.tem("origem"):
             if "origem" in x and isinstance(x["origem"], list):
                 x["origem"] = []

@@ -303,6 +303,8 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Pacote para outra IA: o resumo (fatos e dossiê) passa a obedecer ao mesmo recorte das conversas, e item recuperado do espaço livre do banco é tratado como apagado.
+- Caso portátil: vozes e rostos de grupos grandes não somem mais; num pacote parcial não vão as sugestões de identidade das vozes, calculadas sobre o caso inteiro; sem as camadas, não vão a relevância ajustada pelo analista nem o SHA-256 dos anexos de notas; no pacote de uma fonte, fotos e outros itens que também estão em outra fonte voltam a aparecer nas páginas de acervo.
 - Cálculo de hashes: arquivo cujo conteúdo não bate mais com o SHA-256 registrado não ganha MD5 (a tarefa termina como parcial e avisa); cancelar guarda o que já foi calculado; um arquivo que não abre não derruba os outros; a prévia não conta o mesmo arquivo duas vezes; reimportar sem calcular hashes não apaga o MD5 já gravado.
 - E-mail em HTML: uma marca antiga (`embed`, `frame`) não esconde mais o resto do e-mail; o endereço de um link aparece ao pousar o mouse mesmo quando o e-mail traz outro texto para ele; o tipo declarado de uma imagem do próprio e-mail não entra mais sem escape.
 - Filtro de hash: uma cópia vinda de outra fonte não é mais escondida quando só ela tem o hash procurado; hash gravado em minúsculas também é achado.

@@ -49,6 +49,7 @@ def test_item_leva_id_marcas_e_origem_da_extracao():
         "duracao": None,
         "encaminhada": 1,
         "deleted": 1,
+        "carved": 0,
         "estado_origem": None,
         "resposta_id": 3,
         "duplicata_de": 4,
@@ -80,7 +81,8 @@ def test_item_leva_id_marcas_e_origem_da_extracao():
 
 def test_conteudo_escolhido_limita_o_que_sai():
     r = {
-        "id": 1, "ts_utc": None, "ts_fonte": None, "tipo": "audio", "duracao": 5.0, "encaminhada": 0, "deleted": 0,
+        "id": 1, "ts_utc": None, "ts_fonte": None, "tipo": "audio", "duracao": 5.0, "encaminhada": 0,
+        "deleted": 0, "carved": 0,
         "estado_origem": None, "resposta_id": None, "duplicata_de": None, "detalhes": None,
         "status_transcricao": "ok", "transcricao": "fala do áudio", "transcricao_versao": "whisper:large-v3",
         "confianca": 0.8, "texto": None,
@@ -293,3 +295,23 @@ def test_limite_de_modelos(conn):
     with pytest.raises(ValueError, match="já tem"):
         md.salvar_modelo(conn, "um a mais", md.ParamsMarkdown())
     md.salvar_modelo(conn, "m0", md.ParamsMarkdown(tipos_item=["audio"]))  # trocar um existente é permitido
+
+
+def test_resumo_obedece_ao_recorte_do_pacote(ufdr_sintetizado, tmp_path):  # noqa: F811
+    conn, cc = ufdr_sintetizado
+    conn.execute("UPDATE fatos SET estado = 'confirmado' WHERE audio_id IN (2, 3)")
+    conn.execute("UPDATE audios SET deleted = 0, carved = 0, estado_origem = NULL")
+    conn.execute("UPDATE audios SET carved = 1 WHERE id = 3")
+    _, pasta = _gerar(conn, cc, tmp_path, apagados=False)
+    resumo = (pasta / "01-resumo.md").read_text(encoding="utf-8")
+    assert "#2)" in resumo and "#3)" not in resumo
+    assert "Dossiê não incluído" in resumo and "#3 " not in resumo
+    assert "**#3**" not in _texto(pasta)
+
+
+def test_item_recuperado_leva_a_marca_de_apagado(ufdr_sintetizado, tmp_path):  # noqa: F811
+    conn, cc = ufdr_sintetizado
+    conn.execute("UPDATE audios SET deleted = 0, estado_origem = NULL, carved = 1 WHERE id = 3")
+    _, pasta = _gerar(conn, cc, tmp_path)
+    cab = next(linha for linha in _texto(pasta).splitlines() if linha.startswith("- **#3**"))
+    assert "[apagada, recuperada]" in cab

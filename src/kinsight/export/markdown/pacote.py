@@ -299,7 +299,7 @@ def gerar(
     etapa("Escrevendo o índice e o resumo")
     resumo = {"dossies": 0, "fatos_confirmados": 0, "fatos_sugeridos": 0}
     if p.resumo_ia:
-        texto, resumo = resumo_mod.montar(conn, conversas)
+        texto, resumo = resumo_mod.montar(conn, conversas, p, tz)
         _escrever(pasta, "01-resumo.md", texto, arquivos)
     _escrever(pasta, "00-indice.md", _indice(cc, indice, p), arquivos)
     _escrever(pasta, "LEIAME.md", _LEIAME.format(caso=cc.nome, fuso=tz), arquivos)
