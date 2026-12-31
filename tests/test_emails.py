@@ -320,6 +320,21 @@ _HTML_HOSTIL = (
 )
 
 
+def test_higienizar_nao_esconde_texto_nem_o_endereco_do_link():
+    from kinsight.emails import original
+
+    # marca sem fechamento: sai só ela, o e-mail continua
+    for marca in ("embed", "frame"):
+        assert original.higienizar(f"<p>antes</p><{marca} src=x><p>depois</p>")[0] == "<p>antes</p><p>depois</p>"
+    # o title do remetente não toma o lugar do endereço
+    miolo = original.higienizar('<a title="banco.example" href="http://outro.example/x">entrar</a>')[0]
+    assert miolo == '<a title="http://outro.example/x">entrar</a>'
+    assert original.higienizar('<a title="nota">x</a>')[0] == '<a title="nota">x</a>'
+    # o tipo da imagem cid vem do cabeçalho da parte: entra escapado
+    miolo = original.higienizar('<img src="cid:a">', {"a": 'data:image/x"><b>;base64,AA'})[0]
+    assert miolo == '<img src="data:image/x&quot;&gt;&lt;b&gt;;base64,AA">'
+
+
 def test_higienizar_nao_deixa_nada_executar_nem_sair_pela_rede():
     from kinsight.emails import original
 

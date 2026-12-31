@@ -303,6 +303,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- E-mail em HTML: uma marca antiga (`embed`, `frame`) não esconde mais o resto do e-mail; o endereço de um link aparece ao pousar o mouse mesmo quando o e-mail traz outro texto para ele; o tipo declarado de uma imagem do próprio e-mail não entra mais sem escape.
 - Filtro de hash: uma cópia vinda de outra fonte não é mais escondida quando só ela tem o hash procurado; hash gravado em minúsculas também é achado.
 - No celular, o botão "Abrir o Explorador" da Análise perdia o primeiro filtro.
 - **Claude (MCP): muitas chamadas ao mesmo tempo entram em fila em vez de travar o servidor.** Rodam no máximo duas ferramentas por vez (`mcp.max_simultaneas` no `config.yaml`); as demais esperam e, passados 30 segundos (`mcp.espera_maxima_s`), recebem o erro **Servidor ocupado**, sem executar.
