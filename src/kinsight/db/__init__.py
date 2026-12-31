@@ -7,6 +7,7 @@ Há dois tipos de banco:
 
 from __future__ import annotations
 
+import fcntl
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -14,7 +15,7 @@ from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 49  # banco do caso
+SCHEMA_VERSION = 50  # banco do caso
 INSTANCIA_VERSION = 6  # banco da instância (v4: tokens do MCP; v5: controle de tokens; v6: cruzamento entre casos)
 _SCHEMA = Path(__file__).with_name("schema.sql")
 _INSTANCIA = Path(__file__).with_name("instancia.sql")
@@ -42,13 +43,38 @@ def _versao(conn: sqlite3.Connection, suportada: int) -> int:
     return version
 
 
+@contextmanager
+def _uma_migracao_por_vez(conn: sqlite3.Connection) -> Iterator[None]:
+    """Trava entre processos e threads para migrar um banco.
+
+    Logo depois de uma atualização, várias requisições (e a CLI) abrem o mesmo caso juntas; sem a trava cada uma via a
+    versão antiga e fazia a própria cópia de segurança, do tamanho do banco inteiro. A trava é na pasta, para não
+    deixar arquivo no caso nem interferir nas travas do SQLite sobre o banco."""
+    caminho = caminho_do_banco(conn)
+    if caminho is None:
+        yield
+        return
+    pasta = os.open(caminho.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(pasta, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(pasta)  # fechar solta a trava
+
+
 def init_db(conn: sqlite3.Connection) -> None:
     """Cria ou migra o esquema do banco de um caso (idempotente)."""
+    if _versao(conn, SCHEMA_VERSION) == SCHEMA_VERSION:
+        return  # já atualizado: não toma a trava de escrita (importações longas em andamento)
+    with _uma_migracao_por_vez(conn):
+        version = _versao(conn, SCHEMA_VERSION)  # quem esperou a trava encontra o banco já atualizado
+        if version != SCHEMA_VERSION:
+            _atualizar(conn, version)
+
+
+def _atualizar(conn: sqlite3.Connection, version: int) -> None:
     from kinsight.db.migracoes import migrar_caso
 
-    version = _versao(conn, SCHEMA_VERSION)
-    if version == SCHEMA_VERSION:
-        return  # já atualizado: não toma a trava de escrita (importações longas em andamento)
     if 0 < version < SCHEMA_VERSION:
         migrar_caso(conn, version)
     conn.executescript(_SCHEMA.read_text(encoding="utf-8"))

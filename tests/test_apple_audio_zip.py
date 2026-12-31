@@ -183,6 +183,7 @@ def test_central_conta_audio_no_zip(conn, tar_no_zip):
 def test_migracao_v35_acrescenta_contentor_em_audios(conn):
     conn.execute("DROP TRIGGER audios_fmt_au")  # v38: banco antigo não tinha
     conn.execute("DROP INDEX IF EXISTS ix_audios_contentor")
+    conn.execute("DROP INDEX ix_audios_contagens")  # v50
     for col in ("contentor_id", "contentor_offset", "contentor_tamanho"):
         conn.execute(f"ALTER TABLE audios DROP COLUMN {col}")
     conn.execute("PRAGMA user_version = 35")

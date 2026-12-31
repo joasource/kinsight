@@ -249,6 +249,8 @@ def test_migracao_v11_para_v12(conn):
     conn.execute("DROP INDEX ix_audios_tipo")
     conn.execute("DROP INDEX ix_audios_uid")
     conn.execute("DROP INDEX ux_audios_origem")
+    for indice in ("ix_audios_contagens", "ix_audios_com_midia", "ix_audios_compartilhado"):  # v50
+        conn.execute(f"DROP INDEX {indice}")
     for tabela, colunas in _COLUNAS_V12.items():
         for coluna, _tipo in colunas:
             conn.execute(f"ALTER TABLE {tabela} DROP COLUMN {coluna}")

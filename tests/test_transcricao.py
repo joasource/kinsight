@@ -198,6 +198,7 @@ def test_avaliacao_as_cegas(banco):
 def test_migracao_v6_para_v7(conn):
     from kinsight.db import init_db
 
+    conn.execute("DROP INDEX ix_audios_contagens")  # v50
     conn.execute("ALTER TABLE audios DROP COLUMN transcricao_versao")
     conn.execute("PRAGMA user_version = 6")
     conn.commit()
