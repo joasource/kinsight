@@ -653,8 +653,7 @@ def ler_fotos(
                 videos.clear()
                 videos.update(memoria[2])
                 gravacao._conversa = None
-                g._conversas.clear()
-                g._conta = None
+                g.esquecer_cache()
                 lidos.pop(nome, None)
                 feito += r["tamanho"] or 0
                 continue

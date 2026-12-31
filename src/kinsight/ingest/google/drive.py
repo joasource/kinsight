@@ -728,6 +728,7 @@ def ler_drive(
                 res.recusados.append(f"{nome}: {e}")
                 existentes = conhecidos
                 lidos.pop(nome, None)
+                g.esquecer_cache()
                 feito += r["tamanho"] or 0
                 continue
             feito += r["tamanho"] or 0

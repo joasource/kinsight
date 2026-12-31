@@ -54300,6 +54300,10 @@
             "title": "Caminhos Ajustados",
             "type": "integer"
           },
+          "caminhos_recusados": {
+            "title": "Caminhos Recusados",
+            "type": "integer"
+          },
           "caso": {
             "$ref": "#/components/schemas/CasoDoPacote"
           },
@@ -54404,6 +54408,7 @@
           "schema_origem",
           "arquivos",
           "caminhos_ajustados",
+          "caminhos_recusados",
           "arquivos_registrados",
           "localizados",
           "nao_localizados",

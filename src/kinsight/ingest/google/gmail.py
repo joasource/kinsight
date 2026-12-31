@@ -478,6 +478,7 @@ def ler_gmail(
         except leitura.ERROS as e:
             res.recusados.append(f"{nome}: {e}")
             existentes = conhecidos
+            g.esquecer_cache()
             feito += info.file_size
             continue
         feito += info.file_size

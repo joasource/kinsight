@@ -504,6 +504,7 @@ def ler_backup(
             except leitura.ERROS_NO_ZIP as e:
                 res.recusados.append(f"{nome}: {e}")
                 estado, existentes = guardado, copia
+                g.esquecer_cache()
                 feito += r["tamanho"] or 0
                 continue
             feito += r["tamanho"] or 0

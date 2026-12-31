@@ -303,6 +303,9 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Retorno do Google: depois de um zip recusado no meio da leitura, um e-mail, mensagem ou arquivo dos zips seguintes podia ser gravado na conversa de outra pessoa, ou a importação inteira falhar.
+- Retorno do Google: reler a Minha Atividade sem um dos zips já lidos não apaga mais as exclusões registradas; o que já havia fica e a tarefa avisa.
+- Importar pacote do caso: um pacote adulterado não consegue mais apontar um item para um arquivo de fora da pasta do caso.
 - Filtro por hash dentro do filtro combinado: a cópia de outra fonte que só ela tem o hash deixa de sumir do resultado.
 - Resposta a uma mensagem repetida em várias conversas (lista de transmissão) passa a apontar para a mensagem da própria conversa. Vale para as próximas importações; nas fontes já importadas, em Fontes › Respostas.
 - MCP: a lista de fotos de perfil também respeita o teto de texto por resposta (o mapa por número acompanha a página).

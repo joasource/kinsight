@@ -22338,6 +22338,8 @@ export interface components {
             ausentes_na_origem: number;
             /** Caminhos Ajustados */
             caminhos_ajustados: number;
+            /** Caminhos Recusados */
+            caminhos_recusados: number;
             caso: components["schemas"]["CasoDoPacote"];
             /** Gerado Em */
             gerado_em: string | null;

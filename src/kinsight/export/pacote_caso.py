@@ -682,6 +682,7 @@ def importar(
             if pasta_zips and meta.get("zips"):
                 etapa("Procurando os zips do retorno (Apple ou Google)")
                 alterados += _religar_zips(tmp, procurar_zips(pasta_zips, meta["zips"]))
+            anulados = _anular_de_fora(tmp, pasta)
             set_meta(tmp, "pasta_caso", str(pasta))
             # A pasta de saída escolhida era da instalação de origem (as saídas vieram para exports/), e a autorização
             # para o cruzamento entre casos valia lá.
@@ -726,6 +727,7 @@ def importar(
         "schema_origem": meta.get("schema"),
         "arquivos": len(somas),
         "caminhos_ajustados": alterados,
+        "caminhos_recusados": anulados,
         "arquivos_registrados": len(registrados),
         "localizados": localizados,
         "nao_localizados": len(registrados) - localizados,
@@ -768,6 +770,30 @@ def _religar_zips(conn: sqlite3.Connection, achados: dict[tuple[int, str], str])
     for fonte, pastas in por_fonte.items():
         mais_comum = max(sorted(set(pastas)), key=pastas.count)
         n += conn.execute("UPDATE fontes SET caminho = ? WHERE id = ?", (mais_comum, fonte)).rowcount
+    return n
+
+
+def _anular_de_fora(conn: sqlite3.Connection, pasta: Path) -> int:
+    """O banco do pacote é entrada não confiável: um caminho para fora da pasta do caso faria o servidor entregar
+    qualquer arquivo desta máquina. De fora só fica o arquivo cujo SHA-256 é o registrado no item (pacote sem os
+    externos, importado onde eles estão) ou o que não existe aqui (para localizar depois)."""
+    base = pasta.resolve()
+    tabs = _tabelas(conn)
+    n = 0
+    for t, c in ARQUIVOS:
+        if t not in tabs:
+            continue
+        linhas = conn.execute(f"SELECT rowid, {c}, sha256 FROM {t} WHERE {c} IS NOT NULL").fetchall()
+        for rowid, caminho, sha in linhas:
+            p = Path(caminho)
+            if _dentro(p.resolve(), base) or not p.is_file():
+                continue
+            if sha:
+                with open(p, "rb") as f:
+                    if hashlib.file_digest(f, "sha256").hexdigest() == sha.lower():
+                        continue
+            conn.execute(f"UPDATE {t} SET {c} = NULL WHERE rowid = ?", (rowid,))
+            n += 1
     return n
 
 
