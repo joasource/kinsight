@@ -153,6 +153,14 @@ CREATE INDEX IF NOT EXISTS ix_audios_tipo ON audios(tipo);
 CREATE INDEX IF NOT EXISTS ix_audios_uid ON audios(msg_uid);
 CREATE INDEX IF NOT EXISTS ix_audios_duplicata ON audios(duplicata_de) WHERE duplicata_de IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_audios_origem ON audios(fonte_id, origem_id) WHERE origem_id IS NOT NULL;
+-- v50: os contadores que abrem toda página (/api/meta) respondem só pelos índices, sem ler as linhas (que carregam o
+-- texto e a transcrição): num caso com centenas de milhares de itens, a primeira abertura levava dezenas de segundos.
+CREATE INDEX IF NOT EXISTS ix_audios_contagens ON audios(conta_id, fonte_id, duplicata_de, conversa_id, app, tipo,
+    status_transcricao, ts_local, deleted, carved, estado_origem, origem, transcricao_versao, arquivo_local,
+    contentor_id);
+CREATE INDEX IF NOT EXISTS ix_audios_com_midia ON audios(fonte_id, duplicata_de) WHERE midia IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_audios_compartilhado ON audios(fonte_id, duplicata_de)
+    WHERE coalesce(json_extract(detalhes, '$.drive.compartilhado'), 0);
 
 CREATE VIRTUAL TABLE IF NOT EXISTS audios_fts USING fts5(
     transcricao,
@@ -816,6 +824,8 @@ CREATE TABLE IF NOT EXISTS anexos (
 CREATE INDEX IF NOT EXISTS ix_anexos_sha ON anexos(sha256);
 CREATE INDEX IF NOT EXISTS ix_anexos_md5 ON anexos(md5) WHERE md5 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_anexos_contentor ON anexos(contentor_id);
+-- v50: "o item tem arquivo?" (mídia ausente) sem ler a linha do anexo
+CREATE INDEX IF NOT EXISTS ix_anexos_presenca ON anexos(audio_id, tipo, arquivo_local, contentor_id);
 -- v38: conteúdo que pode ter mudado é lido de novo (fmt volta a NULL). Só trocar o caminho (caso movido ou
 -- reapontado) não conta: o arquivo é o mesmo.
 CREATE TRIGGER IF NOT EXISTS anexos_fmt_au

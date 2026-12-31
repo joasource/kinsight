@@ -431,6 +431,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Banco de dados
 
+- **v49 → v50:** índices para os contadores que abrem toda página. A primeira abertura de um caso grande fica bem mais rápida; o banco cresce algumas dezenas de MB. O caso migra sozinho ao abrir, com cópia `caso.v49-<data>.bak` antes (reserve espaço livre do tamanho do banco).
 - **Instância, versão 6:** tabelas `cruz_ignorados` e `cruz_decisoes` (chaves ignoradas e decisões do cruzamento entre casos). O banco da instalação é migrado ao abrir, com cópia `instancia.v5-<data>.bak` antes.
 - **Versão 48:** tabela `cruz_chaves` (o índice de chaves do caso para o cruzamento entre casos). O caso é migrado ao abrir (cópia `caso.v47-<data>.bak` antes); a tabela nasce vazia até rodar a operação de indexação.
 - **Banco da instância v5**: os tokens ganham tipo, permissões, pausa e o final da chave, e há o registro do que cada um usou. Migra sozinho ao abrir, com cópia `instancia.v4-<data>.bak` antes; os tokens já criados continuam funcionando como antes.
@@ -452,6 +453,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Uma cópia de segurança só na migração:** quando várias telas abriam o mesmo caso logo depois de uma atualização, cada uma fazia a própria cópia do banco, ocupando várias vezes o espaço em disco.
 - **Caso portátil**: os vídeos voltam a tocar na Análise do pacote (ficava uma caixa preta no lugar do vídeo) e, aberto pelo servidor local (`servir.py`), dá para avançar e voltar o vídeo. O pacote precisa ser gerado de novo para levar a correção.
 - **Rostos: nome do documento.** O nome passa a ser lido em mais layouts (rótulo e nome em linhas separadas, maiúsculas e minúsculas, CNH, passaporte e linha de leitura automática), sem pegar os nomes da filiação, e também quando só a descrição da IA indicou o documento. As sugestões já existentes mostram o nome sem reagrupar; sem nome legível aparece **nome não lido**. Carteira de trabalho e identidades funcionais passam a gerar sugestão no próximo agrupamento.
 

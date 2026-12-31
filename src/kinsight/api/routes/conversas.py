@@ -99,26 +99,42 @@ def _por_grupo(conn, conta: str) -> dict[str, dict[str, int]]:
     return {k: _ordenar(v) for k, v in out.items()}
 
 
-def _contagens(conn) -> dict:
-    """A parte do /meta que só depende do banco do caso."""
-    # fontes: os aparelhos em que a conta aparece (para dizer de qual celular ela é quando o caso tem vários)
+def _contas_e_periodo(conn) -> tuple[list[dict], tuple[str | None, str | None]]:
+    """Contas (com itens e fontes) e o período do caso, de um agrupamento só, que sai inteiro de um índice."""
+    por_conta: dict[int | None, dict] = {}
+    de, ate = [], []
+    for conta_id, fonte_id, n, inicio, fim in conn.execute(
+        f"SELECT a.conta_id, a.fonte_id, coalesce(sum({principal()}), 0), min(substr(a.ts_local,1,10)), "
+        f"max(substr(a.ts_local,1,10)) FROM audios a WHERE {ativa()} GROUP BY 1, 2"
+    ):
+        conta = por_conta.setdefault(conta_id, {"n": 0, "fontes": set()})
+        conta["n"] += n
+        if fonte_id is not None:
+            conta["fontes"].add(fonte_id)
+        if inicio is not None:
+            de.append(inicio)
+            ate.append(fim)
+    # entram as contas com item em fonte ativa e as que não têm item nenhum
+    com_item = {r[0] for r in conn.execute("SELECT id FROM contas WHERE id IN (SELECT conta_id FROM audios)")}
     contas = [
         dict(r)
         | {
+            "n": por_conta.get(r["id"], {}).get("n", 0),
+            # fontes: os aparelhos em que a conta aparece (para dizer de qual celular ela é quando há vários)
+            "fontes": sorted(por_conta.get(r["id"], {}).get("fontes", ())),
             "telefone": format_phone(r["numero"]),
-            "fontes": sorted(int(x) for x in str(r["fontes"]).split(",")) if r["fontes"] else [],
         }
-        for r in conn.execute(f"""
-        SELECT ct.*, coalesce(sum(a.id IS NOT NULL AND {principal()}), 0) AS n,
-               group_concat(DISTINCT a.fonte_id) AS fontes
-        FROM contas ct LEFT JOIN audios a ON a.conta_id = ct.id AND {ativa()} GROUP BY ct.id
-        HAVING count(a.id) > 0 OR NOT EXISTS (SELECT 1 FROM audios x WHERE x.conta_id = ct.id) ORDER BY ct.id""")
+        for r in conn.execute("SELECT * FROM contas ORDER BY id")
+        if r["id"] in por_conta or r["id"] not in com_item
     ]
+    return contas, (min(de, default=None), max(ate, default=None))
+
+
+def _contagens(conn) -> dict:
+    """A parte do /meta que só depende do banco do caso."""
+    contas, periodo = _contas_e_periodo(conn)
     tags = [r[0] for r in conn.execute("SELECT DISTINCT tag FROM audio_tags ORDER BY tag")]
     # Só as fontes ativas: as que estão fora do caso não entram nos números nem nos filtros (vão em "fora").
-    periodo = conn.execute(
-        f"SELECT min(substr(ts_local,1,10)), max(substr(ts_local,1,10)) FROM audios a WHERE {ativa()}"
-    ).fetchone()
     nomes = fontes_ativas.rotulos(conn)
     todas = [
         dict(r) | {"rotulo_curto": nomes[r["id"]]["curto"], "rotulo_detalhe": nomes[r["id"]]["detalhe"]}
@@ -133,14 +149,18 @@ def _contagens(conn) -> dict:
         "apagados": "(a.deleted = 1 OR a.carved = 1)",
         "transcricoes_manuais": SQL_TRANSCRICAO_MANUAL,
         "so_miniatura": "a.estado_origem = 'so_miniatura'",
-        "arquivos_compartilhados": SQL_COMPARTILHADO,
+        "arquivos_compartilhados": None,
         "emails_gmail": "a.app = 'email' AND a.origem = 'google'",
         "atividades_google": "a.app = 'google_atividade'",
         "fotos_google": SQL_GOOGLE_FOTOS,
-        "com_midia": "midia IS NOT NULL",
+        "com_midia": None,
     }
-    colunas = ", ".join(f"count(CASE WHEN {w} THEN 1 END) AS {k}" for k, w in condicoes.items())
+    colunas = ", ".join(f"count(CASE WHEN {w} THEN 1 END) AS {k}" for k, w in condicoes.items() if w)
     n = dict(conn.execute(f"SELECT {colunas} FROM audios a WHERE {conta}").fetchone())
+    # à parte: cada uma tem o seu índice parcial, que só vale com a condição no WHERE
+    for k, w in (("arquivos_compartilhados", SQL_COMPARTILHADO), ("com_midia", "a.midia IS NOT NULL")):
+        n[k] = conn.execute(f"SELECT count(*) FROM audios a WHERE {w} AND {conta}").fetchone()[0]
+    n = {k: n[k] for k in condicoes}
     ausente = n.pop("midia_ausente")
     # As que só aparecem quando existem no caso
     opcionais = ("arquivos_compartilhados", "emails_gmail", "atividades_google", "fotos_google")

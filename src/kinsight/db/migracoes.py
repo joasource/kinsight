@@ -115,6 +115,8 @@ def migrar_caso(conn: sqlite3.Connection, versao: int) -> None:
     # v35→v36: audios.contentor_id/contentor_offset/contentor_tamanho.
     # v33→v34: tabela rede_intermediarios (schema.sql), decisão do analista sobre os intermediários da rede.
     # v48→v49: índices parciais ix_audios_md5 e ix_anexos_md5 (schema.sql), para busca rápida por MD5.
+    # v49→v50: índices ix_audios_contagens, ix_audios_com_midia, ix_audios_compartilhado e ix_anexos_presenca
+    # (schema.sql), os contadores do /api/meta lidos só pelos índices.
     # v2→v3 … v33→v34 só acrescentam tabelas e índices (schema.sql com IF NOT EXISTS) e colunas (v7, v11, v12,
     # v15, v17, v20, v21, v28, v30, v33): podem rodar com outra tarefa gravando no caso, sem o VACUUM, que exigiria
     # acesso exclusivo ao banco.
