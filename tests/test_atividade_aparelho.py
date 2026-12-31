@@ -118,3 +118,25 @@ def test_api(api, conn, tmp_path):
     assert e["total"] == 5 and len(e["eventos"]) == 2 and e["pagina"] == 0
     assert api.get("/api/atividade-aparelho", params={"de": "2024-05-07"}).json()["resumo"]["aberturas"] == 1
     assert api.get("/api/atividade-aparelho", params={"de": "ontem"}).status_code == 422
+
+
+def test_lacunas_por_aparelho(conn, tmp_path):
+    fid, _ = _importar(conn, tmp_path)
+    outra = conn.execute(
+        "INSERT INTO fontes(tipo, caminho, importado_em) VALUES ('ufdr', 'outra-sintetica', 'x')"
+    ).lastrowid
+    colunas = [r[1] for r in conn.execute("PRAGMA table_info(atividade_aparelho)") if r[1] not in ("id", "fonte_id")]
+    conn.execute(
+        f"INSERT INTO atividade_aparelho(fonte_id, {', '.join(colunas)}) "
+        f"SELECT ?, {', '.join(colunas)} FROM atividade_aparelho WHERE fonte_id = ?",
+        (outra, fid),
+    )
+    so_uma = aa.lacunas(conn, SP, fonte=fid)
+    juntas = aa.lacunas(conn, SP)
+    assert {g["fonte_id"] for g in juntas} == {fid, outra}
+    assert [g["horas"] for g in juntas if g["fonte_id"] == fid] == [g["horas"] for g in so_uma]
+
+
+def test_data_que_nao_existe_e_recusada(api):
+    for rota in ("/api/atividade-aparelho", "/api/atividade", "/api/fotos-acervo", "/api/calendario/eventos"):
+        assert api.get(rota, params={"de": "2024-02-31"}).status_code == 422, rota

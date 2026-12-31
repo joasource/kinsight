@@ -8,13 +8,11 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query
 
 from kinsight import atividade
-from kinsight.api.deps import CfgCaso, Conn, User
+from kinsight.api.deps import CfgCaso, Conn, Dia, User
 from kinsight.api.respostas import contrato
 from kinsight.api.respostas.acervo_atividade import LocalAtividade, PaginaAtividade
 
 router = APIRouter(prefix="/api/atividade", tags=["atividade"])
-
-Dia = Annotated[str | None, Query(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
 @router.get("", **contrato(PaginaAtividade))

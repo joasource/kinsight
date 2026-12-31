@@ -165,6 +165,16 @@ def lacunas(
     (se o aparelho estava ligado e conectado, o silêncio é do registro de uso). Mais longa primeiro,
     início desempata."""
     w, p = _onde(tz, **filtro)
+    if filtro.get("fonte") is None:
+        fontes = [r[0] for r in conn.execute(f"SELECT DISTINCT t.fonte_id {_DE}{w} ORDER BY t.fonte_id", p)]
+        if len(fontes) > 1:  # cada aparelho tem o seu silêncio: o uso de um não preenche a lacuna do outro
+            todas = [
+                g | {"fonte_id": f}
+                for f in fontes
+                for g in lacunas(conn, tz, minimo_h=minimo_h, limite=limite, **(filtro | {"fonte": f}))
+            ]
+            todas.sort(key=lambda g: (-g["horas"], g["inicio"], g["fonte_id"]))
+            return todas[:limite]
     base = f"SELECT t.ts_epoch {_DE}{w} AND t.ts_epoch IS NOT NULL AND "
     marcas = sorted(
         {r[0] for r in conn.execute(base + "t.tipo IN ('app', 'energia', 'notificacao', 'conexao', 'evento')", p)}

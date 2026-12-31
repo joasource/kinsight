@@ -122,7 +122,17 @@ export function Rede({ rede }: { rede: PainelAtividadeAparelho["rede"] }) {
   );
 }
 
-export function Lacunas({ lacunas, minimo, onMinimo }: { lacunas: PainelAtividadeAparelho["lacunas"]; minimo: string; onMinimo: (h: string) => void }) {
+export function Lacunas({
+  lacunas,
+  fontes,
+  minimo,
+  onMinimo,
+}: {
+  lacunas: PainelAtividadeAparelho["lacunas"];
+  fontes: PainelAtividadeAparelho["fontes"];
+  minimo: string;
+  onMinimo: (h: string) => void;
+}) {
   const horas = (h: number) => (h >= 48 ? `${Math.floor(h / 24)} dias ${Math.round(h % 24)} h` : `${h.toLocaleString("pt-BR")} h`);
   return (
     <div>
@@ -142,8 +152,15 @@ export function Lacunas({ lacunas, minimo, onMinimo }: { lacunas: PainelAtividad
       ) : (
         <ul className="mt-3 space-y-2">
           {lacunas.slice(0, 12).map((g) => (
-            <li key={g.inicio} className="rounded-lg border border-border p-2.5 text-sm">
-              <div className="font-medium">{horas(g.horas)}</div>
+            <li key={`${g.fonte_id}:${g.inicio}`} className="rounded-lg border border-border p-2.5 text-sm">
+              <div className="font-medium">
+                {horas(g.horas)}
+                {g.fonte_id != null && (
+                  <span className="ml-2 text-xs font-normal text-muted">
+                    #{g.fonte_id} {fontes.find((f) => f.id === g.fonte_id)?.nome}
+                  </span>
+                )}
+              </div>
               <div className="text-muted">
                 {dataHora(g.inicio)} → {dataHora(g.fim)}
               </div>

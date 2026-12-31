@@ -16107,6 +16107,8 @@ export interface components {
             apos_desligamento: boolean;
             /** Fim */
             fim: string;
+            /** Fonte Id */
+            fonte_id?: number | null;
             /** Horas */
             horas: number;
             /** Inicio */

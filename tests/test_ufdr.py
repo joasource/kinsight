@@ -12,7 +12,9 @@ import pytest
 from kinsight import tarefas
 from kinsight.casos import abrir_caso, ler_config
 from kinsight.db import SCHEMA_VERSION, now_iso
+from kinsight.ingest.ufdr import Arquivo
 from kinsight.ingest.ufdr_ingestao import ingerir_ufdr, resumo_ufdr, tipo_anexo
+from kinsight.ingest.ufdr_ingestao.tars import copiar_do_zip
 from tests.ufdr_sintetico import (
     AUDIO_1,
     CONTATO,
@@ -742,3 +744,14 @@ def test_operacao_completar_respostas(cfg, inst, caso, tmp_path):
         assert conn.execute("SELECT count(*) FROM auditoria WHERE acao = 'respostas_completar'").fetchone()[0] == 1
     finally:
         conn.close()
+
+
+def test_caminho_que_sai_da_pasta_nao_e_gravado(tmp_path):
+    zp = tmp_path / "x.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("../fora.txt", b"conteudo sintetico")
+    pasta = tmp_path / "midias"
+    a = Arquivo("1", "fora.txt", "../fora.txt", None, None, None, False, None)
+    with zipfile.ZipFile(zp) as z:
+        assert copiar_do_zip(z, a, pasta) == (None, None)
+    assert not (tmp_path / "fora.txt").exists()

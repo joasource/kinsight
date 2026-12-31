@@ -33639,6 +33639,17 @@
             "title": "Fim",
             "type": "string"
           },
+          "fonte_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte Id"
+          },
           "horas": {
             "title": "Horas",
             "type": "number"

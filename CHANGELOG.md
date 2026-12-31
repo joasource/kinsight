@@ -303,6 +303,8 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Importação de UFDR: um relatório forjado não consegue mais gravar arquivo fora da pasta do caso.
+- Atividade do aparelho: com mais de um aparelho, as lacunas sem uso são calculadas por aparelho (o uso de um escondia o silêncio do outro); data que não existe no filtro é recusada em vez de dar erro interno.
 - Claude (MCP): o item pedido em `ler_item` não é mais cortado em silêncio (os vizinhos é que ficam de fora, com aviso), o teto de texto vale também nas listas e no primeiro item da conversa, e a auditoria registra só o que saiu, além das chamadas que falharam. Trecho lido da mídia por OCR ou IA vem marcado.
 - Claude (MCP): caso sem autorização não tem mais o banco atualizado por uma consulta recusada; a busca de pessoas só casa nome e número confirmados.
 - Cruzamento entre casos: registrar uma decisão não trava o banco geral enquanto espera um caso ocupado.

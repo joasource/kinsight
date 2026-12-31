@@ -191,7 +191,7 @@ export default function AtividadeAparelho() {
               </section>
               <section className="card space-y-1 p-4">
                 <h2 className="text-base font-semibold">Lacunas</h2>
-                <Lacunas lacunas={p.lacunas} minimo={a.lacuna} onMinimo={(h) => ir({ lacuna: h || null })} />
+                <Lacunas lacunas={p.lacunas} fontes={p.fontes} minimo={a.lacuna} onMinimo={(h) => ir({ lacuna: h || null })} />
               </section>
             </div>
           </>
