@@ -63,6 +63,13 @@ export function useAtividade() {
     placeholderData: keepPreviousData, // o resumo por produto não some enquanto o filtro novo carrega
   });
   const itens = useMemo<RegistroAtividade[]>(() => lista.data?.pages.flatMap((p) => p.itens) ?? [], [lista.data]);
+  // item de um link que não está nas páginas já carregadas: carrega as seguintes até achá-lo (com teto)
+  const falta = item != null && !itens.some((r) => r.id === item);
+  const { hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } = lista;
+  const paginas = lista.data?.pages.length ?? 0;
+  useEffect(() => {
+    if (falta && hasNextPage && !isFetching && !isFetchNextPageError && paginas < 50) void fetchNextPage();
+  }, [falta, hasNextPage, isFetching, isFetchNextPageError, paginas, fetchNextPage]);
   const primeira = lista.data?.pages[0];
   const marcacao = useAlvoDeMarcador(item, [produto, grupo, de, ate, q, lugares, todos], "Abra um registro ou selecione registros");
   return {

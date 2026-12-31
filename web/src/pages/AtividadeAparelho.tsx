@@ -141,6 +141,8 @@ export default function AtividadeAparelho() {
               <div className="mt-3" role="list">
                 {lista.isLoading ? (
                   <Carregando />
+                ) : lista.isError && !eventos.length ? (
+                  <Erro erro={lista.error} />
                 ) : eventos.length === 0 ? (
                   <Vazio titulo={filtrado ? "Nada com esses filtros" : "Sem eventos"} />
                 ) : (

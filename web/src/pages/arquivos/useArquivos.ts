@@ -1,8 +1,9 @@
 // O que as duas telas de Arquivos (PC e celular) fazem igual: o estado na URL (raiz, pasta, arquivo aberto, busca, ordem),
 // as raízes, a pasta em páginas e a seleção que as teclas de marcador alcançam. Abrir pasta e arquivo EMPILHA no histórico
 // (o botão Voltar volta de pasta em pasta); só a busca digitada e os acertos automáticos substituem.
+import { useBuscaNaUrl } from "@/lib/acervoUrl";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { AudioItem, LocalArquivos, PastaArquivos, RaizArquivos } from "@/api/types";
@@ -25,7 +26,6 @@ export function useArquivos() {
   const itemParam = Number.parseInt(params.get("item") ?? "", 10);
   const item = Number.isFinite(itemParam) ? itemParam : null;
   const conversa = params.get("conversa");
-  const [texto, setTexto] = useState(q);
 
   const ir = useCallback(
     (novo: Record<string, string | null>, substituir = false) =>
@@ -42,10 +42,8 @@ export function useArquivos() {
       ),
     [setParams],
   );
-  useEffect(() => {
-    const t = setTimeout(() => texto !== q && ir({ q: texto || null }, true), 300);
-    return () => clearTimeout(t);
-  }, [texto, q, ir]);
+
+  const [texto, setTexto] = useBuscaNaUrl(q, ir);
 
   const raizes = useQuery({ queryKey: ["marcadores", "arquivos", "raizes"], queryFn: () => api.get<{ raizes: RaizArquivos[] }>("/arquivos/raizes") });
   // link de conversa de acervo (ou só de item): o servidor diz a raiz e a pasta

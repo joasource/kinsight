@@ -1,3 +1,4 @@
+import { invalidarTudo } from "@/lib/invalidar";
 import { ConfirmarAcao, useAcaoAdmin } from "@/components/AdminAcoes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleUserRound, Eye, EyeOff, FolderOpen, Reply, Users } from "lucide-react";
@@ -238,7 +239,7 @@ export function NoCaso({ fonte, onClose }: { fonte: Fonte; onClose: () => void }
     mutationFn: () => api.put<ResultadoNoCaso>(`/fontes/${fonte.id}/no-caso`, { ativa: voltar }),
     onSuccess: (r) => {
       setFeito(r);
-      qc.invalidateQueries(); // contagens, conversas, painel, filtros: tudo muda
+      invalidarTudo(qc); // contagens, conversas, painel, filtros: tudo muda
     },
     onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),
   });

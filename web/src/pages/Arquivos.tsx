@@ -1,9 +1,10 @@
+import { ApiError } from "@/api/client";
 import { ExternalLink, FolderOpen, Menu, Search, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { MenuMarcadores } from "@/components/AcoesLote";
 import { useAplicarMarcadores } from "@/components/Marcadores";
-import { Carregando, Vazio } from "@/components/ui";
+import { Carregando, Erro, Vazio } from "@/components/ui";
 import { nomeFonte, useFontes } from "@/lib/fontes";
 import { usePC } from "@/lib/celular";
 import { num, tamanho, TIPO_ITEM } from "@/lib/format";
@@ -54,7 +55,7 @@ export default function Arquivos() {
   const busca = !!q;
   const abrirPasta = useCallback((c: string) => ir({ caminho: c || null, item: null, q: null }), [ir]);
   const tirar = (ids: number[], nome: string) => aplicar(ids, [nome], true);
-  const proxima = useCallback(() => pasta.hasNextPage && !pasta.isFetchingNextPage && void pasta.fetchNextPage(), [pasta]);
+  const proxima = useCallback(() => pasta.hasNextPage && !pasta.isFetchingNextPage && !pasta.isFetchNextPageError && void pasta.fetchNextPage(), [pasta]);
   const ancora = useMemo(() => ({ id: null as number | null }), []);
 
   const alternar = (id: number) =>
@@ -95,7 +96,11 @@ export default function Arquivos() {
 
   const arvore = <Arvore raizes={lista} raiz={raiz} caminho={caminho} onIr={escolherRaiz} />;
   const pronto = item != null && itensJanela.some((x) => x.id === item);
-  const erroPasta = pasta.isError && !pasta.isLoading;
+  // Falha só de uma página seguinte não apaga o que já foi listado.
+  const erroPasta = pasta.isError && !pasta.data;
+  // "?item=" de arquivo que não existe (ou erro ao localizar) não é uma pasta vazia.
+  const falha = raizes.error ?? (!raiz ? local.error : null) ?? (erroPasta ? pasta.error : null);
+  const naoAchou = falha instanceof ApiError && falha.status === 404;
 
   return (
     <div className="flex h-full" data-testid={pc ? "arquivos-pc" : "arquivos-celular"}>
@@ -177,12 +182,14 @@ export default function Arquivos() {
           {pc && linhas.length > 0 && <Cabecalho ordem={ordem} onOrdem={(o) => ir({ ordem: o === "nome" ? null : o }, true)} busca={busca} />}
           {raizes.isLoading || pasta.isLoading || local.isLoading ? (
             <Carregando />
-          ) : lista.length === 0 ? (
+          ) : falha && !naoAchou ? (
+            <Erro erro={falha} />
+          ) : !naoAchou && lista.length === 0 ? (
             <Vazio titulo="Este caso não tem arquivos de Drive, backup ou aparelho">
               Entram pela importação do retorno do Google (Drive e backup do Google One), da Apple (iCloud Drive e backup) ou dos arquivos do aparelho no UFDR.
             </Vazio>
-          ) : erroPasta ? (
-            <Vazio titulo="Pasta não encontrada">
+          ) : naoAchou ? (
+            <Vazio titulo={erroPasta ? "Pasta não encontrada" : "Arquivo não encontrado"}>
               Ela pode ter saído do recorte (fonte deixada fora do caso).{" "}
               <Link className="text-accent hover:underline" to="/arquivos">
                 Voltar às raízes

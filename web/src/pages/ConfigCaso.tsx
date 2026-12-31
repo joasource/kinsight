@@ -1,3 +1,4 @@
+import { invalidarTudo } from "@/lib/invalidar";
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cpu, Download, Gauge, FileText, Scale, FolderOutput, Plus, RefreshCw, Save, Share2, ShieldAlert, Sparkles, Trash2, TriangleAlert } from "lucide-react";
@@ -59,7 +60,7 @@ export default function ConfigCaso() {
       // Fuso novo: a lista de casos traz o fuso de exibição; o resto é refeito para sair já nele.
       const fusoMudou = r.config.timezone !== data?.config.timezone;
       recarregar().then(() => {
-        if (fusoMudou) qc.invalidateQueries();
+        if (fusoMudou) invalidarTudo(qc);
       });
     },
     onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),

@@ -1,3 +1,4 @@
+import { AUDITADAS } from "@/lib/invalidar";
 import clsx from "clsx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, CheckCircle2, CircleDashed, Clock, LoaderCircle, TriangleAlert, XCircle } from "lucide-react";
@@ -16,10 +17,6 @@ export const ESTADO: Record<EstadoTarefa, { rotulo: string; cor: string; icone: 
   cancelada: { rotulo: "Cancelada", cor: "text-warn", icone: Ban },
   interrompida: { rotulo: "Interrompida", cor: "text-danger", icone: TriangleAlert },
 };
-
-// Cada consulta destas grava auditoria nos casos: o fim de uma tarefa não as repete (o cruzamento entre casos se
-// refaz sozinho quando o índice de um caso muda, pela chave da consulta).
-const AUDITADAS = ["entre-casos-cruzar", "entre-casos-chave", "entre-casos-mensagens", "entre-casos-mensagens-itens"];
 
 export const ativa = (t: Pick<Tarefa, "estado">) => t.estado === "fila" || t.estado === "executando";
 

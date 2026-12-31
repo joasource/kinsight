@@ -1,5 +1,6 @@
 // Consultas PIX: importação cumulativa de CSVs, resumo por número e histórico da chave.
 
+import { invalidarTudo } from "@/lib/invalidar";
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, FileUp, History, Landmark, TriangleAlert, UserCheck, X } from "lucide-react";
@@ -37,7 +38,7 @@ export function ImportarPix({ onFechar }: { onFechar: () => void }) {
   const m = useMutation({
     mutationFn: (f: File) => api.enviar<{ repetido: boolean; importacao: PixImportacao }>("/pix/importar", f, { arquivo: f.name }),
     onSuccess: (r) => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       toast(r.repetido ? `Este arquivo já foi importado em ${dataHora(r.importacao.importado_em)}.` : "Consulta PIX importada.");
     },
     onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),
@@ -182,7 +183,7 @@ export function useDesfazerTitular() {
   return useMutation({
     mutationFn: (numero: string) => api.delete(`/pix/numero/${numero}/titular`),
     onSuccess: () => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       toast("Escolha desfeita; volta a valer o titular atual da chave.");
     },
     onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),
@@ -221,7 +222,7 @@ export function EscolherTitular({ p, cpfInicial, onFechar }: { p: Participante; 
   const m = useMutation({
     mutationFn: () => api.put<PixEscolha>(`/pix/numero/${p.numero}/titular`, { cpf_cnpj: atual, nome: nome.trim() || null, observacao: obs.trim() || null }),
     onSuccess: () => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       toast("Titular escolhido e confirmado em Pessoas.");
       onFechar();
     },
@@ -478,7 +479,7 @@ export function UsarPix({ ps, onFechar }: { ps: Participante[]; onFechar: () => 
   const m = useMutation({
     mutationFn: () => api.post<{ rotulados: number; titulares_confirmados: number; ignorados: string[] }>("/pix/usar", { numeros: [...marcados] }),
     onSuccess: (r) => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       toast(
         `${num(r.rotulados)} número(s) rotulado(s), ${num(r.titulares_confirmados)} titular(es) confirmado(s) em Pessoas` +
           (r.ignorados.length ? ` · ${r.ignorados.length} ignorado(s)` : "") +

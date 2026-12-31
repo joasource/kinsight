@@ -2,10 +2,10 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { ChevronLeft, ChevronRight, Mail, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import type { FiosEmail } from "@/api/types";
 import AudioDrawer from "@/components/AudioDrawer";
-import { Carregando, Vazio } from "@/components/ui";
+import { Carregando, Erro, Vazio } from "@/components/ui";
 import { emCampo } from "@/lib/atalhos";
 import { emPacote } from "@/lib/pacote";
 import { usePC } from "@/lib/celular";
@@ -164,6 +164,8 @@ function EmailsPC() {
             />
             {lista.isLoading ? (
               <Carregando />
+            ) : lista.isError && !lista.data ? (
+              <Erro erro={lista.error} />
             ) : itens.length === 0 ? (
               <Vazio titulo={filtrado ? "Nenhum e-mail com esse filtro" : "Este caso não tem e-mails"}>
                 {filtrado ? "Tire a busca ou escolha outra caixa." : "Os e-mails entram pela importação do retorno do Google ou da Apple."}
@@ -217,6 +219,8 @@ function EmailsPC() {
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               {fio.isLoading ? (
                 <Carregando />
+              ) : fio.isError && !(fio.error instanceof ApiError && fio.error.status === 404) ? (
+                <Erro erro={fio.error} />
               ) : fio.data ? (
                 <Fio key={fio.data.fio} fio={fio.data} foco={foco} onFoco={setFoco} podeEditar={podeEditar} onTirar={tirar} onItem={setItem} corpoHtml />
               ) : (

@@ -2,11 +2,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Mail, Menu, Search, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 import type { FiosEmail } from "@/api/types";
 import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
-import { Carregando, Vazio } from "@/components/ui";
+import { Carregando, Erro, Vazio } from "@/components/ui";
 import { emPacote } from "@/lib/pacote";
 import { num } from "@/lib/format";
 import { VoltarCelular } from "@/lib/celular";
@@ -87,7 +87,7 @@ export default function EmailsCelular() {
       if (itens[j]) mudar({ fio: itens[j].fio });
     }
   };
-  const proxima = useCallback(() => lista.hasNextPage && !lista.isFetchingNextPage && void lista.fetchNextPage(), [lista]);
+  const proxima = useCallback(() => lista.hasNextPage && !lista.isFetchingNextPage && !lista.isFetchNextPageError && void lista.fetchNextPage(), [lista]);
 
   const nomeCaixa = caixa ? caixa.slice(caixa.indexOf(":") + 1) : "Todos os e-mails";
   return (
@@ -167,6 +167,8 @@ export default function EmailsCelular() {
         </div>
         {lista.isLoading ? (
           <Carregando />
+        ) : lista.isError && !itens.length ? (
+          <Erro erro={lista.error} />
         ) : itens.length === 0 ? (
           <Vazio titulo={q || caixa ? "Nenhum e-mail com esse filtro" : "Este caso não tem e-mails"}>
             {q || caixa ? "Tire a busca ou escolha outra caixa." : "Os e-mails entram pela importação do retorno do Google ou da Apple."}
@@ -206,6 +208,8 @@ export default function EmailsCelular() {
           </div>
         ) : fio.isLoading ? (
           <Carregando />
+        ) : fio.isError && !(fio.error instanceof ApiError && fio.error.status === 404) ? (
+          <Erro erro={fio.error} />
         ) : fio.data ? (
           <Fio key={fio.data.fio} fio={fio.data} foco={foco} onFoco={setFoco} podeEditar={podeEditar} onTirar={tirar} onItem={setItem} />
         ) : (

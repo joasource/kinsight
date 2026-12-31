@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
-import { Carregando, Vazio } from "@/components/ui";
+import { Carregando, Erro, Vazio } from "@/components/ui";
 import { usePC } from "@/lib/celular";
 import { nomeFonte, useFontes } from "@/lib/fontes";
 import { num } from "@/lib/format";
@@ -53,7 +53,7 @@ export default function Fotos() {
   const filtrado = !!(origem || conta || album || tipo || de || ate || gps || lugar || apagadas || f.q);
   const vazio = !filtros.isLoading && (fil?.total ?? 0) === 0;
   const aberta = item != null ? fotos.find((x) => x.id === item) : undefined;
-  const proxima = useCallback(() => lista.hasNextPage && !lista.isFetchingNextPage && void lista.fetchNextPage(), [lista]);
+  const proxima = useCallback(() => lista.hasNextPage && !lista.isFetchingNextPage && !lista.isFetchNextPageError && void lista.fetchNextPage(), [lista]);
   // a foto sem arquivo no caso não tem o que ampliar: abre a gaveta de informações do item
   const noVisualizador = item != null && (aberta ? aberta.anexo_id != null : true);
 
@@ -202,6 +202,8 @@ export default function Fotos() {
   const corpo =
     lista.isLoading || f.local.isLoading ? (
       <Carregando />
+    ) : lista.isError && !fotos.length ? (
+      <Erro erro={lista.error} />
     ) : fotos.length === 0 ? (
       <Vazio titulo="Nenhuma foto com esse filtro">Tire a busca, as datas ou os filtros.</Vazio>
     ) : (
@@ -228,7 +230,9 @@ export default function Fotos() {
   const pronto = noVisualizador && f.itensJanela.some((x) => x.id === item);
   return (
     <div className="flex h-full flex-col" data-testid={pc ? "fotos-pc" : "fotos-celular"}>
-      {vazio ? (
+      {filtros.isError && !fil ? (
+        <Erro erro={filtros.error} />
+      ) : vazio ? (
         <Vazio titulo="Este caso não tem fotos da nuvem">Entram pela importação do retorno da Apple (fototeca do iCloud) e do Google (Google Fotos).</Vazio>
       ) : (
         <>

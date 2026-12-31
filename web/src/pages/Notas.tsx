@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/client";
 import clsx from "clsx";
 import { ChevronLeft, Paperclip, Search, X } from "lucide-react";
 import { useState } from "react";
@@ -5,7 +6,7 @@ import { Link } from "react-router-dom";
 import AudioDrawer from "@/components/AudioDrawer";
 import { MenuMarcadores } from "@/components/AcoesLote";
 import { ChipsMarcadores, useAplicarMarcadores } from "@/components/Marcadores";
-import { Carregando, RelBadge, Vazio } from "@/components/ui";
+import { Carregando, Erro, RelBadge, Vazio } from "@/components/ui";
 import { SeloOrigem } from "@/pages/emails/Lista";
 import { usePC } from "@/lib/celular";
 import { dataCurta, num } from "@/lib/format";
@@ -71,7 +72,7 @@ export default function Notas() {
   const { aplicar } = useAplicarMarcadores();
   const [info, setInfo] = useState(false);
   const cs = contas.data?.contas ?? [];
-  const vazio = !contas.isLoading && cs.length === 0;
+  const vazio = contas.isSuccess && cs.length === 0;
   const clique = (n: Resumo, e: React.MouseEvent) => {
     if ((e.ctrlKey || e.metaKey || (!pc && sel.size > 0)) && podeEditar) alternar(n.id);
     else ir({ item: String(n.id) });
@@ -124,6 +125,8 @@ export default function Notas() {
       <div className="min-h-0 flex-1 overflow-y-auto" role="listbox" aria-label="Notas">
         {lista.isLoading ? (
           <Carregando />
+        ) : (lista.isError || contas.isError) && !itens.length ? (
+          <Erro erro={lista.error ?? contas.error} />
         ) : itens.length === 0 ? (
           <Vazio titulo="Nenhuma nota com esse filtro">Tire a busca ou troque a conta.</Vazio>
         ) : (
@@ -170,7 +173,9 @@ export default function Notas() {
         )}
         {nota.isLoading ? (
           <Carregando />
-        ) : nota.isError || !nota.data ? (
+        ) : nota.isError && !(nota.error instanceof ApiError && nota.error.status === 404) ? (
+          <Erro erro={nota.error} />
+        ) : !nota.data ? (
           <Vazio titulo="Nota não encontrada">
             Ela pode ter saído do recorte (fonte deixada fora do caso).{" "}
             <Link className="text-accent hover:underline" to="/notas">

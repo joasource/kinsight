@@ -1,5 +1,6 @@
 // Administração → Operações (registro do modo administrador, desfazer, lixeira, pendências) e Backups.
 
+import { invalidarTudo } from "@/lib/invalidar";
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArchiveRestore, ChevronDown, ChevronRight, FolderInput, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -135,7 +136,7 @@ export function OperacoesTab() {
     queryKey: ["operacoes", escopo, filtro],
     queryFn: () => api.get<Operacao[]>(`${base}/operacoes`, { lixeira: filtro === "lixeira" }),
   });
-  const atualizar = () => qc.invalidateQueries(); // desfazer pode ter mudado qualquer dado do caso
+  const atualizar = () => invalidarTudo(qc); // desfazer pode ter mudado qualquer dado do caso
   const pedir = (a: typeof acao) => (ativo ? setAcao(a) : pedirAtivacao());
 
   return (
@@ -515,7 +516,7 @@ export function BackupsTab() {
             const r = await executar((forcar) => api.post(`/admin/backups/${encodeURIComponent(arq)}/restaurar`, { ...o, forcar }));
             if (r) {
               toast("Backup restaurado.");
-              qc.invalidateQueries();
+              invalidarTudo(qc);
             }
           }}
         />

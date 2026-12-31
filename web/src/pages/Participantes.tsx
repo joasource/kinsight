@@ -1,3 +1,4 @@
+import { invalidarTudo } from "@/lib/invalidar";
 import { AdminParticipante } from "@/components/AdminAcoes";
 import { useModoAdmin } from "@/components/ModoAdmin";
 import clsx from "clsx";
@@ -29,7 +30,7 @@ function EditarRotulo({ p }: { p: Participante }) {
   const m = useMutation({
     mutationFn: (rotulo: string | null) => api.patch(`/participantes/${p.numero}`, { rotulo }),
     onSuccess: () => {
-      qc.invalidateQueries();
+      invalidarTudo(qc);
       setEd(false);
       toast("Rótulo salvo.");
     },

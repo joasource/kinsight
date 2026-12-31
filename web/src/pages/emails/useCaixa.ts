@@ -1,7 +1,8 @@
 // O que as duas telas de e-mail (PC e celular) fazem igual: os filtros na URL, a busca com pausa, as caixas, o fio aberto,
 // a seleção e as marcas. Cada uma monta a sua lista (páginas no PC, rolagem contínua no celular).
+import { useBuscaNaUrl } from "@/lib/acervoUrl";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/api/client";
 import type { CaixasEmail, FioAbertoEmail, FiosEmail, Tarefa } from "@/api/types";
@@ -24,7 +25,6 @@ export function useCaixaDeEmails() {
   const caixa = params.get("caixa") ?? "";
   const conta = params.get("conta") ?? "";
   const aberto = params.get("fio");
-  const [texto, setTexto] = useState(q);
   const ancora = useRef<string | null>(null);
   const [foco, setFoco] = useEstadoQueReinicia<number | null>(aberto, () => null);
   const [item, setItem] = useState<number | null>(null);
@@ -44,10 +44,9 @@ export function useCaixaDeEmails() {
       ),
     [setParams],
   );
-  useEffect(() => {
-    const t = setTimeout(() => texto !== q && mudar({ q: texto || null, pagina: null }), 300);
-    return () => clearTimeout(t);
-  }, [texto, q, mudar]);
+
+  const irDaBusca = useCallback((novo: Record<string, string | null>) => mudar({ ...novo, pagina: null }), [mudar]);
+  const [texto, setTexto] = useBuscaNaUrl(q, irDaBusca);
 
   const recorte = { conta: conta || undefined };
   const caixas = useQuery({ queryKey: ["marcadores", "emails", "caixas", conta], queryFn: () => api.get<CaixasEmail>("/emails/caixas", recorte) });
