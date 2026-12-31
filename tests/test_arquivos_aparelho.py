@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from kinsight.ingest.arquivos_aparelho import pasta_do_usuario, tipo_do_arquivo
 from kinsight.ingest.ufdr_ingestao import ingerir_ufdr, resumo_ufdr
 from kinsight.rede import rede
 from kinsight.tarefas.base import operacao
+from tests import ufdr_sintetico as sintetico
 from tests.test_relatorio import _texto_docx
 from tests.ufdr_sintetico import SOLTO_IMG, SOLTOS, SOLTOS_DENTRO, gerar_ufdr
 
@@ -174,6 +176,50 @@ def test_reimportar_nao_duplica(conn, tmp_path):
     _importar(conn, ufdr, tmp_path / "m", arquivos=True, fonte_id=fid)
     assert conn.execute("SELECT count(*) FROM audios").fetchone()[0] == n
     assert conn.execute("SELECT count(*) FROM conversas WHERE tipo = 'arquivos'").fetchone()[0] == 6
+
+
+def _sem_hash(monkeypatch, soltos: list) -> None:
+    """Arquivos soltos sem SHA-256 no relatório (os anexos das mensagens seguem com o deles)."""
+    original = sintetico.arquivo_xml
+    ids = {x[0] for x in soltos}
+
+    def sem(fid, *args):
+        xml = original(fid, *args)
+        return re.sub(r'<item name="SHA256">.*?</item>', "", xml) if fid in ids else xml
+
+    monkeypatch.setattr(sintetico, "arquivo_xml", sem)
+    monkeypatch.setattr(sintetico, "SOLTOS", soltos)
+
+
+def _copia_da_primeira(mesmo_membro: bool) -> list:
+    """O ``s-sent`` com o conteúdo do ``s-wa``, no mesmo membro do ZIP ou num membro próprio."""
+    wa, sent = sintetico.SOLTOS[0], sintetico.SOLTOS[1]
+    copia = (sent[0], sent[1], wa[2] if mesmo_membro else sent[2], wa[3], sent[4], sent[5] and not mesmo_membro)
+    return [wa, copia, *sintetico.SOLTOS[2:]]
+
+
+def _locais(conn) -> dict[str, str]:
+    return {r[0]: r[1] for r in conn.execute("SELECT origem_id, arquivo_local FROM audios WHERE app = 'aparelho'")}
+
+
+@pytest.mark.parametrize("mesmo_membro", [True, False])
+def test_copia_sem_hash_nao_apaga_arquivo_de_item(conn, tmp_path, monkeypatch, mesmo_membro):
+    _sem_hash(monkeypatch, _copia_da_primeira(mesmo_membro))
+    _, res = _importar(conn, gerar_ufdr(tmp_path / "u", soltos=True), tmp_path / "m", arquivos=True)
+    locais = _locais(conn)
+    assert "s-sent" not in locais and res.arquivos_aparelho["fora"]["cópia de outro arquivo incluído (mesmo conteúdo)"]
+    assert all(Path(x).is_file() for x in locais.values())
+    if not mesmo_membro:  # a cópia descartada não fica sobrando na pasta do caso
+        assert not list((tmp_path / "m").rglob("IMG-20240301-WA0010.jpg"))
+
+
+def test_reimportar_mantem_as_duas_copias_que_ja_eram_item(conn, tmp_path, monkeypatch):
+    fid, _ = _importar(conn, gerar_ufdr(tmp_path / "u", soltos=True), tmp_path / "m", arquivos=True)
+    assert "s-sent" in _locais(conn)
+    _sem_hash(monkeypatch, _copia_da_primeira(False))
+    _importar(conn, gerar_ufdr(tmp_path / "u2", soltos=True), tmp_path / "m", arquivos=True, fonte_id=fid)
+    locais = _locais(conn)
+    assert "s-sent" in locais and all(Path(x).is_file() for x in locais.values())
 
 
 def test_previa_conta_o_teto(conn, tmp_path):

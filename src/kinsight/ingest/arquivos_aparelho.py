@@ -338,12 +338,25 @@ def gravar(
             (fonte_id, APP),
         )
     }
+    # A repetida só é descartada (e a cópia apagada) se não for item de antes e se nada mais usa aquele caminho:
+    # dois registros sem hash podem apontar o mesmo membro, e versões anteriores gravaram as duas cópias como item.
+    ja_item = {
+        r[0] for r in conn.execute("SELECT origem_id FROM audios WHERE fonte_id = ? AND app = ?", (fonte_id, APP))
+    }
+    em_uso = {
+        r[0]
+        for r in conn.execute(
+            "SELECT arquivo_local FROM audios WHERE arquivo_local IS NOT NULL "
+            "UNION SELECT arquivo_local FROM anexos WHERE arquivo_local IS NOT NULL"
+        )
+    }
     for n, (a, pasta, tipo) in enumerate(lista, 1):
         sem_hash = a.sha256 is None
         if sem_hash:
             local, ok = copiar(zf, a, pasta_midia)
-            if a.sha256 and a.sha256 in shas:
-                Path(local).unlink(missing_ok=True) if local else None
+            if a.sha256 and a.sha256 in shas and a.id not in ja_item:
+                if local and local not in em_uso:
+                    Path(local).unlink(missing_ok=True)
                 motivo = "cópia de outro arquivo incluído (mesmo conteúdo)"
                 res.fora[motivo] = res.fora.get(motivo, 0) + 1
                 continue
@@ -368,6 +381,8 @@ def gravar(
             ).fetchone()[0]
         if not sem_hash:
             local, ok = copiar(zf, a, pasta_midia)
+        if local:
+            em_uso.add(local)
         res.copiados += local is not None
         res.hash_divergente += ok == 0
         res.apagados += a.apagado
