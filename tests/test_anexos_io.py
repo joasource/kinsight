@@ -137,6 +137,7 @@ def test_anexo_sem_arquivo(base):
 @pytest.mark.parametrize("carimbo", [32, 33])  # 33 = carimbado por uma versão em desenvolvimento sem as colunas
 def test_migracao_v32_acrescenta_contentor(conn, carimbo):
     conn.execute("DROP TRIGGER anexos_fmt_au")  # v38: banco antigo não tinha
+    conn.execute("DROP INDEX ix_anexos_presenca")  # v50
     for col in ("contentor_id", "contentor_offset", "contentor_tamanho"):
         if col == "contentor_id":
             conn.execute("DROP INDEX ix_anexos_contentor")
