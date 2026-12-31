@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from kinsight.api.respostas.operacoes import google as resp
 from kinsight.tarefas.base import Contexto, Operacao
 from kinsight.tarefas.base import registrar as registrar_operacao
-from kinsight.tarefas.operacoes.google.leitura import _ler_dados
+from kinsight.tarefas.operacoes.google.leitura import _ler_dados, _recusados
 from kinsight.tarefas.operacoes.importacao import _cruzar_fontes
 
 
@@ -61,14 +61,7 @@ class LerDadosGoogle(Operacao):
             raise ValueError("O caso não tem fonte do retorno do Google. Importe o retorno primeiro.")
 
     def parcial(self, resultado: dict) -> str | None:
-        n = sum(
-            len(f["dados"]["recusados"])
-            + sum(
-                len((f["dados"].get(k) or {}).get("recusados") or [])
-                for k in ("gmail", "drive", "backup", "atividade", "fotos")
-            )
-            for f in resultado["fontes"]
-        )
+        n = len(_recusados(resultado["fontes"]))
         return f"{n} arquivos não puderam ser lidos: veja o registro da tarefa." if n else None
 
     def executar(self, ctx: Contexto, p: ParamsDadosGoogle) -> dict:

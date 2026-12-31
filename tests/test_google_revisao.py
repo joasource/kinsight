@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from kinsight import tarefas
+from kinsight.ingest import remover_fonte
 from kinsight.ingest.google import inventario
 from kinsight.ingest.google.hashes_pdf import interpretar, interpretar_carta
 from tests import google_sintetico as s
@@ -70,3 +71,50 @@ def test_reler_a_atividade_sem_um_zip_ja_lido_mantem_as_exclusoes(cfg, inst, cas
     (tmp_path / "g" / "Valores de Hash 108000000.pdf").write_text(s.texto_pdf(novo), encoding="utf-8")
     t = _rodar(cfg, inst, caso, conn, pasta=str(tmp_path / "g"))
     assert _atividade(conn)[0]["exclusoes"] == antes[0]["exclusoes"], (t["estado"], t["erro"])
+
+
+def test_linha_so_de_digitos_no_meio_da_pagina_e_pedaco_do_hash():
+    sha = "a" * 60 + "123" + "b" * 65
+    linhas = [f"preambulo x.zip:SHA512-{'0' * 128}y.zip:", f"SHA512-{sha[:60]}", "123", sha[63:], "7"]
+    texto = "\n".join(linhas) + f"\n\fz.zip:SHA512-{'1' * 128}\n2\n"
+    r = interpretar(texto)
+    assert (r.de("y.zip"), r.de("z.zip"), r.ilegiveis) == (sha, "1" * 128, 0)
+
+
+def _wa_com_md5_ilegivel() -> dict:
+    wa = f"wa_{s.FONE_WA}"
+    membros = s._wa(wa, "Media_WhatsApp Images_IMG-20240312-WA0001.jpg", b"foto um" * 50)
+    ficha = next(x for x in membros if x.endswith(".json"))
+    membros[ficha] = json.dumps(json.loads(membros[ficha]) | {"md5": "###invalido"}).encode()
+    return membros | s._wa("sig_5527999990000", "mensagens.bin", b"outro aplicativo")
+
+
+def test_backup_md5_ilegivel_nao_sai_como_conferido_e_pasta_desconhecida_e_avisada(cfg, inst, caso, conn, tmp_path):
+    internos = s.internos_dados() | {f"{PRE}.DriveMobileBackups.Backup_001.zip": s.zip_bytes(_wa_com_md5_ilegivel())}
+    s.gerar_dados(tmp_path / "g", internos)
+    t = _rodar(cfg, inst, caso, conn, pasta=str(tmp_path / "g"))
+    detalhes = [json.loads(r[0]) for r in conn.execute("SELECT detalhes FROM audios WHERE app = 'whatsapp'")]
+    assert detalhes and not any(d["backup_google"].get("md5_conferido") for d in detalhes)
+    assert "sig_5527999990000" in json.dumps(t["resultado"], ensure_ascii=False)
+
+
+def test_importacao_com_zip_recusado_na_leitura_sai_parcial(cfg, inst, caso, conn, tmp_path):
+    drive = bytearray(s.zip_bytes(s.membros_drive()))
+    drive[drive.rfind(b"PK\x01\x02") + 16] ^= 0xFF
+    s.gerar_dados(tmp_path / "g", s.internos_dados() | {f"{PRE}.Drive.Drive_001.zip": bytes(drive)})
+    t = _rodar(cfg, inst, caso, conn, pasta=str(tmp_path / "g"))
+    assert t["estado"] == "parcial", t["mensagem"]
+
+
+def test_remover_outra_fonte_nao_zera_a_conta_dos_acessos(cfg, inst, caso, conn, tmp_path):
+    s.gerar_dados(tmp_path / "g", s.internos_dados())
+    _rodar(cfg, inst, caso, conn, pasta=str(tmp_path / "g"))
+    sql = "SELECT count(*), count(conta_id) FROM acessos_conta"
+    antes = tuple(conn.execute(sql).fetchone())
+    assert antes[1]
+    outra = conn.execute(
+        "INSERT INTO fontes(tipo, caminho, importado_em) VALUES ('ufdr', '/x', '2026-01-01T00:00:00Z')"
+    ).lastrowid
+    conn.commit()
+    remover_fonte(conn, outra)
+    assert tuple(conn.execute(sql).fetchone()) == antes

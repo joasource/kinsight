@@ -191,3 +191,20 @@ def _ler_dados(
         ctx.log(a, "aviso")
     ctx.log(f"Fonte #{fonte_id}: {r['aparelhos']} aparelhos, {r['acessos']} acessos, {r['eventos']} eventos da agenda")
     return r
+
+
+def _recusados(fontes: list[dict]) -> list[str]:
+    """O que a leitura dos dados não conseguiu abrir, de todas as fontes."""
+    return [
+        x
+        for f in fontes
+        for d in [f["dados"]]
+        for x in [
+            *d["recusados"],
+            *(
+                x
+                for k in ("gmail", "drive", "backup", "atividade", "fotos")
+                for x in (d.get(k) or {}).get("recusados") or []
+            ),
+        ]
+    ]

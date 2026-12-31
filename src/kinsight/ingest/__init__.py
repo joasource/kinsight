@@ -131,6 +131,7 @@ def remover_fonte(conn: sqlite3.Connection, fonte_id: int) -> int:
         conn.execute(
             "DELETE FROM contas WHERE id NOT IN (SELECT DISTINCT conta_id FROM audios "
             "WHERE conta_id IS NOT NULL) AND id NOT IN (SELECT DISTINCT conta_id FROM conversas "
+            "WHERE conta_id IS NOT NULL) AND id NOT IN (SELECT DISTINCT conta_id FROM acessos_conta "
             "WHERE conta_id IS NOT NULL)"
         )
         conn.execute(

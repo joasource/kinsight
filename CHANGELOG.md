@@ -303,6 +303,9 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Retorno do Google: a importação em que algum zip não pôde ser lido sai como parcial, e não como concluída.
+- Retorno do Google: MD5 que não dá para ler no backup deixa de aparecer como conferido; pasta do backup que o kinsight não reconhece é avisada; arquivos do Drive sem ficha com o mesmo nome são todos contados.
+- Retorno do Google: remover outra fonte não tira mais a conta dos acessos; abrir o mesmo anexo várias vezes ao mesmo tempo, sem o índice, não falha mais; um número sozinho no meio do hash no PDF não é mais tratado como número de página.
 - Retorno do Google: depois de um zip recusado no meio da leitura, um e-mail, mensagem ou arquivo dos zips seguintes podia ser gravado na conversa de outra pessoa, ou a importação inteira falhar.
 - Retorno do Google: reler a Minha Atividade sem um dos zips já lidos não apaga mais as exclusões registradas; o que já havia fica e a tarefa avisa.
 - Importar pacote do caso: um pacote adulterado não consegue mais apontar um item para um arquivo de fora da pasta do caso.

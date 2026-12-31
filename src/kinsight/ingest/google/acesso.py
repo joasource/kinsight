@@ -34,7 +34,7 @@ _MAGICA = b"KGIX1\n"
 _PONTO = struct.Struct("<QQBI")  # saída, entrada, bits, tamanho da janela
 
 
-class FluxoCorrompido(Exception):
+class FluxoCorrompido(zlib.error):  # quem lê em lote já trata zlib.error
     """O membro comprimido não infla, ou o que saiu não confere (tamanho ou CRC-32)."""
 
 
@@ -221,7 +221,8 @@ def gravar_indice(caminho: Path, ix: Indice) -> None:
     for saida, entrada, bits, janela in ix.pontos:
         corpo += [_PONTO.pack(saida, entrada, bits, len(janela)), janela]
     dados = b"".join(corpo)
-    tmp = caminho.with_suffix(".tmp")
+    # Um temporário por gravação: várias leituras podem refazer o mesmo índice ao mesmo tempo.
+    tmp = caminho.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")
     tmp.write_bytes(dados + hashlib.sha256(dados).digest())
     os.replace(tmp, caminho)
 

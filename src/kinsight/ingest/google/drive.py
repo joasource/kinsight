@@ -401,6 +401,7 @@ class _Interno:
     def classificar(self) -> dict[str, str]:
         """Separa versões e miniaturas; devolve nome (ID) → membro dos que sobram sem ficha (imagens embutidas)."""
         soltos: dict[str, str] = {}
+        self.sem_ficha: list[str] = []
         for nome in sorted(self.membros):
             if nome in self.fichas:
                 continue
@@ -410,6 +411,7 @@ class _Interno:
                 self.miniaturas.setdefault(atual, []).append(nome)
             else:
                 soltos[nome.rsplit("/", 1)[-1]] = nome
+                self.sem_ficha.append(nome)
         return soltos
 
     def gravar(self) -> None:
@@ -420,7 +422,7 @@ class _Interno:
                 self._arquivo(membro, soltos, usados)
             else:
                 self._guardar_pasta(membro)
-        sobras = [m for n, m in soltos.items() if n not in usados]
+        sobras = [m for m in self.sem_ficha if m.rsplit("/", 1)[-1] not in usados]
         if sobras:
             self.cont["sem_ficha"] += len(sobras)
             self.res.avisos.append(f"{self.nome}: {len(sobras)} arquivos sem ficha, não importados")

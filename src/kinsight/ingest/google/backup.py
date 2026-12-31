@@ -150,6 +150,7 @@ class _Interno:
     def ler(self, res: ResultadoBackup, existentes: dict, tick: Callable[[int], None]) -> None:
         infos = {i.filename: i for i in self.z.infolist() if not i.is_dir()}
         arquivos = []
+        desconhecidas: Counter = Counter()
         for nome, info in sorted(infos.items(), key=lambda kv: kv[1].header_offset):
             partes = nome.split("/")
             if len(partes) < 3 or partes[0] != _RAIZ:
@@ -163,6 +164,12 @@ class _Interno:
                     self.estado["cifrados"][f"{pasta}/{base}"] = _cifrado(base)
                 else:
                     arquivos.append((pasta, base, nome, info))
+            elif not pasta.startswith(("wa_", "g1_")):
+                desconhecidas[pasta] += 1
+        res.avisos += [
+            f"{self.nome}: pasta {pasta} do backup não é reconhecida ({n} arquivos não importados)"
+            for pasta, n in sorted(desconhecidas.items())
+        ]
         metas = {}
         for _pasta, _base, nome, _info in arquivos:
             if meta := infos.get(nome + _META):
@@ -276,7 +283,7 @@ class _Interno:
             "ultima_atualizacao": atualizado,
             "versao_do_backup": meta.get("backup_version"),
             "md5": md5,
-            "md5_conferido": True if meta.get("md5") else None,
+            "md5_conferido": True if _md5_b64(meta.get("md5")) else None,
         }
         aproximada = {
             "data_no_nome": _SO_O_DIA,
@@ -332,7 +339,7 @@ class _Interno:
         if fone:
             res.midias += 1
             self.cont["midias"] += 1
-            self.cont["md5_conferidos"] += bool(meta.get("md5"))
+            self.cont["md5_conferidos"] += bool(_md5_b64(meta.get("md5")))
         else:
             res.avulsos += 1
             self.cont["avulsos"] += 1

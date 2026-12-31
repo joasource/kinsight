@@ -30,7 +30,7 @@ from kinsight.tarefas.operacoes.google.comum import (
     _tipo_contagem,
     retornos_indicios,
 )
-from kinsight.tarefas.operacoes.google.leitura import _ler_dados, _passada
+from kinsight.tarefas.operacoes.google.leitura import _ler_dados, _passada, _recusados
 from kinsight.tarefas.operacoes.importacao import _cruzar_fontes
 
 
@@ -167,7 +167,7 @@ class ImportarGoogle(Operacao):
         }
 
     def parcial(self, resultado: dict) -> str | None:
-        n = len(resultado["divergentes"]) + len(resultado["ilegiveis"])
+        n = len(resultado["divergentes"]) + len(resultado["ilegiveis"]) + len(_recusados(resultado["fontes"]))
         return f"{n} arquivos divergentes ou ilegíveis: veja o registro da tarefa." if n else None
 
     def executar(self, ctx: Contexto, p: ParamsGoogle) -> dict:
