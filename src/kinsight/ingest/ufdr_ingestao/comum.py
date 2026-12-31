@@ -132,9 +132,12 @@ def _segundos(duracao: Any) -> int | None:
 
 
 # O item citado pela resposta. O mesmo msg_uid pode estar em várias conversas (lista de transmissão): vale o da própria
-# conversa e, sem ele, o primeiro gravado (resposta a um status, por exemplo).
+# conversa e, sem ele, o primeiro gravado (resposta a um status, por exemplo). A conversa da resposta fica no WHERE:
+# nem todo SQLite a enxerga no ORDER BY da subconsulta. O + em fonte_id deixa a busca no índice do msg_uid.
+_ALVO = (
+    "(SELECT r.id FROM audios r WHERE +r.fonte_id = audios.fonte_id "
+    "AND coalesce(r.app, '') = coalesce(audios.app, '') AND r.msg_uid = audios.resposta_uid"
+)
 SQL_ALVO_RESPOSTA = (
-    "(SELECT r.id FROM audios r WHERE r.fonte_id = audios.fonte_id "
-    "AND coalesce(r.app, '') = coalesce(audios.app, '') AND r.msg_uid = audios.resposta_uid "
-    "ORDER BY r.conversa_id IS audios.conversa_id DESC, r.id LIMIT 1)"
+    f"coalesce({_ALVO} AND r.conversa_id IS audios.conversa_id ORDER BY r.id LIMIT 1), {_ALVO} ORDER BY r.id LIMIT 1))"
 )
