@@ -88,7 +88,7 @@ class _Rede:
         votos: dict[int, Counter] = defaultdict(Counter)
         for x in self.conn.execute(
             f"""SELECT a.conversa_id, a.conta_id, a.remetente, coalesce(a.app, c.app) AS app, count(*) AS n
-                FROM audios a JOIN conversas c ON c.id = a.conversa_id
+                FROM audios a NOT INDEXED JOIN conversas c ON c.id = a.conversa_id
                 WHERE c.tipo = 'individual' AND c.numero IS NULL AND a.remetente IS NOT NULL
                   AND coalesce(a.de_titular, 0) = 0 AND {ativa()}
                 GROUP BY 1, 2, 3, 4"""
@@ -171,6 +171,26 @@ class _Ocorrencia:
     de: str
     recebeu: frozenset[str]  # quem recebeu (no grupo: o titular do aparelho, que é quem a fonte mostra)
     destino: str  # para onde foi (o interlocutor ou o grupo)
+
+
+def _chave_previa(it: sqlite3.Row) -> str | None:
+    """A chave do conteúdo barata: o arquivo, ou o começo (até ``MIN_TEXTO_REPASSE`` caracteres) do texto normalizado.
+    None quando a chave completa (``_chave_conteudo``) também é None. Um começo menor que o limite é o texto inteiro;
+    só quem divide o começo com outro item precisa do texto inteiro normalizado."""
+    if it["tipo"] == "figurinha":
+        return None
+    if it["sha256"] and (it["n_ocorrencias"] or 0) > 1:
+        return f"h:{it['sha256']}"
+    bruto = (it["texto"] or "") if it["tipo"] == "texto" else ""
+    minimo = MIN_TEXTO_ENCAMINHADO if it["encaminhada"] else MIN_TEXTO_REPASSE
+    if len(bruto) * (1 if bruto.isascii() else 3) < min(minimo, MIN_TEXTO_REPASSE):
+        return None
+    t = " ".join(bruto[:200].casefold().split())
+    if len(t) < MIN_TEXTO_REPASSE and len(bruto) > 200:  # muito espaço no começo: os 200 não bastaram
+        t = " ".join(bruto.casefold().split())
+    if len(t) >= MIN_TEXTO_REPASSE or (it["encaminhada"] and len(t) >= MIN_TEXTO_ENCAMINHADO):
+        return f"x:{t[:MIN_TEXTO_REPASSE]}"
+    return None
 
 
 def _chave_conteudo(it: sqlite3.Row) -> str | None:

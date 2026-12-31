@@ -10,7 +10,7 @@ import uuid
 
 from kinsight.casos import Caso, CasoErro
 from kinsight.db import audit, connect
-from kinsight.rede.montagem import impressao_atual, reancorar
+from kinsight.rede.montagem import gravar_mantendo_rede
 
 
 class AuditoriaErro(CasoErro):
@@ -24,9 +24,8 @@ def no_caso(caso: Caso, usuario: str, acao: str, detalhes: dict, ip: str | None 
     try:
         conn = connect(caso.db_path)
         try:
-            antes = impressao_atual(conn)
-            audit(conn, usuario, acao, caso.slug, json.dumps(detalhes, ensure_ascii=False), ip)
-            reancorar(conn, antes)
+            texto = json.dumps(detalhes, ensure_ascii=False)
+            gravar_mantendo_rede(conn, lambda: audit(conn, usuario, acao, caso.slug, texto, ip))
         finally:
             conn.close()
     except sqlite3.OperationalError as e:

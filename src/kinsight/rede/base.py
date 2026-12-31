@@ -7,6 +7,7 @@ import sqlite3
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Literal
 
 from kinsight.ingest.paths import format_phone
@@ -57,6 +58,7 @@ _RE_MARCACAO = re.compile(r"@(\d{10,15})\b")
 TITULAR_DA_CONTA = "titular da conta"  # como a IA se refere ao titular nas menções e nos fatos
 # Até tantos nós com a betweenness exata; acima, estimada por amostra (fica rápida em casos grandes).
 LIMITE_INTERMEDIACAO_EXATA = 1500
+AMOSTRA_INTERMEDIACAO = 300  # acima do limite, caminhos mais curtos a partir destes nós (sorteio de semente fixa)
 CAMADAS_COMUNIDADE = ("direta", "grupo", "resposta", "membro")  # só o que se observa de conversa
 MIN_COMUNIDADE = 3
 # Estabilidade das comunidades: o Louvain tem aleatoriedade, e quem fica na fronteira entre dois blocos muda de lado
@@ -100,6 +102,7 @@ def _exibir_conta(numero: str) -> str:
 # ─── Identidade ──────────────────────────────────────────────────────────────
 
 
+@lru_cache(maxsize=65536)  # os mesmos números em centenas de milhares de itens
 def digitos_tel(valor: str | None) -> str | None:
     """Os dígitos de um telefone como vem nas fontes (JID, ``tel:``, discado), com DDI 55 nos brasileiros sem ele;
     None se não for telefone. Tira o prefixo de discagem das ligações (``0`` + operadora + DDD, ou ``0`` + DDD)."""
@@ -116,6 +119,7 @@ def digitos_tel(valor: str | None) -> str | None:
     return d if chave_telefone(d) else None
 
 
+@lru_cache(maxsize=65536)
 def chave_tel(valor: str | None) -> str | None:
     """Chave de comparação (``chave_telefone``) de um telefone como vem nas fontes, ou None se não for telefone."""
     return chave_telefone(d) if (d := digitos_tel(valor)) else None
@@ -159,6 +163,8 @@ class Identidades:
     alias: dict[str, str] = field(default_factory=dict)  # nó de uma conta juntada → ``a:<fonte>``
     separado: dict[int, str] = field(default_factory=dict)  # conta → nó do titular sem juntar
     contas_fonte: dict[int, dict[int, int]] = field(default_factory=dict)  # fonte → conta → itens
+    # (valor, app) → nó; só depois de carregado, quando telefones e contas juntadas não mudam mais
+    _memo: dict[tuple[str | None, str | None], str | None] | None = field(default=None, repr=False)
 
     @classmethod
     def carregar(
@@ -231,6 +237,15 @@ class Identidades:
 
     def no(self, valor: str | None, app: str | None = None) -> str | None:
         """Nó de um identificador de pessoa (remetente, número da conversa, JID individual) no aplicativo."""
+        if self._memo is None:
+            return self._calcular_no(valor, app)
+        try:
+            return self._memo[valor, app]
+        except KeyError:
+            r = self._memo[valor, app] = self._calcular_no(valor, app)
+            return r
+
+    def _calcular_no(self, valor: str | None, app: str | None) -> str | None:
         v = (valor or "").strip()
         if (app is None or app in APPS_TELEFONE or v.startswith("tel:") or v.endswith(_SUFIXOS_TEL)) and (
             k := chave_tel(v)

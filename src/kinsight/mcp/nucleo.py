@@ -19,7 +19,7 @@ from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, abrir_caso_le
 from kinsight.config import Config
 from kinsight.db import audit, connect
 from kinsight.mcp.barreira import Recusa, conferir_envio_externo, liberado
-from kinsight.rede.montagem import impressao_atual, reancorar
+from kinsight.rede.montagem import gravar_mantendo_rede
 
 LIMITE_IDS_AUDITADOS = 500
 
@@ -204,11 +204,11 @@ class SessaoCaso:
                 # chamada que falhou também fica registrada; a falha do registro não pode esconder o erro original
                 with contextlib.suppress(sqlite3.Error):
                     detalhes = self.ctx.detalhes(parametros=self.params, erro=tipo.__name__)
-                    antes = impressao_atual(self.conn)
-                    audit(self.conn, self.ctx.quem, "mcp_erro", self.slug, detalhes, self.ctx.ip)
-                    reancorar(self.conn, antes)
+                    gravar_mantendo_rede(
+                        self.conn,
+                        lambda: audit(self.conn, self.ctx.quem, "mcp_erro", self.slug, detalhes, self.ctx.ip),
+                    )
             if tipo is None:
-                antes = impressao_atual(self.conn)
                 detalhes = {
                     "parametros": self.params,
                     "itens": self._ids[:LIMITE_IDS_AUDITADOS],
@@ -218,16 +218,12 @@ class SessaoCaso:
                 }
                 if self._bytes_imagem is not None:
                     detalhes["bytes_imagem"] = self._bytes_imagem
-                audit(
-                    self.conn,
-                    self.ctx.quem,
-                    f"mcp_{self.ferramenta}",
-                    self.slug,
-                    self.ctx.detalhes(**detalhes),
-                    self.ctx.ip,
-                )
+                texto = self.ctx.detalhes(**detalhes)
                 # a auditoria muda o banco sem mudar a rede: sem isto toda chamada remontava a rede (dezenas de s)
-                reancorar(self.conn, antes)
+                gravar_mantendo_rede(
+                    self.conn,
+                    lambda: audit(self.conn, self.ctx.quem, f"mcp_{self.ferramenta}", self.slug, texto, self.ctx.ip),
+                )
                 registrar_uso(self.ctx.inst, self.ctx.token["id"], self.slug, self.ferramenta, len(self._ids))
         finally:
             if self.conn is not None:

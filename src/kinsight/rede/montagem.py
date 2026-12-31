@@ -5,11 +5,11 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
-from collections import OrderedDict, defaultdict
-from collections.abc import Iterable, Mapping
+from collections import Counter, OrderedDict, defaultdict
+from collections.abc import Callable, Iterable, Mapping
 
 from kinsight.query import Filtros, ativa
-from kinsight.rede.base import Escolha, Identidades, escolha_contas
+from kinsight.rede.base import MIN_TEXTO_REPASSE, Escolha, Identidades, escolha_contas
 from kinsight.rede.camadas import (
     _agenda,
     _citacoes,
@@ -24,7 +24,7 @@ from kinsight.rede.camadas import (
     _repasses,
     _respostas,
 )
-from kinsight.rede.modelo import SQL_ITENS, _chave_conteudo, _contraparte, _Ocorrencia, _Rede, _remetente
+from kinsight.rede.modelo import SQL_ITENS, _chave_conteudo, _chave_previa, _contraparte, _Ocorrencia, _Rede, _remetente
 
 # Rede montada por recorte, reaproveitada entre cliques (cada gaveta montava tudo de novo: 0,4–1,1 s). Vale só enquanto
 # o banco não muda: a chave leva a impressão dos arquivos dele (ver ``_impressao``).
@@ -106,35 +106,33 @@ def _montar(
         return r
 
 
-def impressao_atual(conn: sqlite3.Connection) -> tuple | None:
-    """A impressão do banco agora, para quem vai gravar e quer manter a rede do cache (ver ``reancorar``)."""
-    return None if conn.in_transaction else _impressao(conn)
-
-
-def reancorar(conn: sqlite3.Connection, antes: tuple | None) -> bool:
-    """Depois de UMA gravação da própria conexão (a auditoria do MCP), passa para a impressão nova as redes do cache
-    que valiam em ``antes``, porque a rede não lê o que foi gravado. Só quando a versão dos dados subiu exatamente
-    uma vez em um único arquivo: se outra conexão confirmou algo no meio, a subida é maior e o cache não é tocado
-    (a rede é montada de novo, como sempre). Devolve se reancorou."""
-    if antes is None or conn.in_transaction:
+def gravar_mantendo_rede(conn: sqlite3.Connection, gravar: Callable[[], None]) -> bool:
+    """Faz UMA gravação que a rede não lê (a auditoria do MCP) e passa para a impressão nova as redes do cache que
+    valiam logo antes dela. A trava de escrita é tomada antes de ler a impressão, para ninguém confirmar no meio; o que
+    outra conexão confirmar depois muda o ``data_version`` desta, e o cache não é tocado (a rede é montada de novo,
+    como sempre). Não dá para contar quanto a versão da vigia subiu: ela sobe uma vez por conferida, não por gravação.
+    Devolve se reancorou."""
+    if conn.in_transaction:
+        gravar()
         return False
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        antes = _impressao(conn)
+        minha = conn.execute("PRAGMA data_version").fetchone()[0]
+        gravar()
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
     depois = _impressao(conn)
-    if depois is None or len(depois) != len(antes):
+    if antes is None or depois is None or len(depois) != len(antes):
         return False
-    subidas = 0
-    for i in range(0, len(antes), 3):
-        if antes[i] != depois[i] or len(antes[i : i + 3]) != 3:
-            return False
-        subidas += depois[i + 2] - antes[i + 2]
-        if depois[i + 2] - antes[i + 2] not in (0, 1):
-            return False
-    if subidas != 1:
+    # lida depois da impressão: o que foi confirmado até ela aparece aqui
+    if conn.execute("PRAGMA data_version").fetchone()[0] != minha:
         return False
     with _trava:
-        for chave in [k for k in _cache if k[0] == antes]:
+        for chave in [c for c in _cache if c[0] == antes]:
             _cache[(depois, *chave[1:])] = _cache.pop(chave)
-        for chave in [k for k in _separaveis if k == antes]:
-            _separaveis[depois] = _separaveis.pop(chave)
     return True
 
 
@@ -185,6 +183,20 @@ def _encaminhados(conn: sqlite3.Connection, por_sha: dict[str, dict]) -> set[str
     return achados
 
 
+def _passagens(candidatas: list[tuple[str, sqlite3.Row, _Ocorrencia]]) -> dict[str, list[_Ocorrencia]]:
+    """As passagens por conteúdo. Começo de texto que só um item tem não repassa nada: fica de fora sem normalizar o
+    texto inteiro. A ordem das chaves é a do primeiro item de cada uma."""
+    vezes = Counter(chave for chave, _, _ in candidatas)
+    passagens: dict[str, list[_Ocorrencia]] = defaultdict(list)
+    for chave, it, ocorrencia in candidatas:
+        if vezes[chave] > 1:
+            # começo menor que o limite é o texto inteiro
+            if chave.startswith("x:") and len(chave) == 2 + MIN_TEXTO_REPASSE:
+                chave = _chave_conteudo(it)
+            passagens[chave].append(ocorrencia)
+    return passagens
+
+
 def _construir(
     conn: sqlite3.Connection,
     tz: str,
@@ -203,7 +215,7 @@ def _construir(
     # Arquivo → local (o diálogo titular↔outro ou o grupo) → (pessoa que representa o local, itens). O mesmo
     # diálogo visto dos dois aparelhos é um local só (não liga os dois titulares por "mesmo arquivo").
     por_sha: dict[str, dict[tuple[str, ...], tuple[str, list[int]]]] = defaultdict(dict)
-    passagens: dict[str, list[_Ocorrencia]] = defaultdict(list)
+    candidatas: list[tuple[str, sqlite3.Row, _Ocorrencia]] = []  # passagens de um conteúdo, na ordem dos itens
     escreveu: set[tuple[str, str]] = set()
 
     for it in conn.execute(SQL_ITENS.format(where=where), p):
@@ -213,7 +225,7 @@ def _construir(
         r.fontes[titular].add(it["fonte_id"])
         item_do_id[it["id"]] = it
         titular_do_item[it["id"]] = titular
-        chave = _chave_conteudo(it)
+        chave = _chave_previa(it)
         if it["ctipo"] == "grupo":
             g = f"g:{it['jid']}"
             r.nome(g, 0, it["crotulo"])
@@ -234,7 +246,7 @@ def _construir(
                 _marcacoes(r, it, de)
                 if chave and it["ts_local"]:
                     recebeu = frozenset() if de == titular else frozenset((titular,))
-                    passagens[chave].append(_Ocorrencia(it["ts_local"], it["id"], de, recebeu, g))
+                    candidatas.append((chave, it, _Ocorrencia(it["ts_local"], it["id"], de, recebeu, g)))
             if it["resposta_id"]:
                 respostas.append((it["id"], it["resposta_id"]))
             if _liga_por_arquivo(it):
@@ -258,13 +270,13 @@ def _construir(
             e.somar(it, de)
         if chave and de in (titular, outro) and it["ts_local"]:
             para = outro if de == titular else titular
-            passagens[chave].append(_Ocorrencia(it["ts_local"], it["id"], de, frozenset((para,)), para))
+            candidatas.append((chave, it, _Ocorrencia(it["ts_local"], it["id"], de, frozenset((para,)), para)))
         if _liga_por_arquivo(it):
             local = tuple(sorted((titular, outro)))
             por_sha[it["sha256"]].setdefault(local, (outro, []))[1].append(it["id"])
 
     _respostas(r, respostas, remetente_do_item, item_do_id)
-    _repasses(r, passagens, item_do_id)
+    _repasses(r, _passagens(candidatas), item_do_id)
     _citacoes(r, item_do_id, remetente_do_item, titular_do_item)
     _citou(r, item_do_id, remetente_do_item, f.identificadores_so_texto)
     _fatos(r, item_do_id, titular_do_item)
