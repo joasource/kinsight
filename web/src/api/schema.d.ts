@@ -22040,6 +22040,8 @@ export interface components {
         ResultadoCalcularHashes: {
             /** Bytes Lidos */
             bytes_lidos: number;
+            /** Divergentes */
+            divergentes?: number | null;
             /** Duplicatas Novas */
             duplicatas_novas: number;
             /** Ilegiveis */

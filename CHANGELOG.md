@@ -303,6 +303,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- Cálculo de hashes: arquivo cujo conteúdo não bate mais com o SHA-256 registrado não ganha MD5 (a tarefa termina como parcial e avisa); cancelar guarda o que já foi calculado; um arquivo que não abre não derruba os outros; a prévia não conta o mesmo arquivo duas vezes; reimportar sem calcular hashes não apaga o MD5 já gravado.
 - E-mail em HTML: uma marca antiga (`embed`, `frame`) não esconde mais o resto do e-mail; o endereço de um link aparece ao pousar o mouse mesmo quando o e-mail traz outro texto para ele; o tipo declarado de uma imagem do próprio e-mail não entra mais sem escape.
 - Filtro de hash: uma cópia vinda de outra fonte não é mais escondida quando só ela tem o hash procurado; hash gravado em minúsculas também é achado.
 - No celular, o botão "Abrir o Explorador" da Análise perdia o primeiro filtro.

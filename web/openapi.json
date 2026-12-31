@@ -53389,6 +53389,17 @@
             "title": "Bytes Lidos",
             "type": "integer"
           },
+          "divergentes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divergentes"
+          },
           "duplicatas_novas": {
             "title": "Duplicatas Novas",
             "type": "integer"
