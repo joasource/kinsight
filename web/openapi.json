@@ -36055,6 +36055,9 @@
           "calcular_hashes": {
             "$ref": "#/components/schemas/PreviaCalcularHashes"
           },
+          "completar_anexos_email": {
+            "$ref": "#/components/schemas/PreviaAnexosEmail"
+          },
           "completar_membros": {
             "$ref": "#/components/schemas/PreviaMembrosBanco"
           },
@@ -36158,6 +36161,7 @@
           "agrupar_vozes",
           "analise_llm",
           "calcular_hashes",
+          "completar_anexos_email",
           "completar_membros",
           "completar_respostas",
           "detectar_rostos",
@@ -36216,6 +36220,9 @@
           },
           "comparar_janela": {
             "$ref": "#/components/schemas/Comparacao"
+          },
+          "completar_anexos_email": {
+            "$ref": "#/components/schemas/ResultadoAnexosEmail"
           },
           "completar_membros": {
             "$ref": "#/components/schemas/ResultadoMembrosDaFonte"
@@ -36364,6 +36371,7 @@
           "calcular_hashes",
           "calibrar_janela",
           "comparar_janela",
+          "completar_anexos_email",
           "completar_membros",
           "completar_respostas",
           "detectar_rostos",
@@ -48209,6 +48217,19 @@
         "title": "PreviaAgruparRostos",
         "type": "object"
       },
+      "PreviaAnexosEmail": {
+        "properties": {
+          "emails": {
+            "title": "Emails",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "emails"
+        ],
+        "title": "PreviaAnexosEmail",
+        "type": "object"
+      },
       "PreviaApple": {
         "properties": {
           "alvos": {
@@ -53087,6 +53108,49 @@
           "custo_usd"
         ],
         "title": "ResultadoAnalise",
+        "type": "object"
+      },
+      "ResultadoAnexosEmail": {
+        "properties": {
+          "acrescentados": {
+            "title": "Acrescentados",
+            "type": "integer"
+          },
+          "divergentes": {
+            "title": "Divergentes",
+            "type": "integer"
+          },
+          "emails_completados": {
+            "title": "Emails Completados",
+            "type": "integer"
+          },
+          "indices_divergentes": {
+            "title": "Indices Divergentes",
+            "type": "integer"
+          },
+          "indisponiveis": {
+            "title": "Indisponiveis",
+            "type": "integer"
+          },
+          "lidos": {
+            "title": "Lidos",
+            "type": "integer"
+          },
+          "so_listados": {
+            "title": "So Listados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lidos",
+          "emails_completados",
+          "acrescentados",
+          "so_listados",
+          "divergentes",
+          "indisponiveis",
+          "indices_divergentes"
+        ],
+        "title": "ResultadoAnexosEmail",
         "type": "object"
       },
       "ResultadoApple": {
@@ -98055,6 +98119,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PreviaCalcularHashes"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaAnexosEmail"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaMembrosBanco"

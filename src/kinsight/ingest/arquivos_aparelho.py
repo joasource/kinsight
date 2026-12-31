@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
-from kinsight.hashes import MANTER_MD5, md5_dos_anexos
+from kinsight.hashes import MANTER_MD5, limpar_anexos_trocados, md5_dos_anexos
 from kinsight.ingest.ufdr import Arquivo, Relatorio
 
 REGRAS = "pastas-usuario-3"  # versão das regras abaixo (gravada na fonte e em cada item); 2: + iPhone;
@@ -447,10 +447,13 @@ def gravar(
             tuple(vals.values()),
         ).fetchone()[0]
         md5_de = md5_dos_anexos(conn, item)
-        conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
+        limpar_anexos_trocados(conn, item, {1: (a.sha256, a.tamanho)})
         conn.execute(
             "INSERT INTO anexos(audio_id, seq, tipo, nome, tamanho, sha256, md5, caminho_origem, membro, "
-            "arquivo_local, hash_ok, vinculo, origem_id) VALUES (?,1,?,?,?,?,?,?,?,?,?,'arquivo',?)",
+            "arquivo_local, hash_ok, vinculo, origem_id) VALUES (?,1,?,?,?,?,?,?,?,?,?,'arquivo',?) "
+            "ON CONFLICT(audio_id, seq) DO UPDATE SET tipo=excluded.tipo, nome=excluded.nome, md5=excluded.md5, "
+            "caminho_origem=excluded.caminho_origem, membro=excluded.membro, arquivo_local=excluded.arquivo_local, "
+            "hash_ok=excluded.hash_ok, vinculo=excluded.vinculo, origem_id=excluded.origem_id",
             (
                 item,
                 tipo,

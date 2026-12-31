@@ -337,6 +337,15 @@ def _encadeamento(msg) -> dict:
     }
 
 
+def descrever_anexo(parte, indice: int, *, com_md5: bool = False) -> dict:
+    """A ficha de um anexo como fica em ``detalhes.anexos_do_email`` (a importação e a releitura gravam igual)."""
+    conteudo = mime.conteudo(parte)
+    desc = {**mime.descrever(parte, indice, conteudo), "sha256": hashlib.sha256(conteudo).hexdigest().upper()}
+    if com_md5:
+        desc["md5"] = hashlib.md5(conteudo, usedforsecurity=False).hexdigest().upper()
+    return {k: _limpo(v) if isinstance(v, str) else v for k, v in desc.items()}
+
+
 def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False) -> Email:
     msg = email.message_from_bytes(dados, policy=email.policy.default)
 
@@ -357,12 +366,7 @@ def ler_email(dados: bytes, *, so_cabecalho: bool = False, com_md5: bool = False
             data = None
     anexos = []
     if not so_cabecalho:
-        for i, p in enumerate(mime.partes_anexas(msg)):
-            conteudo = mime.conteudo(p)
-            desc = {**mime.descrever(p, i, conteudo), "sha256": hashlib.sha256(conteudo).hexdigest().upper()}
-            if com_md5:
-                desc["md5"] = hashlib.md5(conteudo, usedforsecurity=False).hexdigest().upper()
-            anexos.append({k: _limpo(v) if isinstance(v, str) else v for k, v in desc.items()})
+        anexos = [descrever_anexo(p, i, com_md5=com_md5) for i, p in enumerate(mime.partes_anexas(msg))]
     return Email(
         assunto=cab("Subject") or None,
         remetente=de[0][1] if de else None,

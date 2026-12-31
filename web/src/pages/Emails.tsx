@@ -28,7 +28,7 @@ export default function Emails() {
 function EmailsPC() {
   const caixaDeEmails = useCaixaDeEmails();
   const { podeEditar, params, mudar, q, caixa, conta, aberto, texto, setTexto, ancora, foco, setFoco, item, setItem } = caixaDeEmails;
-  const { recorte, caixas, fio, montar, tirar } = caixaDeEmails;
+  const { recorte, caixas, fio, montar, anexos, tirar } = caixaDeEmails;
   const qc = useQueryClient();
   const aba = params.get("aba") ?? "";
   const pagina = Math.max(0, Number.parseInt(params.get("pagina") ?? "0", 10) || 0);
@@ -128,6 +128,7 @@ function EmailsPC() {
           conta={conta}
           onConta={(c) => mudar({ conta: c || null, fio: null, pagina: null })}
           onMontar={podeEditar && !emPacote() ? () => montar.mutate() : undefined}
+          onAnexos={podeEditar && !emPacote() ? () => anexos.mutate() : undefined}
         />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">

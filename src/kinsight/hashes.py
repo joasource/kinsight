@@ -74,3 +74,12 @@ def md5_dos_anexos(conn: sqlite3.Connection, item_id: int) -> dict[str, str]:
 
 # No upsert de ``audios``: reimportar sem calcular o MD5 não apaga o que havia, se o conteúdo registrado é o mesmo.
 MANTER_MD5 = "coalesce(excluded.md5, CASE WHEN audios.sha256 IS excluded.sha256 THEN audios.md5 END)"
+
+
+def limpar_anexos_trocados(conn, item_id: int, novos: dict[int, tuple[str | None, int | None]]) -> None:
+    """Antes de regravar os anexos de um item: sai só a linha cujo arquivo mudou ou deixou de existir
+    (``novos`` = seq → (SHA-256, tamanho)). Apagar todas levava junto, em cascata, o texto extraído (inclusive o
+    corrigido pelo analista), o que a IA viu e os rostos do anexo que continuava igual."""
+    for r in conn.execute("SELECT id, seq, sha256, tamanho FROM anexos WHERE audio_id = ?", (item_id,)).fetchall():
+        if novos.get(r[1]) != (r[2], r[3]):
+            conn.execute("DELETE FROM anexos WHERE id = ?", (r[0],))

@@ -29,6 +29,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 
 from kinsight.db import now_iso, transaction
+from kinsight.hashes import limpar_anexos_trocados
 from kinsight.ingest.apple.backup import (
     NOME_FICHAS,
     NOME_KEYBAG,
@@ -607,7 +608,7 @@ def _item_documento(conn, g: GravadorApple, c: Cand, res) -> None:
 
 
 def _anexo(conn, g: GravadorApple, c: Cand, item: int, tipo: str, nome: str) -> None:
-    conn.execute("DELETE FROM anexos WHERE audio_id = ?", (item,))
+    limpar_anexos_trocados(conn, item, {1: (c.sha, c.m.tamanho)})
     g.anexo_no_zip(
         item,
         1,

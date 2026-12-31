@@ -12,6 +12,7 @@ import pytest
 
 from kinsight import tarefas
 from kinsight.anexos_io import abrir_anexo, referencia
+from tests.anexos_preservados import conferir_releitura
 from tests.apple_sintetico import ALVO, APPLE_ID, gerar_retorno, zip_stored
 
 FONE = "5527999990000"
@@ -287,3 +288,7 @@ def test_filtro_de_miniaturas_do_backup(lido, conn):
         assert conn.execute(f"SELECT {requer}").fetchone()[0]
         f = get_filtros(conn, **{k: valor(v) for k, v in params.items()})
         assert contar(f) == esperado
+
+
+def test_releitura_nao_apaga_o_texto_extraido_dos_anexos(cfg, inst, caso, conn, lido):
+    conferir_releitura(cfg, inst, caso, conn)

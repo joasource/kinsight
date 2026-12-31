@@ -17,6 +17,7 @@ from kinsight.ingest.apple.backup import (
     ler_fichas,
     ler_keybag,
 )
+from tests.anexos_preservados import conferir_releitura
 from tests.apple_sintetico import ALVO, ficha_backup, gerar_backup, gerar_retorno
 from tests.test_apple_drive_whatsapp import FONE, MP4, OPUS1, PDF, UUID, _drive, _rodar
 
@@ -452,3 +453,7 @@ def test_caminho_do_tar_do_drive_com_barra_inicial_casa_com_o_do_manifesto():
 
     drive = Classe("midia", "1@lid", "/Media/1@lid/a/b/x.thumb").stem
     assert drive == classificar("Message/Media/1@lid/a/b/x.opus").stem
+
+
+def test_releitura_nao_apaga_o_texto_extraido_dos_anexos(cfg, inst, caso, conn, lido):
+    conferir_releitura(cfg, inst, caso, conn)

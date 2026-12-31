@@ -277,6 +277,21 @@ def fontes_fios_email(caso: CasoOpt = None, config: ConfigOpt = None) -> None:
     console.print(f"Lidos {r['lidos']} · inacessíveis {r['indisponiveis']} · SHA-256 diferente {r['divergentes']}")
 
 
+@fontes_app.command("anexos-email")
+def fontes_anexos_email(
+    fonte: Annotated[int | None, typer.Option("--fonte", help="Número da fonte (vazio: todas).")] = None,
+    caso: CasoOpt = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Acrescenta aos e-mails do Google e da Apple os anexos que não tinham sido listados."""
+    r = _rodar(config, caso, "completar_anexos_email", {"fonte_id": fonte})
+    console.print(
+        f"Acrescentados {r['acrescentados']} anexo(s) em {r['emails_completados']} e-mail(s) · conferidos "
+        f"{r['lidos']} · inacessíveis {r['indisponiveis']} · SHA-256 diferente {r['divergentes']} · "
+        f"diferentes do importado {r['indices_divergentes']}"
+    )
+
+
 @fontes_app.command("remover")
 def fontes_remover(
     fonte: Annotated[int, typer.Argument(help="Número da fonte.")],

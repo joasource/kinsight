@@ -201,7 +201,11 @@ class GravadorApple:
         """Anexo que continua dentro do zip: ``abrir_anexo`` o lê pelo deslocamento, sem extrair."""
         self.conn.execute(
             "INSERT INTO anexos(audio_id, seq, tipo, nome, mime, tamanho, sha256, md5, hash_ok, membro, contentor_id, "
-            "contentor_offset, contentor_tamanho, vinculo, origem_id) VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)",
+            "contentor_offset, contentor_tamanho, vinculo, origem_id) VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,?) "
+            "ON CONFLICT(audio_id, seq) DO UPDATE SET tipo=excluded.tipo, nome=excluded.nome, mime=excluded.mime, "
+            "md5=coalesce(excluded.md5, anexos.md5), hash_ok=1, membro=excluded.membro, "
+            "contentor_id=excluded.contentor_id, contentor_offset=excluded.contentor_offset, "
+            "contentor_tamanho=excluded.contentor_tamanho, vinculo=excluded.vinculo, origem_id=excluded.origem_id",
             (
                 item_id,
                 seq,

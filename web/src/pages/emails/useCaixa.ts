@@ -60,9 +60,35 @@ export function useCaixaDeEmails() {
     onSuccess: (t) => toast(`Montagem dos fios iniciada (tarefa #${t.id}).`),
     onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),
   });
+  const anexos = useMutation({
+    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "completar_anexos_email", parametros: {} }),
+    onSuccess: (t) => toast(`Busca dos anexos iniciada (tarefa #${t.id}).`),
+    onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),
+  });
   const tirar = (ids: number[], nome: string) => aplicar(ids, [nome], true);
 
-  return { podeEditar, params, mudar, q, caixa, conta, aberto, texto, setTexto, ancora, foco, setFoco, item, setItem, recorte, caixas, fio, montar, tirar };
+  return {
+    podeEditar,
+    params,
+    mudar,
+    q,
+    caixa,
+    conta,
+    aberto,
+    texto,
+    setTexto,
+    ancora,
+    foco,
+    setFoco,
+    item,
+    setItem,
+    recorte,
+    caixas,
+    fio,
+    montar,
+    anexos,
+    tirar,
+  };
 }
 
 /** Marcar: os fios selecionados (a mensagem mais recente de cada um); sem seleção, a mensagem em foco do fio aberto; sem foco,

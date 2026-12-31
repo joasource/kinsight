@@ -1,4 +1,4 @@
-"""Prévia e resultado de ``montar_fios_email``."""
+"""Prévia e resultado de ``montar_fios_email`` e ``completar_anexos_email``."""
 
 from __future__ import annotations
 
@@ -16,3 +16,17 @@ class ResultadoFios(Resposta):
     divergentes: int
     indisponiveis: int
     fios_mudados: int
+
+
+class PreviaAnexosEmail(Resposta):
+    emails: int
+
+
+class ResultadoAnexosEmail(Resposta):
+    lidos: int
+    emails_completados: int
+    acrescentados: int
+    so_listados: int
+    divergentes: int
+    indisponiveis: int
+    indices_divergentes: int

@@ -13,6 +13,7 @@ from kinsight import tarefas
 from kinsight.anexos_io import abrir_anexo, caminho_real
 from kinsight.ingest.apple.itens.fotos import montar_indice, passada
 from kinsight.midia import legivel
+from tests.anexos_preservados import conferir_releitura
 from tests.apple_sintetico import ALVO, MS_FOTO, ficha, gerar_fotos, gerar_retorno
 
 pytest.importorskip("pillow_heif")
@@ -216,3 +217,7 @@ def test_rota_imagem_e_api_sob_contrato_estrito(api, cfg, inst, caso, conn, tmp_
     r = api.get(f"/api/audios/{it['id']}")
     assert r.status_code == 200, r.text
     assert api.get("/api/audios?limit=50").status_code == 200
+
+
+def test_releitura_nao_apaga_o_texto_extraido_dos_anexos(cfg, inst, caso, conn, fotos):
+    conferir_releitura(cfg, inst, caso, conn)
