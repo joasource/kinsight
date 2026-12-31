@@ -190,7 +190,7 @@ export default function Arquivos() {
             </Vazio>
           ) : naoAchou ? (
             <Vazio titulo={erroPasta ? "Pasta não encontrada" : "Arquivo não encontrado"}>
-              Ela pode ter saído do recorte (fonte deixada fora do caso).{" "}
+              {erroPasta ? "Ela" : "Ele"} pode ter saído do recorte (fonte deixada fora do caso).{" "}
               <Link className="text-accent hover:underline" to="/arquivos">
                 Voltar às raízes
               </Link>
