@@ -534,7 +534,8 @@ def _nos(r: _Rede) -> None:
         r.ver_tel(no, telefone_da_conta(c["numero"]))
     rotulos_fonte = dict(r.conn.execute("SELECT id, rotulo FROM fontes").fetchall())
     _aparelhos(r, rotulos_fonte)
-    for no in usados | (titulares & set(r.fontes)):
+    # em ordem fixa: a ordem de um conjunto muda a cada processo, e a lista de nós saía diferente sem nada ter mudado
+    for no in sorted(usados | (titulares & set(r.fontes))):
         if no in r.nos:
             continue
         d: dict = {"id": no, "titular": no in titulares, "alvo": False, "entidade_id": None, "sugestao": None}

@@ -141,7 +141,7 @@ def _comunidades(
                 "itens": sum(itens_par[frozenset((a, b))] for a, b in g.subgraph(p).edges()),
                 "titulares": sorted({t for no in p for t in com_titular.get(no, ())}),
                 "principais": [{"no": no, "label": rotulo.get(no, no)} for no in principais],
-                "coesao": round(sum(estab[no] for no in p) / len(p), 4),
+                "coesao": round(sum(estab[no] for no in sorted(p)) / len(p), 4),
                 "fronteira": [
                     {"no": no, "label": rotulo.get(no, no), "estabilidade": estab[no]}
                     for no in sorted(p, key=lambda no: (estab[no], no))

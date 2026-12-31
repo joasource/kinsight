@@ -157,6 +157,8 @@ SQL_ITENS = f"""
     {BASE_FROM}
     WHERE {{where}} AND a.tipo != 'sistema' AND c.tipo IN ('individual', 'grupo') AND c.conta_id IS NOT NULL
       AND coalesce(c.app, '') != 'aparelho'
+    -- em ordem de item: sem isto o índice que o banco escolhe (com ou sem período) mudava o nome que desempata
+    ORDER BY a.id
 """
 
 
