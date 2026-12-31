@@ -4865,6 +4865,7 @@
                   "sha256_horario",
                   "conteudo_horario",
                   "conteudo_ordem",
+                  "entrega_google",
                   "analista",
                   "analista_distinto"
                 ],
@@ -5686,6 +5687,7 @@
                   "sha256_horario",
                   "conteudo_horario",
                   "conteudo_ordem",
+                  "entrega_google",
                   "analista",
                   "analista_distinto"
                 ],
@@ -12538,6 +12540,13 @@
             "title": "Email",
             "type": "string"
           },
+          "entregas": {
+            "items": {
+              "$ref": "#/components/schemas/EntregaPreviaGoogle"
+            },
+            "title": "Entregas",
+            "type": "array"
+          },
           "fonte_existente": {
             "anyOf": [
               {
@@ -12580,7 +12589,8 @@
           "produtos",
           "arquivos",
           "tamanho",
-          "fonte_existente"
+          "fonte_existente",
+          "entregas"
         ],
         "title": "ContaPreviaGoogle",
         "type": "object"
@@ -20014,6 +20024,58 @@
           "grupos"
         ],
         "title": "EntreAparelhos",
+        "type": "object"
+      },
+      "EntregaPreviaGoogle": {
+        "properties": {
+          "data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "fonte": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fonte"
+          },
+          "outra": {
+            "title": "Outra",
+            "type": "boolean"
+          },
+          "protocolo": {
+            "title": "Protocolo",
+            "type": "string"
+          },
+          "situacao": {
+            "enum": [
+              "nova",
+              "continua",
+              "identica"
+            ],
+            "title": "Situacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocolo",
+          "data",
+          "fonte",
+          "situacao",
+          "outra"
+        ],
+        "title": "EntregaPreviaGoogle",
         "type": "object"
       },
       "EnvioRepetido": {
@@ -30424,6 +30486,7 @@
                   "sha256_horario",
                   "conteudo_horario",
                   "conteudo_ordem",
+                  "entrega_google",
                   "analista",
                   "analista_distinto"
                 ],
@@ -31040,6 +31103,7 @@
                   "sha256_horario",
                   "conteudo_horario",
                   "conteudo_ordem",
+                  "entrega_google",
                   "analista",
                   "analista_distinto"
                 ],
@@ -32329,6 +32393,7 @@
                   "sha256_horario",
                   "conteudo_horario",
                   "conteudo_ordem",
+                  "entrega_google",
                   "analista",
                   "analista_distinto"
                 ],
@@ -53619,6 +53684,10 @@
             "title": "Do Analista",
             "type": "integer"
           },
+          "por_entrega": {
+            "title": "Por Entrega",
+            "type": "integer"
+          },
           "por_fonte": {
             "additionalProperties": {
               "type": "integer"
@@ -53645,6 +53714,7 @@
           "por_uid",
           "por_sha",
           "por_horario",
+          "por_entrega",
           "do_analista",
           "por_fonte"
         ],

@@ -8076,7 +8076,7 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -8239,7 +8239,7 @@ export interface components {
             /** Deleted */
             deleted: boolean;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -10273,6 +10273,8 @@ export interface components {
             chave: string;
             /** Email */
             email: string;
+            /** Entregas */
+            entregas: components["schemas"]["EntregaPreviaGoogle"][];
             /** Fonte Existente */
             fonte_existente: number | null;
             /** Gaia */
@@ -12275,6 +12277,22 @@ export interface components {
             sentido: "titular_novo_no_caso" | "titular_do_caso_na_fonte";
             /** Telefone */
             telefone: string;
+        };
+        /** EntregaPreviaGoogle */
+        EntregaPreviaGoogle: {
+            /** Data */
+            data: string | null;
+            /** Fonte */
+            fonte: number | null;
+            /** Outra */
+            outra: boolean;
+            /** Protocolo */
+            protocolo: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "nova" | "continua" | "identica";
         };
         /** EnvioRepetido */
         EnvioRepetido: {
@@ -15352,7 +15370,7 @@ export interface components {
             /** Deleted */
             deleted: boolean;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -15478,7 +15496,7 @@ export interface components {
             /** Deleted */
             deleted: boolean;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -15743,7 +15761,7 @@ export interface components {
             /** Delta */
             delta: number;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -22116,6 +22134,8 @@ export interface components {
             dialogos: number;
             /** Do Analista */
             do_analista: number;
+            /** Por Entrega */
+            por_entrega: number;
             /** Por Fonte */
             por_fonte: {
                 [key: string]: number;

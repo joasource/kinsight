@@ -12,7 +12,7 @@ from kinsight.api.respostas.operacoes import google as resp
 from kinsight.casos import ConfigCaso
 from kinsight.db import audit, now_iso
 from kinsight.ingest.apple import sha256_manifesto
-from kinsight.ingest.google import acesso, varrer
+from kinsight.ingest.google import acesso, entregas, varrer
 from kinsight.ingest.google.nomes import GRUPOS
 from kinsight.tarefas.base import Contexto, Operacao
 from kinsight.tarefas.base import registrar as registrar_operacao
@@ -20,12 +20,12 @@ from kinsight.tarefas.operacoes.apple import _medir_vazao
 from kinsight.tarefas.operacoes.google.comum import (
     _VAZAO_GMAIL,
     _VAZAO_MAXIMA,
+    Cadastro,
     ParamsGoogle,
     _a_ler,
     _cadastrar,
     _do_retorno,
     _escolhidos,
-    _fonte_da_conta,
     _registrar_retorno,
     _tipo_contagem,
     retornos_indicios,
@@ -82,7 +82,19 @@ class ImportarGoogle(Operacao):
         descomprimido = sum(i.tamanho for i in internos if i.externo in nomes and i.grupo in p.lidos())
         contas = []
         for chave, c in inv.contas.items():
-            f = _fonte_da_conta(conn, chave)
+            achadas = []
+            for particao in entregas.particoes(inv, c):
+                f, regra = entregas.resolver(conn, particao)
+                d = particao.data
+                achadas.append(
+                    {
+                        "protocolo": particao.protocolo,
+                        "data": f"{d[:4]}-{d[4:6]}-{d[6:8]}" if d else None,
+                        "fonte": f["id"] if f else None,
+                        "situacao": "nova" if not f else "identica" if regra == "identica" else "continua",
+                        "outra": not f and bool(entregas.fontes_da_conta(conn, chave)),
+                    }
+                )
             contas.append(
                 {
                     "chave": chave,
@@ -92,7 +104,8 @@ class ImportarGoogle(Operacao):
                     "produtos": c.por_produto(),
                     "arquivos": len(c.internos),
                     "tamanho": sum(i.tamanho for i in c.internos),
-                    "fonte_existente": f["id"] if f else None,
+                    "fonte_existente": next((a["fonte"] for a in achadas if a["fonte"]), None),
+                    "entregas": achadas,
                 }
             )
         emails = [i for i in internos if i.dados.produto == "Mail" and i.dados.recurso == "Messages" and not i.vazio]
@@ -179,9 +192,11 @@ class ImportarGoogle(Operacao):
         divergentes: list[str] = []
         ilegiveis = [f"{e.nome}: {e.erro}" for e in inv.externos if e.erro]
         ilegiveis += [x for e in inv.externos for x in e.ruins]
-        fontes = [_cadastrar(ctx, p, inv, c, divergentes) for c in inv.contas.values()]
-        ids = {f["chave"]: f["fonte_id"] for f in fontes}
-        retornos = {g.rotulo: _registrar_retorno(ctx, inv, g, ids) for g in inv.entregas if g.registrar}
+        cadastro = Cadastro()
+        for c in inv.contas.values():
+            _cadastrar(ctx, p, inv, c, cadastro, divergentes)
+        fontes = cadastro.fontes
+        retornos = {g.rotulo: _registrar_retorno(ctx, inv, g, cadastro) for g in inv.entregas if g.registrar}
         conn.commit()
 
         ler = _a_ler(conn, ctx.caso.pasta, inv, p)
@@ -189,7 +204,7 @@ class ImportarGoogle(Operacao):
         ctx.etapa("Calculando os hashes e preparando o acesso", total)
         lido = lidos = 0
         for e in ler:
-            donos = {nome: ids[chave] for nome, chave in _escolhidos(inv, e, p.lidos()).items()}
+            donos = {nome: cadastro.ids[(e.nome, chave)] for nome, chave in _escolhidos(inv, e, p.lidos()).items()}
             do_retorno = _do_retorno(inv, e, p.lidos())
             g = inv.entrega_de(e.nome)
             retorno_id = retornos.get(g.rotulo) if g else None
@@ -202,7 +217,7 @@ class ImportarGoogle(Operacao):
                 else {}
             )
             # o SHA-256 do externo vale para toda conta que tem algo nele, escolhido ou não
-            todas = sorted({ids[c.chave] for c in inv.contas.values() if any(i.externo == e.nome for i in c.internos)})
+            todas = sorted({fonte for (externo, _chave), fonte in cadastro.ids.items() if externo == e.nome})
             marcas = ",".join("?" * len(todas))
             cad = conn.execute(
                 f"SELECT * FROM fonte_arquivos WHERE zip_nome = ? AND fonte_id IN ({marcas})",
@@ -255,6 +270,14 @@ class ImportarGoogle(Operacao):
                 if r["sha512"] and r["sha512"] != ix.sha512:
                     divergentes.append(f"{nome}: SHA-512 mudou desde o cadastro")
                     continue
+                # o nome se repete entre entregas: o hash só entra na linha do próprio zip externo, ou se o conteúdo
+                # é o mesmo que ela já registra
+                pai = conn.execute(
+                    "SELECT zip_nome FROM fonte_arquivos WHERE id = ?", (r["contentor_pai_id"],)
+                ).fetchone()
+                if pai and pai[0] != e.nome and ix.sha512 not in (r["sha512"], r["sha512_google"]):
+                    divergentes.append(f"{nome} (em {e.nome}): difere do cadastrado de {pai[0]}; este NÃO foi lido")
+                    continue
                 conn.execute(
                     "UPDATE fonte_arquivos SET sha256 = ?, sha512 = ? WHERE id = ?", (ix.sha256, ix.sha512, r["id"])
                 )
@@ -285,10 +308,10 @@ class ImportarGoogle(Operacao):
                 if r["sha512"] and r["sha512_google"] and r["sha512"] != r["sha512_google"]
             ]
             divergentes += div
-            conta = inv.contas[f["chave"]]
-            depois = {i.nome for i in conta.internos if i.grupo not in p.lidos()}
+            internos_fonte = cadastro.internos[f["fonte_id"]]
+            depois = {i.nome for i in internos_fonte if i.grupo not in p.lidos()}
             adiados = sum(r["zip_nome"] in depois and not r["sha512"] for r in internas)
-            querem = {i.externo for i in conta.internos if i.grupo in p.lidos()}
+            querem = {i.externo for i in internos_fonte if i.grupo in p.lidos()}
             conferidos = [(r["zip_nome"], r["sha256"]) for r in externas if r["sha256"]]
             completo = all(r["sha256"] or r["zip_nome"] not in querem for r in externas)
             manifesto = sha256_manifesto(conferidos) if conferidos and completo else None

@@ -119,7 +119,7 @@ def recalcular(conn: sqlite3.Connection) -> dict:
     nomes = atualizar_nomes(conn)
     return {
         "conversas_ligadas": r.conversas_ligadas,
-        "duplicatas": r.por_uid + r.por_sha + r.por_horario,
+        "duplicatas": r.por_uid + r.por_sha + r.por_horario + r.por_entrega,
         "do_analista": r.do_analista,
         "nomes": nomes,
     }

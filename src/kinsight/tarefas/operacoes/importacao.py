@@ -42,12 +42,13 @@ def _cruzar_fontes(ctx: Contexto) -> dict:
     ctx.etapa("Cruzando com as outras fontes do caso")
     with transaction(ctx.conn):
         r = marcar_duplicatas(ctx.conn)
-    if r.conversas_ligadas or r.por_uid or r.por_sha or r.por_horario:
+    if r.conversas_ligadas or r.por_uid or r.por_sha or r.por_horario or r.por_entrega:
         ctx.log(
             f"Várias fontes: {r.conversas_ligadas} conversas ligadas (a mesma conversa vista de outro aparelho) · "
-            f"{r.por_uid + r.por_sha + r.por_horario} itens repetidos entre fontes marcados como duplicata, que "
+            f"{r.por_uid + r.por_sha + r.por_horario + r.por_entrega} itens repetidos marcados como duplicata, que "
             f"contam uma vez (mesmo identificador da mensagem: {r.por_uid}; mesmo arquivo em horário próximo: "
-            f"{r.por_sha}; mesmo conteúdo no mesmo segundo: {r.por_horario})."
+            f"{r.por_sha}; mesmo conteúdo no mesmo segundo: {r.por_horario}; "
+            f"repetidos entre entregas da mesma conta do Google: {r.por_entrega})."
         )
     ler_identificadores(ctx)
     return r.__dict__

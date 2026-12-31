@@ -97,6 +97,7 @@ class ResultadoCruzamento(Resposta):
     por_uid: int
     por_sha: int
     por_horario: int
+    por_entrega: int
     do_analista: int
     por_fonte: dict[int, int]
 

@@ -170,7 +170,9 @@ export function Selos({ a }: { a: AudioItem }) {
                     ? "mesmo conteúdo no mesmo segundo"
                     : a.duplicata_criterio === "conteudo_ordem"
                       ? "mesmo conteúdo sem horário, na mesma ordem"
-                      : "decisão do analista"
+                      : a.duplicata_criterio === "entrega_google"
+                        ? "o mesmo em outra entrega desta conta do Google"
+                        : "decisão do analista"
           }). Conta uma vez.`}
         >
           <Copy className="size-3" /> repetida
