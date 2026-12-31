@@ -25,6 +25,7 @@ from kinsight.api.respostas.conversas import (
 from kinsight.api.respostas.vozes import VozesConversa
 from kinsight.api.routes.audios import CAMPOS_LISTA, com_anexos, formatar
 from kinsight.busca import analisar
+from kinsight.cache_banco import CacheBanco
 from kinsight.export.leitor import consulta as lt
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.sobreposicao import telefone_da_conta
@@ -65,36 +66,41 @@ def _conversa_publica(r) -> dict:
     return d
 
 
-def _por_conversa(conn, conta: str) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
-    """Itens por conteúdo (conversa, e-mail, …), por tipo de conversa e os de acervo por conteúdo, numa varredura só.
+def _ordenar(d: dict[str, int]) -> dict[str, int]:
+    return dict(sorted(d.items(), key=lambda kv: (-kv[1], kv[0])))
 
-    Eram três consultas, cada uma varrendo ``audios`` junto de ``conversas`` (em casos com centenas de milhares de
-    itens o /meta passava de 2 s). Os agrupamentos são poucos, então um ``GROUP BY`` pelas colunas e a soma em Python
-    dão o mesmo resultado com uma leitura só (em banco sintético, ~0,5 s das três contra ~0,35 s). O acervo é contado
-    pelo ``conversas.app`` (não pelo ``SQL_CONTEUDO``): o backup do WhatsApp tem conversa tipo "arquivos" e não é
-    acervo."""
-    conteudos: dict[str, int] = {}
-    tipos: dict[str, int] = {}
-    acervos: dict[str, int] = {}
-    for cont, ctipo, capp, sem_conversa, n in conn.execute(
-        f"SELECT {SQL_CONTEUDO}, c.tipo, c.app, c.id IS NULL, count(*) FROM audios a "
-        f"LEFT JOIN conversas c ON c.id = a.conversa_id WHERE {conta} GROUP BY 1, 2, 3, 4"
+
+def _por_grupo(conn, conta: str) -> dict[str, dict[str, int]]:
+    """Itens por conteúdo (conversa, e-mail, …), por tipo de conversa, os de acervo por conteúdo, por tipo de item e
+    por situação da transcrição, numa varredura só.
+
+    Cada contagem era uma consulta que varria ``audios`` inteira, e o /meta abre toda página. Os agrupamentos são
+    poucos, então um ``GROUP BY`` pelas colunas e a soma em Python dão o mesmo resultado com uma leitura só. O acervo é
+    contado pelo ``conversas.app`` (não pelo ``SQL_CONTEUDO``): o backup do WhatsApp tem conversa tipo "arquivos" e não
+    é acervo."""
+    out: dict[str, dict] = {k: {} for k in ("conteudos", "tipos_conversa", "acervos", "tipos_item", "status")}
+
+    def somar(grupo: str, chave, n: int) -> None:
+        out[grupo][chave] = out[grupo].get(chave, 0) + n
+
+    for cont, ctipo, capp, sem_conversa, tipo, status, n in conn.execute(
+        f"SELECT {SQL_CONTEUDO}, c.tipo, c.app, c.id IS NULL, a.tipo, a.status_transcricao, count(*) FROM audios a "
+        f"LEFT JOIN conversas c ON c.id = a.conversa_id WHERE {conta} GROUP BY 1, 2, 3, 4, 5, 6"
     ):
-        conteudos[cont] = conteudos.get(cont, 0) + n
+        somar("conteudos", cont, n)
+        somar("tipos_item", tipo, n)
+        if status is not None:
+            somar("status", status, n)
         if sem_conversa:  # sem conversa o item não tem tipo de conversa nem é acervo
             continue
-        tipos[ctipo] = tipos.get(ctipo, 0) + n
+        somar("tipos_conversa", ctipo, n)
         if capp in APPS_ACERVO:
-            acervos[APPS_ACERVO[capp]] = acervos.get(APPS_ACERVO[capp], 0) + n
-
-    def ordenar(d: dict[str, int]) -> dict[str, int]:
-        return dict(sorted(d.items(), key=lambda kv: (-kv[1], kv[0])))
-
-    return ordenar(conteudos), ordenar(tipos), ordenar(acervos)
+            somar("acervos", APPS_ACERVO[capp], n)
+    return {k: _ordenar(v) for k, v in out.items()}
 
 
-@router.get("/meta", **contrato(Meta))
-def meta(conn: Conn, cc: CfgCaso, cfg: Cfg, caso: CasoAtual, _u: User) -> dict:
+def _contagens(conn) -> dict:
+    """A parte do /meta que só depende do banco do caso."""
     # fontes: os aparelhos em que a conta aparece (para dizer de qual celular ela é quando o caso tem vários)
     contas = [
         dict(r)
@@ -120,7 +126,53 @@ def meta(conn: Conn, cc: CfgCaso, cfg: Cfg, caso: CasoAtual, _u: User) -> dict:
     ]
     # Os números dos filtros contam como a lista: a mensagem que várias fontes têm vale uma vez.
     conta = f"{ativa()} AND {principal()}"
-    conteudos, tipos_conversa, acervos = _por_conversa(conn, conta)
+    g = _por_grupo(conn, conta)
+    condicoes = {
+        "total": "1",
+        "midia_ausente": SQL_MIDIA_AUSENTE,
+        "apagados": "(a.deleted = 1 OR a.carved = 1)",
+        "transcricoes_manuais": SQL_TRANSCRICAO_MANUAL,
+        "so_miniatura": "a.estado_origem = 'so_miniatura'",
+        "arquivos_compartilhados": SQL_COMPARTILHADO,
+        "emails_gmail": "a.app = 'email' AND a.origem = 'google'",
+        "atividades_google": "a.app = 'google_atividade'",
+        "fotos_google": SQL_GOOGLE_FOTOS,
+        "com_midia": "midia IS NOT NULL",
+    }
+    colunas = ", ".join(f"count(CASE WHEN {w} THEN 1 END) AS {k}" for k, w in condicoes.items())
+    n = dict(conn.execute(f"SELECT {colunas} FROM audios a WHERE {conta}").fetchone())
+    ausente = n.pop("midia_ausente")
+    # As que só aparecem quando existem no caso
+    opcionais = ("arquivos_compartilhados", "emails_gmail", "atividades_google", "fotos_google")
+    return {
+        "contas": contas,
+        "tags": tags,
+        "periodo": {"de": periodo[0], "ate": periodo[1]},
+        "fontes": [f for f in todas if not f["fora_em"]],
+        "fontes_fora": [f for f in todas if f["fora_em"]],
+        "tipos_item": g["tipos_item"] | ({MIDIA_AUSENTE: ausente} if ausente else {}),
+        # Natureza do conteúdo (conversa, e-mail, …): só o que existe no caso vira opção
+        "conteudos": g["conteudos"],
+        # Itens de acervo por conteúdo, contados pela CONVERSA: é o que o bloco "Também no caso" mostra.
+        "acervos": g["acervos"],
+        # Quantos itens por tipo de conversa e por situação da transcrição (só o que existe vira opção no filtro)
+        "tipos_conversa": g["tipos_conversa"],
+        "status": g["status"],
+        **{k: v for k, v in n.items() if v or k not in opcionais},
+        "voz_remetente": dict(
+            conn.execute(
+                "SELECT CASE confere_remetente WHEN 1 THEN 'confere' ELSE 'diverge' END, count(*) FROM voz_audios v "
+                f"JOIN audios a ON a.id = v.audio_id WHERE confere_remetente IS NOT NULL AND {conta} GROUP BY 1"
+            ).fetchall()
+        ),
+    }
+
+
+_cache_meta = CacheBanco()
+
+
+@router.get("/meta", **contrato(Meta))
+def meta(conn: Conn, cc: CfgCaso, cfg: Cfg, caso: CasoAtual, _u: User) -> dict:
     # A interface só começa a busca no modo Híbrida onde há vetores do modelo configurado (com os de outro modelo a
     # busca responderia "sem índice"). Só pergunta se existe, pelo índice (modelo, audio_id): o /meta abre toda página.
     emb = cfg.llm.embeddings
@@ -132,77 +184,7 @@ def meta(conn: Conn, cc: CfgCaso, cfg: Cfg, caso: CasoAtual, _u: User) -> dict:
         "caso": cc.nome,
         "slug": caso.slug,
         "timezone": cc.timezone,
-        "contas": contas,
-        "tags": tags,
-        "periodo": {"de": periodo[0], "ate": periodo[1]},
-        "fontes": [f for f in todas if not f["fora_em"]],
-        "fontes_fora": [f for f in todas if f["fora_em"]],
-        "total": conn.execute(f"SELECT count(*) FROM audios a WHERE {conta}").fetchone()[0],
-        "tipos_item": dict(
-            conn.execute(f"SELECT tipo, count(*) FROM audios a WHERE {conta} GROUP BY tipo ORDER BY 2 DESC").fetchall()
-        )
-        | (
-            {MIDIA_AUSENTE: n}
-            if (n := conn.execute(f"SELECT count(*) FROM audios a WHERE {conta} AND {SQL_MIDIA_AUSENTE}").fetchone()[0])
-            else {}
-        ),
-        # Natureza do conteúdo (conversa, e-mail, …): só o que existe no caso vira opção
-        "conteudos": conteudos,
-        # Itens de acervo por conteúdo, contados pela CONVERSA: é o que o bloco "Também no caso" mostra.
-        "acervos": acervos,
-        # Quantos itens por tipo de conversa e por situação da transcrição (só o que existe vira opção no filtro)
-        "tipos_conversa": tipos_conversa,
-        "status": dict(
-            conn.execute(
-                f"SELECT status_transcricao, count(*) FROM audios a WHERE status_transcricao IS NOT NULL AND {conta} "
-                "GROUP BY 1 ORDER BY 2 DESC"
-            ).fetchall()
-        ),
-        "apagados": conn.execute(
-            f"SELECT count(*) FROM audios a WHERE (a.deleted = 1 OR a.carved = 1) AND {conta}"
-        ).fetchone()[0],
-        "transcricoes_manuais": conn.execute(
-            f"SELECT count(*) FROM audios a WHERE {SQL_TRANSCRICAO_MANUAL} AND {conta}"
-        ).fetchone()[0],
-        "so_miniatura": conn.execute(
-            f"SELECT count(*) FROM audios a WHERE a.estado_origem = 'so_miniatura' AND {conta}"
-        ).fetchone()[0],
-        **(
-            {"arquivos_compartilhados": n}
-            if (n := conn.execute(f"SELECT count(*) FROM audios a WHERE {SQL_COMPARTILHADO} AND {conta}").fetchone()[0])
-            else {}
-        ),
-        **(
-            {"emails_gmail": n}
-            if (
-                n := conn.execute(
-                    f"SELECT count(*) FROM audios a WHERE a.app = 'email' AND a.origem = 'google' AND {conta}"
-                ).fetchone()[0]
-            )
-            else {}
-        ),
-        **(
-            {"atividades_google": n}
-            if (
-                n := conn.execute(
-                    f"SELECT count(*) FROM audios a WHERE a.app = 'google_atividade' AND {conta}"
-                ).fetchone()[0]
-            )
-            else {}
-        ),
-        **(
-            {"fotos_google": n}
-            if (n := conn.execute(f"SELECT count(*) FROM audios a WHERE {SQL_GOOGLE_FOTOS} AND {conta}").fetchone()[0])
-            else {}
-        ),
-        "com_midia": conn.execute(f"SELECT count(*) FROM audios a WHERE midia IS NOT NULL AND {conta}").fetchone()[0],
-        "voz_remetente": dict(
-            conn.execute(
-                "SELECT CASE confere_remetente WHEN 1 THEN 'confere' ELSE 'diverge' END, count(*) FROM voz_audios v "
-                f"JOIN audios a ON a.id = v.audio_id WHERE confere_remetente IS NOT NULL AND {conta} GROUP BY 1"
-            ).fetchall()
-        ),
-    }
+    } | _cache_meta.guardado(conn, (), _contagens)
 
 
 @router.get("/conversas", **contrato(list[Conversa]))

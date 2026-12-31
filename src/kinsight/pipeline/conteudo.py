@@ -88,7 +88,27 @@ def trivial(texto: str | None) -> bool:
 _PREFIXO_LONGO = 100
 
 
+# Sete pedaços separados por espaço, cada um com letra ou dígito ASCII: já há mais de 6 palavras, seja qual for o resto
+# (o espaço continua separando e a letra ASCII sobrevive à normalização). Evita normalizar quase todo texto.
+_PEDACO = re.compile(r"\S+")
+_LETRA_OU_DIGITO = re.compile(r"[0-9A-Za-z]")
+
+
+def _muitas_palavras(texto: str) -> bool:
+    """Passa pelos pedaços um a um e para no sétimo. (Uma expressão só, tentada a partir de cada posição, ficava
+    quadrática em texto longo sem espaços.)"""
+    n = 0
+    for p in _PEDACO.finditer(texto):
+        if _LETRA_OU_DIGITO.search(texto, p.start(), p.end()):
+            n += 1
+            if n > MAX_PALAVRAS_TRIVIAL:
+                return True
+    return False
+
+
 def _trivial(texto: str) -> bool:
+    if _muitas_palavras(texto):
+        return False
     if len(texto) > _PREFIXO_LONGO and len(_norm(texto[:_PREFIXO_LONGO])[:-1]) > MAX_PALAVRAS_TRIVIAL:
         return False  # as palavras completas do começo já passam do limite (a última pode estar cortada)
     palavras = _norm(texto)
