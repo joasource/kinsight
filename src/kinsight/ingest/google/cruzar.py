@@ -12,6 +12,7 @@ import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass
 
+from kinsight.ingest.duplicatas import origem_das_fontes, sem_repetidos
 from kinsight.ingest.sobreposicao import chave_telefone
 from kinsight.query import FONTES_FORA, ativa, principal
 
@@ -80,9 +81,13 @@ def aparelhos_google(conn: sqlite3.Connection) -> list[dict]:
     por_email: dict[str, int] = {}
     for f, par in fontes:
         por_email.setdefault(par.get("email") or "", f["id"])
-    saida = []
+    saida, origem, vistos = [], origem_das_fontes(conn), set()
     for f, par in fontes:
         for ap in par.get("aparelhos") or []:
+            chave = (origem.get(f["id"], f["id"]), ap["android_id"])
+            if f["id"] in origem and chave in vistos:
+                continue  # o mesmo aparelho na outra entrega da conta
+            vistos.add(chave)
             chaves = sorted({c for i in ap.get("imeis") or [] if (c := imei14(i))})
             mesmo = {x["fonte_id"]: x | {"imei": c} for c in chaves for x in ufdr.get(c, [])}
             citado = [(n, v) for c in chaves for n, v in [_citacoes(conn, c)] if n]
@@ -228,9 +233,14 @@ def dados_google(conn: sqlite3.Connection) -> dict:
     por_valor: dict[tuple[str, str], list[ValorConta]] = defaultdict(list)
     for v in valores_contas(conn):
         por_valor[(v.tipo, v.chave)].append(v)
-    recuperacao = []
+    recuperacao, origem = [], origem_das_fontes(conn)
     for (tipo, chave), vs in sorted(por_valor.items()):
-        if len({v.fonte_id for v in vs}) < 2:
+        # entregas da mesma conta são a mesma conta: cada papel uma vez, o da entrega mais antiga
+        unicos: dict[tuple, ValorConta] = {}
+        for v in sorted(vs, key=lambda v: v.fonte_id):
+            unicos.setdefault((origem.get(v.fonte_id, v.fonte_id), v.papel), v)
+        vs = [v for v in vs if unicos[(origem.get(v.fonte_id, v.fonte_id), v.papel)] is v]
+        if len({origem.get(v.fonte_id, v.fonte_id) for v in vs}) < 2:
             continue
         recuperacao.append(
             {
@@ -262,10 +272,15 @@ def ips_comuns(conn: sqlite3.Connection) -> list[dict]:
     emails = {f["id"]: par.get("email") for f, par in fontes_google(conn)}
     por_ip: dict[str, dict[int, list]] = defaultdict(dict)
     for r in conn.execute(
-        "SELECT ip, fonte_id, count(*) AS n, min(ts_utc) AS primeiro, max(ts_utc) AS ultimo FROM acessos_conta "
-        f"WHERE fonte_id NOT IN {FONTES_FORA} GROUP BY ip, fonte_id ORDER BY ip, fonte_id"
+        "SELECT ip, fonte_id, count(*) AS n, min(ts_utc) AS primeiro, max(ts_utc) AS ultimo FROM acessos_conta x "
+        f"WHERE fonte_id NOT IN {FONTES_FORA} AND {sem_repetidos(conn)} GROUP BY ip, fonte_id ORDER BY ip, fonte_id"
     ):
         por_ip[r["ip"]][r["fonte_id"]] = [r["n"], r["primeiro"], r["ultimo"]]
+
+    origem = origem_das_fontes(conn)
+
+    def contas(fontes) -> int:
+        return len({origem.get(i, i) for i in fontes})
 
     def linha(tipo: str, ip: str, fontes: dict[int, list], ips: list[str]) -> dict:
         return {
@@ -279,7 +294,7 @@ def ips_comuns(conn: sqlite3.Connection) -> list[dict]:
             ],
         }
 
-    saida = [linha("ip", ip, f, [ip]) for ip, f in sorted(por_ip.items()) if len(f) > 1]
+    saida = [linha("ip", ip, f, [ip]) for ip, f in sorted(por_ip.items()) if contas(f) > 1]
     redes: dict[str, list[str]] = defaultdict(list)
     for ip in sorted(por_ip):
         if rede := _rede64(ip):
@@ -290,7 +305,7 @@ def ips_comuns(conn: sqlite3.Connection) -> list[dict]:
             for fid, (n, ini, fim) in por_ip[ip].items():
                 v = juntas.setdefault(fid, [0, ini, fim])
                 v[0], v[1], v[2] = v[0] + n, min(v[1], ini), max(v[2], fim)
-        if len(ips) > 1 and len(juntas) > 1:
+        if len(ips) > 1 and contas(juntas) > 1:
             saida.append(linha("rede", rede, juntas, ips))
     saida.sort(key=lambda x: (x["tipo"] != "ip", -len(x["fontes"]), -x["acessos"], x["ip"]))
     return saida

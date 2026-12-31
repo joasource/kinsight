@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 
 from kinsight.db import now_iso, transaction
 from kinsight.ingest.apple.itens import fechar_itens
+from kinsight.ingest.duplicatas import origem_das_fontes
 from kinsight.ingest.google import acesso, atividade, exclusoes, leitura
 from kinsight.ingest.google.gravador import GravadorGoogle
 
@@ -341,6 +342,7 @@ def resumo(conn: sqlite3.Connection, fonte_id: int) -> dict | None:
 def exclusoes_em_massa(conn: sqlite3.Connection, fontes: list[int] | None = None) -> list[dict]:
     """Os dias de exclusão em massa das fontes ativas, para a linha do tempo."""
     saida = []
+    origem, vistos = origem_das_fontes(conn), set()
     for r in conn.execute(
         "SELECT id, rotulo, parametros FROM fontes WHERE tipo = 'google_telematico' AND fora_em IS NULL ORDER BY id"
     ):
@@ -348,6 +350,10 @@ def exclusoes_em_massa(conn: sqlite3.Connection, fontes: list[int] | None = None
             continue
         estado = json.loads(r["parametros"] or "{}").get("atividade") or {}
         for m in (estado.get("exclusoes") or {}).get("massa") or []:
+            chave = (origem.get(r["id"], r["id"]), m["dia"])
+            if r["id"] in origem and chave in vistos:
+                continue
+            vistos.add(chave)
             saida.append({"fonte_id": r["id"], "rotulo": r["rotulo"]} | m)
     return sorted(saida, key=lambda m: (m["dia"], m["fonte_id"]))
 

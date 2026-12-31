@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from kinsight.export import _limpa_xlsx
+from kinsight.ingest.duplicatas import origem_das_fontes, sem_repetidos
 from kinsight.ingest.google.conta import lista_logins
 from kinsight.query import FONTES_FORA
 
@@ -127,6 +128,8 @@ def listar(
 ) -> tuple[int, list[dict]]:
     """``(total, linhas)`` em ordem de horário (desempate pelo id)."""
     onde, p = _onde(tz, **filtros)
+    if not filtros.get("fonte"):
+        onde += f" AND {sem_repetidos(conn)}"
     total = conn.execute(f"SELECT count(*) FROM acessos_conta x WHERE {onde}", p).fetchone()[0]
     sql = (
         "SELECT x.*, k.email AS conta, f.rotulo AS fonte_rotulo, a.zip_nome AS arquivo FROM acessos_conta x "
@@ -173,6 +176,7 @@ def ultimos_logins(
     de horário (desempate pela fonte). Só o instante: sem IP nem aparelho, por isso não vão para ``acessos_conta`` (a
     tabela, a planilha e os IPs em comum são dos registros com IP). Valor que não é data e hora fica de fora."""
     saida = []
+    origem, vistos = origem_das_fontes(conn), set()
     for r in conn.execute(
         "SELECT id, rotulo, parametros FROM fontes WHERE tipo = 'google_telematico' AND fora_em IS NULL ORDER BY id"
     ):
@@ -189,6 +193,10 @@ def ultimos_logins(
             ts = int(d.timestamp())
             if (de_epoch is not None and ts < de_epoch) or (ate_epoch is not None and ts > ate_epoch):
                 continue
+            chave = (origem.get(r["id"], r["id"]), ts)
+            if r["id"] in origem and chave in vistos:
+                continue
+            vistos.add(chave)
             saida.append(
                 (
                     ts,
@@ -218,8 +226,8 @@ def opcoes(conn: sqlite3.Connection) -> dict:
     aparelhos = [
         {"android_id": r[0], "modelo": (fichas.get(r[0]) or {}).get("modelo"), "acessos": r[1]}
         for r in conn.execute(
-            "SELECT android_id, count(*) FROM acessos_conta WHERE android_id IS NOT NULL "
-            f"AND fonte_id NOT IN {FONTES_FORA} GROUP BY android_id ORDER BY android_id"
+            "SELECT android_id, count(*) FROM acessos_conta x WHERE android_id IS NOT NULL "
+            f"AND fonte_id NOT IN {FONTES_FORA} AND {sem_repetidos(conn)} GROUP BY android_id ORDER BY android_id"
         )
     ]
     return {"fontes": fontes, "aparelhos": aparelhos}

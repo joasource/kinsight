@@ -157,6 +157,38 @@ def entregas_google(conn: sqlite3.Connection) -> dict[int, str]:
     return {f: c for f, c in chaves.items() if c in repetidas}
 
 
+def origem_das_fontes(conn: sqlite3.Connection) -> dict[int, int]:
+    """Entregas da mesma conta são **uma origem só**: fonte → a primeira fonte da conta. Só as fontes que têm outra
+    entrega aparecem (as demais são a própria origem). Sem isto o caso acusaria a conta de coincidir com ela mesma:
+    arquivo em comum, mesmo IP, mesmo telefone de recuperação."""
+    primeira: dict[str, int] = {}
+    return {f: primeira.setdefault(c, f) for f, c in entregas_google(conn).items()}
+
+
+def sql_origem(coluna: str, origem: dict[int, int]) -> str:
+    """A coluna da fonte trocada pela origem, em SQL (os valores são inteiros do próprio banco)."""
+    casos = " ".join(f"WHEN {int(f)} THEN {int(o)}" for f, o in origem.items() if f != o)
+    return f"(CASE {coluna} {casos} ELSE {coluna} END)" if casos else coluna
+
+
+def sem_repetidos(conn: sqlite3.Connection) -> str:
+    """Condição sobre ``acessos_conta x``: o registro que uma entrega anterior da mesma conta já traz não se repete.
+    Vale quando se olha o caso; com uma fonte escolhida, mostra-se tudo o que ela tem."""
+    anteriores: dict[int, list[int]] = {}
+    condicoes = []
+    for fonte, origem in origem_das_fontes(conn).items():
+        if antes := anteriores.setdefault(origem, []):
+            condicoes.append(
+                f"NOT (x.fonte_id = {int(fonte)} AND EXISTS (SELECT 1 FROM acessos_conta y "
+                f"WHERE y.fonte_id IN ({','.join(str(int(a)) for a in antes)}) AND y.ts_utc = x.ts_utc AND y.ip = x.ip "
+                "AND y.tipo = x.tipo AND ifnull(y.android_id, '') = ifnull(x.android_id, '') "
+                # o texto dos envios ao Fotos traz a contagem, que muda de uma entrega para outra
+                "AND (x.tipo = 'fotos' OR ifnull(y.tipo_original, '') = ifnull(x.tipo_original, ''))))"
+            )
+        antes.append(fonte)
+    return " AND ".join(condicoes) or "1"
+
+
 def identidade_google(r: sqlite3.Row) -> tuple[tuple, tuple]:
     """(quem é o item, o que ele contém) de um item do retorno do Google, para comparar entregas da mesma conta.
 

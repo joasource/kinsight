@@ -138,3 +138,35 @@ def test_hash_adiado_nao_recebe_o_do_zip_de_outra_entrega(cfg, inst, caso, conn,
     f1, f2 = fontes(conn)
     linha = "SELECT sha512 FROM fonte_arquivos WHERE fonte_id = ? AND zip_nome = ?"
     assert contar(conn, linha, f1["id"], CAIXA) is None and contar(conn, linha, f2["id"], CAIXA)
+
+
+def test_contas_brutas_das_duas_entregas_sao_dois_zips(conn, duas, tmp_path):
+    from kinsight.export import contas_brutas
+
+    contas = contas_brutas.das_fontes(conn, [f["id"] for f in fontes(conn)])
+    nomes = [contas_brutas.nome_do_zip(c) for c in contas]
+    assert len(set(nomes)) == 2 and any("entrega2" in n for n in nomes)
+
+
+def test_a_conta_nao_coincide_com_ela_mesma(conn, duas):
+    from zoneinfo import ZoneInfo
+
+    from kinsight.cruzamento import cruzamento
+    from kinsight.fontes_ativas import rotulos
+    from kinsight.ingest.google import acessos, cruzar
+
+    f1, f2 = fontes(conn)
+    tz = ZoneInfo("America/Sao_Paulo")
+    so_a_primeira = acessos.listar(conn, tz, fonte=f1["id"])[0]
+    outras = contar(conn, "SELECT count(*) FROM acessos_conta WHERE fonte_id NOT IN (?, ?)", f1["id"], f2["id"])
+    assert so_a_primeira and acessos.listar(conn, tz)[0] == so_a_primeira + outras  # os mesmos logins uma vez
+    assert acessos.listar(conn, tz, fonte=f2["id"])[0] > 0  # com a fonte escolhida, mostra tudo o que ela tem
+    for x in cruzar.ips_comuns(conn):
+        assert {f["fonte_id"] for f in x["fontes"]} != {f1["id"], f2["id"]}
+    for x in cruzar.dados_google(conn)["recuperacao"]:
+        assert {c["fonte_id"] for c in x["contas"]} != {f1["id"], f2["id"]}
+    for a in cruzamento(conn)["arquivos"]:
+        assert {i["fonte_id"] for i in a["itens"]} != {f1["id"], f2["id"]}
+    nomes = rotulos(conn)
+    assert nomes[f1["id"]]["curto"] == f"Google · {EMAIL}"
+    assert nomes[f2["id"]]["curto"] == f"Google · {EMAIL} · 2ª entrega"
