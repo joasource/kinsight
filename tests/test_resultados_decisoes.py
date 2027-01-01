@@ -55,7 +55,8 @@ def test_decisoes_do_analista_so_entram_onde_o_destino_nao_decidiu(banco, tmp_pa
     assert json.loads(_alvo(b, "SELECT categorias FROM llm_itens WHERE audio_id = 1")[0][0]) == ["armas"]
     assert _alvo(b, "SELECT resumo FROM llm_itens WHERE audio_id = 1")[0][0] == "resumo da analista"
     aj = _alvo(b, "SELECT por, em FROM llm_ajustes WHERE audio_id = 1 AND campo = 'categoria'")[0]
-    assert aj[0] == "ana" and aj[1].startswith("2026")  # autoria e data de origem preservadas
+    origem = _alvo(banco, "SELECT em FROM llm_ajustes WHERE audio_id = 1 AND campo = 'categoria'")[0][0]
+    assert (aj[0], aj[1]) == ("ana", origem)  # autoria e data de origem preservadas
     t = _alvo(b, "SELECT triagem, triagem_por FROM llm_itens WHERE audio_id = 2")[0]
     assert tuple(t) == ("descartado", "ana")
     assert _alvo(b, "SELECT categorias FROM llm_itens WHERE audio_id = 2")[0][0] == "[]"  # o descarte esconde aqui
