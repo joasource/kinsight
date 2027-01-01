@@ -195,6 +195,7 @@ class Identidades:
         ident.por_tel = {k: ents[next(iter(ids))] for k, ids in confirmadas.items() if len(ids) == 1}
         ident._titulares(conn)
         ident._citaveis(conn)
+        ident._memo = {}  # daqui em diante nada do que decide o nó muda
         return ident
 
     def _citaveis(self, conn: sqlite3.Connection) -> None:

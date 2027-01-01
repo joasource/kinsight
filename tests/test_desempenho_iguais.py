@@ -9,7 +9,7 @@ from kinsight.cache_banco import CacheBanco
 from kinsight.pipeline import conteudo
 from kinsight.processamento import _agrupados
 from kinsight.rede import montagem
-from kinsight.rede.base import MIN_TEXTO_ENCAMINHADO, MIN_TEXTO_REPASSE
+from kinsight.rede.base import MIN_TEXTO_ENCAMINHADO, MIN_TEXTO_REPASSE, Identidades
 from kinsight.rede.modelo import _chave_conteudo, _chave_previa
 from kinsight.rede.montagem import _passagens
 from kinsight.rede.saida import _brandes
@@ -133,3 +133,9 @@ def test_gravacao_de_fora_no_meio_nao_fica_escondida(tmp_path, monkeypatch):
     monkeypatch.setattr(montagem, "_impressao", com_intruso)
     assert not montagem.gravar_mantendo_rede(conn, lambda: gravar(3))
     assert (original(conn), "a") not in montagem._cache
+
+
+def test_no_ja_resolvido_fica_lembrado(conn):
+    ident = Identidades.carregar(conn)
+    no = ident.no("5511900000000@s.whatsapp.net", "whatsapp")
+    assert ident._memo == {("5511900000000@s.whatsapp.net", "whatsapp"): no}
