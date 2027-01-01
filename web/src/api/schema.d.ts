@@ -12691,6 +12691,11 @@ export interface components {
             nao_suportados: number;
             /** Processados */
             processados: number;
+            /**
+             * Protegidas
+             * @default 0
+             */
+            protegidas: number;
             /** Segundos Proc */
             segundos_proc: number;
             /** Segundos Video */

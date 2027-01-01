@@ -20,6 +20,7 @@ const SIT: Record<string, string> = {
   sem_arquivo: "sem arquivo",
   nao_suportado: "não suportado",
   ilegivel: "ilegível",
+  protegido: "protegido por senha",
   erro: "erro",
 };
 

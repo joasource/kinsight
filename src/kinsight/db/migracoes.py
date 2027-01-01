@@ -86,6 +86,8 @@ def migrar_caso(conn: sqlite3.Connection, versao: int) -> None:
         _sha256_maiusculo(conn)
     # v43→v44: tabela emails (schema.sql), índice do leitor de e-mails; preenchida em init_db.
     # v44→v45: tabela emails_corpo (schema.sql), HTML do e-mail do UFDR; preenchida ao ler os e-mails do UFDR.
+    # v51→v52: tabelas senhas e protecoes (schema.sql), arquivo protegido por senha (PDF, Office) e catálogo de
+    # senhas do caso (kinsight.midia.protecao); nascem vazias, preenchidas ao processar.
     # v47→v48: tabela cruz_chaves (schema.sql), índice de chaves para o cruzamento entre casos; nasce vazia.
     # v46→v47: tabela atividade_aparelho (schema.sql), logs de uso do aparelho no UFDR (ligar/desligar, app, rede);
     # preenchida pela importação do UFDR e por importar_atividade_aparelho.

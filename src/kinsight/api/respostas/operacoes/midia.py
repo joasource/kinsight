@@ -35,6 +35,7 @@ class EtapaExtracaoMidia(Resposta):
     sem_arquivo: int
     nao_suportados: int
     ilegiveis: int = 0  # arquivo corrompido ou truncado: nenhum motor lê
+    protegidas: int = 0  # PDF ou Office com senha (midia.protecao); sem senha conhecida, ninguém lê
     falhas: int
     segundos_video: float
     segundos_proc: float

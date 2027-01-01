@@ -1,0 +1,157 @@
+"""Arquivo (PDF, Office) protegido por senha: detecção, verificação real de uma senha candidata, e catálogo de
+senhas do caso (uma senha que abriu um conteúdo é testada de graça nos próximos, antes de cogitar quebra).
+
+Fonte única para quem precisa saber se um arquivo tem senha: a capa do PDF (midia.arquivos), a extração de texto
+(midia.textos) e, mais adiante, as operações de senha manual e de quebra por hashcat (ainda não implementadas).
+Nunca confiar só na saída de uma ferramenta externa para dizer que uma senha funciona: ``abrir`` sempre tenta
+decifrar o arquivo de verdade."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+from kinsight.db import now_iso
+
+FORMATOS = ("pdf", "office")
+
+
+class FaltaBiblioteca(RuntimeError):
+    """pikepdf ou msoffcrypto-tool ausente: não dá para dizer se o arquivo está protegido."""
+
+
+def _cabeca(caminho: str | Path) -> bytes:
+    with open(caminho, "rb") as f:
+        return f.read(8)
+
+
+def _formato(cabeca: bytes) -> str | None:
+    if cabeca.startswith(b"%PDF"):
+        return "pdf"
+    if cabeca[:4] == b"\xd0\xcf\x11\xe0" or cabeca[:2] == b"PK":
+        # OLE/CFB (Office 97-2003, ou Office moderno com senha, que vira um "pacote" dentro de um CFB) ou ZIP
+        # (Office moderno sem senha, ou qualquer outro zip — confirmado de verdade pelo msoffcrypto-tool abaixo).
+        return "office"
+    return None
+
+
+def detectar(caminho: str | Path) -> str | None:
+    """ "pdf" ou "office" se o arquivo está protegido por senha; None se não está, ou não é um desses formatos."""
+    try:
+        cabeca = _cabeca(caminho)
+    except OSError:
+        return None
+    formato = _formato(cabeca)
+    if formato == "pdf":
+        return "pdf" if _pdf_protegido(caminho) else None
+    if formato == "office":
+        return "office" if _office_protegido(caminho) else None
+    return None
+
+
+def _pdf_protegido(caminho: str | Path) -> bool:
+    try:
+        import pikepdf
+    except ImportError as e:
+        raise FaltaBiblioteca("pikepdf ausente. Instale com: pip install pikepdf") from e
+    try:
+        with pikepdf.open(caminho):
+            return False  # abre sem senha: não está protegido (só senha de dono, que já abre, ou sem senha)
+    except pikepdf.PasswordError:
+        return True
+    except pikepdf.PdfError:
+        return False  # corrompido, truncado etc.: não é "protegido", é outro problema (fica "ilegivel")
+
+
+def _office_protegido(caminho: str | Path) -> bool:
+    try:
+        import msoffcrypto
+    except ImportError as e:
+        raise FaltaBiblioteca("msoffcrypto-tool ausente. Instale com: pip install msoffcrypto-tool") from e
+    try:
+        with open(caminho, "rb") as f:
+            return msoffcrypto.OfficeFile(f).is_encrypted()
+    except Exception:
+        return False  # não é um Office reconhecido (zip comum, CFB de outro programa…)
+
+
+def abrir(caminho: str | Path, senha: str, formato: str | None = None) -> bool:
+    """Confere de verdade se ``senha`` abre o arquivo (nunca só pela saída de uma ferramenta de quebra)."""
+    formato = formato or _formato(_cabeca(caminho))
+    if formato == "pdf":
+        import pikepdf
+
+        try:
+            with pikepdf.open(caminho, password=senha):
+                return True
+        except pikepdf.PasswordError:
+            return False
+    if formato == "office":
+        import io
+
+        import msoffcrypto
+
+        try:
+            with open(caminho, "rb") as f:
+                arquivo = msoffcrypto.OfficeFile(f)
+                arquivo.load_key(password=senha)
+                arquivo.decrypt(io.BytesIO())
+            return True
+        except Exception:
+            return False
+    return False
+
+
+# ─── Catálogo do caso (tabela "senhas") e estado por conteúdo (tabela "protecoes") ──────────────────────────────
+
+
+def senhas_conhecidas(conn: sqlite3.Connection) -> list[str]:
+    """As senhas já vistas neste caso, mais recentes primeiro (mais chance de repetir entre arquivos do mesmo
+    cofre ou do mesmo aparelho)."""
+    return [r[0] for r in conn.execute("SELECT senha FROM senhas ORDER BY id DESC")]
+
+
+def registrar_senha(conn: sqlite3.Connection, senha: str, origem: str, usuario: str | None) -> int:
+    """Acrescenta ao catálogo (ou devolve a existente, se já estava lá)."""
+    conn.execute(
+        "INSERT INTO senhas(senha, origem, criado_em, criado_por) VALUES (?,?,?,?) ON CONFLICT(senha) DO NOTHING",
+        (senha, origem, now_iso(), usuario),
+    )
+    return conn.execute("SELECT id FROM senhas WHERE senha = ?", (senha,)).fetchone()[0]
+
+
+def tentar_lista(caminho: str | Path, formato: str, senhas: tuple[str, ...] | list[str]) -> str | None:
+    """A primeira destas senhas que abrir o arquivo; None se nenhuma abrir. Função pura (não toca no banco): quem
+    chama já leu o catálogo antes (``senhas_conhecidas``), por exemplo fora de uma thread de extração."""
+    for senha in senhas:
+        if abrir(caminho, senha, formato):
+            return senha
+    return None
+
+
+def tentar_catalogo(conn: sqlite3.Connection, caminho: str | Path, formato: str) -> str | None:
+    """A primeira senha do catálogo do caso que abrir o arquivo (de graça, antes de cogitar quebra)."""
+    return tentar_lista(caminho, formato, senhas_conhecidas(conn))
+
+
+def consultar(conn: sqlite3.Connection, chave: str) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM protecoes WHERE chave = ?", (chave,)).fetchone()
+
+
+def marcar_protegido(conn: sqlite3.Connection, chave: str, formato: str) -> None:
+    """Primeira vez que este conteúdo aparece como protegido (não mexe se já havia um registro — uma tentativa
+    de quebra em andamento, ou já aberto, não volta para "protegido")."""
+    conn.execute(
+        "INSERT INTO protecoes(chave, formato, estado, detectado_em) VALUES (?,?,'protegido',?) "
+        "ON CONFLICT(chave) DO NOTHING",
+        (chave, formato, now_iso()),
+    )
+
+
+def marcar_aberto(conn: sqlite3.Connection, chave: str, formato: str, senha_id: int) -> None:
+    conn.execute(
+        "INSERT INTO protecoes(chave, formato, estado, senha_id, detectado_em, tentado_em) "
+        "VALUES (?,?,'aberto',?,?,?) "
+        "ON CONFLICT(chave) DO UPDATE SET estado='aberto', senha_id=excluded.senha_id, tentado_em=excluded.tentado_em",
+        (chave, formato, senha_id, now_iso(), now_iso()),
+    )

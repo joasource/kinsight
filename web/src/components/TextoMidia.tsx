@@ -29,6 +29,7 @@ const STATUS_EXTRACAO: Record<string, string> = {
   miniatura: "só a miniatura",
   nao_suportado: "formato não suportado",
   ilegivel: "arquivo ilegível (corrompido)",
+  protegido: "protegido por senha",
   erro: "falhou",
 };
 

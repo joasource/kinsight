@@ -21183,6 +21183,11 @@
             "title": "Processados",
             "type": "integer"
           },
+          "protegidas": {
+            "default": 0,
+            "title": "Protegidas",
+            "type": "integer"
+          },
           "segundos_proc": {
             "title": "Segundos Proc",
             "type": "number"
