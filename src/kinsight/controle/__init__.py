@@ -221,7 +221,11 @@ def _tabelas(conn: sqlite3.Connection) -> list[str]:
     return [
         n
         for n, s in linhas
-        if not n.startswith("sqlite_") and n not in virtuais and not any(n.startswith(v + "_") for v in virtuais)
+        if not n.startswith("sqlite_")
+        and n not in virtuais
+        and not any(n.startswith(v + "_") for v in virtuais)
+        # o selo da rede é interno: muda sozinho pelos gatilhos, e desfazer uma operação não pode voltá-lo
+        and n != "rede_revisao"
     ]
 
 

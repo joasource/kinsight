@@ -157,8 +157,10 @@ def apagar_caso(inst: sqlite3.Connection, slug: str, *, dir_dados: Path, **ctx) 
     Sem rastro, a pasta é apagada de vez na hora.
     """
     from kinsight.casos import obter_caso
+    from kinsight.rede import disco
 
     caso = obter_caso(inst, slug)
+    disco.apagar(caso.db_path)
     anexar(inst)
     lixeira = dir_dados / "lixeira" / f"{slug}-{datetime.now():%Y%m%d-%H%M%S}"
     sem_rastro = bool(ctx.get("sem_rastro"))

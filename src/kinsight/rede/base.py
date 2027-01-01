@@ -309,6 +309,9 @@ class Identidades:
         for cid in self.ocultas:
             self.titular_conta.pop(cid, None)
 
+    def __getstate__(self) -> dict:
+        return self.__dict__ | {"_memo": {} if self._memo is not None else None}
+
     def estado_conta(self, cid: int) -> EstadoConta:
         """Como a conta está nesta rede: oculta, junta (no titular juntado) ou separada (no nó dela)."""
         if cid in self.ocultas:

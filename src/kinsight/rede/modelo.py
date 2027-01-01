@@ -82,6 +82,11 @@ class _Rede:
         self.saida: dict[int, dict] = {}
         self.respostas: dict[int, bytes] = {}  # max_direto → a resposta da API já compactada
         self.outro_lado = self._outro_lado()
+        self.guardar: tuple | None = None  # (selo, recorte): onde a rede fica em disco (rede/disco.py)
+
+    def __getstate__(self) -> dict:
+        # o que se refaz sozinho fica de fora do arquivo
+        return self.__dict__ | {"conn": None, "guardar": None, "_nomes_norm": {}}
 
     def _outro_lado(self) -> dict[int, str]:
         """Conversa individual sem o número do outro lado (SMS do aparelho: ``nativo:<id>``): o interlocutor é o

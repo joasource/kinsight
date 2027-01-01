@@ -1525,3 +1525,130 @@ CREATE TABLE IF NOT EXISTS cruz_chaves (
     sinal     TEXT,                        -- servico | circulacao | grupo_grande | lista
     PRIMARY KEY (tipo, chave, papel)
 ) WITHOUT ROWID;
+
+-- v51: selo da rede de vínculos. Muda (valor novo, ao acaso) quando muda algo que a rede lê; a rede montada
+-- e guardada vale enquanto o selo for o mesmo (rede/montagem.py). Ao acaso, e não um contador: uma cópia de
+-- segurança restaurada traz o conteúdo e o selo juntos. Tabela nova lida pela rede precisa de gatilhos aqui
+-- (tests/test_rede_selo.py confere).
+CREATE TABLE IF NOT EXISTS rede_revisao (id INTEGER PRIMARY KEY CHECK (id = 1), selo BLOB NOT NULL);
+INSERT OR IGNORE INTO rede_revisao (id, selo) VALUES (1, randomblob(8));
+CREATE TRIGGER IF NOT EXISTS selo_aparelhos_ai AFTER INSERT ON aparelhos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_aparelhos_ad AFTER DELETE ON aparelhos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_aparelhos_au AFTER UPDATE ON aparelhos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_audios_ai AFTER INSERT ON audios
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_audios_ad AFTER DELETE ON audios
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_audios_au AFTER UPDATE OF app, conta_id, conversa_id, de_titular, detalhes, duplicata_de, duracao, encaminhada, fonte_id, id, n_ocorrencias, remetente, remetente_nome, resposta_id, sha256, texto, tipo, ts_epoch, ts_local ON audios
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_consultas_google_ai AFTER INSERT ON consultas_google
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_consultas_google_ad AFTER DELETE ON consultas_google
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_consultas_google_au AFTER UPDATE ON consultas_google
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contas_ai AFTER INSERT ON contas
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contas_ad AFTER DELETE ON contas
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contas_au AFTER UPDATE ON contas
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contato_ids_ai AFTER INSERT ON contato_ids
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contato_ids_ad AFTER DELETE ON contato_ids
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contato_ids_au AFTER UPDATE ON contato_ids
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contatos_ai AFTER INSERT ON contatos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contatos_ad AFTER DELETE ON contatos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_contatos_au AFTER UPDATE ON contatos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_conversa_membros_ai AFTER INSERT ON conversa_membros
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_conversa_membros_ad AFTER DELETE ON conversa_membros
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_conversa_membros_au AFTER UPDATE ON conversa_membros
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_conversas_ai AFTER INSERT ON conversas
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_conversas_ad AFTER DELETE ON conversas
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_conversas_au AFTER UPDATE ON conversas
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_entidade_ids_ai AFTER INSERT ON entidade_ids
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_entidade_ids_ad AFTER DELETE ON entidade_ids
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_entidade_ids_au AFTER UPDATE ON entidade_ids
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_entidades_ai AFTER INSERT ON entidades
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_entidades_ad AFTER DELETE ON entidades
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_entidades_au AFTER UPDATE ON entidades
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_fatos_ai AFTER INSERT ON fatos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_fatos_ad AFTER DELETE ON fatos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_fatos_au AFTER UPDATE ON fatos
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_fontes_ai AFTER INSERT ON fontes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_fontes_ad AFTER DELETE ON fontes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_fontes_au AFTER UPDATE ON fontes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_identificadores_ai AFTER INSERT ON identificadores
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_identificadores_ad AFTER DELETE ON identificadores
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_identificadores_au AFTER UPDATE ON identificadores
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_identificadores_decisoes_ai AFTER INSERT ON identificadores_decisoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_identificadores_decisoes_ad AFTER DELETE ON identificadores_decisoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_identificadores_decisoes_au AFTER UPDATE ON identificadores_decisoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_mencoes_ai AFTER INSERT ON mencoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_mencoes_ad AFTER DELETE ON mencoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_mencoes_au AFTER UPDATE ON mencoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_nomes_fonte_ai AFTER INSERT ON nomes_fonte
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_nomes_fonte_ad AFTER DELETE ON nomes_fonte
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_nomes_fonte_au AFTER UPDATE ON nomes_fonte
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_pix_chaves_ai AFTER INSERT ON pix_chaves
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_pix_chaves_ad AFTER DELETE ON pix_chaves
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_pix_chaves_au AFTER UPDATE ON pix_chaves
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_pix_titular_escolhido_ai AFTER INSERT ON pix_titular_escolhido
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_pix_titular_escolhido_ad AFTER DELETE ON pix_titular_escolhido
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_pix_titular_escolhido_au AFTER UPDATE ON pix_titular_escolhido
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_resolucoes_ai AFTER INSERT ON resolucoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_resolucoes_ad AFTER DELETE ON resolucoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_resolucoes_au AFTER UPDATE ON resolucoes
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_retornos_google_ai AFTER INSERT ON retornos_google
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_retornos_google_ad AFTER DELETE ON retornos_google
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+CREATE TRIGGER IF NOT EXISTS selo_retornos_google_au AFTER UPDATE ON retornos_google
+BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
