@@ -21324,6 +21324,30 @@
         "title": "EtapaMiniaturas",
         "type": "object"
       },
+      "EtapaProtecao": {
+        "description": "Arquivos protegidos por senha no caso todo (PDF e Office; midia.protecao).",
+        "properties": {
+          "abertos": {
+            "title": "Abertos",
+            "type": "integer"
+          },
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          },
+          "sem_sucesso": {
+            "title": "Sem Sucesso",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos",
+          "sem_sucesso",
+          "abertos"
+        ],
+        "title": "EtapaProtecao",
+        "type": "object"
+      },
       "EtapaRostos": {
         "properties": {
           "avisos": {
@@ -23092,6 +23116,7 @@
               "miniatura",
               "nao_suportado",
               "ilegivel",
+              "protegido",
               "erro"
             ],
             "title": "Status",
@@ -23267,6 +23292,7 @@
                   "miniatura",
                   "nao_suportado",
                   "ilegivel",
+                  "protegido",
                   "erro"
                 ],
                 "type": "string"
@@ -36233,6 +36259,9 @@
           "analise_llm": {
             "$ref": "#/components/schemas/EstimativaAnalise"
           },
+          "aplicar_senha": {
+            "$ref": "#/components/schemas/PreviaSenhas"
+          },
           "calcular_hashes": {
             "$ref": "#/components/schemas/PreviaCalcularHashes"
           },
@@ -36341,6 +36370,7 @@
           "agrupar_rostos",
           "agrupar_vozes",
           "analise_llm",
+          "aplicar_senha",
           "calcular_hashes",
           "completar_anexos_email",
           "completar_membros",
@@ -36392,6 +36422,9 @@
           },
           "analise_llm": {
             "$ref": "#/components/schemas/ResultadoAnalise"
+          },
+          "aplicar_senha": {
+            "$ref": "#/components/schemas/ResultadoSenhas"
           },
           "calcular_hashes": {
             "$ref": "#/components/schemas/ResultadoCalcularHashes"
@@ -36549,6 +36582,7 @@
           "agrupar_rostos",
           "agrupar_vozes",
           "analise_llm",
+          "aplicar_senha",
           "calcular_hashes",
           "calibrar_janela",
           "comparar_janela",
@@ -50237,6 +50271,20 @@
         "title": "PreviaRostos",
         "type": "object"
       },
+      "PreviaSenhas": {
+        "description": "Quantos arquivos protegidos a operação ``aplicar_senha`` tentaria: um item, ou todos os do caso ainda sem\nsenha conhecida (estado ``protegido`` ou ``sem_sucesso`` em ``midia.protecao``).",
+        "properties": {
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos"
+        ],
+        "title": "PreviaSenhas",
+        "type": "object"
+      },
       "PreviaSintese": {
         "properties": {
           "audios_indexados": {
@@ -56304,6 +56352,30 @@
         "title": "ResultadoRostos",
         "type": "object"
       },
+      "ResultadoSenhas": {
+        "description": "Por conteúdo distinto (o mesmo arquivo em vários itens conta uma vez): quantos foram testados, quantos\numa das senhas abriu agora (texto, se for PDF, já sai lido na mesma rodada) e quantos continuam sem senha.",
+        "properties": {
+          "abertos": {
+            "title": "Abertos",
+            "type": "integer"
+          },
+          "sem_sucesso": {
+            "title": "Sem Sucesso",
+            "type": "integer"
+          },
+          "testados": {
+            "title": "Testados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "testados",
+          "abertos",
+          "sem_sucesso"
+        ],
+        "title": "ResultadoSenhas",
+        "type": "object"
+      },
       "ResultadoSintese": {
         "description": "Sem perfil de IA (só fios), só ``fios``; o resto conforme as etapas escolhidas.",
         "properties": {
@@ -58858,6 +58930,16 @@
               }
             ]
           },
+          "protecao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtapaProtecao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rostos": {
             "anyOf": [
               {
@@ -59025,6 +59107,16 @@
               }
             ],
             "title": "Por Fonte"
+          },
+          "protecao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtapaProtecao"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "rostos": {
             "anyOf": [
@@ -98457,6 +98549,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/EstimativaAnalise"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaSenhas"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaCalcularHashes"

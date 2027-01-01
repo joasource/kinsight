@@ -19,7 +19,7 @@ StatusTranscricao = Literal["ok", "baixa_confianca", "vazia", "sem_confianca", "
 OrigemNome = Literal["conversa", "agenda", "contato_app", "perfil"]
 TipoAnexo = Literal["audio", "imagem", "video", "documento", "figurinha", "link", "outro"]
 TipoExtracao = Literal["ocr", "documento", "fala", "descricao"]
-StatusExtracao = Literal["ok", "vazia", "miniatura", "nao_suportado", "ilegivel", "erro"]
+StatusExtracao = Literal["ok", "vazia", "miniatura", "nao_suportado", "ilegivel", "protegido", "erro"]
 CriterioDuplicata = Literal[
     "msg_uid",
     "sha256_backup",

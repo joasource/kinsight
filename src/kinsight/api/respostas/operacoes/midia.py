@@ -85,3 +85,19 @@ class ResultadoMiniaturas(Resposta):
     com_senha: int  # PDFs protegidos por senha (de antes e desta rodada): não são tentados de novo
     falhas: int  # não ficam gravadas: rodar de novo tenta outra vez
     segundos: float
+
+
+class PreviaSenhas(Resposta):
+    """Quantos arquivos protegidos a operação ``aplicar_senha`` tentaria: um item, ou todos os do caso ainda sem
+    senha conhecida (estado ``protegido`` ou ``sem_sucesso`` em ``midia.protecao``)."""
+
+    protegidos: int
+
+
+class ResultadoSenhas(Resposta):
+    """Por conteúdo distinto (o mesmo arquivo em vários itens conta uma vez): quantos foram testados, quantos
+    uma das senhas abriu agora (texto, se for PDF, já sai lido na mesma rodada) e quantos continuam sem senha."""
+
+    testados: int
+    abertos: int
+    sem_sucesso: int

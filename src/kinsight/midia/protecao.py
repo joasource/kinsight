@@ -155,3 +155,26 @@ def marcar_aberto(conn: sqlite3.Connection, chave: str, formato: str, senha_id: 
         "ON CONFLICT(chave) DO UPDATE SET estado='aberto', senha_id=excluded.senha_id, tentado_em=excluded.tentado_em",
         (chave, formato, senha_id, now_iso(), now_iso()),
     )
+
+
+def marcar_sem_sucesso(conn: sqlite3.Connection, chave: str, formato: str) -> None:
+    """Uma ou mais senhas do catálogo foram tentadas de verdade e nenhuma abriu — distinto de "protegido" (que
+    também cobre o caso de o catálogo estar vazio, sem nenhuma tentativa real). Nunca derruba "aberto" (corrida
+    com outra tentativa que já achou a senha)."""
+    conn.execute(
+        "INSERT INTO protecoes(chave, formato, estado, detectado_em, tentado_em) VALUES (?,?,'sem_sucesso',?,?) "
+        "ON CONFLICT(chave) DO UPDATE SET estado='sem_sucesso', tentado_em=excluded.tentado_em "
+        "WHERE protecoes.estado != 'aberto'",
+        (chave, formato, now_iso(), now_iso()),
+    )
+
+
+def situacao_protecao(conn: sqlite3.Connection) -> dict:
+    """Quantos conteúdos do caso estão protegidos por senha, por estado (para a Central de processamento; a ação
+    de informar senha sempre tenta no caso todo, sem filtro por fonte)."""
+    contagem = dict(conn.execute("SELECT estado, COUNT(*) FROM protecoes GROUP BY estado"))
+    return {
+        "protegidos": contagem.get("protegido", 0),
+        "sem_sucesso": contagem.get("sem_sucesso", 0),
+        "abertos": contagem.get("aberto", 0),
+    }

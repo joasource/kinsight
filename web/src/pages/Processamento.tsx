@@ -20,6 +20,7 @@ import {
   Fingerprint,
   Hash,
   Image as ImageIcon,
+  KeyRound,
   ListChecks,
   Mic,
   Play,
@@ -54,6 +55,7 @@ import { type EtapaLinha, LinhasFonte, numeros, ResumoFontes } from "./processam
 import { type ColunaMatriz, MatrizFontes } from "./processamento/Matriz";
 import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
+import { InformarSenhas } from "./processamento/Senhas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
 import { AcoesRostos } from "./processamento/Rostos";
@@ -96,6 +98,7 @@ export default function Processamento() {
   const operacao = useOperacao();
   const [miniaturas, setMiniaturas] = useState<{ fontes: number[] } | null>(null);
   const [hashes, setHashes] = useState<{ fontes: number[] } | null>(null);
+  const [senhas, setSenhas] = useState(false);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -780,6 +783,27 @@ export default function Processamento() {
                 </Etapa>
               )}
 
+              {!!s.protecao && (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0 || s.protecao.abertos > 0) && (
+                <Etapa
+                  titulo="Arquivos protegidos por senha"
+                  icone={<KeyRound />}
+                  descricao="PDF, Word, Excel e PowerPoint com senha (o kinsight ainda não lê texto de Office, com ou sem senha). A senha que abrir um entra no catálogo do caso e é testada de graça nos próximos; sendo PDF, o texto já sai lido na mesma rodada."
+                  feito={s.protecao.abertos}
+                  total={s.protecao.protegidos + s.protecao.sem_sucesso + s.protecao.abertos}
+                  acoes={
+                    podeEditar &&
+                    (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0) && (
+                      <button className="btn" onClick={() => setSenhas(true)}>
+                        <KeyRound className="size-3.5" /> Informar senha
+                      </button>
+                    )
+                  }
+                >
+                  <Contador n={s.protecao.protegidos} rotulo="ainda sem nenhuma senha tentada" cor="accent" />
+                  <Contador n={s.protecao.sem_sucesso} rotulo="com senha tentada, sem sucesso" cor="warn" />
+                </Etapa>
+              )}
+
               {!!s.membros?.length && (
                 <Etapa
                   titulo="Membros dos grupos"
@@ -839,6 +863,7 @@ export default function Processamento() {
       )}
       {requisitos && <JanelaRequisitos onClose={() => setRequisitos(false)} />}
       {miniaturas && <PrepararMiniaturas fontes={miniaturas.fontes} onClose={() => setMiniaturas(null)} />}
+      {senhas && <InformarSenhas onClose={() => setSenhas(false)} />}
       {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );

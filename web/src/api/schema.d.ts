@@ -12748,6 +12748,18 @@ export interface components {
             /** Prontas */
             prontas: number;
         };
+        /**
+         * EtapaProtecao
+         * @description Arquivos protegidos por senha no caso todo (PDF e Office; midia.protecao).
+         */
+        EtapaProtecao: {
+            /** Abertos */
+            abertos: number;
+            /** Protegidos */
+            protegidos: number;
+            /** Sem Sucesso */
+            sem_sucesso: number;
+        };
         /** EtapaRostos */
         EtapaRostos: {
             /** Avisos */
@@ -13250,7 +13262,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "ok" | "vazia" | "miniatura" | "nao_suportado" | "ilegivel" | "erro";
+            status: "ok" | "vazia" | "miniatura" | "nao_suportado" | "ilegivel" | "protegido" | "erro";
             /** Texto */
             texto: string | null;
             /** Texto Total */
@@ -13295,7 +13307,7 @@ export interface components {
             /** N */
             n: number;
             /** Status */
-            status: ("ok" | "vazia" | "miniatura" | "nao_suportado" | "ilegivel" | "erro") | "sem_arquivo";
+            status: ("ok" | "vazia" | "miniatura" | "nao_suportado" | "ilegivel" | "protegido" | "erro") | "sem_arquivo";
             /**
              * Tipo
              * @enum {string}
@@ -16890,6 +16902,7 @@ export interface components {
             agrupar_rostos: components["schemas"]["PreviaAgruparRostos"];
             agrupar_vozes: components["schemas"]["PreviaVozes"];
             analise_llm: components["schemas"]["EstimativaAnalise"];
+            aplicar_senha: components["schemas"]["PreviaSenhas"];
             calcular_hashes: components["schemas"]["PreviaCalcularHashes"];
             completar_anexos_email: components["schemas"]["PreviaAnexosEmail"];
             completar_membros: components["schemas"]["PreviaMembrosBanco"];
@@ -16931,6 +16944,7 @@ export interface components {
             agrupar_rostos: components["schemas"]["ResultadoAgrupamentoRostos"];
             agrupar_vozes: components["schemas"]["ResultadoVozes"];
             analise_llm: components["schemas"]["ResultadoAnalise"];
+            aplicar_senha: components["schemas"]["ResultadoSenhas"];
             calcular_hashes: components["schemas"]["ResultadoCalcularHashes"];
             calibrar_janela: components["schemas"]["Calibracao"];
             comparar_janela: components["schemas"]["Comparacao"];
@@ -21097,6 +21111,15 @@ export interface components {
             /** Segundos */
             segundos: number;
         };
+        /**
+         * PreviaSenhas
+         * @description Quantos arquivos protegidos a operação ``aplicar_senha`` tentaria: um item, ou todos os do caso ainda sem
+         *     senha conhecida (estado ``protegido`` ou ``sem_sucesso`` em ``midia.protecao``).
+         */
+        PreviaSenhas: {
+            /** Protegidos */
+            protegidos: number;
+        };
         /** PreviaSintese */
         PreviaSintese: {
             /** Audios Indexados */
@@ -23044,6 +23067,19 @@ export interface components {
             sem_rosto?: number | null;
         };
         /**
+         * ResultadoSenhas
+         * @description Por conteúdo distinto (o mesmo arquivo em vários itens conta uma vez): quantos foram testados, quantos
+         *     uma das senhas abriu agora (texto, se for PDF, já sai lido na mesma rodada) e quantos continuam sem senha.
+         */
+        ResultadoSenhas: {
+            /** Abertos */
+            abertos: number;
+            /** Sem Sucesso */
+            sem_sucesso: number;
+            /** Testados */
+            testados: number;
+        };
+        /**
          * ResultadoSintese
          * @description Sem perfil de IA (só fios), só ``fios``; o resto conforme as etapas escolhidas.
          */
@@ -23786,6 +23822,7 @@ export interface components {
             /** Membros */
             membros?: components["schemas"]["MembrosDaFonte"][] | null;
             miniaturas?: components["schemas"]["EtapaMiniaturas"] | null;
+            protecao?: components["schemas"]["EtapaProtecao"] | null;
             rostos?: components["schemas"]["EtapaRostos"] | null;
             /** Rotulo */
             rotulo: string | null;
@@ -23815,6 +23852,7 @@ export interface components {
             miniaturas?: components["schemas"]["EtapaMiniaturas"] | null;
             /** Por Fonte */
             por_fonte?: components["schemas"]["SituacaoDaFonte"][] | null;
+            protecao?: components["schemas"]["EtapaProtecao"] | null;
             rostos?: components["schemas"]["EtapaRostos"] | null;
             sintese: components["schemas"]["EtapaSintese"];
             texto_documentos: components["schemas"]["EtapaTextoMidia"];
@@ -36357,7 +36395,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaSenhas"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */

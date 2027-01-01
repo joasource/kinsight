@@ -452,6 +452,104 @@ def test_operacao_extrair_midia(cfg, inst, caso, banco, arquivos):
         conn.close()
 
 
+def test_operacao_aplicar_senha(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Senha manual (em massa, sem ``anexo_id``): catálogo, texto lido na mesma rodada e o caso da senha errada."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("senha_manual")
+    protegido = d / "protegido.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(protegido, encryption=pikepdf.Encryption(owner="dono", user="1234"))
+    _anexo(banco, 1, 1, "documento", protegido, "fatura.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["imagens e documentos"]["protegidas"] == 1
+
+    conn = abrir_caso(caso)
+    try:
+        op = tarefas.operacao("aplicar_senha")
+        previa = op.prever(op.Params(senhas=["errada"]), conn, None)
+        assert previa == {"protegidos": 1}
+        t = tarefas.criar(
+            inst, caso, conn, "aplicar_senha", {"senhas": ["outra-errada"]}, usuario="teste", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"] == {"testados": 1, "abertos": 0, "sem_sucesso": 1}
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+        from kinsight.midia.arquivos import chave_do_arquivo
+
+        chave = chave_do_arquivo(_sha(protegido), 1)
+        assert protecao.consultar(conn, chave)["estado"] == "sem_sucesso"
+        t = tarefas.criar(inst, caso, conn, "aplicar_senha", {"senhas": ["1234"]}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"] == {"testados": 1, "abertos": 1, "sem_sucesso": 0}
+
+    conn = abrir_caso(caso)
+    try:
+        assert protecao.consultar(conn, chave)["estado"] == "aberto"
+        ext = conn.execute("SELECT status, texto FROM extracoes WHERE anexo_id = 1 AND em_uso = 1").fetchone()
+        assert ext["status"] == "ok" and "COMPROVANTE PIX" in ext["texto"]
+    finally:
+        conn.close()
+
+
+def test_operacao_aplicar_senha_um_item(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Senha manual só num item (``anexo_id``): não mexe nos outros protegidos do caso."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("senha_manual_item")
+    a, b = d / "a.pdf", d / "b.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(a, encryption=pikepdf.Encryption(owner="dono", user="1234"))
+        p.save(b, encryption=pikepdf.Encryption(owner="dono", user="5678"))
+    anexo_a = _anexo(banco, 1, 1, "documento", a, "a.pdf")
+    anexo_b = _anexo(banco, 2, 1, "documento", b, "b.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    assert tarefas.executar(cfg, t["id"])["estado"] == "concluida"
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(
+            inst, caso, conn, "aplicar_senha", {"anexo_id": anexo_a, "senhas": ["1234"]}, usuario="teste", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"] == {"testados": 1, "abertos": 1, "sem_sucesso": 0}
+
+    conn = abrir_caso(caso)
+    try:
+        status = {
+            r["anexo_id"]: r["status"] for r in conn.execute("SELECT anexo_id, status FROM extracoes WHERE em_uso = 1")
+        }
+        assert status[anexo_a] == "ok" and status[anexo_b] == "protegido"  # b não foi tocado
+    finally:
+        conn.close()
+
+
 def test_api_capa_do_pdf(api, rico, arquivos):
     c = rico
     pdf = _anexo(c, 1, 1, "documento", arquivos["pdf"], "doc.pdf")

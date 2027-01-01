@@ -102,17 +102,21 @@ def _ler_texto(
 def _registrar_protecao(conn: sqlite3.Connection, a: sqlite3.Row, reg: Registro, usuario: str | None) -> None:
     """Põe o resultado de ``_ler_texto`` no catálogo de senhas e no estado por conteúdo (midia.protecao), e tira a
     senha, se houver, de ``reg.dados`` antes de ``reg`` ir para ``extracoes`` (a senha em claro só fica em
-    ``senhas``, nunca solta num JSON de extração)."""
+    ``senhas``, nunca solta num JSON de extração). PDF com uma senha do catálogo que abriu de verdade sai daqui
+    com status "ok"/"vazia" (o texto já foi lido), não "protegido" — por isso a senha em ``reg.dados`` é o sinal
+    de que há algo a registrar, não o status."""
     from kinsight.midia.arquivos import chave_do_arquivo
 
-    if reg.status != "protegido" or not reg.dados:
+    senha = (reg.dados or {}).pop("senha_usada", None)
+    if reg.status != "protegido" and senha is None:
         return
     chave = chave_do_arquivo(reg.arquivo_sha256, a["id"])
-    formato = reg.dados.get("formato", "pdf")
-    senha = reg.dados.pop("senha_usada", None)
+    formato = (reg.dados or {}).get("formato", "pdf")
     if senha:
         senha_id = protecao.registrar_senha(conn, senha, "reuso", usuario)
         protecao.marcar_aberto(conn, chave, formato, senha_id)
+    elif protecao.senhas_conhecidas(conn):  # catálogo não vazio e nenhuma senha dele abriu: tentativa de verdade
+        protecao.marcar_sem_sucesso(conn, chave, formato)
     else:
         protecao.marcar_protegido(conn, chave, formato)
 
