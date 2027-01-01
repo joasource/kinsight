@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import gzip
 import heapq
 import json
 import math
@@ -220,6 +221,23 @@ def rede(
     (vale sobre o aparelho)."""
     # Cópia: quem usa pode mexer no resultado sem estragar o que está no cache.
     return copy.deepcopy(_saida(_montar(conn, tz, f, max_direto, juntar, contas), max_direto))
+
+
+def rede_compactada(
+    conn: sqlite3.Connection,
+    tz: str,
+    f: Filtros | None = None,
+    max_direto: int = 3,
+    juntar: Iterable[int] = (),
+    contas: Mapping[int, str] | None = None,
+) -> bytes:
+    """A mesma resposta de ``rede`` já em JSON compactado, guardada com a rede: repetir o pedido não copia, converte nem
+    compacta de novo (em casos grandes, mais de um segundo)."""
+    r = _montar(conn, tz, f, max_direto, juntar, contas)
+    if max_direto not in r.respostas:
+        texto = json.dumps(_saida(r, max_direto), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        r.respostas[max_direto] = gzip.compress(texto.encode(), compresslevel=5, mtime=0)
+    return r.respostas[max_direto]
 
 
 def _saida(r: _Rede, max_direto: int) -> dict:

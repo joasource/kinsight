@@ -5,6 +5,7 @@ import sqlite3
 
 import networkx as nx
 
+from kinsight.api.routes import rede as rota_rede
 from kinsight.cache_banco import CacheBanco
 from kinsight.pipeline import conteudo
 from kinsight.processamento import _agrupados
@@ -139,3 +140,13 @@ def test_no_ja_resolvido_fica_lembrado(conn):
     ident = Identidades.carregar(conn)
     no = ident.no("5511900000000@s.whatsapp.net", "whatsapp")
     assert ident._memo == {("5511900000000@s.whatsapp.net", "whatsapp"): no}
+
+
+def test_resposta_pronta_igual_a_do_contrato(api, monkeypatch):
+    estrita = api.get("/api/rede")
+    monkeypatch.setattr(rota_rede, "ESTRITO", False)
+    for aceita in ("gzip", "identity"):
+        pronta = api.get("/api/rede", headers={"Accept-Encoding": aceita})
+        assert (pronta.status_code, pronta.json()) == (200, estrita.json())
+        assert pronta.headers.get("content-encoding", "identity") == aceita
+    assert api.get("/api/rede").content == pronta.content  # a segunda sai do que ficou guardado

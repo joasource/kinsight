@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import gzip
 import sqlite3
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from kinsight import rede as rd
 from kinsight.api.deps import Audit, CfgCaso, Conn, Filt, PodeEditar, User
-from kinsight.api.respostas import Ok, contrato
+from kinsight.api.respostas import ESTRITO, Ok, contrato
 from kinsight.api.respostas.rede import (
     Camada,
     CaminhosRede,
@@ -84,6 +85,7 @@ def _contas(contas: str | None) -> dict[int, str]:
 
 @router.get("", **contrato(Rede))
 def obter(
+    request: Request,
     conn: Conn,
     cc: CfgCaso,
     _u: User,
@@ -94,7 +96,15 @@ def obter(
     contas: Contas = None,
 ) -> dict:
     """Rede de vínculos no recorte dos filtros: pessoas, grupos e arquivos, com as arestas por camada."""
-    return rd.rede(conn, cc.timezone, f, max_direto, _juntar(conn, juntar, separar), _contas(contas))
+    pedido = (conn, cc.timezone, f, max_direto, _juntar(conn, juntar, separar), _contas(contas))
+    if ESTRITO:  # nos testes a resposta passa pelo modelo do contrato
+        return rd.rede(*pedido)
+    corpo = rd.rede_compactada(*pedido)
+    if "gzip" not in request.headers.get("accept-encoding", ""):
+        return Response(gzip.decompress(corpo), media_type="application/json")
+    return Response(
+        corpo, media_type="application/json", headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"}
+    )
 
 
 @router.get("/vinculo", **contrato(ItensVinculo))

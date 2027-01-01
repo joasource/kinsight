@@ -80,6 +80,7 @@ class _Rede:
         self._nomes_norm: dict[str, set[str]] = {}
         # max_direto → _saida: intermediação e comunidades custam, e a IA lê a mesma rede várias vezes.
         self.saida: dict[int, dict] = {}
+        self.respostas: dict[int, bytes] = {}  # max_direto → a resposta da API já compactada
         self.outro_lado = self._outro_lado()
 
     def _outro_lado(self) -> dict[int, str]:
@@ -173,10 +174,15 @@ class _Ocorrencia:
     destino: str  # para onde foi (o interlocutor ou o grupo)
 
 
-def _chave_previa(it: sqlite3.Row) -> str | None:
-    """A chave do conteúdo barata: o arquivo, ou o começo (até ``MIN_TEXTO_REPASSE`` caracteres) do texto normalizado.
-    None quando a chave completa (``_chave_conteudo``) também é None. Um começo menor que o limite é o texto inteiro;
-    só quem divide o começo com outro item precisa do texto inteiro normalizado."""
+def _normalizado(texto: str) -> str:
+    return " ".join(texto.casefold().split())
+
+
+def _chave_previa(it: sqlite3.Row) -> str | tuple[str, str] | None:
+    """A chave do conteúdo barata. Devolve a própria chave completa (arquivo, ou texto normalizado menor que
+    ``MIN_TEXTO_REPASSE``), o par (começo, fim) do texto normalizado, que só com outro item igual pede o texto inteiro,
+    ou None quando a chave completa (``_chave_conteudo``) também é None. Só o começo não bastava: mensagens de modelo
+    (banco, operadora, corrente) começam iguais e eram normalizadas inteiras à toa."""
     if it["tipo"] == "figurinha":
         return None
     if it["sha256"] and (it["n_ocorrencias"] or 0) > 1:
@@ -185,11 +191,15 @@ def _chave_previa(it: sqlite3.Row) -> str | None:
     minimo = MIN_TEXTO_ENCAMINHADO if it["encaminhada"] else MIN_TEXTO_REPASSE
     if len(bruto) * (1 if bruto.isascii() else 3) < min(minimo, MIN_TEXTO_REPASSE):
         return None
-    t = " ".join(bruto[:200].casefold().split())
-    if len(t) < MIN_TEXTO_REPASSE and len(bruto) > 200:  # muito espaço no começo: os 200 não bastaram
-        t = " ".join(bruto.casefold().split())
-    if len(t) >= MIN_TEXTO_REPASSE or (it["encaminhada"] and len(t) >= MIN_TEXTO_ENCAMINHADO):
-        return f"x:{t[:MIN_TEXTO_REPASSE]}"
+    if len(bruto) > 200:  # pedaços do texto normalizado saem de pedaços do texto: o fim também (o casefold é por letra)
+        comeco, fim = _normalizado(bruto[:200]), _normalizado(bruto[-200:])
+        if len(comeco) >= MIN_TEXTO_REPASSE and len(fim) >= MIN_TEXTO_REPASSE:
+            return comeco[:MIN_TEXTO_REPASSE], fim[-MIN_TEXTO_REPASSE:]
+    t = _normalizado(bruto)  # curto, ou com muito espaço numa das pontas
+    if len(t) >= MIN_TEXTO_REPASSE:
+        return t[:MIN_TEXTO_REPASSE], t[-MIN_TEXTO_REPASSE:]
+    if it["encaminhada"] and len(t) >= MIN_TEXTO_ENCAMINHADO:
+        return f"x:{t}"
     return None
 
 
