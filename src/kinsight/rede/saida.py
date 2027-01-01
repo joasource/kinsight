@@ -15,6 +15,7 @@ from itertools import pairwise
 
 from kinsight.ingest.paths import format_phone
 from kinsight.query import Filtros
+from kinsight.rede import disco
 from kinsight.rede.base import (
     AMOSTRA_INTERMEDIACAO,
     CAMADAS,
@@ -237,6 +238,8 @@ def rede_compactada(
     if max_direto not in r.respostas:
         texto = json.dumps(_saida(r, max_direto), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         r.respostas[max_direto] = gzip.compress(texto.encode(), compresslevel=5, mtime=0)
+        if r.guardar:
+            disco.gravar(r, *r.guardar)
     return r.respostas[max_direto]
 
 

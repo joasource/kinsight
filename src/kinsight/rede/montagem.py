@@ -7,8 +7,10 @@ import sqlite3
 import threading
 from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import fields
 
 from kinsight.query import Filtros, ativa
+from kinsight.rede import disco
 from kinsight.rede.base import Escolha, Identidades, escolha_contas
 from kinsight.rede.camadas import (
     _agenda,
@@ -79,6 +81,38 @@ def _impressao(conn: sqlite3.Connection) -> tuple | None:
     return tuple(partes)
 
 
+# Filtros que só olham o que o selo vigia. Os demais (busca, relevância, marcadores, rostos…) leem outras tabelas, e a
+# rede deles vale só enquanto o banco inteiro não muda.
+FILTROS_DO_SELO = frozenset(
+    ("contas", "conversas", "fontes", "tipos_conversa", "tipos_item", "de", "ate", "identificadores_so_texto")
+)
+_PADRAO = Filtros()
+
+
+def _so_o_que_o_selo_ve(f: Filtros) -> bool:
+    return all(getattr(f, c.name) == getattr(_PADRAO, c.name) for c in fields(f) if c.name not in FILTROS_DO_SELO)
+
+
+def _selo(conn: sqlite3.Connection) -> tuple | None:
+    """``("selo", arquivo, valor)`` do caso, que só muda quando muda algo que a rede lê. None sem cache possível (banco
+    em memória, transação aberta, banco anexado ou ainda sem a tabela)."""
+    bancos = [x for x in conn.execute("PRAGMA database_list") if x[2]]
+    if conn.in_transaction or len(bancos) != 1 or bancos[0][1] != "main":
+        return None
+    try:
+        r = conn.execute("SELECT selo FROM main.rede_revisao WHERE id = 1").fetchone()
+    except sqlite3.OperationalError:
+        return None
+    return ("selo", bancos[0][2], r[0].hex()) if r else None
+
+
+def _marca(conn: sqlite3.Connection, f: Filtros) -> tuple | None:
+    """O que precisa continuar igual para a rede deste recorte valer."""
+    if conn.in_transaction:
+        return None
+    return (_selo(conn) if _so_o_que_o_selo_ve(f) else None) or _impressao(conn)
+
+
 def _montar(
     conn: sqlite3.Connection,
     tz: str,
@@ -91,11 +125,12 @@ def _montar(
     gravações ainda não confirmadas, que a impressão não vê) monta sempre de novo. ``contas``: o estado escolhido de
     cada conta (junta, separada, oculta), que vale sobre o do aparelho em ``juntar``."""
     escolha = escolha_contas(contas)
-    impressao = None if conn.in_transaction else _impressao(conn)
-    if impressao is None:
+    f = f or Filtros()
+    marca = _marca(conn, f)
+    if marca is None:
         return _construir(conn, tz, f, max_direto, juntar, escolha)
     juntar = tuple(sorted(set(juntar)))
-    chave = (impressao, tz, repr(f or Filtros()), max_direto, juntar, escolha)
+    chave = (marca, tz, repr(f), max_direto, juntar, escolha)
     with _trava:
         if chave in _cache:
             _cache.move_to_end(chave)
@@ -106,11 +141,16 @@ def _montar(
             if chave in _cache:
                 return _cache[chave]
         try:
-            r = _construir(conn, tz, f, max_direto, juntar, escolha)
-            with _trava:
-                _cache[chave] = r
-                while len(_cache) > MAX_CACHE:
-                    _cache.popitem(last=False)
+            guardada = disco.ler(marca, chave[1:]) if marca[0] == "selo" else None
+            r = guardada or _construir(conn, tz, f, max_direto, juntar, escolha)
+            # algo confirmado no meio da montagem: serve este pedido, mas não é guardado com a marca de antes
+            if guardada or _marca(conn, f) == marca:
+                if marca[0] == "selo":
+                    r.guardar = (marca, chave[1:])
+                with _trava:
+                    _cache[chave] = r
+                    while len(_cache) > MAX_CACHE:
+                        _cache.popitem(last=False)
         finally:
             with _trava:
                 _montando.pop(chave, None)
@@ -124,7 +164,8 @@ def gravar_mantendo_rede(conn: sqlite3.Connection, gravar: Callable[[], None]) -
     como sempre). Não dá para contar quanto a versão da vigia subiu: ela sobe uma vez por conferida, não por gravação.
     Devolve se reancorou."""
     arquivo = "" if conn.in_transaction else conn.execute("PRAGMA database_list").fetchone()[2]
-    if not arquivo or not any(arquivo in chave[0] for chave in list(_cache)):  # nada guardado deste banco: só grava
+    # redes guardadas pelo selo não dependem disto: a auditoria não muda o selo
+    if not arquivo or not any(arquivo in c[0] and c[0][0] != "selo" for c in list(_cache)):
         gravar()
         return False
     conn.execute("BEGIN IMMEDIATE")
@@ -153,7 +194,7 @@ _separaveis: OrderedDict[tuple, list[int]] = OrderedDict()
 
 def aparelhos_separaveis(conn: sqlite3.Connection) -> list[int]:
     """Aparelhos (fontes) cujas contas ficam em mais de um nó sem juntar: o que a tela da rede junta por padrão."""
-    impressao = None if conn.in_transaction else _impressao(conn)
+    impressao = _marca(conn, _PADRAO)
     with _trava:
         if impressao is not None and impressao in _separaveis:
             return _separaveis[impressao]
