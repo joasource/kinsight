@@ -73,11 +73,13 @@ _SEGREDOS: dict[str, dict[str, Any]] = {}
 
 
 def _sem_segredos(op, params) -> str:
-    """O JSON dos parâmetros como vai para o banco: o segredo vira ``SEGREDO_OCULTO``."""
+    """O JSON dos parâmetros como vai para o banco: o segredo vira ``SEGREDO_OCULTO`` (numa lista de um elemento,
+    se o campo for uma lista, para o JSON continuar validando no tipo declarado do campo)."""
     d = params.model_dump(mode="json")
     for campo in op.segredos:
-        if d.get(campo):
-            d[campo] = SEGREDO_OCULTO
+        valor = d.get(campo)
+        if valor:
+            d[campo] = [SEGREDO_OCULTO] if isinstance(valor, list) else SEGREDO_OCULTO
     return json.dumps(d, ensure_ascii=False)
 
 
@@ -85,7 +87,7 @@ def _com_segredos(op, params, uid: str):
     """Os parâmetros de volta com o segredo que a memória guardou; sem ele, a tarefa não roda."""
     guardados = _SEGREDOS.pop(uid, {})
     for campo in op.segredos:
-        if getattr(params, campo, None) == SEGREDO_OCULTO:
+        if getattr(params, campo, None) in (SEGREDO_OCULTO, [SEGREDO_OCULTO]):
             if campo not in guardados:
                 raise ValueError(
                     f"O segredo “{campo}” só existe na memória do processo que criou a tarefa (que reiniciou ou é "

@@ -47,6 +47,7 @@ class AplicarSenha(Operacao):
     Resultado = ResultadoSenhas
     tem_previa = True
     exclusiva = True  # grava extracoes/protecoes junto com o processamento normal de mídia
+    segredos = ("senhas",)  # nunca em instancia.tarefas, caso.execucoes, auditoria nem na resposta da API
 
     def rotulo(self, p: ParamsAplicarSenha) -> str:
         return f"{self.titulo} · item #{p.anexo_id}" if p.anexo_id else self.titulo

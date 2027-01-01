@@ -482,6 +482,9 @@ def test_operacao_aplicar_senha(cfg, inst, caso, banco, arquivos, tmp_path_facto
         )
     finally:
         conn.close()
+    # A senha é segredo (tarefas/base.py): nunca em texto puro em instancia.tarefas, só na memória do processo.
+    gravado = inst.execute("SELECT parametros FROM tarefas WHERE id = ?", (t["id"],)).fetchone()[0]
+    assert "outra-errada" not in gravado
     fim = tarefas.executar(cfg, t["id"])
     assert fim["estado"] == "concluida", fim
     assert fim["resultado"] == {"testados": 1, "abertos": 0, "sem_sucesso": 1}
