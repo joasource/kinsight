@@ -228,6 +228,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Mudanças
 
+- **Rede de vínculos mais rápida.** A montagem da rede e o cálculo de intermediação levam bem menos tempo nos casos grandes, com o mesmo resultado. A auditoria das consultas do Claude (MCP) e do cruzamento entre casos continua sem obrigar a montar a rede de novo.
 - O filtro de SHA-256 agora se chama "Hash" e também olha os anexos das mensagens (e não só o arquivo principal do item).
 - **Cruzamento de fontes: no computador, a cara e os painéis da Análise.** Em vez de uma página comprida, a tela vira uma mesa: **Fontes** e **Filtros** em listas de clicar à esquerda (marcar uma fonte mostra o que ela tem em comum com as outras; duas ou mais, só o que está em todas), **Números em comum, Grupos em comum, Entre os aparelhos, Arquivos iguais, Mapa** e **Momentos** em abas com a contagem, ordenáveis e em páginas de 100, e a linha escolhida abre no painel **Detalhe** (o que cada fonte sabe do número, os lados do grupo, as ocorrências do arquivo, os aparelhos do momento). Os avisos ficam no painel **Avisos**. Busca por nome ou telefone no topo, filtro na agenda, só o que tem falta no período comum e tipo de arquivo. Os painéis se arrastam, minimizam e maximizam, com disposição horizontal ou vertical, Restaurar e arranjo guardado por aparelho; o que foi escolhido fica no endereço. No telefone a tela não muda; sem mudança no servidor nem no banco.
 - **Cruzamento entre casos** no computador ficou com a cara e os painéis da **Análise**: os filtros são listas de clicar (sem caixas de marcar), com a aba vermelha quando filtram; Tabela, Matriz, Ligações, Linha do tempo, Mensagens em comum e Provas são painéis que se arrastam, minimizam, maximizam ou soltam, com disposição horizontal ou vertical e **Restaurar**. O arranjo fica guardado. Arrumar os painéis não consulta de novo (nem gera registro na auditoria). No telefone nada muda.
@@ -454,6 +455,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Rede de vínculos: mesma resposta a cada montagem.** A ordem dos nós, o nome escolhido quando havia empate e a coesão das comunidades podiam mudar sem nada ter mudado no caso. Por causa disso, o nome de alguns nós pode aparecer diferente uma vez em redes filtradas por período. Também foi corrigido um caso raro em que uma gravação feita ao mesmo tempo que uma consulta pelo MCP deixava a rede desatualizada na memória.
 - **Exportar o conteúdo bruto de contas** recusa agora duas contas que dariam o mesmo nome de arquivo, em vez de gravar uma por cima da outra.
 - **Uma cópia de segurança só na migração:** quando várias telas abriam o mesmo caso logo depois de uma atualização, cada uma fazia a própria cópia do banco, ocupando várias vezes o espaço em disco.
 - **Caso portátil**: os vídeos voltam a tocar na Análise do pacote (ficava uma caixa preta no lugar do vídeo) e, aberto pelo servidor local (`servir.py`), dá para avançar e voltar o vídeo. O pacote precisa ser gerado de novo para levar a correção.

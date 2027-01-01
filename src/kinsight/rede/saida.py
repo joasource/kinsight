@@ -6,6 +6,7 @@ import copy
 import heapq
 import json
 import math
+import random
 import sqlite3
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
@@ -14,6 +15,7 @@ from itertools import pairwise
 from kinsight.ingest.paths import format_phone
 from kinsight.query import Filtros
 from kinsight.rede.base import (
+    AMOSTRA_INTERMEDIACAO,
     CAMADAS,
     CAMADAS_CAMINHO,
     CAMADAS_COMUNIDADE,
@@ -52,9 +54,53 @@ def _intermediacao(nos: list[dict], arestas: list[dict]) -> dict[str, float]:
             }
         )
     )
-    if g.number_of_nodes() <= LIMITE_INTERMEDIACAO_EXATA:
-        return nx.betweenness_centrality(g)
-    return nx.betweenness_centrality(g, k=300, seed=0)
+    return _brandes(g, None if g.number_of_nodes() <= LIMITE_INTERMEDIACAO_EXATA else AMOSTRA_INTERMEDIACAO)
+
+
+def _brandes(g, k: int | None) -> dict[str, float]:
+    """A intermediação do ``nx.betweenness_centrality(g, k=k, seed=0)`` (grafo simples, sem peso), com os mesmos
+    números e várias vezes mais rápida: nós viram índices de listas em vez de chaves de dicionário."""
+    nos = list(g)
+    n = len(nos)
+    indice = {no: i for i, no in enumerate(nos)}
+    vizinhos = [[indice[w] for w in g[v]] for v in nos]
+    if k == n:
+        k = None
+    fontes = range(n) if k is None else [indice[no] for no in random.Random(0).sample(nos, k)]
+    total = [0.0] * n
+    dist = [-1] * n
+    caminhos = [0.0] * n
+    anteriores: list[list[int]] = [[] for _ in range(n)]
+    delta = [0.0] * n
+    for s in fontes:
+        dist[s], caminhos[s], anteriores[s] = 0, 1.0, []
+        ordem = [s]
+        for v in ordem:  # a lista cresce enquanto é percorrida: é a fila da busca em largura
+            d, cv = dist[v] + 1, caminhos[v]
+            for w in vizinhos[v]:
+                if dist[w] < 0:
+                    dist[w], caminhos[w], anteriores[w] = d, cv, [v]
+                    ordem.append(w)
+                elif dist[w] == d:
+                    caminhos[w] += cv
+                    anteriores[w].append(v)
+        for w in reversed(ordem):
+            parte = (1 + delta[w]) / caminhos[w]
+            for v in anteriores[w]:
+                delta[v] += caminhos[v] * parte
+            if w != s:
+                total[w] += delta[w]
+        for v in ordem:
+            dist[v], delta[v] = -1, 0.0
+    m = n - 1
+    if m >= 2:
+        if k is None:
+            escala = [1 / (m * (m - 1))] * n
+        else:  # quem foi origem da amostra não conta a si mesmo
+            sorteados = set(fontes)
+            escala = [1 / ((k - 1) * (m - 1)) if i in sorteados else 1 / (k * (m - 1)) for i in range(n)]
+        total = [t * e for t, e in zip(total, escala, strict=True)]
+    return dict(zip(nos, total, strict=True))
 
 
 def _estabilidade(g, partes: list[set[str]]) -> dict[str, float]:
@@ -141,7 +187,7 @@ def _comunidades(
                 "itens": sum(itens_par[frozenset((a, b))] for a, b in g.subgraph(p).edges()),
                 "titulares": sorted({t for no in p for t in com_titular.get(no, ())}),
                 "principais": [{"no": no, "label": rotulo.get(no, no)} for no in principais],
-                "coesao": round(sum(estab[no] for no in p) / len(p), 4),
+                "coesao": round(sum(estab[no] for no in sorted(p)) / len(p), 4),
                 "fronteira": [
                     {"no": no, "label": rotulo.get(no, no), "estabilidade": estab[no]}
                     for no in sorted(p, key=lambda no: (estab[no], no))
