@@ -12,6 +12,7 @@ export const CRITERIO: Record<string, string> = {
   sha256_backup: "mesmo arquivo no backup do Google Drive",
   conteudo_horario: "mesmo conteúdo no mesmo segundo",
   conteudo_ordem: "mesmo conteúdo sem horário, na mesma ordem",
+  entrega_google: "o mesmo em outra entrega da conta do Google",
   analista: "decisão do analista",
 };
 

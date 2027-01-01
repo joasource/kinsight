@@ -21,7 +21,14 @@ TipoAnexo = Literal["audio", "imagem", "video", "documento", "figurinha", "link"
 TipoExtracao = Literal["ocr", "documento", "fala", "descricao"]
 StatusExtracao = Literal["ok", "vazia", "miniatura", "nao_suportado", "ilegivel", "erro"]
 CriterioDuplicata = Literal[
-    "msg_uid", "sha256_backup", "sha256_horario", "conteudo_horario", "conteudo_ordem", "analista", "analista_distinto"
+    "msg_uid",
+    "sha256_backup",
+    "sha256_horario",
+    "conteudo_horario",
+    "conteudo_ordem",
+    "entrega_google",
+    "analista",
+    "analista_distinto",
 ]
 
 

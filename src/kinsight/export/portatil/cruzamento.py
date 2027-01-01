@@ -33,6 +33,7 @@ from kinsight.api.respostas.google import Acesso
 from kinsight.api.respostas.momento import MomentosForaDoPadrao
 from kinsight.cruzamento import cruzamento
 from kinsight.export.leitor.recorte import Recorte
+from kinsight.ingest.duplicatas import origem_das_fontes
 from kinsight.ingest.google import acessos as acessos_google
 from kinsight.momento import HORARIO_DA_MENSAGEM, momentos
 
@@ -75,6 +76,7 @@ def acessos_do_pacote(conn: sqlite3.Connection, tz: str, itens: list[int], r: Re
         }
     no_pacote = set(itens)
     achados: list[tuple[int, int, dict]] = []
+    origem, vistos = origem_das_fontes(conn), {}
     for fonte in sorted(fontes):
         _, linhas = acessos_google.listar(conn, ZoneInfo(tz), fonte=fonte, de=r.de, ate=r.ate, fichas_de=fontes)
         if not linhas:
@@ -85,6 +87,10 @@ def acessos_do_pacote(conn: sqlite3.Connection, tz: str, itens: list[int], r: Re
                 x["arquivo"] = None
             if x["item_id"] not in no_pacote:
                 x["item_id"] = None
+            if fonte in origem:  # o registro que outra entrega da conta já pôs no pacote não vai de novo
+                chave = (origem[fonte], x["ts_utc"], x["ip"], x["tipo"], x["android_id"] or "")
+                if vistos.setdefault(chave, fonte) != fonte:
+                    continue
             conferir(Acesso, x)
             achados.append((epocas[x["id"]], x["id"], x))
     achados.sort(key=lambda a: a[:2])

@@ -42,6 +42,8 @@ def nome_do_zip(conta: ContaBruta) -> str:
         base = f"{conta.email}-{conta.alvo}" if "@" in conta.email else f"apple-{conta.alvo}"
     else:
         base = f"{conta.email}-{conta.gaia}" if conta.gaia else conta.email
+        if conta.entrega > 1:
+            base += f"-entrega{conta.entrega}"
     return "".join(c if c.isalnum() or c in "@._-+" else "_" for c in base) + ".zip"
 
 
@@ -201,6 +203,10 @@ def exportar(
     data = tuple(
         int(x) for x in (gerado_em[:4], gerado_em[5:7], gerado_em[8:10], gerado_em[11:13], gerado_em[14:16], 0)
     )
+    nomes = [nome_do_zip(c) for c in contas]
+    if repetidos := sorted({n for n in nomes if nomes.count(n) > 1}):
+        # o segundo gravaria por cima do primeiro
+        raise ValueError(f"Contas escolhidas dariam o mesmo arquivo ({', '.join(repetidos)}): exporte uma por vez.")
     for c in contas:
         if (destino / nome_do_zip(c)).exists():
             raise ValueError(f"Já existe {destino / nome_do_zip(c)}: escolha outra pasta de destino.")

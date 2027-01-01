@@ -3,6 +3,8 @@ importação."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 from kinsight.api.respostas import Resposta
 from kinsight.api.respostas.operacoes.apple import EstimativaApple
 
@@ -16,6 +18,14 @@ class ProdutoGoogle(Resposta):
     tamanho: int
 
 
+class EntregaPreviaGoogle(Resposta):
+    protocolo: str
+    data: str | None
+    fonte: int | None  # None = vira fonte nova
+    situacao: Literal["nova", "continua", "identica"]
+    outra: bool  # nova, de uma conta que o caso já tem
+
+
 class ContaPreviaGoogle(Resposta):
     chave: str  # Google Account ID (ou e-mail): uma fonte
     email: str
@@ -25,6 +35,7 @@ class ContaPreviaGoogle(Resposta):
     arquivos: int
     tamanho: int
     fonte_existente: int | None
+    entregas: list[EntregaPreviaGoogle]
 
 
 class PdfHashesGoogle(Resposta):

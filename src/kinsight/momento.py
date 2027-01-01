@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
+from kinsight.ingest.duplicatas import origem_das_fontes, sql_origem
 from kinsight.query import ativa, principal
 
 # Origem do horário que é o da própria mensagem (o resto é data de arquivo ou desconhecida).
@@ -166,7 +167,9 @@ def _unidades(conn: sqlite3.Connection, pacote: bool = False) -> tuple[str, list
         base += " AND a.id IN (SELECT id FROM temp.portatil_itens)"
     if por_fonte:
         rotulos = {f["id"]: f["rotulo"] or f"Fonte {f['id']}" for f in fontes}
-        chave = "a.fonte_id"
+        origem = origem_das_fontes(conn)  # entregas da mesma conta: um lado só, senão "coordenariam" entre si
+        rotulos = {k: v for k, v in rotulos.items() if origem.get(k, k) == k}
+        chave = sql_origem("a.fonte_id", origem)
     else:
         rotulos = {
             r[0]: r[1] or f"Conversa {r[0]}"

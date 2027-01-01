@@ -26,6 +26,11 @@ usam só a principal (``duplicata_de IS NULL``). Critérios, do mais forte ao ma
 nem ligam conversas — a principal passa a ser a da fonte ativa importada antes e, quando a fonte volta, a
 remarcação devolve tudo como era (a regra é determinística).
 
+Entre duas **entregas da mesma conta do Google** (fontes com a mesma chave) só vale ``entrega_google``: a
+identidade do produto (e-mail, arquivo, evento) **e** o mesmo conteúdo. O que mudou de uma entrega para a outra
+(rascunho editado, evento remarcado, arquivo alterado) fica como item próprio: os critérios genéricos, que casam
+pelo identificador, o esconderiam.
+
 Nunca se juntam dois itens da mesma fonte (o mesmo arquivo encaminhado duas vezes são duas mensagens), e cada
 principal tem no máximo uma duplicata por fonte. A principal é a da fonte importada antes (menor id): importar
 uma fonte nova nunca muda a principal de quem já estava no caso. A decisão do analista
@@ -35,6 +40,7 @@ uma fonte nova nunca muda a principal de quem já estava no caso. A decisão do 
 from __future__ import annotations
 
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass, field
 
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
@@ -54,6 +60,7 @@ class ResultadoDuplicatas:
     por_uid: int = 0
     por_sha: int = 0
     por_horario: int = 0
+    por_entrega: int = 0
     do_analista: int = 0
     por_fonte: dict[int, int] = field(default_factory=dict)  # fonte → itens marcados como duplicata
 
@@ -137,6 +144,110 @@ def _backup_google(conn: sqlite3.Connection, juntar) -> int:
     return feitos
 
 
+def entregas_google(conn: sqlite3.Connection) -> dict[int, str]:
+    """Fontes ativas do Google cuja conta tem mais de uma entrega no caso: fonte → chave da conta."""
+    chaves = {
+        r[0]: r[1]
+        for r in conn.execute(
+            "SELECT id, json_extract(parametros, '$.chave') FROM fontes "
+            f"WHERE tipo = 'google_telematico' AND id NOT IN {FONTES_FORA} ORDER BY id"
+        )
+    }
+    repetidas = {c for c, n in Counter(chaves.values()).items() if c and n > 1}
+    return {f: c for f, c in chaves.items() if c in repetidas}
+
+
+def origem_das_fontes(conn: sqlite3.Connection) -> dict[int, int]:
+    """Entregas da mesma conta são **uma origem só**: fonte → a primeira fonte da conta. Só as fontes que têm outra
+    entrega aparecem (as demais são a própria origem). Sem isto o caso acusaria a conta de coincidir com ela mesma:
+    arquivo em comum, mesmo IP, mesmo telefone de recuperação."""
+    primeira: dict[str, int] = {}
+    return {f: primeira.setdefault(c, f) for f, c in entregas_google(conn).items()}
+
+
+def sql_origem(coluna: str, origem: dict[int, int]) -> str:
+    """A coluna da fonte trocada pela origem, em SQL (os valores são inteiros do próprio banco)."""
+    casos = " ".join(f"WHEN {int(f)} THEN {int(o)}" for f, o in origem.items() if f != o)
+    return f"(CASE {coluna} {casos} ELSE {coluna} END)" if casos else coluna
+
+
+def sem_repetidos(conn: sqlite3.Connection) -> str:
+    """Condição sobre ``acessos_conta x``: o registro que uma entrega anterior da mesma conta já traz não se repete.
+    Vale quando se olha o caso; com uma fonte escolhida, mostra-se tudo o que ela tem."""
+    anteriores: dict[int, list[int]] = {}
+    condicoes = []
+    for fonte, origem in origem_das_fontes(conn).items():
+        if antes := anteriores.setdefault(origem, []):
+            condicoes.append(
+                f"NOT (x.fonte_id = {int(fonte)} AND EXISTS (SELECT 1 FROM acessos_conta y "
+                f"WHERE y.fonte_id IN ({','.join(str(int(a)) for a in antes)}) AND y.ts_utc = x.ts_utc AND y.ip = x.ip "
+                "AND y.tipo = x.tipo AND ifnull(y.android_id, '') = ifnull(x.android_id, '') "
+                # o texto dos envios ao Fotos traz a contagem, que muda de uma entrega para outra
+                "AND (x.tipo = 'fotos' OR ifnull(y.tipo_original, '') = ifnull(x.tipo_original, ''))))"
+            )
+        antes.append(fonte)
+    return " AND ".join(condicoes) or "1"
+
+
+def identidade_google(r: sqlite3.Row) -> tuple[tuple, tuple]:
+    """(quem é o item, o que ele contém) de um item do retorno do Google, para comparar entregas da mesma conta.
+
+    Recebe as colunas de ``SQL_IDENTIDADE_GOOGLE``."""
+    app, sha = r["app"] or "", (r["sha256"] or "").upper()
+    texto = r["texto"] or ""
+    if app == "email" and r["gmail_id"] is not None:
+        # o SHA-256 do e-mail cru muda com os rótulos: valem o texto e os anexos
+        return ("email", str(r["gmail_id"])), (texto, r["anexos"] or "")
+    if app == "google_atividade":
+        return ("atividade", r["origem_id"]), (r["tipo"],)
+    if app == "calendario":
+        return ("calendario", r["msg_uid"] or r["origem_id"]), (texto, r["ts_epoch"])
+    if r["drive_id"] or r["drive_caminho"]:
+        # o documento nativo é reexportado com outros bytes: vale a data de modificação
+        conteudo = (r["drive_modificado"],) if r["drive_nativo"] else (sha,)
+        return ("drive", r["drive_id"] or r["drive_caminho"]), conteudo
+    if app == "google_fotos":
+        return ("fotos", r["foto_id"] or r["foto_nome"] or r["nome"]), (sha,)
+    if r["backup_nome"]:
+        return ("backup", r["conta_id"], sha or r["backup_nome"]), (sha or r["tamanho"],)
+    return (app, r["tipo"], r["jid"], r["ts_epoch"], sha, texto), ()
+
+
+SQL_IDENTIDADE_GOOGLE = """
+    SELECT a.id, a.fonte_id, a.conta_id, a.app, a.tipo, a.texto, a.sha256, a.tamanho, a.ts_epoch, a.msg_uid,
+           a.origem_id, a.nome, a.deleted, a.estado_origem, c.jid,
+           json_extract(a.detalhes, '$.gmail.server_id') AS gmail_id,
+           json_extract(a.detalhes, '$.drive.id') AS drive_id,
+           json_extract(a.detalhes, '$.drive.caminho') AS drive_caminho,
+           json_extract(a.detalhes, '$.drive.nativo') AS drive_nativo,
+           json_extract(a.detalhes, '$.drive.modificado') AS drive_modificado,
+           json_extract(a.detalhes, '$.google_fotos.photo_id') AS foto_id,
+           json_extract(a.detalhes, '$.google_fotos.arquivo') AS foto_nome,
+           json_extract(a.detalhes, '$.backup_google.nome_no_backup') AS backup_nome,
+           (SELECT group_concat(h, ',') FROM (SELECT coalesce(x.sha256, x.nome, '') AS h FROM anexos x
+             WHERE x.audio_id = a.id AND a.app = 'email' ORDER BY h)) AS anexos
+    FROM audios a LEFT JOIN conversas c ON c.id = a.conversa_id WHERE a.fonte_id = ? ORDER BY a.id"""
+
+
+def _entre_entregas(conn: sqlite3.Connection, fontes: dict[int, str], juntar) -> int:
+    """O mesmo item, com o mesmo conteúdo, em duas entregas da conta: conta uma vez, o da entrega mais antiga."""
+    primeiros: dict[tuple, list[tuple[int, int]]] = {}  # (conta, identidade, conteúdo) → [(item, fonte)]
+    feitos = 0
+    for fonte, chave in fontes.items():
+        vistos: Counter = Counter()  # o n-ésimo igual de uma fonte casa com o n-ésimo das anteriores
+        for r in conn.execute(SQL_IDENTIDADE_GOOGLE, (fonte,)).fetchall():
+            quem, conteudo = identidade_google(r)
+            k = (chave, quem, conteudo)
+            n = vistos[k]
+            vistos[k] += 1
+            ja = primeiros.setdefault(k, [])
+            if n >= len(ja):
+                ja.append((r["id"], fonte))
+            elif ja[n][1] != fonte and juntar(*ja[n], r["id"], fonte, "entrega_google"):
+                feitos += 1
+    return feitos
+
+
 def marcar_duplicatas(conn: sqlite3.Connection) -> ResultadoDuplicatas:
     """Liga as conversas e (re)marca as duplicatas entre fontes. Idempotente; não abre transação."""
     res = ResultadoDuplicatas()
@@ -154,8 +265,12 @@ def marcar_duplicatas(conn: sqlite3.Connection) -> ResultadoDuplicatas:
     marcados: list[tuple[int, str, int]] = []
     fora = f" AND a.fonte_id NOT IN {FONTES_FORA} AND b.fonte_id NOT IN {FONTES_FORA}"
 
+    entregas = entregas_google(conn)
+
     def juntar(a: int, fa: int, b: int, fb: int, criterio: str) -> bool:
         if a in fixos or b in fixos or b in principal or fa == fb or len(fontes_do.get(b, ())) > 1:
+            return False
+        if criterio != "entrega_google" and fa in entregas and entregas.get(fa) == entregas.get(fb):
             return False
         p = principal.get(a, a)
         fp = fonte.get(p, fa)
@@ -241,6 +356,9 @@ def marcar_duplicatas(conn: sqlite3.Connection) -> ResultadoDuplicatas:
     for p in pares:
         if _remetente_compativel(p["ra"], p["rb"]) and juntar(p["a"], p["fa"], p["b"], p["fb"], "conteudo_ordem"):
             res.por_horario += 1
+    # 5) Entregas da mesma conta do Google. Por último: um item que já é principal de outro não vira duplicata.
+    if entregas:
+        res.por_entrega = _entre_entregas(conn, entregas, juntar)
     conn.executemany("UPDATE audios SET duplicata_de = ?, duplicata_criterio = ? WHERE id = ?", marcados)
     from kinsight.ingest import atualizar_ocorrencias
 

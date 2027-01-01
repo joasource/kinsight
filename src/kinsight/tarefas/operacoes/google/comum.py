@@ -6,13 +6,14 @@ import hashlib
 import json
 import os
 import sqlite3
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from kinsight.db import now_iso
-from kinsight.ingest.google import ContaGoogle, Entrega, Externo, Inventario, acesso
+from kinsight.ingest.google import ContaGoogle, Entrega, Externo, Interno, Inventario, acesso, entregas
 from kinsight.ingest.google.cruzar import imeis_ufdr
 from kinsight.ingest.google.nomes import CADASTRO, GRUPOS, PRODUTO_APARELHO
 from kinsight.ingest.google.retornos import indicios
@@ -93,13 +94,6 @@ class ParamsGoogle(BaseModel):
         return sorted({c.strip().lower() for c in v if c and c.strip()})
 
 
-def _fonte_da_conta(conn: sqlite3.Connection, chave: str) -> sqlite3.Row | None:
-    return conn.execute(
-        "SELECT * FROM fontes WHERE tipo = 'google_telematico' AND json_extract(parametros, '$.chave') = ? ORDER BY id",
-        (chave,),
-    ).fetchone()
-
-
 def _escolhidos(inv: Inventario, e: Externo, agora: set[str]) -> dict[str, str]:
     """Zips internos do externo que a escolha manda ler: nome → chave da conta."""
     return {
@@ -139,7 +133,7 @@ def _feito(conn: sqlite3.Connection, caso_pasta: Path | None, inv: Inventario, e
     for nome, chave in _escolhidos(inv, e, agora).items():
         por_conta.setdefault(chave, []).append(nome)
     for chave, nomes in por_conta.items():
-        f = _fonte_da_conta(conn, chave)
+        f = entregas.fonte_de(conn, inv, chave, e.nome)
         if not f:
             return False
         linhas = {r["zip_nome"]: r for r in conn.execute("SELECT * FROM fonte_arquivos WHERE fonte_id = ?", (f["id"],))}
@@ -184,20 +178,56 @@ def _upsert(conn: sqlite3.Connection, fonte_id: int, nome: str, caminho: str, **
     return conn.execute("SELECT * FROM fonte_arquivos WHERE fonte_id = ? AND zip_nome = ?", (fonte_id, nome)).fetchone()
 
 
-def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoogle, divergentes: list[str]) -> dict:
+@dataclass
+class Cadastro:
+    """O que o cadastro decidiu: as fontes tocadas, o que cada uma recebe nesta importação e onde fica cada zip."""
+
+    fontes: list[dict] = field(default_factory=list)
+    internos: dict[int, list[Interno]] = field(default_factory=dict)  # fonte → zips internos desta pasta
+    ids: dict[tuple[str, str], int] = field(default_factory=dict)  # (zip externo, chave da conta) → fonte
+
+    def da_conta(self, chave: str) -> int | None:
+        return min((v for (_e, c), v in self.ids.items() if c == chave), default=None)
+
+
+def _cadastrar(
+    ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoogle, cad: Cadastro, divergentes: list[str]
+) -> None:
+    for particao in entregas.particoes(inv, conta):
+        _cadastrar_entrega(ctx, p, inv, conta, particao, cad, divergentes)
+
+
+def _cadastrar_entrega(
+    ctx: Contexto,
+    p: ParamsGoogle,
+    inv: Inventario,
+    conta: ContaGoogle,
+    particao: entregas.Particao,
+    cad: Cadastro,
+    divergentes: list[str],
+) -> None:
     conn = ctx.conn
-    f = _fonte_da_conta(conn, conta.chave)
+    f, regra = entregas.resolver(conn, particao)
     externos = {e.nome: e for e in inv.externos}
-    protocolos = sorted({externos[i.externo].protocolo for i in conta.internos})
     antes = json.loads(f["parametros"] or "{}") if f else {}
+    entrega = antes.get("entrega")
+    if not f and (outras := entregas.fontes_da_conta(conn, conta.chave)):
+        d = particao.data
+        entrega = {
+            "n": max(entregas.numero(o["parametros"]) for o in outras) + 1,
+            "data": f"{d[:4]}-{d[4:6]}-{d[6:8]}" if d else None,
+        }
+    # o que esta importação já pôs na mesma fonte (duas pastas com partes da mesma entrega) entra junto
+    internos = (cad.internos.get(f["id"], []) if f else []) + particao.internos
+    protocolos = sorted({externos[i.externo].protocolo for i in internos})
     pdf = None
-    # com uma subpasta por ofício, o PDF que vale é o do ofício em que a conta veio (o primeiro, se em mais de um)
-    g = next((inv.entrega_de(i.externo) for i in conta.internos), None)
+    # com uma subpasta por ofício, o PDF que vale é o do ofício em que a conta veio
+    g = inv.entrega_de(particao.externos[0])
     if g and g.pdf and g.hashes:
         pdf = {"nome": os.path.basename(g.pdf), "sha256": _sha256_arquivo(g.pdf), "hashes": g.hashes.total}
     # só cadastro e aparelhos: fonte de dados cadastrais, sem itens; a quebra telemática que chegar depois cai na mesma
     # fonte (mesma chave) e ela passa a telemática, sem voltar
-    so_cadastro = all(i.dados.produto in ("GoogleAccount", PRODUTO_APARELHO) for i in conta.internos)
+    so_cadastro = all(i.dados.produto in ("GoogleAccount", PRODUTO_APARELHO) for i in internos)
     modalidade = "telematica" if antes.get("modalidade") == "telematica" or not so_cadastro else "cadastral"
     parametros = antes | {
         "modalidade": modalidade,
@@ -210,9 +240,12 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
         "timezone": ctx.config.timezone,
         "versao": VERSAO_COMPLETA,
     }
+    if entrega:
+        parametros["entrega"] = entrega
     rotulo = (f"{p.rotulo.strip()} — " if p.rotulo and p.rotulo.strip() else "") + f"Google — {conta.email}"
     if len({c.chave for c in inv.contas.values() if c.email == conta.email}) > 1:
         rotulo += f" (ID {conta.gaia})"
+    rotulo += entregas.sufixo_rotulo(entrega)
     texto = json.dumps(parametros, ensure_ascii=False)
     if f:
         fonte_id = f["id"]
@@ -226,8 +259,13 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
             "VALUES ('google_telematico',?,?,?,?,?,?)",
             (rotulo, inv.pasta, 0, texto, now_iso(), ctx.usuario),
         ).lastrowid
-    for nome in sorted({i.externo for i in conta.internos}):
+        if entrega:
+            ctx.log(f"{conta.email}: outra entrega desta conta; entra como a fonte #{fonte_id} ({entrega['n']}ª)")
+    if regra == "identica":
+        ctx.log(f"{conta.email}: estes zips repetem o que a fonte #{fonte_id} já tem; não viram outra fonte")
+    for nome in particao.externos:
         e = externos[nome]
+        cad.ids[(nome, conta.chave)] = fonte_id
         r = _upsert(
             conn, fonte_id, nome, e.caminho,
             tamanho=e.tamanho, categoria=e.categoria, alvo=e.protocolo, parte=e.numero,
@@ -235,7 +273,7 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
         if r["tamanho"] != e.tamanho:
             divergentes.append(f"{nome}: tamanho {e.tamanho} ≠ cadastrado {r['tamanho']}")
             continue
-        for i in (i for i in conta.internos if i.externo == nome):
+        for i in (i for i in particao.internos if i.externo == nome):
             x = _upsert(
                 conn, fonte_id, i.nome, e.caminho,
                 tamanho=i.tamanho, categoria=i.dados.produto, alvo=i.dados.codigo, parte=i.dados.parte,
@@ -244,13 +282,16 @@ def _cadastrar(ctx: Contexto, p: ParamsGoogle, inv: Inventario, conta: ContaGoog
             outro_conteudo = x["tamanho"] != i.tamanho or (
                 i.sha512_google and x["sha512_google"] and i.sha512_google != x["sha512_google"]
             )
-            # O nome do zip interno se repete em toda entrega: o de outra entrega fica de fora, e isso tem de aparecer.
+            # o mesmo nome em dois externos da mesma entrega, com conteúdos diferentes: só o primeiro é lido
             if x["contentor_pai_id"] != r["id"] and outro_conteudo:
                 divergentes.append(
-                    f"{i.nome} (em {nome}): outra entrega desta conta com um arquivo do mesmo nome já cadastrado; "
-                    "este NÃO foi lido (importe-o em outro caso)"
+                    f"{i.nome} (em {nome}): outro arquivo do mesmo nome já cadastrado nesta entrega; este NÃO foi lido"
                 )
-    return {"fonte_id": fonte_id, "chave": conta.chave, "email": conta.email, "gaia": conta.gaia, "criada": f is None}
+    cad.internos[fonte_id] = internos
+    if not any(x["fonte_id"] == fonte_id for x in cad.fontes):
+        cad.fontes.append(
+            {"fonte_id": fonte_id, "chave": conta.chave, "email": conta.email, "gaia": conta.gaia, "criada": f is None}
+        )
 
 
 def _sha256_arquivo(caminho: str) -> str:
@@ -292,7 +333,7 @@ def _fonte_do_aparelho(conn: sqlite3.Connection, android_id: str) -> int | None:
     return r[0] if r else None
 
 
-def _registrar_retorno(ctx: Contexto, inv: Inventario, g: Entrega, ids: dict[str, int]) -> int:
+def _registrar_retorno(ctx: Contexto, inv: Inventario, g: Entrega, cad: Cadastro) -> int:
     """Linha do ofício, cadastro dos arquivos (hash da carta; o calculado vem na passada) e as consultas, refeitas a
     cada importação (derivam só da pasta). Hash já calculado não é tocado."""
     conn = ctx.conn
@@ -338,9 +379,10 @@ def _registrar_retorno(ctx: Contexto, inv: Inventario, g: Entrega, ids: dict[str
         for i in e.internos:
             chave = dono.get((e.nome, i.nome))
             fa = None
-            if chave and chave in ids:
+            if chave and (e.nome, chave) in cad.ids:
                 x = conn.execute(
-                    "SELECT id FROM fonte_arquivos WHERE fonte_id = ? AND zip_nome = ?", (ids[chave], i.nome)
+                    "SELECT id FROM fonte_arquivos WHERE fonte_id = ? AND zip_nome = ?",
+                    (cad.ids[(e.nome, chave)], i.nome),
                 ).fetchone()
                 fa = x[0] if x else None
             arquivo_id[i.nome] = _arquivo_retorno(
@@ -349,7 +391,10 @@ def _registrar_retorno(ctx: Contexto, inv: Inventario, g: Entrega, ids: dict[str
             )  # fmt: skip
     conn.execute("DELETE FROM consultas_google WHERE retorno_id = ?", (retorno_id,))
     for c in consultas:
-        fonte_id = ids.get(c.conta) if c.conta else None
+        fonte_id = None
+        if c.conta:
+            fonte_id = cad.ids.get((c.interno.externo, c.conta)) if c.interno else None
+            fonte_id = fonte_id or cad.da_conta(c.conta)
         if fonte_id is None and c.android_id:
             fonte_id = _fonte_do_aparelho(conn, c.android_id)
         conn.execute(
