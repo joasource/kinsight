@@ -11,8 +11,8 @@ from pydantic import BaseModel, Field, field_validator
 from kinsight.api.respostas.operacoes import grupos as resp
 from kinsight.casos import ConfigCaso
 from kinsight.db import audit
+from kinsight.ingest.google import entregas, varrer
 from kinsight.ingest.google import grupos as grupos_google
-from kinsight.ingest.google import varrer
 from kinsight.ingest.google.nomes import GRUPOS
 from kinsight.tarefas.base import Contexto, Operacao
 from kinsight.tarefas.base import registrar as registrar_operacao
@@ -48,20 +48,37 @@ def _pedido_google(conn: sqlite3.Connection, p: ParamsImportarGrupoGoogle) -> tu
     pasta = p.pasta or f["caminho"]
     if not os.path.isdir(pasta):
         raise ValueError(f"Pasta não encontrada: {pasta}. Escolha onde estão os zips.")
-    fontes = {
-        json.loads(r["parametros"] or "{}").get("chave"): r["id"]
+    chaves = {
+        json.loads(r["parametros"] or "{}").get("chave")
         for r in conn.execute(
-            "SELECT id, parametros FROM fontes WHERE tipo = 'google_telematico' AND (caminho = ? OR id = ?) "
-            "ORDER BY id",
+            "SELECT parametros FROM fontes WHERE tipo = 'google_telematico' AND (caminho = ? OR id = ?)",
             (f["caminho"], p.fonte_id),
         )
     }
+    pedida = json.loads(f["parametros"] or "{}").get("chave")
     inv = varrer(pasta)
-    contas = sorted(c for c in fontes if c in inv.contas and any(i.grupo == p.grupo for i in inv.contas[c].internos))
+    contas, fontes = [], set()
+    for chave in sorted(c for c in chaves if c in inv.contas):
+        partes = [
+            (entregas.resolver(conn, x)[0], x)
+            for x in entregas.particoes(inv, inv.contas[chave])
+            if any(i.grupo == p.grupo for i in x.internos)
+        ]
+        if not partes:
+            continue
+        # uma entrega que não é de nenhuma fonte viraria fonte nova: isso é com a importação, não com o complemento
+        if any(fonte is None for fonte, _x in partes):
+            if chave == pedida:
+                raise ValueError(f"A pasta {pasta} traz outra entrega desta conta. Use “Importar retorno do Google”.")
+            continue
+        contas.append(chave)
+        fontes |= {fonte["id"] for fonte, _x in partes}
     if not contas:
         raise ValueError(f"{GRUPOS[p.grupo]}: nenhum zip das contas desta entrega em {pasta}.")
+    if pedida in contas and p.fonte_id not in fontes:
+        raise ValueError(f"A pasta {pasta} traz outra entrega desta conta, não a desta fonte.")
     escolha = {g: "agora" if g == p.grupo else "depois" for g in GRUPOS}
-    return ParamsGoogle(pasta=pasta, contas=contas, **escolha), [fontes[c] for c in contas]
+    return ParamsGoogle(pasta=pasta, contas=contas, **escolha), sorted(fontes)
 
 
 @registrar_operacao

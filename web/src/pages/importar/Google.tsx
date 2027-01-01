@@ -165,8 +165,13 @@ export function ImportarGoogle({ rotulo }: { rotulo: string }) {
                     {c.gaia ? `ID ${c.gaia} · ` : ""}
                     {num(c.arquivos)} arquivos · {tamanho(c.tamanho)}
                     {c.android_ids.length ? ` · ${num(c.android_ids.length)} aparelhos Android` : ""}
-                    {c.fonte_existente ? ` · já é a fonte #${c.fonte_existente}: será atualizada, sem duplicar` : ""}
+                    {c.fonte_existente && !c.entregas.some((e) => e.outra) ? ` · já é a fonte #${c.fonte_existente}: será atualizada, sem duplicar` : ""}
                   </div>
+                  {c.entregas.some((e) => e.outra) && (
+                    <div className="text-xs text-warn">
+                      Outra entrega desta conta: entra como uma fonte nova, e o que se repete conta uma vez. O que já está no caso não é alterado.
+                    </div>
+                  )}
                 </div>
               </label>
               <div className="mt-2 flex flex-wrap gap-1.5">

@@ -721,7 +721,7 @@ def preencher(
             n_fontes = conn.execute(f"SELECT count(*) FROM fontes f WHERE {ativa('f.id')}").fetchone()[0]
             if n_fontes > 1:
                 dups = marcar_duplicatas(conn)
-                duplicatas_novas = dups.por_sha + dups.por_uid + dups.por_horario
+                duplicatas_novas = dups.por_sha + dups.por_uid + dups.por_horario + dups.por_entrega
 
     return {
         "total": total,

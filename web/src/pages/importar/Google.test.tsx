@@ -13,6 +13,7 @@ const conta = (chave: string, email: string) => ({
   arquivos: 2,
   tamanho: 2000,
   fonte_existente: null,
+  entregas: [],
   produtos: [
     { produto: "Mail", rotulo: "Gmail", arquivos: 1, vazios: 0, duplicados: 0, tamanho: 2000 },
     { produto: "Keep", rotulo: "Keep (notas)", arquivos: 1, vazios: 1, duplicados: 0, tamanho: 600 },

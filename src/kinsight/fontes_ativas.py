@@ -22,6 +22,7 @@ import sqlite3
 from pathlib import PurePath
 
 from kinsight.db import now_iso, transaction
+from kinsight.ingest.google.entregas import sufixo_rotulo
 
 
 class ErroFontes(ValueError):
@@ -59,11 +60,11 @@ def rotulos(conn: sqlite3.Connection) -> dict[int, dict[str, str | None]]:
         "SELECT f.id, f.tipo, f.rotulo, f.caminho, f.parametros, ap.fabricante, ap.modelo, ap.nome AS aparelho, "
         "ap.extracao_inicio FROM fontes f LEFT JOIN aparelhos ap ON ap.fonte_id = f.id ORDER BY f.id"
     ).fetchall()
-    emails: dict[str, int] = {}
+    emails: dict[str, set] = {}  # e-mail → contas (IDs); duas entregas da mesma conta não contam como duas
     for r in linhas:
         if r["tipo"] == "google_telematico":
-            e = (json.loads(r["parametros"] or "{}").get("email") or "").lower()
-            emails[e] = emails.get(e, 0) + 1
+            p = json.loads(r["parametros"] or "{}")
+            emails.setdefault((p.get("email") or "").lower(), set()).add(p.get("gaia"))
     out: dict[int, dict[str, str | None]] = {}
     extracao: dict[int, str | None] = {}
     for r in linhas:
@@ -74,9 +75,12 @@ def rotulos(conn: sqlite3.Connection) -> dict[int, dict[str, str | None]]:
         detalhe: str | None = None
         if r["tipo"] == "google_telematico" and p.get("email"):
             curto = f"Google · {p['email']}"
-            if emails.get(p["email"].lower(), 0) > 1 and p.get("gaia"):
+            if len(emails.get(p["email"].lower(), ())) > 1 and p.get("gaia"):
                 curto += f" (ID {p['gaia']})"
-            detalhe = _sem(_sem(r["rotulo"], f" (ID {p.get('gaia')})"), f"Google — {p['email']}")
+            auto = _sem(r["rotulo"], sufixo_rotulo(p.get("entrega")))
+            if p.get("entrega"):
+                curto += f" · {p['entrega']['n']}ª entrega"
+            detalhe = _sem(_sem(auto, f" (ID {p.get('gaia')})"), f"Google — {p['email']}")
         elif r["tipo"] == "apple_telematico" and (p.get("apple_id") or p.get("alvo")):
             conta = p.get("apple_id") or p["alvo"]
             curto = f"Apple · {conta}"
@@ -119,7 +123,7 @@ def recalcular(conn: sqlite3.Connection) -> dict:
     nomes = atualizar_nomes(conn)
     return {
         "conversas_ligadas": r.conversas_ligadas,
-        "duplicatas": r.por_uid + r.por_sha + r.por_horario,
+        "duplicatas": r.por_uid + r.por_sha + r.por_horario + r.por_entrega,
         "do_analista": r.do_analista,
         "nomes": nomes,
     }

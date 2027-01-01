@@ -130,7 +130,8 @@ def fontes_cruzar(
             r = marcar_duplicatas(conn)
         console.print(
             f"{r.conversas_ligadas} conversas ligadas · duplicatas: {r.por_uid} pelo identificador, "
-            f"{r.por_sha} pelo arquivo e horário, {r.por_horario} pelo conteúdo no mesmo segundo"
+            f"{r.por_sha} pelo arquivo e horário, {r.por_horario} pelo conteúdo no mesmo segundo, "
+            f"{r.por_entrega} entre entregas da mesma conta"
         )
     c = cruzamento(conn)
     if como_json:

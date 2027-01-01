@@ -3285,6 +3285,26 @@ export interface paths {
         patch: operations["rotular_api_fontes__fonte_id__patch"];
         trace?: never;
     };
+    "/api/fontes/{fonte_id}/entregas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Comparar Entregas
+         * @description O que mudou desta entrega da conta do Google em relação à anterior.
+         */
+        get: operations["comparar_entregas_api_fontes__fonte_id__entregas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fontes/{fonte_id}/no-caso": {
         parameters: {
             query?: never;
@@ -8076,7 +8096,7 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -8239,7 +8259,7 @@ export interface components {
             /** Deleted */
             deleted: boolean;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -9701,6 +9721,17 @@ export interface components {
             totais: components["schemas"]["TotaisLados"];
             veredito?: components["schemas"]["VereditoComparacao"] | null;
         };
+        /** ComparacaoEntregas */
+        ComparacaoEntregas: {
+            /** Anterior */
+            anterior: number;
+            /** Linhas */
+            linhas: components["schemas"]["DiferencaEntrega"][];
+            /** Resumo */
+            resumo: components["schemas"]["ResumoEntrega"][];
+            /** Total */
+            total: number;
+        };
         /** ComunidadeRede */
         ComunidadeRede: {
             /** Coesao */
@@ -10273,6 +10304,8 @@ export interface components {
             chave: string;
             /** Email */
             email: string;
+            /** Entregas */
+            entregas: components["schemas"]["EntregaPreviaGoogle"][];
             /** Fonte Existente */
             fonte_existente: number | null;
             /** Gaia */
@@ -11685,6 +11718,26 @@ export interface components {
             /** Nome */
             nome?: string | null;
         };
+        /** DiferencaEntrega */
+        DiferencaEntrega: {
+            /**
+             * Categoria
+             * @enum {string}
+             */
+            categoria: "estado" | "conteudo" | "so_nova" | "so_antiga";
+            /** Estado Antes */
+            estado_antes: string | null;
+            /** Estado Depois */
+            estado_depois: string | null;
+            /** Grupo */
+            grupo: string;
+            /** Item */
+            item: number | null;
+            /** Item Anterior */
+            item_anterior: number | null;
+            /** Titulo */
+            titulo: string;
+        };
         /** DirecaoMes */
         DirecaoMes: {
             /** Enviados */
@@ -12275,6 +12328,22 @@ export interface components {
             sentido: "titular_novo_no_caso" | "titular_do_caso_na_fonte";
             /** Telefone */
             telefone: string;
+        };
+        /** EntregaPreviaGoogle */
+        EntregaPreviaGoogle: {
+            /** Data */
+            data: string | null;
+            /** Fonte */
+            fonte: number | null;
+            /** Outra */
+            outra: boolean;
+            /** Protocolo */
+            protocolo: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "nova" | "continua" | "identica";
         };
         /** EnvioRepetido */
         EnvioRepetido: {
@@ -15352,7 +15421,7 @@ export interface components {
             /** Deleted */
             deleted: boolean;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -15478,7 +15547,7 @@ export interface components {
             /** Deleted */
             deleted: boolean;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -15743,7 +15812,7 @@ export interface components {
             /** Delta */
             delta: number;
             /** Duplicata Criterio */
-            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "analista" | "analista_distinto") | null;
+            duplicata_criterio: ("msg_uid" | "sha256_backup" | "sha256_horario" | "conteudo_horario" | "conteudo_ordem" | "entrega_google" | "analista" | "analista_distinto") | null;
             /** Duplicata De */
             duplicata_de: number | null;
             /** Duracao */
@@ -22116,6 +22185,8 @@ export interface components {
             dialogos: number;
             /** Do Analista */
             do_analista: number;
+            /** Por Entrega */
+            por_entrega: number;
             /** Por Fonte */
             por_fonte: {
                 [key: string]: number;
@@ -23120,6 +23191,28 @@ export interface components {
             redes_wifi: number;
             /** Ultimo Desligamento */
             ultimo_desligamento: string | null;
+        };
+        /**
+         * ResumoEntrega
+         * @description Um serviço nas duas entregas.
+         */
+        ResumoEntrega: {
+            /** Antes */
+            antes: number;
+            /** Conteudo */
+            conteudo: number;
+            /** Depois */
+            depois: number;
+            /** Estado */
+            estado: number;
+            /** Grupo */
+            grupo: string;
+            /** Iguais */
+            iguais: number;
+            /** So Antiga */
+            so_antiga: number;
+            /** So Nova */
+            so_nova: number;
         };
         /** ResumoGrupoAtividade */
         ResumoGrupoAtividade: {
@@ -33980,6 +34073,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comparar_entregas_api_fontes__fonte_id__entregas_get: {
+        parameters: {
+            query?: {
+                categoria?: ("estado" | "conteudo" | "so_nova" | "so_antiga") | null;
+                inicio?: number;
+                limite?: number;
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path: {
+                fonte_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparacaoEntregas"];
                 };
             };
             /** @description Validation Error */

@@ -47,6 +47,7 @@ class ContaBruta:
     pecas: list[Peca] = field(default_factory=list)  # ordenadas por (membro, zip externo)
     pdf_sha256: str | None = None
     alvo: str | None = None  # só na Apple
+    entrega: int = 1  # Google: a 2ª entrega da conta é outra fonte e sai em outro zip
 
     @property
     def provedor(self) -> str:
@@ -188,6 +189,7 @@ def das_fontes(conn: sqlite3.Connection, fonte_ids: list[int]) -> list[ContaBrut
         if f["tipo"] not in TIPOS:
             raise ValueError(f"Fonte #{fonte_id} não é um retorno do Google nem da Apple.")
         p = json.loads(f["parametros"] or "{}")
+        entrega = (p.get("entrega") or {}).get("n", 1)
         if f["tipo"] == "apple_telematico":
             contas.append(_apple_da_fonte(conn, fonte_id, p))
             continue
@@ -212,5 +214,5 @@ def das_fontes(conn: sqlite3.Connection, fonte_ids: list[int]) -> list[ContaBrut
         if falta := sorted(set(internos) - achados):
             raise ValueError(f"Fonte #{fonte_id}: {len(falta)} arquivo(s) não estão mais nos zips (ex.: {falta[0]}).")
         pdf = (p.get("pdf_hashes") or {}).get("sha256")
-        contas.append(ContaBruta(p["chave"], p["email"], p.get("gaia"), _ordenar(pecas), pdf))
+        contas.append(ContaBruta(p["chave"], p["email"], p.get("gaia"), _ordenar(pecas), pdf, entrega=entrega))
     return sorted(contas, key=lambda c: (c.email, c.chave))

@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { dataHora, num, tamanho } from "@/lib/format";
 import { AcessosGoogle } from "./acessos";
 import { CopiarHash } from "./comum";
+import { Entregas } from "./entregas";
 import { GruposDaFonte } from "./grupos";
 
 // O que a leitura dos dados cadastrais grava em ``fontes.parametros`` (ingest/google/dados.py).
@@ -339,6 +340,7 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
     localizacao?: Localizacao;
     waze?: Waze;
     periodos?: Record<string, Periodo>;
+    entrega?: { n: number };
     dados_lidos?: { recusados?: string[] };
     gmail?: { recusados?: string[] };
     drive?: { recusados?: string[] };
@@ -416,6 +418,8 @@ export function DetalheGoogle({ f }: { f: Fonte }) {
           <TriangleAlert className="size-4 shrink-0" /> {num(p.dados_lidos.recusados.length)} arquivos não puderam ser lidos (ver a tarefa).
         </div>
       )}
+
+      {p.entrega && <Entregas fonte={f.id} n={p.entrega.n} />}
 
       <GruposDaFonte f={f} />
 

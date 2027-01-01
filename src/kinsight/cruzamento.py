@@ -24,6 +24,7 @@ import sqlite3
 from collections import defaultdict
 from itertools import combinations
 
+from kinsight.ingest.duplicatas import origem_das_fontes, sql_origem
 from kinsight.ingest.google.cruzar import aparelhos_google, dados_google
 from kinsight.ingest.paths import format_phone
 from kinsight.ingest.sobreposicao import chave_telefone, telefone_da_conta
@@ -77,8 +78,9 @@ def _fontes(conn: sqlite3.Connection, pacote: bool = False) -> list[dict]:
 
 def _aparelhos(conn: sqlite3.Connection) -> dict[int, str]:
     """Fonte ativa do caso → aparelho (IMEI; sem ele a própria fonte): duas extrações do mesmo celular são um só."""
+    origem = origem_das_fontes(conn)
     return {
-        r["id"]: r["imei"] or f"fonte {r['id']}"
+        r["id"]: r["imei"] or f"fonte {origem.get(r['id'], r['id'])}"
         for r in conn.execute(
             "SELECT f.id, ap.imei FROM fontes f LEFT JOIN aparelhos ap ON ap.fonte_id = f.id WHERE f.fora_em IS NULL"
         )
@@ -289,9 +291,10 @@ def _ocorrencia_de_arquivo(pacote: bool) -> str:
 
 def _arquivos(conn: sqlite3.Connection, pacote: bool = False) -> tuple[int, list[dict]]:
     """O mesmo arquivo em fontes diferentes, fora da mesma mensagem (as duplicatas não entram)."""
+    de_origem = sql_origem("a.fonte_id", origem_das_fontes(conn))
     rows = conn.execute(f"""
         SELECT upper(x.sha256) AS sha, count(DISTINCT x.fonte_id) AS fontes, count(*) AS n, max(x.tipo) AS tipo
-        FROM (SELECT a.sha256, a.fonte_id, a.tipo, coalesce(nullif(ap.imei, ''), 'fonte ' || a.fonte_id) AS aparelho
+        FROM (SELECT a.sha256, a.fonte_id, a.tipo, coalesce(nullif(ap.imei, ''), 'fonte ' || {de_origem}) AS aparelho
               FROM audios a LEFT JOIN aparelhos ap ON ap.fonte_id = a.fonte_id
               WHERE a.sha256 IS NOT NULL AND {_ocorrencia_de_arquivo(pacote)}) x
         GROUP BY upper(x.sha256) HAVING count(DISTINCT x.aparelho) > 1 ORDER BY n DESC, sha""").fetchall()
