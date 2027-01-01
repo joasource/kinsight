@@ -134,6 +134,7 @@ from kinsight.rede.saida import (
     juntar_dos_nos,
     provas_das_arestas,
     rede,
+    rede_compactada,
     refazer,
 )
 from kinsight.stats.painel import _segundos  # a IA da rede usa rd._segundos
@@ -215,5 +216,6 @@ __all__ = [
     "juntar_dos_nos",
     "provas_das_arestas",
     "rede",
+    "rede_compactada",
     "refazer",
 ]

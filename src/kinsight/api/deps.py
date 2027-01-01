@@ -19,6 +19,7 @@ from kinsight.casos import Caso, CasoErro, ConfigCaso, abrir_caso, ler_config, o
 from kinsight.config import Config, get_config
 from kinsight.db import audit, connect
 from kinsight.query import HASH_RE, MAX_TEXTO, ROTINA_RE, CombinadoInvalido, Filtros, ler_combinado, ler_pastas
+from kinsight.rede.montagem import gravar_mantendo_rede
 
 ROTINA_PADRAO = f"^{ROTINA_RE.pattern}$"
 
@@ -167,7 +168,8 @@ class Auditor:
         self.conn, self.u, self.ip = conn, u, client_ip(request)
 
     def __call__(self, acao: str, alvo: str | None = None, detalhes: str | None = None) -> None:
-        audit(self.conn, self.u["login"], acao, alvo, detalhes, self.ip)
+        # a rede não lê a auditoria: sem isto, abrir um anexo ou ouvir um áudio a fazia montar de novo
+        gravar_mantendo_rede(self.conn, lambda: audit(self.conn, self.u["login"], acao, alvo, detalhes, self.ip))
 
 
 class AuditorGlobal(Auditor):
@@ -175,6 +177,9 @@ class AuditorGlobal(Auditor):
 
     def __init__(self, request: Request, inst: Inst, u: User):
         self.conn, self.u, self.ip = inst, u, client_ip(request)
+
+    def __call__(self, acao: str, alvo: str | None = None, detalhes: str | None = None) -> None:
+        audit(self.conn, self.u["login"], acao, alvo, detalhes, self.ip)
 
 
 Audit = Annotated[Auditor, Depends(Auditor)]

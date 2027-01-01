@@ -99,17 +99,24 @@ def _citou(
     citados (``kinsight.identificadores``). A marcação ``@5527…`` do grupo fica em ``mencao``; citar o próprio
     interlocutor na conversa individual é só falar com ele; o identificador descartado pelo analista não entra.
     ``so_texto``: só os achados no texto da mensagem (Caso portátil sem a camada de transcrição)."""
+    # Sem junção com os itens (o texto já está na linha do item, e a junção custava a primeira abertura a frio).
+    descartados = {
+        (d["tipo"], d["valor_norm"])
+        for d in r.conn.execute("SELECT tipo, valor_norm FROM identificadores_decisoes WHERE decisao = 'descartado'")
+    }
     for m in r.conn.execute(
-        "SELECT i.audio_id, i.tipo, i.valor_norm, i.campo, substr(a.texto, i.inicio, 1) AS antes "
-        "FROM identificadores i JOIN audios a ON a.id = i.audio_id WHERE i.tipo IN ('telefone', 'cpf', 'cnpj') "
-        "AND NOT EXISTS (SELECT 1 FROM identificadores_decisoes d WHERE d.tipo = i.tipo "
-        "AND d.valor_norm = i.valor_norm AND d.decisao = 'descartado')"
+        "SELECT i.audio_id, i.tipo, i.valor_norm, i.campo, i.inicio FROM identificadores i "
+        "WHERE i.tipo IN ('telefone', 'cpf', 'cnpj')"
         + (" AND i.campo = 'texto'" if so_texto else "")
         + " ORDER BY i.audio_id, i.campo, i.inicio"
     ):
         it = item_do_id.get(m["audio_id"])
         de = remetente_do_item.get(m["audio_id"])
-        if not it or not de or (m["campo"] == "texto" and m["antes"] == "@"):
+        if not it or not de or (m["tipo"], m["valor_norm"]) in descartados:
+            continue
+        # a letra antes do achado: "@5511…" é a marcação do grupo, que já está em "menção"
+        i = m["inicio"]
+        if m["campo"] == "texto" and i and i > 0 and (it["texto"] or "")[i - 1 : i] == "@":
             continue
         if m["tipo"] == "telefone":
             alvo = r.ident.no_tel(m["valor_norm"])

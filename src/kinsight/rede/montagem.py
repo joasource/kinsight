@@ -9,7 +9,7 @@ from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Callable, Iterable, Mapping
 
 from kinsight.query import Filtros, ativa
-from kinsight.rede.base import MIN_TEXTO_REPASSE, Escolha, Identidades, escolha_contas
+from kinsight.rede.base import Escolha, Identidades, escolha_contas
 from kinsight.rede.camadas import (
     _agenda,
     _citacoes,
@@ -30,7 +30,8 @@ from kinsight.rede.modelo import SQL_ITENS, _chave_conteudo, _chave_previa, _con
 # o banco não muda: a chave leva a impressão dos arquivos dele (ver ``_impressao``).
 MAX_CACHE = 4
 _cache: OrderedDict[tuple, _Rede] = OrderedDict()
-_trava = threading.Lock()
+_trava = threading.Lock()  # só para olhar e mexer no cache: nunca fica presa enquanto uma rede é montada
+_montando: dict[tuple, threading.Lock] = {}  # chave → quem está montando (o mesmo pedido espera; os outros não)
 
 
 # Vigias: uma conexão SQLite por arquivo de banco, só para ler ``PRAGMA data_version``, que muda quando qualquer
@@ -99,10 +100,20 @@ def _montar(
         if chave in _cache:
             _cache.move_to_end(chave)
             return _cache[chave]
-        r = _construir(conn, tz, f, max_direto, juntar, escolha)
-        _cache[chave] = r
-        while len(_cache) > MAX_CACHE:
-            _cache.popitem(last=False)
+        montagem = _montando.setdefault(chave, threading.Lock())
+    with montagem:
+        with _trava:
+            if chave in _cache:
+                return _cache[chave]
+        try:
+            r = _construir(conn, tz, f, max_direto, juntar, escolha)
+            with _trava:
+                _cache[chave] = r
+                while len(_cache) > MAX_CACHE:
+                    _cache.popitem(last=False)
+        finally:
+            with _trava:
+                _montando.pop(chave, None)
         return r
 
 
@@ -112,7 +123,8 @@ def gravar_mantendo_rede(conn: sqlite3.Connection, gravar: Callable[[], None]) -
     outra conexão confirmar depois muda o ``data_version`` desta, e o cache não é tocado (a rede é montada de novo,
     como sempre). Não dá para contar quanto a versão da vigia subiu: ela sobe uma vez por conferida, não por gravação.
     Devolve se reancorou."""
-    if conn.in_transaction:
+    arquivo = "" if conn.in_transaction else conn.execute("PRAGMA database_list").fetchone()[2]
+    if not arquivo or not any(arquivo in chave[0] for chave in list(_cache)):  # nada guardado deste banco: só grava
         gravar()
         return False
     conn.execute("BEGIN IMMEDIATE")
@@ -183,17 +195,21 @@ def _encaminhados(conn: sqlite3.Connection, por_sha: dict[str, dict]) -> set[str
     return achados
 
 
-def _passagens(candidatas: list[tuple[str, sqlite3.Row, _Ocorrencia]]) -> dict[str, list[_Ocorrencia]]:
-    """As passagens por conteúdo. Começo de texto que só um item tem não repassa nada: fica de fora sem normalizar o
-    texto inteiro. A ordem das chaves é a do primeiro item de cada uma."""
-    vezes = Counter(chave for chave, _, _ in candidatas)
+def _passagens(candidatas: list[tuple[str | tuple[str, str], sqlite3.Row, _Ocorrencia]]) -> dict[str, list]:
+    """As passagens por conteúdo. Começo e fim de texto que só um item tem não repassam nada: ficam de fora sem
+    normalizar o texto inteiro; o mesmo texto bruto é normalizado uma vez só. A ordem das chaves é a do primeiro item
+    de cada uma."""
+    vezes = Counter(previa for previa, _, _ in candidatas)
+    inteiras: dict[tuple, str] = {}
     passagens: dict[str, list[_Ocorrencia]] = defaultdict(list)
-    for chave, it, ocorrencia in candidatas:
-        if vezes[chave] > 1:
-            # começo menor que o limite é o texto inteiro
-            if chave.startswith("x:") and len(chave) == 2 + MIN_TEXTO_REPASSE:
-                chave = _chave_conteudo(it)
-            passagens[chave].append(ocorrencia)
+    for previa, it, ocorrencia in candidatas:
+        if vezes[previa] < 2:
+            continue
+        if isinstance(previa, tuple):
+            bruto = (it["texto"], it["encaminhada"])
+            if (previa := inteiras.get(bruto)) is None:
+                previa = inteiras[bruto] = _chave_conteudo(it)
+        passagens[previa].append(ocorrencia)
     return passagens
 
 
@@ -215,7 +231,7 @@ def _construir(
     # Arquivo → local (o diálogo titular↔outro ou o grupo) → (pessoa que representa o local, itens). O mesmo
     # diálogo visto dos dois aparelhos é um local só (não liga os dois titulares por "mesmo arquivo").
     por_sha: dict[str, dict[tuple[str, ...], tuple[str, list[int]]]] = defaultdict(dict)
-    candidatas: list[tuple[str, sqlite3.Row, _Ocorrencia]] = []  # passagens de um conteúdo, na ordem dos itens
+    candidatas: list[tuple[str | tuple, sqlite3.Row, _Ocorrencia]] = []  # passagens de um conteúdo, na ordem dos itens
     escreveu: set[tuple[str, str]] = set()
 
     for it in conn.execute(SQL_ITENS.format(where=where), p):
