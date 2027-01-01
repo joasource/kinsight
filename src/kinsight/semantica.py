@@ -39,6 +39,9 @@ MAX_FTS = 2000
 # fila: se outro modelo espera vaga na GPU, o pedido fica parado atrás dele; melhor seguir sem o significado do que
 # esperar o tempo da indexação (300 s).
 TEMPO_CONSULTA_S = 30
+# Teto de um trecho em caracteres. "Palavras" podem ser enormes (código em base64, endereços, tabelas sem espaço) e um
+# trecho assim passa do contexto do modelo: o Ollama recusa o lote inteiro com HTTP 413, mesmo pedindo para cortar.
+MAX_CARACTERES_TRECHO = 4000
 
 
 class ErroEmbeddings(RuntimeError):
@@ -63,7 +66,8 @@ class ClienteEmbeddings:
         self._http = httpx.Client(timeout=httpx.Timeout(timeout_s or cfg.timeout_s, connect=15))
 
     def vetores(self, textos: list[str]) -> np.ndarray:
-        """Matriz (n, d) float32 com norma 1 por linha."""
+        """Matriz (n, d) float32 com norma 1 por linha. Lote recusado por tamanho é dividido até achar o texto que não
+        cabe, e esse vai cortado: um item estranho não pode parar a indexação do caso."""
         try:
             r = self._http.post(
                 f"{self.cfg.base_url.rstrip('/')}/api/embed",
@@ -80,6 +84,12 @@ class ClienteEmbeddings:
             raise ErroEmbeddings(
                 f"O modelo {self.cfg.modelo} não está instalado no Ollama (rode: ollama pull {self.cfg.modelo})."
             )
+        if r.status_code == 413 or (r.status_code == 400 and "context length" in r.text):
+            if len(textos) > 1:
+                meio = len(textos) // 2
+                return np.vstack([self.vetores(textos[:meio]), self.vetores(textos[meio:])])
+            if len(textos[0]) > 200:
+                return self.vetores([textos[0][: len(textos[0]) // 2]])
         if r.status_code >= 400:
             raise ErroEmbeddings(f"Ollama respondeu HTTP {r.status_code}: {r.text[:300]}")
         m = np.asarray(r.json().get("embeddings") or [], dtype=np.float32)
@@ -101,20 +111,27 @@ def sha_texto(texto: str) -> str:
 
 
 def dividir(texto: str, palavras: int, sobreposicao: int) -> list[tuple[int, int]]:
-    """Trechos (início, fim) em caracteres: janelas de ``palavras`` palavras com sobreposição."""
+    """Trechos (início, fim) em caracteres: janelas de ``palavras`` palavras com sobreposição, nenhuma maior que
+    ``MAX_CARACTERES_TRECHO`` (a que passa disso vira várias)."""
     ms = list(re.finditer(r"\S+", texto))
     if not ms:
         return []
     if len(ms) <= palavras:
-        return [(ms[0].start(), ms[-1].end())]
-    passo = max(1, palavras - sobreposicao)
-    out, i = [], 0
-    while True:
-        j = min(i + palavras, len(ms))
-        out.append((ms[i].start(), ms[j - 1].end()))
-        if j >= len(ms):
-            return out
-        i += passo
+        janelas = [(ms[0].start(), ms[-1].end())]
+    else:
+        passo = max(1, palavras - sobreposicao)
+        janelas, i = [], 0
+        while True:
+            j = min(i + palavras, len(ms))
+            janelas.append((ms[i].start(), ms[j - 1].end()))
+            if j >= len(ms):
+                break
+            i += passo
+    return [
+        (a, min(a + MAX_CARACTERES_TRECHO, fim))
+        for inicio, fim in janelas
+        for a in range(inicio, fim, MAX_CARACTERES_TRECHO)
+    ]
 
 
 PARAMETROS_MUDARAM = (
