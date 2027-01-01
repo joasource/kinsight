@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import zlib
 
+import httpx
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -206,3 +208,26 @@ def test_por_palavras_filtra_permitidos_antes_do_corte(monkeypatch):
     # os 3 melhores são 10, 9 e 8; o único permitido (1) só aparece depois do corte antigo
     assert semantica.por_palavras(conn, "galpão", {1}) == [1]
     assert len(semantica.por_palavras(conn, "galpão", None)) == 3
+
+
+def test_palavra_enorme_nao_passa_do_teto():
+    texto = "a " + "x" * 9000 + " b"
+    partes = semantica.dividir(texto, 200, 40)
+    assert [b - a for a, b in partes] == [4000, 4000, len(texto) - 8000]
+
+
+def test_lote_recusado_por_tamanho_e_dividido_e_o_texto_grande_cortado():
+    enviados = []
+
+    def responder(pedido):
+        textos = json.loads(pedido.content)["input"]
+        if any(len(t) > 1000 for t in textos):
+            return httpx.Response(413, text='{"error":"the input length exceeds the context length"}')
+        enviados.extend(textos)
+        return httpx.Response(200, json={"embeddings": [[float(len(t)), 1.0] for t in textos]})
+
+    cli = semantica.ClienteEmbeddings(Embeddings())
+    cli._http = httpx.Client(transport=httpx.MockTransport(responder))
+    vetores = cli.vetores(["curto", "y" * 3000, "outro"])
+    assert vetores.shape == (3, 2)
+    assert [len(t) for t in enviados] == [5, 750, 5]
