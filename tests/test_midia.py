@@ -19,7 +19,7 @@ from kinsight.llm.provedores import Provedor, Resposta, _com_imagens
 from kinsight.midia import dicionario, motores
 from kinsight.query import BASE_FROM, Filtros
 from kinsight.tarefas.base import Contexto
-from kinsight.tarefas.operacoes.senhas import AcharSenha, ParamsAcharSenha
+from kinsight.tarefas.operacoes.senhas import AcharSenha, ParamsAcharSenha, ParamsSenhaFatura, SenhaFatura
 from kinsight.transcricao import Resultado
 
 pytestmark = pytest.mark.skipif(
@@ -815,3 +815,74 @@ def test_operacao_senha_fatura(cfg, inst, caso, banco, arquivos, tmp_path_factor
         assert {r[0] for r in conn.execute("SELECT origem FROM senhas")} == {"fatura"}
     finally:
         conn.close()
+
+
+def _identificador(banco, item: int, valor: str, decisao: str | None = None):
+    banco.execute(
+        "INSERT INTO identificadores(audio_id, tipo, valor, valor_norm, campo, inicio, fim) "
+        "VALUES (?,'cpf',?,?,'texto',0,0)",
+        (item, valor, valor),
+    )
+    if decisao:
+        banco.execute(
+            "INSERT INTO identificadores_decisoes(tipo, valor_norm, decisao, decidido_em) VALUES ('cpf',?,?,'2026')",
+            (valor, decisao),
+        )
+
+
+def test_documentos_da_senha_de_fatura_ordem_e_descartados(banco):
+    """Confirmado, briefing, PIX, citados; o descartado só volta se o analista o digitar."""
+    from kinsight.midia import senha_fatura
+
+    citado, confirmado, descartado, do_pix = "11144477735", "52998224725", "12345678909", "98765432100"
+    do_briefing = "39053344705"  # todos sintéticos
+    for item, valor, decisao in ((1, citado, None), (2, confirmado, "confirmado"), (3, descartado, "descartado")):
+        _identificador(banco, item, valor, decisao)
+    importacao = banco.execute(
+        "INSERT INTO pix_importacoes(arquivo, sha256, registros, importado_em) VALUES ('p.csv', 'x', 1, '2026')"
+    ).lastrowid
+    banco.execute(
+        "INSERT INTO pix_chaves(importacao_id, chave, cpf_cnpj, eventos, bruto) VALUES (?, 'x', ?, '[]', '{}')",
+        (importacao, do_pix),
+    )
+    briefing = f"Investigado CPF {do_briefing}."
+
+    docs = senha_fatura.documentos(banco, briefing)
+    assert docs["cpf"] == [confirmado, do_briefing, do_pix, citado]
+    assert senha_fatura.documentos(banco, briefing, [descartado])["cpf"][0] == descartado
+
+
+def test_operacao_senha_fatura_com_cpf_ja_conhecido(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """O caminho normal: nada digitado, o CPF vem do caso, e o PDF repassado em mensagem herda a regra do e-mail."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    cpf = "52998224725"  # sintético
+    pdf = tmp_path_factory.mktemp("fatura_caso") / "f.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(pdf, encryption=pikepdf.Encryption(owner="dono", user=cpf[:7]))  # recorte fora dos genéricos
+    _anexo(banco, 1, 1, "documento", pdf)
+    repassado = _anexo(banco, 2, 1, "documento", pdf)
+    banco.execute("UPDATE audios SET texto = 'Senha: 7 primeiros dígitos do CPF' WHERE id = 1")
+    banco.execute("INSERT INTO emails(item_id, fio, pasta) VALUES (1,'f','Entrada')")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        with pytest.raises(ValueError, match="Nenhum CPF"):
+            SenhaFatura().executar(Contexto(cfg, caso, conn, None, inst, 0, "teste"), ParamsSenhaFatura())
+        for campo, valor in (("documentos", "123"), ("datas", "31/02/1980")):
+            with pytest.raises(ValueError, match="linha 1") as erro:
+                tarefas.criar(inst, caso, conn, "senha_fatura", {campo: [valor]}, usuario="teste", origem="cli")
+            assert valor not in str(erro.value)
+        _identificador(banco, 1, cpf)
+        banco.commit()
+        t = tarefas.criar(
+            inst, caso, conn, "senha_fatura", {"anexo_id": repassado, "minutos": 1}, usuario="teste", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["abertos"] == 1, fim["resultado"]

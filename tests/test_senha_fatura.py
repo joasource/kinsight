@@ -35,4 +35,10 @@ def test_candidatos_seguem_a_regra_primeiro_sem_repetir():
 
 
 def test_formas_de_data():
-    assert senha_fatura.formas_de_data(["1/2/1980", "ontem"]) == ["01021980", "010280", "19800201", "0102", "1980"]
+    assert senha_fatura.formas_de_data(["1/2/1980", "ontem", "31/02/1980"]) == [
+        "01021980",
+        "010280",
+        "19800201",
+        "0102",
+        "1980",
+    ]

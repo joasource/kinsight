@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import itertools
 import os
+import re
 import sqlite3
 from collections.abc import Callable, Iterable
 
@@ -390,6 +391,15 @@ class SenhaFatura(Operacao):
         return f"{self.titulo} · item #{p.anexo_id}" if p.anexo_id else self.titulo
 
     def validar(self, p: ParamsSenhaFatura, conn: sqlite3.Connection) -> None:
+        from kinsight.midia import senha_fatura
+
+        # As mensagens dizem a linha, nunca o valor: ele é uma senha em potencial.
+        for i, d in enumerate(p.documentos, 1):
+            if len(re.sub(r"\D", "", d)) not in senha_fatura.TAMANHOS.values():
+                raise ValueError(f"CPF/CNPJ na linha {i}: precisa ter 11 ou 14 dígitos.")
+        for i, d in enumerate(p.datas, 1):
+            if not senha_fatura.formas_de_data([d]):
+                raise ValueError(f"Data na linha {i}: use dd/mm/aaaa.")
         if p.anexo_id is None:
             return
         if conn.execute("SELECT 1 FROM anexos WHERE id = ?", (p.anexo_id,)).fetchone() is None:

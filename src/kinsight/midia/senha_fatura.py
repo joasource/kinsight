@@ -7,6 +7,7 @@ Os candidatos são senhas em potencial feitas de CPF: nunca vão para log, prév
 
 from __future__ import annotations
 
+import datetime
 import re
 import sqlite3
 import unicodedata
@@ -79,7 +80,8 @@ def regras_do_anexo(conn: sqlite3.Connection, anexo_id: int, sha256: str | None)
 
 def documentos(conn: sqlite3.Connection, briefing: str | None, informados: Iterable[str] = ()) -> dict[str, list[str]]:
     """CPFs e CNPJs (só dígitos) na ordem de tentativa: os informados pelo analista, os confirmados, os do briefing,
-    os de chaves PIX e os citados no caso, do mais citado ao menos. Os descartados pelo analista ficam de fora."""
+    os de chaves PIX e os citados no caso, do mais citado ao menos. Os descartados pelo analista ficam de fora, menos
+    o que ele mesmo digitar agora."""
     saida: dict[str, list[str]] = {}
     do_briefing = [(a.tipo, a.valor_norm) for a in extrair(briefing) if a.tipo in TAMANHOS]
     informados = [re.sub(r"\D", "", d) for d in informados]
@@ -99,14 +101,15 @@ def documentos(conn: sqlite3.Connection, briefing: str | None, informados: Itera
                 (campo,),
             )
         ]
-        todos = [
-            *(d for d in informados if len(d) == tamanho),
+        digitados = [d for d in informados if len(d) == tamanho]
+        automaticos = [
             *confirmados,
             *(v for t, v in do_briefing if t == campo),
             *(d for d in pix if len(d) == tamanho),
             *citados,
         ]
-        saida[campo] = [d for d in dict.fromkeys(todos) if decisoes.get(d) != "descartado"]
+        validos = [d for d in automaticos if decisoes.get(d) != "descartado"]
+        saida[campo] = list(dict.fromkeys(digitados + validos))
     return saida
 
 
@@ -115,6 +118,10 @@ def formas_de_data(datas: Iterable[str]) -> list[str]:
     formas: dict[str, None] = {}
     for d in datas:
         if m := re.fullmatch(r"\s*(\d{1,2})\D(\d{1,2})\D(\d{4})\s*", d):
+            try:
+                datetime.date(int(m[3]), int(m[2]), int(m[1]))
+            except ValueError:
+                continue
             dia, mes, ano = m[1].zfill(2), m[2].zfill(2), m[3]
             for forma in (dia + mes + ano, dia + mes + ano[2:], ano + mes + dia, dia + mes, ano):
                 formas[forma] = None
