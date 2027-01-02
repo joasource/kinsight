@@ -416,7 +416,11 @@ export function BackupsTab() {
                     <button className="btn btn-ghost text-xs" disabled={!b.existe} onClick={() => pedir({ tipo: "restaurar", b })}>
                       <ArchiveRestore className="size-3.5" /> Restaurar
                     </button>
-                    <button className="btn btn-ghost text-xs text-danger" title="Apagar este backup" onClick={() => pedir({ tipo: "apagar", b })}>
+                    <button
+                      className="btn btn-ghost text-xs text-danger"
+                      title={b.existe ? "Apagar este backup" : "Remover da lista"}
+                      onClick={() => pedir({ tipo: "apagar", b })}
+                    >
                       <Trash2 className="size-3.5" />
                     </button>
                   </td>
@@ -523,20 +527,26 @@ export function BackupsTab() {
       )}
       {acao?.tipo === "apagar" && acao.b && (
         <ConfirmarAcao
-          titulo="Apagar backup"
+          titulo={acao.b.existe ? "Apagar backup" : "Remover da lista"}
           texto={
-            <>
-              Apaga o arquivo <span className="font-mono">{acao.b.arquivo}</span> ({mb(acao.b.tamanho)}). Não há como recuperá-lo.
-            </>
+            acao.b.existe ? (
+              <>
+                Apaga o arquivo <span className="font-mono">{acao.b.arquivo}</span> ({mb(acao.b.tamanho)}). Não há como recuperá-lo.
+              </>
+            ) : (
+              <>
+                O arquivo <span className="font-mono">{acao.b.arquivo}</span> já não está no disco. Só a linha dele sai da lista.
+              </>
+            )
           }
-          botao="Apagar backup"
+          botao={acao.b.existe ? "Apagar backup" : "Remover da lista"}
           perigo
           onClose={() => setAcao(null)}
           onConfirmar={async (o) => {
-            const arq = acao.b!.arquivo;
+            const { arquivo: arq, existe } = acao.b!;
             const r = await executar(() => api.post(`/admin/backups/${encodeURIComponent(arq)}/apagar`, o));
             if (r) {
-              toast("Backup apagado.");
+              toast(existe ? "Backup apagado." : "Linha removida da lista.");
               qc.invalidateQueries({ queryKey: ["backups"] });
             }
           }}

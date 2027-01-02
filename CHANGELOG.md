@@ -311,6 +311,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 - **Caso portátil: o usuário do pacote passa a ter número 1** (com 0 a interface não carregava as preferências).
 
 ### Correções
+- **Backup cujo arquivo sumiu pode sair da lista.** Em Administração, a linha marcada como “(arquivo sumiu)” dava erro ao apagar. Agora, no modo administrador, a lixeira remove a linha.
 - Leitor ao vivo: depois de transcrever à mão, o balão mostra “Transcrição manual” e guarda a automática abaixo (antes continuava “Transcrição automática”). O editor tem o botão “Desfazer transcrição manual”.
 - **Casos grandes abrem mais rápido.** Os contadores que toda página carrega são calculados com bem menos leituras e, enquanto o caso não muda, a página recarregada os recebe na hora. A Central de processamento também ficou mais rápida. Os números não mudam.
 - **Anexos de e-mail que faltavam.** Em E-mails, "Buscar anexos que faltam" (ou `kinsight fontes anexos-email`) acrescenta aos e-mails já importados do Google e da Apple a imagem colada no corpo e o arquivo que não apareciam, sem importar de novo e sem mexer no que já existe. Os novos ficam pendentes na Central de processamento.

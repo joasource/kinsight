@@ -236,13 +236,17 @@ def apagar_backup(
     ip: str | None = None,
     sem_rastro: bool = False,
 ) -> None:
-    p = _caminho(conn, arquivo)
+    # Não passa por _caminho: arquivo apagado por fora do kinsight deixa a linha na lista, e ela tem de poder sair.
+    reg = next((b for b in listar_backups(conn) if b["arquivo"] == arquivo), None)
+    if reg is None:
+        raise LookupError(f"Backup não encontrado: {arquivo}")
     if arquivo.endswith(".bak"):
-        p.unlink()
+        (_pasta_caso(conn) / arquivo).unlink(missing_ok=True)
     else:
         _remover(conn, arquivo)
     if not sem_rastro:
-        audit(conn, usuario, "admin_apagar_backup", arquivo, json.dumps({"motivo": motivo}, ensure_ascii=False), ip)
+        detalhes = {"motivo": motivo} if reg["existe"] else {"motivo": motivo, "arquivo_sumido": True}
+        audit(conn, usuario, "admin_apagar_backup", arquivo, json.dumps(detalhes, ensure_ascii=False), ip)
 
 
 def restaurar_backup(

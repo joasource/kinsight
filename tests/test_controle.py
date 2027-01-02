@@ -15,7 +15,7 @@ from kinsight.controle.backups import (
     listar_backups,
     restaurar_backup,
 )
-from kinsight.db import SCHEMA_VERSION, now_iso
+from kinsight.db import SCHEMA_VERSION, caminho_do_banco, now_iso
 from tests.conftest import _foto, _fts
 
 
@@ -119,6 +119,17 @@ def test_backups(rico):
     assert b["arquivo"] not in {x["arquivo"] for x in listar_backups(c)}
     with pytest.raises(LookupError):
         restaurar_backup(c, "../caso.db", usuario="adm", motivo="x")
+
+
+def test_apagar_backup_com_arquivo_sumido(rico):
+    c = rico
+    b = criar_backup(c, "manual", usuario="adm", motivo="antes")
+    (caminho_do_banco(c).parent / "backups" / b["arquivo"]).unlink()
+    assert [x["existe"] for x in listar_backups(c)] == [False]
+    apagar_backup(c, b["arquivo"], usuario="adm", motivo="limpeza")
+    assert listar_backups(c) == []
+    with pytest.raises(LookupError):
+        apagar_backup(c, b["arquivo"], usuario="adm", motivo="limpeza")
 
 
 def _copia_fora(c, destino):
