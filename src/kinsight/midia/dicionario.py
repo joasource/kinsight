@@ -113,4 +113,7 @@ def atacar(
                 if senha:
                     return senha, tentativas, False
     finally:
-        ex.shutdown(wait=False, cancel_futures=True)
+        # wait=True: quem chama costuma ler o arquivo de dentro de um "with" que apaga o temporário (origem
+        # extraída de zip, ex. backup do iCloud) ao sair; sem esperar as threads em voo terminarem de verdade
+        # (cancel_futures só tira as que ainda nem começaram), elas continuariam lendo um arquivo já apagado.
+        ex.shutdown(wait=True, cancel_futures=True)
