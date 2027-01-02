@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -774,3 +775,43 @@ def test_timeout_ao_testar_decodificacao_registra_erro_sem_derrubar_tarefa(banco
     )
     assert reg.status == "erro"
     assert "falha simulada" in reg.dados["erro"]
+
+
+def test_operacao_senha_fatura(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Cada arquivo segue a regra do e-mail que o trouxe; o que veio sem e-mail recebe os recortes comuns do CPF."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    cpf = "52998224725"  # sintético
+    d = tmp_path_factory.mktemp("fatura")
+    senhas = {1: cpf[:4], 2: cpf[-4:], 3: cpf[:5]}  # 1 e 2 vêm em e-mail; 3 é mensagem comum
+    for n, senha in senhas.items():
+        with pikepdf.open(arquivos["pdf"]) as p:
+            p.save(d / f"{n}.pdf", encryption=pikepdf.Encryption(owner="dono", user=senha))
+        _anexo(banco, n, 1, "documento", d / f"{n}.pdf", f"fatura{n}.pdf")
+    for item, texto in ((1, "a senha são os 4 primeiros dígitos do seu CPF"), (2, "Senha: 4 últimos dígitos do CPF")):
+        banco.execute("UPDATE audios SET texto = ? WHERE id = ?", (texto, item))
+        banco.execute("INSERT INTO emails(item_id, fio, pasta) VALUES (?,?,?)", (item, f"f{item}", "Entrada"))
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        params = {"documentos": ["529.982.247-25"], "minutos": 1}
+        t = tarefas.criar(inst, caso, conn, "senha_fatura", params, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["abertos"] == 3, fim["resultado"]
+    assert cpf not in json.dumps(fim, ensure_ascii=False, default=str)  # o número informado não fica na tarefa
+    assert "529.982" not in json.dumps(fim, ensure_ascii=False, default=str)
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+
+        assert set(protecao.senhas_conhecidas(conn)) == set(senhas.values())
+        assert {r[0] for r in conn.execute("SELECT origem FROM senhas")} == {"fatura"}
+    finally:
+        conn.close()

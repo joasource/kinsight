@@ -25,6 +25,7 @@ import {
   ListChecks,
   Mic,
   Play,
+  ReceiptText,
   RotateCcw,
   ScanFace,
   Search,
@@ -58,6 +59,7 @@ import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
 import { TentarDicionario } from "./processamento/Dicionario";
 import { TentarForcaBruta } from "./processamento/ForcaBruta";
+import { TentarFatura } from "./processamento/Fatura";
 import { InformarSenhas } from "./processamento/Senhas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
@@ -104,6 +106,7 @@ export default function Processamento() {
   const [senhas, setSenhas] = useState(false);
   const [dicionario, setDicionario] = useState(false);
   const [forcaBruta, setForcaBruta] = useState(false);
+  const [fatura, setFatura] = useState(false);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -812,6 +815,9 @@ export default function Processamento() {
                         <button className="btn" onClick={() => setForcaBruta(true)}>
                           <Dices className="size-3.5" /> Força bruta
                         </button>
+                        <button className="btn" onClick={() => setFatura(true)}>
+                          <ReceiptText className="size-3.5" /> Senha de fatura
+                        </button>
                       </>
                     )
                   }
@@ -883,6 +889,7 @@ export default function Processamento() {
       {senhas && <InformarSenhas onClose={() => setSenhas(false)} />}
       {dicionario && <TentarDicionario onClose={() => setDicionario(false)} />}
       {forcaBruta && <TentarForcaBruta onClose={() => setForcaBruta(false)} />}
+      {fatura && <TentarFatura onClose={() => setFatura(false)} />}
       {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );

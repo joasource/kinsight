@@ -41,7 +41,7 @@ from kinsight.tarefas.operacoes.resultados import ExportarResultados, ImportarRe
 from kinsight.tarefas.operacoes.transcricao import TranscreverWhisper, AdotarTranscricao, AgruparVozes
 from kinsight.tarefas.operacoes.rostos import DetectarRostos, AgruparRostos
 from kinsight.tarefas.operacoes.midia import ExtrairMidia, ProcessarItens
-from kinsight.tarefas.operacoes.senhas import AcharSenha, AplicarSenha, ForcarSenha
+from kinsight.tarefas.operacoes.senhas import AcharSenha, AplicarSenha, ForcarSenha, SenhaFatura
 from kinsight.tarefas.operacoes.calibracao import (
     CalibrarJanela,
     CompararJanela,
@@ -97,6 +97,7 @@ __all__ = [
     "RedeIA",
     "RemoverFonte",
     "Reprocessar",
+    "SenhaFatura",
     "Sintetizar",
     "TranscreverWhisper",
 ]

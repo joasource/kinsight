@@ -36397,6 +36397,9 @@
           "relatorio": {
             "$ref": "#/components/schemas/PreviaRelatorio"
           },
+          "senha_fatura": {
+            "$ref": "#/components/schemas/PreviaSenhaFatura"
+          },
           "sintese": {
             "$ref": "#/components/schemas/PreviaSintese"
           },
@@ -36444,6 +36447,7 @@
           "reapontar_caminhos",
           "rede_ia",
           "relatorio",
+          "senha_fatura",
           "sintese",
           "transcrever"
         ],
@@ -36617,6 +36621,9 @@
           "reprocessar": {
             "$ref": "#/components/schemas/ResultadoReprocessamento"
           },
+          "senha_fatura": {
+            "$ref": "#/components/schemas/ResultadoDicionario"
+          },
           "sintese": {
             "$ref": "#/components/schemas/ResultadoSintese"
           },
@@ -36680,6 +36687,7 @@
           "relatorio",
           "remover_fonte",
           "reprocessar",
+          "senha_fatura",
           "sintese",
           "transcrever"
         ],
@@ -50345,6 +50353,30 @@
           "ja_examinados"
         ],
         "title": "PreviaRostos",
+        "type": "object"
+      },
+      "PreviaSenhaFatura": {
+        "description": "``senha_fatura``: arquivos ainda sem senha, quantos vieram em e-mail que explica a regra e quantos CPFs/CNPJs\no caso oferece (só as contagens: os números são senhas em potencial).",
+        "properties": {
+          "com_regra": {
+            "title": "Com Regra",
+            "type": "integer"
+          },
+          "documentos": {
+            "title": "Documentos",
+            "type": "integer"
+          },
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos",
+          "com_regra",
+          "documentos"
+        ],
+        "title": "PreviaSenhaFatura",
         "type": "object"
       },
       "PreviaSenhas": {
@@ -98758,6 +98790,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PreviaRelatorio"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaSenhaFatura"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaSintese"

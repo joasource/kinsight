@@ -1659,7 +1659,7 @@ BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
 CREATE TABLE IF NOT EXISTS senhas (
     id          INTEGER PRIMARY KEY,
     senha       TEXT NOT NULL,      -- texto claro: sensível, nunca vai para auditoria nem para fora do caso
-    origem      TEXT NOT NULL,      -- manual | reuso (achou de graça com uma senha já no catálogo) | dicionario | forca_bruta
+    origem      TEXT NOT NULL,      -- manual | reuso (achou de graça com uma senha já no catálogo) | dicionario | forca_bruta | fatura
     criado_em   TEXT NOT NULL,
     criado_por  TEXT,               -- login de quem informou, ou NULL (achada por quebra automática)
     UNIQUE (senha)
