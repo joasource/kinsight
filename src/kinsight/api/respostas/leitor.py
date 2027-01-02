@@ -268,6 +268,9 @@ class ItemLeitor(Resposta):
     de: str | None = None
     texto: str | None = None
     transcricao: str | None = None
+    transcricao_manual: int | None = None  # o texto em ``transcricao`` é do analista
+    transcricao_auto: str | None = None  # a automática que ele substituiu
+    conf_auto: float | None = None
     conf: float | None = None
     st_transc: StatusTranscricao | None = None
     duracao: float | None = None

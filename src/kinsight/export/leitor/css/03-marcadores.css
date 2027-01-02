@@ -771,6 +771,25 @@ a.btn-barra {
   color: inherit;
   resize: vertical;
 }
+.tm-desfazer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--del-bg);
+  color: var(--del);
+  font-size: 12.5px;
+}
+.tm-desfazer span {
+  flex: 1;
+  min-width: 180px;
+}
+.tm-caixa .tm-desfazer button {
+  border-color: var(--del);
+  font-weight: 600;
+}
 .tm-rodape {
   display: flex;
   gap: 6px;

@@ -143,3 +143,21 @@ test("Leitor: Word, texto copiado e PDF dizem quando a transcrição é do anali
   expect(r[1]).toBe("Transcrição (confiança 80%)");
   expect(r[2]).toContain("(transcrição manual) fala de teste");
 });
+
+test("Leitor ao vivo: o balão diz que a transcrição é manual e o editor desfaz", async ({ page }) => {
+  test.skip(celular(page), "grava no caso: uma vez basta");
+  await page.goto("/leitor?caso=caso-e2e");
+  await assentar(page);
+  await page.getByRole("button", { name: /90000-0002.*Fala, parceiro/ }).click();
+  const balao = page.locator(".transc").filter({ hasText: "Fala, parceiro" }).first();
+  await balao.locator("[data-tm]").click();
+  const editor = page.getByRole("dialog");
+  await editor.locator("textarea").fill("texto escrito pelo analista");
+  await editor.getByRole("button", { name: "Salvar" }).click();
+  const manual = page.locator(".transc.manual").filter({ hasText: "texto escrito pelo analista" });
+  await expect(manual).toContainText("Transcrição manual");
+  await manual.locator("[data-tm]").click();
+  await editor.getByRole("button", { name: "Desfazer transcrição manual" }).click();
+  await expect(manual).toHaveCount(0);
+  await expect(balao).toContainText("Transcrição automática");
+});

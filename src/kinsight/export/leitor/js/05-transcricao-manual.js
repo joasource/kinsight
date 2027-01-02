@@ -122,6 +122,12 @@ async function copiarTranscricao(id) {
 
 // A transcrição da máquina deste item, esteja ou não coberta pela do analista.
 const automaticaDe = (it) => (it._t0 ? (it._t0.manual ? it._t0.auto : it._t0.transcricao) : ehTranscManual(it) ? it.transcricao_auto : it.transcricao) || "";
+// O que passa a valer quando o analista desfaz o texto dele (no pacote, pode ser a manual que veio do caso).
+function efeitoDeDesfazer(it) {
+  if (it._t0?.manual) return "Apaga o seu texto e volta a valer a transcrição manual que veio no pacote.";
+  if (automaticaDe(it)) return "Apaga o seu texto e volta a valer a transcrição automática.";
+  return "Apaga o seu texto e o áudio volta a ficar sem transcrição.";
+}
 function fecharEditorTransc() {
   $(".tm-fundo")?.remove();
 }
@@ -138,8 +144,8 @@ function abrirEditorTransc(id) {
     <p class="tm-ajuda">Escreva o que a pessoa diz. ${VIVO ? "Grava no caso (com registro na auditoria)" : "Fica só neste navegador (use “Levar transcrições” para guardar em arquivo)"} e passa a valer no lugar da automática, que continua visível ao lado.</p>
     <textarea class="tm-texto" rows="10" spellcheck="true"></textarea>
     ${automaticaDe(it) ? `<button class="tm-copiar" type="button">Partir do texto automático</button>` : ""}
+    ${tem ? `<div class="tm-desfazer"><span>${efeitoDeDesfazer(it)}</span><button class="tm-descartar" type="button">Desfazer transcrição manual</button></div>` : ""}
     <div class="tm-rodape">
-      ${tem ? `<button class="tm-descartar" type="button">Descartar a minha</button>` : ""}
       ${
         VIVO
           ? ""
@@ -175,7 +181,7 @@ function abrirEditorTransc(id) {
       }
       fecharEditorTransc();
       refazer();
-      return toast(salvar ? "Transcrição manual gravada no caso." : "Transcrição manual descartada.");
+      return toast(salvar ? "Transcrição manual gravada no caso." : "Transcrição manual desfeita.");
     }
     if (t === f || t.closest(".tm-cancelar")) return fecharEditorTransc();
     if (t.closest(".tm-levar")) return levarTranscLocais();
@@ -191,7 +197,7 @@ function abrirEditorTransc(id) {
       guardarTranscLocais();
       fecharEditorTransc();
       refazer();
-      return toast("Transcrição manual descartada.");
+      return toast("Transcrição manual desfeita.");
     }
     if (t.closest(".tm-salvar")) {
       const texto = ta.value.replace(/\r\n/g, "\n").trim();

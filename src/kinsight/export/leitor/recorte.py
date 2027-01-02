@@ -458,6 +458,20 @@ _ORIGEM = ("msg_uid", "origem_id", "origem", "decodificador", "iped_id", "caminh
 _TEXTO_DE_CONVERSA = ("texto", "resposta", "resposta_sem_alvo", "encaminhada")
 
 
+def camadas_ao_vivo(itens: list[dict]) -> None:
+    """Leitor ao vivo: sem recorte, as duas transcrições saem, com os mesmos nomes do pacote."""
+    for it in itens:
+        manual = bool(it.pop("transc_manual", None))
+        auto = it.pop("transc_auto", None)
+        if not manual:
+            continue
+        it["transcricao_manual"] = 1
+        it["conf"] = None
+        if auto:
+            it["transcricao_auto"] = auto["t"]
+            it["conf_auto"] = auto["conf"]
+
+
 def _camadas_da_transcricao(it: dict, r: Recorte) -> None:
     """Separa a transcrição do analista da automática (etapa 3). O ``transcricao`` do item é a que está em uso; se
     ``transc_manual``, é a do analista e ``transc_auto`` guarda a automática que ela substituiu. Só o que a camada

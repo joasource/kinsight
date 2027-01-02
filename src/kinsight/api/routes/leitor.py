@@ -82,6 +82,7 @@ def conversa(conversa_id: str, conn: Conn, auditar: Audit) -> Any:
         )
     except KeyError as e:
         raise HTTPException(404, str(e)) from e
+    rc.camadas_ao_vivo(d["itens"])
     auditar("leitor_abrir", str(conversa_id))
     if ESTRITO:
         return d  # nos testes, o contrato valida o dicionário

@@ -215,6 +215,24 @@ def test_api_transcricao_manual(api, rico):
     assert "transcricao_manual" in acoes and "transcricao_manual_descartar" in acoes
 
 
+def test_leitor_ao_vivo_marca_a_transcricao_manual_e_volta_ao_desfazer(api, rico):
+    aid = _id(rico, "Pix feito")
+
+    def no_leitor():
+        for c in api.get("/api/leitor/conversas").json()["itens"]:
+            for it in api.get(f"/api/leitor/conversas/{c['id']}").json()["itens"]:
+                if it["id"] == aid:
+                    return it
+        raise AssertionError("áudio fora do leitor")
+
+    assert api.put(f"/api/transcricao/audios/{aid}/manual", json={"segmentos": SEGS}).status_code == 200
+    it = no_leitor()
+    assert it["transcricao_manual"] == 1 and it["conf"] is None and it["transcricao_auto"] == "Pix feito"
+    assert api.delete(f"/api/transcricao/audios/{aid}/manual").status_code == 200
+    it = no_leitor()
+    assert it["transcricao"] == "Pix feito" and not it.get("transcricao_manual")
+
+
 def test_filtro_transcricao_manual_cobre_audio_e_video(banco):
     from kinsight.query import SQL_TRANSCRICAO_MANUAL, Filtros, filtros_de_parametros
 

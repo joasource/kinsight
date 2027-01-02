@@ -15688,6 +15688,8 @@ export interface components {
             coment?: components["schemas"]["ComentarioLeitor"] | null;
             /** Conf */
             conf?: number | null;
+            /** Conf Auto */
+            conf_auto?: number | null;
             conv?: components["schemas"]["ConversaDoItem"] | null;
             /** Copia De */
             copia_de?: number | null;
@@ -15765,6 +15767,10 @@ export interface components {
             tipo: "audio" | "texto" | "imagem" | "video" | "documento" | "figurinha" | "ligacao" | "sistema" | "outro";
             /** Transcricao */
             transcricao?: string | null;
+            /** Transcricao Auto */
+            transcricao_auto?: string | null;
+            /** Transcricao Manual */
+            transcricao_manual?: number | null;
             /** Ts */
             ts?: string | null;
             voz?: components["schemas"]["VozLeitor"] | null;

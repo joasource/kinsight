@@ -31821,6 +31821,17 @@
             ],
             "title": "Conf"
           },
+          "conf_auto": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conf Auto"
+          },
           "conv": {
             "anyOf": [
               {
@@ -32263,6 +32274,28 @@
               }
             ],
             "title": "Transcricao"
+          },
+          "transcricao_auto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcricao Auto"
+          },
+          "transcricao_manual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transcricao Manual"
           },
           "ts": {
             "anyOf": [
