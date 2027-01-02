@@ -61,6 +61,10 @@ def _atacar_alvos(
         if not origem or not origem.disponivel():
             continue
         with origem.caminho_real(legivel=True) as caminho:
+            # A senha que abriu um arquivo desta rodada costuma abrir os seguintes (a mesma fatura todo mês):
+            # testar o catálogo antes evita atacar cada um do zero.
+            if protecao.tentar_catalogo(conn, caminho, formato):
+                continue
             senha, tentativas, esgotou = dicionario.atacar(
                 str(caminho), formato, candidatos_por_arquivo(a), prazo_s, processos, ctx.verificar_cancelamento
             )

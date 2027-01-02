@@ -886,3 +886,27 @@ def test_operacao_senha_fatura_com_cpf_ja_conhecido(cfg, inst, caso, banco, arqu
     fim = tarefas.executar(cfg, t["id"])
     assert fim["estado"] == "concluida", fim
     assert fim["resultado"]["abertos"] == 1, fim["resultado"]
+
+
+def test_senha_achada_e_reaproveitada_sem_novo_ataque(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("reuso")
+    for n in (1, 2):
+        with pikepdf.open(arquivos["pdf"]) as p:
+            p.docinfo["/Title"] = f"mes {n}"  # conteúdos diferentes, mesma senha
+            p.save(d / f"{n}.pdf", encryption=pikepdf.Encryption(owner="dono", user="42"))
+        _anexo(banco, n, 1, "documento", d / f"{n}.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        params = {"datas": False, "numeros": True, "digitos_min": 2, "digitos_max": 2, "minutos": 1}
+        t = tarefas.criar(inst, caso, conn, "forcar_senha", params, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    r = tarefas.executar(cfg, t["id"])["resultado"]
+    assert r["abertos"] == 2 and r["sem_sucesso"] == 0
+    assert r["tentativas"] <= 100  # um ataque só; o segundo abriu pelo catálogo
