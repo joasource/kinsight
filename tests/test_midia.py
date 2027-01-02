@@ -920,3 +920,17 @@ def test_texto_de_pdf_aberto_pela_senha_de_dono(arquivos, tmp_path_factory):
         p.save(pdf, encryption=pikepdf.Encryption(owner="1234", user="outra", R=4))
     assert "COMPROVANTE" in motores.texto_pdf(str(pdf), "por", senha="1234").texto
     assert "COMPROVANTE" in motores.texto_pdf(str(pdf), "por", senha="outra").texto
+
+
+def test_lista_de_arquivos_protegidos(banco, tmp_path_factory):
+    from kinsight.midia import protecao
+    from kinsight.midia.arquivos import chave_do_arquivo
+
+    pdf = tmp_path_factory.mktemp("lista") / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4 sintetico")
+    _anexo(banco, 1, 1, "documento", pdf, "a.pdf")
+    _anexo(banco, 2, 1, "documento", pdf, "copia.pdf")
+    senha = protecao.registrar_senha(banco, "1234", "manual", "teste")
+    protecao.marcar_aberto(banco, chave_do_arquivo(_sha(pdf), 1), "pdf", senha)
+    linhas = protecao.listar(banco)
+    assert [(x["item"], x["estado"], x["senha"]) for x in linhas] == [(1, "aberto", "1234"), (2, "aberto", "1234")]

@@ -219,3 +219,15 @@ class EtapasDaTarefa(Resposta):
 class Andamento(Resposta):
     etapas: dict[str, AndamentoEtapa]
     ativas: list[EtapasDaTarefa]
+
+
+class ArquivoProtegido(Resposta):
+    """Um anexo protegido por senha, em "Ver arquivos" da Central."""
+
+    item: int
+    anexo_id: int
+    nome: str | None
+    formato: str  # pdf | office | zip
+    estado: str  # protegido | sem_sucesso | aberto
+    senha: str | None  # só quando alguma abriu
+    origem: str | None  # de onde veio a senha: manual, reuso, dicionario, forca_bruta, fatura

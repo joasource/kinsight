@@ -4077,6 +4077,71 @@
         "title": "ArquivoMarcas",
         "type": "object"
       },
+      "ArquivoProtegido": {
+        "description": "Um anexo protegido por senha, em \"Ver arquivos\" da Central.",
+        "properties": {
+          "anexo_id": {
+            "title": "Anexo Id",
+            "type": "integer"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "formato": {
+            "title": "Formato",
+            "type": "string"
+          },
+          "item": {
+            "title": "Item",
+            "type": "integer"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          }
+        },
+        "required": [
+          "item",
+          "anexo_id",
+          "nome",
+          "formato",
+          "estado",
+          "senha",
+          "origem"
+        ],
+        "title": "ArquivoProtegido",
+        "type": "object"
+      },
       "ArquivoRelatorio": {
         "properties": {
           "arquivo": {
@@ -100290,6 +100355,61 @@
           }
         },
         "summary": "Requisitos",
+        "tags": [
+          "processamento"
+        ]
+      }
+    },
+    "/api/processamento/senhas": {
+      "get": {
+        "description": "Os arquivos protegidos por senha e a senha que abriu cada um. Só para quem tem escrita no caso, e cada\nconsulta fica na auditoria (sem as senhas).",
+        "operationId": "senhas_api_processamento_senhas_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArquivoProtegido"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Senhas",
         "tags": [
           "processamento"
         ]

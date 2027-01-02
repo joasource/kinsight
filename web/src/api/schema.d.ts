@@ -4911,6 +4911,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/processamento/senhas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Senhas
+         * @description Os arquivos protegidos por senha e a senha que abriu cada um. Só para quem tem escrita no caso, e cada
+         *     consulta fica na auditoria (sem as senhas).
+         */
+        get: operations["senhas_api_processamento_senhas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rede": {
         parameters: {
             query?: never;
@@ -7885,6 +7906,26 @@ export interface components {
             tipo: string;
             /** Versao */
             versao: number;
+        };
+        /**
+         * ArquivoProtegido
+         * @description Um anexo protegido por senha, em "Ver arquivos" da Central.
+         */
+        ArquivoProtegido: {
+            /** Anexo Id */
+            anexo_id: number;
+            /** Estado */
+            estado: string;
+            /** Formato */
+            formato: string;
+            /** Item */
+            item: number;
+            /** Nome */
+            nome: string | null;
+            /** Origem */
+            origem: string | null;
+            /** Senha */
+            senha: string | null;
         };
         /** ArquivoRelatorio */
         ArquivoRelatorio: {
@@ -37268,6 +37309,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Requisito"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    senhas_api_processamento_senhas_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivoProtegido"][];
                 };
             };
             /** @description Validation Error */
