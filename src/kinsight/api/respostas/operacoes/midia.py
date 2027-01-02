@@ -112,6 +112,15 @@ class PreviaDicionario(Resposta):
     pasta_configurada: bool
 
 
+class PreviaSenhaFatura(Resposta):
+    """``senha_fatura``: arquivos ainda sem senha, quantos vieram em e-mail que explica a regra e quantos CPFs/CNPJs
+    o caso oferece (só as contagens: os números são senhas em potencial)."""
+
+    protegidos: int
+    com_regra: int
+    documentos: int
+
+
 class ResultadoDicionario(Resposta):
     """Por conteúdo distinto: quantos foram tentados, quantos o dicionário abriu agora, quantos tiveram a lista
     inteira tentada sem sucesso e quantos esgotaram o prazo por arquivo antes de terminar a lista."""

@@ -4911,6 +4911,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/processamento/senhas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Senhas
+         * @description Os arquivos protegidos por senha e a senha que abriu cada um. Só para quem tem escrita no caso, e cada
+         *     consulta fica na auditoria (sem as senhas).
+         */
+        get: operations["senhas_api_processamento_senhas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rede": {
         parameters: {
             query?: never;
@@ -7885,6 +7906,26 @@ export interface components {
             tipo: string;
             /** Versao */
             versao: number;
+        };
+        /**
+         * ArquivoProtegido
+         * @description Um anexo protegido por senha, em "Ver arquivos" da Central.
+         */
+        ArquivoProtegido: {
+            /** Anexo Id */
+            anexo_id: number;
+            /** Estado */
+            estado: string;
+            /** Formato */
+            formato: string;
+            /** Item */
+            item: number;
+            /** Nome */
+            nome: string | null;
+            /** Origem */
+            origem: string | null;
+            /** Senha */
+            senha: string | null;
         };
         /** ArquivoRelatorio */
         ArquivoRelatorio: {
@@ -16943,6 +16984,7 @@ export interface components {
             reapontar_caminhos: components["schemas"]["PreviaReapontar"];
             rede_ia: components["schemas"]["PreviaRedeIA"];
             relatorio: components["schemas"]["PreviaRelatorio"];
+            senha_fatura: components["schemas"]["PreviaSenhaFatura"];
             sintese: components["schemas"]["PreviaSintese"];
             transcrever: components["schemas"]["PreviaTranscricao"];
         };
@@ -17003,6 +17045,7 @@ export interface components {
             relatorio: components["schemas"]["ResultadoRelatorio"];
             remover_fonte: components["schemas"]["ResultadoRemocao"];
             reprocessar: components["schemas"]["ResultadoReprocessamento"];
+            senha_fatura: components["schemas"]["ResultadoDicionario"];
             sintese: components["schemas"]["ResultadoSintese"];
             transcrever: components["schemas"]["ResultadoTranscricao"];
         };
@@ -21133,6 +21176,19 @@ export interface components {
             quadros_estimados: number;
             /** Segundos */
             segundos: number;
+        };
+        /**
+         * PreviaSenhaFatura
+         * @description ``senha_fatura``: arquivos ainda sem senha, quantos vieram em e-mail que explica a regra e quantos CPFs/CNPJs
+         *     o caso oferece (só as contagens: os números são senhas em potencial).
+         */
+        PreviaSenhaFatura: {
+            /** Com Regra */
+            com_regra: number;
+            /** Documentos */
+            documentos: number;
+            /** Protegidos */
+            protegidos: number;
         };
         /**
          * PreviaSenhas
@@ -36435,7 +36491,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaDicionario"] | components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaSenhas"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaDicionario"] | components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaSenhas"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSenhaFatura"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */
@@ -37253,6 +37309,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Requisito"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    senhas_api_processamento_senhas_get: {
+        parameters: {
+            query?: {
+                /** @description Slug do caso (alternativa ao cabeçalho) */
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivoProtegido"][];
                 };
             };
             /** @description Validation Error */

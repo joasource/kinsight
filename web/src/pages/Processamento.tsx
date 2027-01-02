@@ -15,6 +15,7 @@ import {
   ArrowRight,
   CircleDashed,
   Dices,
+  Eye,
   FileAudio,
   FileText,
   Film,
@@ -25,6 +26,7 @@ import {
   ListChecks,
   Mic,
   Play,
+  ReceiptText,
   RotateCcw,
   ScanFace,
   Search,
@@ -58,6 +60,8 @@ import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
 import { TentarDicionario } from "./processamento/Dicionario";
 import { TentarForcaBruta } from "./processamento/ForcaBruta";
+import { TentarFatura } from "./processamento/Fatura";
+import { VerArquivosSenha } from "./processamento/VerSenhas";
 import { InformarSenhas } from "./processamento/Senhas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
@@ -104,6 +108,8 @@ export default function Processamento() {
   const [senhas, setSenhas] = useState(false);
   const [dicionario, setDicionario] = useState(false);
   const [forcaBruta, setForcaBruta] = useState(false);
+  const [fatura, setFatura] = useState(false);
+  const [arquivosSenha, setArquivosSenha] = useState(false);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -795,23 +801,33 @@ export default function Processamento() {
               {!!s.protecao && (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0 || s.protecao.abertos > 0) && (
                 <Etapa
                   titulo="Arquivos protegidos por senha"
+                  acoesAbaixo
                   icone={<KeyRound />}
                   descricao="PDF, Word, Excel, PowerPoint ou zip comum com senha (o kinsight ainda não lê texto de Office, com ou sem senha, nem o conteúdo de um zip). A senha que abrir um entra no catálogo do caso e é testada de graça nos próximos; sendo PDF, o texto já sai lido na mesma rodada."
                   feito={s.protecao.abertos}
                   total={s.protecao.protegidos + s.protecao.sem_sucesso + s.protecao.abertos}
                   acoes={
-                    podeEditar &&
-                    (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0) && (
+                    podeEditar && (
                       <>
-                        <button className="btn" onClick={() => setSenhas(true)}>
-                          <KeyRound className="size-3.5" /> Informar senha
+                        <button className="btn" onClick={() => setArquivosSenha(true)}>
+                          <Eye className="size-3.5" /> Ver arquivos
                         </button>
-                        <button className="btn" onClick={() => setDicionario(true)}>
-                          <ListChecks className="size-3.5" /> Tentar por dicionário
-                        </button>
-                        <button className="btn" onClick={() => setForcaBruta(true)}>
-                          <Dices className="size-3.5" /> Força bruta
-                        </button>
+                        {(s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0) && (
+                          <>
+                            <button className="btn" onClick={() => setSenhas(true)}>
+                              <KeyRound className="size-3.5" /> Informar senha
+                            </button>
+                            <button className="btn" onClick={() => setDicionario(true)}>
+                              <ListChecks className="size-3.5" /> Tentar por dicionário
+                            </button>
+                            <button className="btn" onClick={() => setForcaBruta(true)}>
+                              <Dices className="size-3.5" /> Força bruta
+                            </button>
+                            <button className="btn" onClick={() => setFatura(true)}>
+                              <ReceiptText className="size-3.5" /> Senha de fatura
+                            </button>
+                          </>
+                        )}
                       </>
                     )
                   }
@@ -883,6 +899,8 @@ export default function Processamento() {
       {senhas && <InformarSenhas onClose={() => setSenhas(false)} />}
       {dicionario && <TentarDicionario onClose={() => setDicionario(false)} />}
       {forcaBruta && <TentarForcaBruta onClose={() => setForcaBruta(false)} />}
+      {fatura && <TentarFatura onClose={() => setFatura(false)} />}
+      {arquivosSenha && <VerArquivosSenha onClose={() => setArquivosSenha(false)} />}
       {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );

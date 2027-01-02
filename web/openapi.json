@@ -4077,6 +4077,71 @@
         "title": "ArquivoMarcas",
         "type": "object"
       },
+      "ArquivoProtegido": {
+        "description": "Um anexo protegido por senha, em \"Ver arquivos\" da Central.",
+        "properties": {
+          "anexo_id": {
+            "title": "Anexo Id",
+            "type": "integer"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "formato": {
+            "title": "Formato",
+            "type": "string"
+          },
+          "item": {
+            "title": "Item",
+            "type": "integer"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome"
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "senha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Senha"
+          }
+        },
+        "required": [
+          "item",
+          "anexo_id",
+          "nome",
+          "formato",
+          "estado",
+          "senha",
+          "origem"
+        ],
+        "title": "ArquivoProtegido",
+        "type": "object"
+      },
       "ArquivoRelatorio": {
         "properties": {
           "arquivo": {
@@ -36397,6 +36462,9 @@
           "relatorio": {
             "$ref": "#/components/schemas/PreviaRelatorio"
           },
+          "senha_fatura": {
+            "$ref": "#/components/schemas/PreviaSenhaFatura"
+          },
           "sintese": {
             "$ref": "#/components/schemas/PreviaSintese"
           },
@@ -36444,6 +36512,7 @@
           "reapontar_caminhos",
           "rede_ia",
           "relatorio",
+          "senha_fatura",
           "sintese",
           "transcrever"
         ],
@@ -36617,6 +36686,9 @@
           "reprocessar": {
             "$ref": "#/components/schemas/ResultadoReprocessamento"
           },
+          "senha_fatura": {
+            "$ref": "#/components/schemas/ResultadoDicionario"
+          },
           "sintese": {
             "$ref": "#/components/schemas/ResultadoSintese"
           },
@@ -36680,6 +36752,7 @@
           "relatorio",
           "remover_fonte",
           "reprocessar",
+          "senha_fatura",
           "sintese",
           "transcrever"
         ],
@@ -50345,6 +50418,30 @@
           "ja_examinados"
         ],
         "title": "PreviaRostos",
+        "type": "object"
+      },
+      "PreviaSenhaFatura": {
+        "description": "``senha_fatura``: arquivos ainda sem senha, quantos vieram em e-mail que explica a regra e quantos CPFs/CNPJs\no caso oferece (só as contagens: os números são senhas em potencial).",
+        "properties": {
+          "com_regra": {
+            "title": "Com Regra",
+            "type": "integer"
+          },
+          "documentos": {
+            "title": "Documentos",
+            "type": "integer"
+          },
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos",
+          "com_regra",
+          "documentos"
+        ],
+        "title": "PreviaSenhaFatura",
         "type": "object"
       },
       "PreviaSenhas": {
@@ -98760,6 +98857,9 @@
                       "$ref": "#/components/schemas/PreviaRelatorio"
                     },
                     {
+                      "$ref": "#/components/schemas/PreviaSenhaFatura"
+                    },
+                    {
                       "$ref": "#/components/schemas/PreviaSintese"
                     },
                     {
@@ -100255,6 +100355,61 @@
           }
         },
         "summary": "Requisitos",
+        "tags": [
+          "processamento"
+        ]
+      }
+    },
+    "/api/processamento/senhas": {
+      "get": {
+        "description": "Os arquivos protegidos por senha e a senha que abriu cada um. Só para quem tem escrita no caso, e cada\nconsulta fica na auditoria (sem as senhas).",
+        "operationId": "senhas_api_processamento_senhas_get",
+        "parameters": [
+          {
+            "description": "Slug do caso (alternativa ao cabeçalho)",
+            "in": "query",
+            "name": "caso",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Slug do caso (alternativa ao cabeçalho)",
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArquivoProtegido"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Senhas",
         "tags": [
           "processamento"
         ]

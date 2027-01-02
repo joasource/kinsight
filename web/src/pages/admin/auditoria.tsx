@@ -52,6 +52,7 @@ const ACOES: Record<string, string> = {
   tokens_apagar_inativos: "Apagou tokens revogados e vencidos",
   tokens_uso_apagar: "Apagou registros de uso de tokens",
   tarefa_criar: "Iniciou tarefa",
+  senhas_ver: "Viu as senhas dos arquivos",
   tarefa_cancelar: "Cancelou tarefa",
   fonte_rotular: "Rotulou fonte",
   caso_criar: "Criou caso",

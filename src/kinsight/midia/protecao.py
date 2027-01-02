@@ -240,3 +240,34 @@ def situacao_protecao(conn: sqlite3.Connection) -> dict:
         "sem_sucesso": contagem.get("sem_sucesso", 0),
         "abertos": contagem.get("aberto", 0),
     }
+
+
+def listar(conn: sqlite3.Connection) -> list[dict]:
+    """Cada anexo protegido por senha, com a senha que o abriu (se alguma): o que a Central mostra em "Ver
+    arquivos". O mesmo conteúdo em vários itens aparece uma vez por item; os abertos primeiro."""
+    from kinsight.midia.arquivos import chave_do_arquivo
+
+    registros = {
+        r["chave"]: r
+        for r in conn.execute(
+            "SELECT p.chave, p.formato, p.estado, s.senha, s.origem FROM protecoes p "
+            "LEFT JOIN senhas s ON s.id = p.senha_id"
+        )
+    }
+    if not registros:
+        return []
+    saida = []
+    for a in conn.execute("SELECT id, audio_id, sha256, nome FROM anexos ORDER BY audio_id, seq"):
+        if r := registros.get(chave_do_arquivo(a["sha256"], a["id"])):
+            saida.append(
+                {
+                    "item": a["audio_id"],
+                    "anexo_id": a["id"],
+                    "nome": a["nome"],
+                    "formato": r["formato"],
+                    "estado": r["estado"],
+                    "senha": r["senha"],
+                    "origem": r["origem"],
+                }
+            )
+    return sorted(saida, key=lambda x: x["estado"] != "aberto")

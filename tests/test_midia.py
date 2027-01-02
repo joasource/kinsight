@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -18,7 +19,7 @@ from kinsight.llm.provedores import Provedor, Resposta, _com_imagens
 from kinsight.midia import dicionario, motores
 from kinsight.query import BASE_FROM, Filtros
 from kinsight.tarefas.base import Contexto
-from kinsight.tarefas.operacoes.senhas import AcharSenha, ParamsAcharSenha
+from kinsight.tarefas.operacoes.senhas import AcharSenha, ParamsAcharSenha, ParamsSenhaFatura, SenhaFatura
 from kinsight.transcricao import Resultado
 
 pytestmark = pytest.mark.skipif(
@@ -774,3 +775,162 @@ def test_timeout_ao_testar_decodificacao_registra_erro_sem_derrubar_tarefa(banco
     )
     assert reg.status == "erro"
     assert "falha simulada" in reg.dados["erro"]
+
+
+def test_operacao_senha_fatura(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Cada arquivo segue a regra do e-mail que o trouxe; o que veio sem e-mail recebe os recortes comuns do CPF."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    cpf = "52998224725"  # sintético
+    d = tmp_path_factory.mktemp("fatura")
+    senhas = {1: cpf[:4], 2: cpf[-4:], 3: cpf[:5]}  # 1 e 2 vêm em e-mail; 3 é mensagem comum
+    for n, senha in senhas.items():
+        with pikepdf.open(arquivos["pdf"]) as p:
+            p.save(d / f"{n}.pdf", encryption=pikepdf.Encryption(owner="dono", user=senha))
+        _anexo(banco, n, 1, "documento", d / f"{n}.pdf", f"fatura{n}.pdf")
+    for item, texto in ((1, "a senha são os 4 primeiros dígitos do seu CPF"), (2, "Senha: 4 últimos dígitos do CPF")):
+        banco.execute("UPDATE audios SET texto = ? WHERE id = ?", (texto, item))
+        banco.execute("INSERT INTO emails(item_id, fio, pasta) VALUES (?,?,?)", (item, f"f{item}", "Entrada"))
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        params = {"documentos": ["529.982.247-25"], "minutos": 1}
+        t = tarefas.criar(inst, caso, conn, "senha_fatura", params, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["abertos"] == 3, fim["resultado"]
+    assert cpf not in json.dumps(fim, ensure_ascii=False, default=str)  # o número informado não fica na tarefa
+    assert "529.982" not in json.dumps(fim, ensure_ascii=False, default=str)
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+
+        assert set(protecao.senhas_conhecidas(conn)) == set(senhas.values())
+        assert {r[0] for r in conn.execute("SELECT origem FROM senhas")} == {"fatura"}
+    finally:
+        conn.close()
+
+
+def _identificador(banco, item: int, valor: str, decisao: str | None = None):
+    banco.execute(
+        "INSERT INTO identificadores(audio_id, tipo, valor, valor_norm, campo, inicio, fim) "
+        "VALUES (?,'cpf',?,?,'texto',0,0)",
+        (item, valor, valor),
+    )
+    if decisao:
+        banco.execute(
+            "INSERT INTO identificadores_decisoes(tipo, valor_norm, decisao, decidido_em) VALUES ('cpf',?,?,'2026')",
+            (valor, decisao),
+        )
+
+
+def test_documentos_da_senha_de_fatura_ordem_e_descartados(banco):
+    """Confirmado, briefing, PIX, citados; o descartado só volta se o analista o digitar."""
+    from kinsight.midia import senha_fatura
+
+    citado, confirmado, descartado, do_pix = "11144477735", "52998224725", "12345678909", "98765432100"
+    do_briefing = "39053344705"  # todos sintéticos
+    for item, valor, decisao in ((1, citado, None), (2, confirmado, "confirmado"), (3, descartado, "descartado")):
+        _identificador(banco, item, valor, decisao)
+    importacao = banco.execute(
+        "INSERT INTO pix_importacoes(arquivo, sha256, registros, importado_em) VALUES ('p.csv', 'x', 1, '2026')"
+    ).lastrowid
+    banco.execute(
+        "INSERT INTO pix_chaves(importacao_id, chave, cpf_cnpj, eventos, bruto) VALUES (?, 'x', ?, '[]', '{}')",
+        (importacao, do_pix),
+    )
+    briefing = f"Investigado CPF {do_briefing}."
+
+    docs = senha_fatura.documentos(banco, briefing)
+    assert docs["cpf"] == [confirmado, do_briefing, do_pix, citado]
+    assert senha_fatura.documentos(banco, briefing, [descartado])["cpf"][0] == descartado
+
+
+def test_operacao_senha_fatura_com_cpf_ja_conhecido(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """O caminho normal: nada digitado, o CPF vem do caso, e o PDF repassado em mensagem herda a regra do e-mail."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    cpf = "52998224725"  # sintético
+    pdf = tmp_path_factory.mktemp("fatura_caso") / "f.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(pdf, encryption=pikepdf.Encryption(owner="dono", user=cpf[:7]))  # recorte fora dos genéricos
+    _anexo(banco, 1, 1, "documento", pdf)
+    repassado = _anexo(banco, 2, 1, "documento", pdf)
+    banco.execute("UPDATE audios SET texto = 'Senha: 7 primeiros dígitos do CPF' WHERE id = 1")
+    banco.execute("INSERT INTO emails(item_id, fio, pasta) VALUES (1,'f','Entrada')")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        with pytest.raises(ValueError, match="Nenhum CPF"):
+            SenhaFatura().executar(Contexto(cfg, caso, conn, None, inst, 0, "teste"), ParamsSenhaFatura())
+        for campo, valor in (("documentos", "123"), ("datas", "31/02/1980")):
+            with pytest.raises(ValueError, match="linha 1") as erro:
+                tarefas.criar(inst, caso, conn, "senha_fatura", {campo: [valor]}, usuario="teste", origem="cli")
+            assert valor not in str(erro.value)
+        _identificador(banco, 1, cpf)
+        banco.commit()
+        t = tarefas.criar(
+            inst, caso, conn, "senha_fatura", {"anexo_id": repassado, "minutos": 1}, usuario="teste", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["abertos"] == 1, fim["resultado"]
+
+
+def test_senha_achada_e_reaproveitada_sem_novo_ataque(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("reuso")
+    for n in (1, 2):
+        with pikepdf.open(arquivos["pdf"]) as p:
+            p.docinfo["/Title"] = f"mes {n}"  # conteúdos diferentes, mesma senha
+            p.save(d / f"{n}.pdf", encryption=pikepdf.Encryption(owner="dono", user="42"))
+        _anexo(banco, n, 1, "documento", d / f"{n}.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        params = {"datas": False, "numeros": True, "digitos_min": 2, "digitos_max": 2, "minutos": 1}
+        t = tarefas.criar(inst, caso, conn, "forcar_senha", params, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    r = tarefas.executar(cfg, t["id"])["resultado"]
+    assert r["abertos"] == 2 and r["sem_sucesso"] == 0
+    assert r["tentativas"] <= 100  # um ataque só; o segundo abriu pelo catálogo
+
+
+def test_texto_de_pdf_aberto_pela_senha_de_dono(arquivos, tmp_path_factory):
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    pdf = tmp_path_factory.mktemp("dono") / "dono.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(pdf, encryption=pikepdf.Encryption(owner="1234", user="outra", R=4))
+    assert "COMPROVANTE" in motores.texto_pdf(str(pdf), "por", senha="1234").texto
+    assert "COMPROVANTE" in motores.texto_pdf(str(pdf), "por", senha="outra").texto
+
+
+def test_lista_de_arquivos_protegidos(banco, tmp_path_factory):
+    from kinsight.midia import protecao
+    from kinsight.midia.arquivos import chave_do_arquivo
+
+    pdf = tmp_path_factory.mktemp("lista") / "a.pdf"
+    pdf.write_bytes(b"%PDF-1.4 sintetico")
+    _anexo(banco, 1, 1, "documento", pdf, "a.pdf")
+    _anexo(banco, 2, 1, "documento", pdf, "copia.pdf")
+    senha = protecao.registrar_senha(banco, "1234", "manual", "teste")
+    protecao.marcar_aberto(banco, chave_do_arquivo(_sha(pdf), 1), "pdf", senha)
+    linhas = protecao.listar(banco)
+    assert [(x["item"], x["estado"], x["senha"]) for x in linhas] == [(1, "aberto", "1234"), (2, "aberto", "1234")]

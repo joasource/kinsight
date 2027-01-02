@@ -1,17 +1,25 @@
 """Senha para arquivo protegido (PDF, Office, zip): informar manualmente (um item, ou em massa), tentar por
-dicionário, ou por força bruta de datas/números (sem hashcat/GPU por ora: ver midia/dicionario.py)."""
+dicionário, por força bruta de datas/números (sem hashcat/GPU por ora: ver midia/dicionario.py), ou pela regra que o
+e-mail da fatura explica (midia/senha_fatura.py)."""
 
 from __future__ import annotations
 
 import itertools
 import os
+import re
 import sqlite3
 from collections.abc import Callable, Iterable
 
 from pydantic import BaseModel, Field
 
-from kinsight.api.respostas.operacoes.midia import PreviaDicionario, PreviaSenhas, ResultadoDicionario, ResultadoSenhas
-from kinsight.casos import ConfigCaso
+from kinsight.api.respostas.operacoes.midia import (
+    PreviaDicionario,
+    PreviaSenhaFatura,
+    PreviaSenhas,
+    ResultadoDicionario,
+    ResultadoSenhas,
+)
+from kinsight.casos import ConfigCaso, ler_config
 from kinsight.config import get_config
 from kinsight.midia import protecao
 from kinsight.midia.arquivos import chave_do_arquivo
@@ -21,16 +29,16 @@ from kinsight.tarefas.base import Contexto, Operacao, registrar
 def _atacar_alvos(
     ctx: Contexto,
     alvos: list[dict],
-    candidatos_por_arquivo: Callable[[], Iterable[str]],
+    candidatos_por_arquivo: Callable[[dict], Iterable[str]],
     prazo_s: float,
     processos: int,
     origem_senha: str,
     rotulo_etapa: str,
 ) -> dict:
-    """Comum a achar_senha e forcar_senha: tenta cada alvo pendente (ainda sem senha conhecida) com os candidatos
-    que ``candidatos_por_arquivo()`` gera — uma chamada nova por arquivo, porque um gerador python só serve uma
-    vez. A senha achada entra no catálogo do caso; no fim, o extrair_textos (já testado na senha manual) lê o
-    texto e fecha o estado de cada um, sem duplicar essa lógica aqui."""
+    """Comum a achar_senha, forcar_senha e senha_fatura: tenta cada alvo pendente (ainda sem senha conhecida) com os
+    candidatos que ``candidatos_por_arquivo(alvo)`` gera — uma chamada nova por arquivo, porque um gerador python só
+    serve uma vez e a regra de senha pode mudar de um arquivo para outro. A senha achada entra no catálogo do caso;
+    no fim, o extrair_textos (já testado na senha manual) lê o texto e fecha o estado de cada um."""
     from kinsight.midia import dicionario
     from kinsight.midia.textos import extrair_textos
 
@@ -53,8 +61,12 @@ def _atacar_alvos(
         if not origem or not origem.disponivel():
             continue
         with origem.caminho_real(legivel=True) as caminho:
+            # A senha que abriu um arquivo desta rodada costuma abrir os seguintes (a mesma fatura todo mês):
+            # testar o catálogo antes evita atacar cada um do zero.
+            if protecao.tentar_catalogo(conn, caminho, formato):
+                continue
             senha, tentativas, esgotou = dicionario.atacar(
-                str(caminho), formato, candidatos_por_arquivo(), prazo_s, processos, ctx.verificar_cancelamento
+                str(caminho), formato, candidatos_por_arquivo(a), prazo_s, processos, ctx.verificar_cancelamento
             )
         tentativas_total += tentativas
         if senha:
@@ -240,7 +252,7 @@ class AcharSenha(Operacao):
         return _atacar_alvos(
             ctx,
             alvos,
-            lambda: dicionario.palavras(listas),
+            lambda _: dicionario.palavras(listas),
             p.minutos * 60,
             processos,
             "dicionario",
@@ -328,9 +340,110 @@ class ForcarSenha(Operacao):
         return _atacar_alvos(
             ctx,
             alvos,
-            lambda: self._candidatos(p),
+            lambda _: self._candidatos(p),
             p.minutos * 60,
             processos,
             "forca_bruta",
             "Tentando por força bruta",
+        )
+
+
+class ParamsSenhaFatura(BaseModel):
+    anexo_id: int | None = Field(
+        default=None,
+        title="Só este item",
+        description="Vazio: tenta em todos os arquivos protegidos do caso que ainda não têm senha conhecida.",
+    )
+    documentos: list[str] = Field(
+        default_factory=list,
+        max_length=100,
+        title="CPF/CNPJ a mais",
+        description="Opcional: além dos que o kinsight já conhece no caso.",
+    )
+    datas: list[str] = Field(
+        default_factory=list,
+        max_length=100,
+        title="Datas de nascimento",
+        description="Opcional, no formato dd/mm/aaaa.",
+    )
+    minutos: int = Field(
+        default=10,
+        ge=1,
+        le=1440,
+        title="Prazo por arquivo (minutos)",
+        description="Tempo máximo tentando cada arquivo; a tarefa pode ser cancelada a qualquer momento.",
+    )
+
+
+@registrar
+class SenhaFatura(Operacao):
+    nome = "senha_fatura"
+    titulo = "Senha de fatura (CPF)"
+    descricao = (
+        "Tenta abrir os arquivos protegidos por senha com os CPFs/CNPJs do caso, do jeito que o e-mail que trouxe o "
+        "arquivo explica (os primeiros dígitos, o número inteiro, a data de nascimento informada). Arquivo sem "
+        "e-mail recebe os recortes mais comuns. A que abrir entra no catálogo do caso, como na senha manual."
+    )
+    Params = ParamsSenhaFatura
+    Previa = PreviaSenhaFatura
+    Resultado = ResultadoDicionario
+    tem_previa = True
+    exclusiva = True  # grava extracoes/protecoes junto com o processamento normal de mídia; usa todos os núcleos
+    segredos = ("documentos", "datas")  # são as próprias senhas em potencial
+
+    def rotulo(self, p: ParamsSenhaFatura) -> str:
+        return f"{self.titulo} · item #{p.anexo_id}" if p.anexo_id else self.titulo
+
+    def validar(self, p: ParamsSenhaFatura, conn: sqlite3.Connection) -> None:
+        from kinsight.midia import senha_fatura
+
+        # As mensagens dizem a linha, nunca o valor: ele é uma senha em potencial.
+        for i, d in enumerate(p.documentos, 1):
+            if len(re.sub(r"\D", "", d)) not in senha_fatura.TAMANHOS.values():
+                raise ValueError(f"CPF/CNPJ na linha {i}: precisa ter 11 ou 14 dígitos.")
+        for i, d in enumerate(p.datas, 1):
+            if not senha_fatura.formas_de_data([d]):
+                raise ValueError(f"Data na linha {i}: use dd/mm/aaaa.")
+        if p.anexo_id is None:
+            return
+        if conn.execute("SELECT 1 FROM anexos WHERE id = ?", (p.anexo_id,)).fetchone() is None:
+            raise ValueError(f"Item #{p.anexo_id} não existe.")
+
+    def prever(self, p: ParamsSenhaFatura, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
+        from kinsight.midia import senha_fatura
+
+        pendentes = {}
+        for a in protecao.anexos_protegidos(conn, p.anexo_id):
+            chave = chave_do_arquivo(a["sha256"], a["id"])
+            if protecao.contar_pendentes(conn, {chave}):
+                pendentes[chave] = a
+        docs = senha_fatura.documentos(conn, config.briefing, p.documentos)
+        return {
+            "protegidos": len(pendentes),
+            "com_regra": sum(
+                bool(senha_fatura.regras_do_anexo(conn, a["id"], a["sha256"])) for a in pendentes.values()
+            ),
+            "documentos": sum(map(len, docs.values())),
+        }
+
+    def executar(self, ctx: Contexto, p: ParamsSenhaFatura) -> dict:
+        from kinsight.midia import senha_fatura
+
+        docs = senha_fatura.documentos(ctx.conn, ler_config(ctx.conn).briefing, p.documentos)
+        datas = senha_fatura.formas_de_data(p.datas)
+        if not datas and not any(docs.values()):
+            raise ValueError(
+                "Nenhum CPF ou CNPJ conhecido no caso: rode a extração de identificadores ou informe o número."
+            )
+        processos = ctx.cfg.dicionarios.processos or max(1, (os.cpu_count() or 2) - 1)
+        return _atacar_alvos(
+            ctx,
+            protecao.anexos_protegidos(ctx.conn, p.anexo_id),
+            lambda a: senha_fatura.candidatos(
+                senha_fatura.regras_do_anexo(ctx.conn, a["id"], a["sha256"]), docs, datas
+            ),
+            p.minutos * 60,
+            processos,
+            "fatura",
+            "Tentando com os dados do caso",
         )

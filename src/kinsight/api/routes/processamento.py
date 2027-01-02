@@ -8,9 +8,21 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from kinsight import tarefas
-from kinsight.api.deps import Acesso, CasoAtual, Cfg, CfgCaso, Conn, Inst, User, client_ip, lista_int
+from kinsight.api.deps import (
+    Acesso,
+    Audit,
+    CasoAtual,
+    Cfg,
+    CfgCaso,
+    Conn,
+    Inst,
+    PodeEditar,
+    User,
+    client_ip,
+    lista_int,
+)
 from kinsight.api.respostas import contrato
-from kinsight.api.respostas.processamento import Andamento, Requisito, SituacaoEtapas
+from kinsight.api.respostas.processamento import Andamento, ArquivoProtegido, Requisito, SituacaoEtapas
 from kinsight.api.respostas.tarefas import Tarefa
 
 router = APIRouter(prefix="/api/processamento", tags=["processamento"])
@@ -55,6 +67,17 @@ def situacao(
         atividade=atividade,
         google_fotos=google_fotos,
     )
+
+
+@router.get("/senhas", **contrato(list[ArquivoProtegido]))
+def senhas(conn: Conn, auditar: Audit, _u=PodeEditar) -> list[dict]:
+    """Os arquivos protegidos por senha e a senha que abriu cada um. Só para quem tem escrita no caso, e cada
+    consulta fica na auditoria (sem as senhas)."""
+    from kinsight.midia.protecao import listar
+
+    linhas = listar(conn)
+    auditar("senhas_ver", None, f'{{"arquivos": {len(linhas)}}}')
+    return linhas
 
 
 @router.get("/requisitos", **contrato(list[Requisito]))
