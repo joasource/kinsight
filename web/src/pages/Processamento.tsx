@@ -801,6 +801,7 @@ export default function Processamento() {
               {!!s.protecao && (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0 || s.protecao.abertos > 0) && (
                 <Etapa
                   titulo="Arquivos protegidos por senha"
+                  acoesAbaixo
                   icone={<KeyRound />}
                   descricao="PDF, Word, Excel, PowerPoint ou zip comum com senha (o kinsight ainda não lê texto de Office, com ou sem senha, nem o conteúdo de um zip). A senha que abrir um entra no catálogo do caso e é testada de graça nos próximos; sendo PDF, o texto já sai lido na mesma rodada."
                   feito={s.protecao.abertos}
