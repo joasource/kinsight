@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp, FileText, Film, ScanText, Sparkles, UserPen } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, FileText, Film, KeyRound, ScanText, Sparkles, UserPen } from "lucide-react";
 import { useState } from "react";
 import { api, urlQuadro } from "@/api/client";
-import type { Anexo, Extracao, QuadroVideo, TipoExtracao } from "@/api/types";
+import type { Anexo, Extracao, QuadroVideo, Tarefa, TipoExtracao } from "@/api/types";
 import { TextoCortado } from "@/components/TextoCortado";
 import { Carregando, Destaque, useToast } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -29,6 +29,7 @@ const STATUS_EXTRACAO: Record<string, string> = {
   miniatura: "só a miniatura",
   nao_suportado: "formato não suportado",
   ilegivel: "arquivo ilegível (corrompido)",
+  protegido: "protegido por senha",
   erro: "falhou",
 };
 
@@ -229,7 +230,7 @@ function Proveniencia({ e }: { e: Extracao }) {
   const partes = [
     motor(e.versao),
     e.confianca != null && !ehAnalista(e) ? `confiança ${pct(e.confianca)}` : null,
-    STATUS_EXTRACAO[e.status] ?? e.status,
+    e.status === "protegido" && d.aberto ? "senha já conhecida (sem leitor de texto para este formato)" : (STATUS_EXTRACAO[e.status] ?? e.status),
     d.paginas ? `${d.paginas} página(s)` : null,
     d.paginas_ocr?.length ? `OCR nas páginas ${d.paginas_ocr.join(", ")}` : null,
     d.paginas_sem_ocr?.length ? `páginas sem OCR (limite): ${d.paginas_sem_ocr.join(", ")}` : null,
@@ -250,6 +251,34 @@ function Proveniencia({ e }: { e: Extracao }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Testa uma senha neste item: fica na fila, como qualquer tarefa (o texto, se abrir, sai lido na mesma rodada). */
+function InformarSenhaItem({ anexoId }: { anexoId: number }) {
+  const [senha, setSenha] = useState("");
+  const toast = useToast();
+  const aplicar = useMutation({
+    mutationFn: () => api.post<Tarefa>("/tarefas", { operacao: "aplicar_senha", parametros: { anexo_id: anexoId, senhas: [senha] } }),
+    onSuccess: (t) => {
+      toast(`Na fila: ${t.titulo}`);
+      setSenha("");
+    },
+    onError: (e) => toast(e instanceof Error ? e.message : "Erro", "erro"),
+  });
+  return (
+    <form
+      className="flex items-center gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (senha) aplicar.mutate();
+      }}
+    >
+      <input type="password" className="input h-7 flex-1 text-xs" placeholder="senha deste arquivo" value={senha} onChange={(e) => setSenha(e.target.value)} />
+      <button className="btn px-2 py-1 text-xs" type="submit" disabled={!senha || aplicar.isPending}>
+        <KeyRound className="size-3" /> Testar
+      </button>
+    </form>
   );
 }
 
@@ -321,6 +350,7 @@ function Tipo({ anexoId, audioId, tipo, versoes }: { anexoId: number; audioId: n
         <div className="text-[0.6875rem] text-muted">Tipo de imagem (sugestão da IA): {tiposImagem.map((t) => TIPO_IMAGEM[t] ?? t).join(" · ")}</div>
       )}
       <Proveniencia e={atual} />
+      {podeEditar && atual.status === "protegido" && !atual.dados?.aberto && <InformarSenhaItem anexoId={anexoId} />}
       {(() => {
         const comQuadros = versoes.find((v) => v.dados?.video && v.dados.quadros?.length);
         return comQuadros ? (

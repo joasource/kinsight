@@ -38,6 +38,13 @@ transcricao:                         # faster-whisper, local na GPU
   idioma: pt
   vad: true
 
+# Ataque por dicionário a arquivo protegido por senha (PDF, Office; Central de processamento ou "achar_senha").
+# Sem pasta configurada, o botão "Tentar por dicionário" avisa e não faz nada.
+dicionarios:
+  pasta: null                         # ex.: "/media/joaquim/discoExterno/dic" — uma palavra por linha em cada .txt
+  padrao: ["dic-ptbr-utf8.txt", "dic-ptbr-utf8-2.txt", "MrP4p3r.txt", "rockyou.txt"]
+  processos: 0                        # 0 = automático (núcleos da máquina, menos um)
+
 llm:
   perfil_ativo: "local-gemma"
   perfis:

@@ -573,9 +573,11 @@ def situacao(
     )
     if extra and escolhidas is None:  # vídeos para o navegador: só no caso todo (cada conteúdo uma vez)
         from kinsight.midia import exibicao
+        from kinsight.midia.protecao import situacao_protecao
 
         out["exibicao"] = exibicao.situacao(conn)
         out["membros"] = membros_lidos(conn)
+        out["protecao"] = situacao_protecao(conn)
     if not ids:
         _sem_listas(out)
     ativas = fontes_ativas(conn) if por_fonte and not conversas else []

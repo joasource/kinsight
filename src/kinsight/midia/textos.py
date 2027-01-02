@@ -7,7 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 
-from kinsight.midia import motores
+from kinsight.midia import motores, protecao
 from kinsight.midia.registro import (
     EXTRACAO_DO_ANEXO,
     Estatisticas,
@@ -22,8 +22,16 @@ from kinsight.midia.registro import (
 )
 
 
-def _ler_texto(anexo: sqlite3.Row, tipo_ext: str, idiomas: str, paralelo: bool, max_paginas_ocr: int) -> Registro:
-    """Imagem ou documento (CPU). Roda em thread: não toca no banco."""
+def _ler_texto(
+    anexo: sqlite3.Row,
+    tipo_ext: str,
+    idiomas: str,
+    paralelo: bool,
+    max_paginas_ocr: int,
+    senhas_conhecidas: tuple[str, ...] = (),
+) -> Registro:
+    """Imagem ou documento (CPU). Roda em thread: não toca no banco (``senhas_conhecidas`` é só dados, lidos antes
+    da thread começar — nenhuma consulta é feita aqui; quem grava o resultado decide o que fazer com a senha)."""
     origem = anexo["origem"]
     pilha = ExitStack()  # a cópia temporária (arquivo dentro de zip) some ao sair
     sha = sonda = None
@@ -36,18 +44,36 @@ def _ler_texto(anexo: sqlite3.Row, tipo_ext: str, idiomas: str, paralelo: bool, 
         versao = _versao_do_tipo(tipo_ext, sonda)
         base = {"arquivo_sha256": sha, "parametros": {"idiomas": idiomas}}
         if sonda.tipo == "pdf":
-            lido = motores.texto_pdf(caminho, idiomas, max_paginas_ocr=max_paginas_ocr, threads_unica=paralelo)
+            senha_usada = None
+            if protecao.detectar(caminho) == "pdf":  # pikepdf, nunca a mensagem (em inglês) do poppler
+                senha_usada = protecao.tentar_lista(caminho, "pdf", senhas_conhecidas)
+                if senha_usada is None:  # protegido e nenhuma senha do catálogo abriu: não há texto a extrair
+                    return Registro(tipo_ext, versao, "protegido", dados={"formato": "pdf"} | sonda.publico(), **base)
+            lido = motores.texto_pdf(
+                caminho, idiomas, max_paginas_ocr=max_paginas_ocr, threads_unica=paralelo, senha=senha_usada
+            )
             base["parametros"] |= {
                 "layout": True,
                 "ocr_paginas_sem_texto": motores.versao_tesseract(),
                 "dpi": motores.PDF_DPI,
             }
+            if senha_usada:  # quem grava o resultado tira isto do "dados" antes de ir para o banco (midia.protecao)
+                lido.dados = (lido.dados or {}) | {"senha_usada": senha_usada}
         elif sonda.tipo == "imagem":
             if sonda.miniatura:
                 return Registro(tipo_ext, versao, "miniatura", dados=sonda.publico(), **base)
             lido = motores.ocr(caminho, sonda, idiomas, threads_unica=paralelo)
             lido.dados |= {"conteudo": "imagem"} if tipo_ext != "ocr" else {}
         else:
+            # Office (Word/Excel/PowerPoint) e outros não reconhecidos pelo conteúdo: ainda sem leitor de texto
+            # próprio (só PDF tem), mas dá para saber se está protegido por senha (midia.protecao).
+            formato = protecao.detectar(caminho)
+            if formato:
+                dados = sonda.publico() | {"formato": formato}
+                senha_usada = protecao.tentar_lista(caminho, formato, senhas_conhecidas)
+                if senha_usada:
+                    dados["senha_usada"] = senha_usada
+                return Registro(tipo_ext, versao, "protegido", dados=dados, **base)
             return Registro(tipo_ext, versao, "nao_suportado", dados=sonda.publico() | {"mime": anexo["mime"]}, **base)
         return Registro(
             tipo_ext,
@@ -67,6 +93,32 @@ def _ler_texto(anexo: sqlite3.Row, tipo_ext: str, idiomas: str, paralelo: bool, 
         )
     finally:
         pilha.close()
+
+
+def _registrar_protecao(conn: sqlite3.Connection, a: sqlite3.Row, reg: Registro, usuario: str | None) -> None:
+    """Põe o resultado de ``_ler_texto`` no catálogo de senhas e no estado por conteúdo (midia.protecao), e tira a
+    senha, se houver, de ``reg.dados`` antes de ``reg`` ir para ``extracoes`` (a senha em claro só fica em
+    ``senhas``, nunca solta num JSON de extração). PDF com uma senha do catálogo que abriu de verdade sai daqui
+    com status "ok"/"vazia" (o texto já foi lido), não "protegido" — por isso a senha em ``reg.dados`` é o sinal
+    de que há algo a registrar, não o status."""
+    from kinsight.midia.arquivos import chave_do_arquivo
+
+    senha = (reg.dados or {}).pop("senha_usada", None)
+    if reg.status != "protegido" and senha is None:
+        return
+    chave = chave_do_arquivo(reg.arquivo_sha256, a["id"])
+    formato = (reg.dados or {}).get("formato", "pdf")
+    if senha:
+        senha_id = protecao.registrar_senha(conn, senha, "reuso", usuario)
+        protecao.marcar_aberto(conn, chave, formato, senha_id)
+        if reg.status == "protegido" and reg.dados is not None:
+            # Office/zip: sem leitor de texto, o status fica "protegido" mesmo já aberto (midia.protecao diz que
+            # está "aberto"); sinaliza aqui, sem a senha, para a interface não pedir senha de novo (TextoMidia.tsx).
+            reg.dados["aberto"] = True
+    elif protecao.senhas_conhecidas(conn):  # catálogo não vazio e nenhuma senha dele abriu: tentativa de verdade
+        protecao.marcar_sem_sucesso(conn, chave, formato)
+    else:
+        protecao.marcar_protegido(conn, chave, formato)
 
 
 def extrair_textos(
@@ -110,21 +162,29 @@ def extrair_textos(
                 else:
                     lendo.add((t, sha))
                     a_ler.append((a, t))
-            lidos = list(ex.map(lambda at: _ler_texto(at[0], at[1], idiomas, workers > 1, max_paginas_ocr), a_ler))
+            senhas = tuple(protecao.senhas_conhecidas(conn))  # relido a cada lote: pode ter crescido no caminho
+            lidos = list(
+                ex.map(
+                    lambda at, senhas=senhas: _ler_texto(at[0], at[1], idiomas, workers > 1, max_paginas_ocr, senhas),
+                    a_ler,
+                )
+            )
             for (a, t), reg in zip(a_ler, lidos, strict=True):
                 st.contar(reg)
                 if reg.status == "sem_arquivo":  # nada a gravar: o arquivo não veio na extração
                     continue
+                _registrar_protecao(conn, a, reg, usuario)  # antes de gravar: tira a senha de reg.dados
                 gravar(conn, a["id"], reg, usuario)
                 tocados.add(a["audio_id"])
-                if reg.status in ("ok", "vazia", "miniatura", "ilegivel"):
+                if reg.status in ("ok", "vazia", "miniatura", "ilegivel", "protegido"):
                     heranca[t].registrar(reg.arquivo_sha256, a["id"])
             for a, t in adiados:
                 reg = heranca[t].copia(a["sha256"].lower(), a["id"]) or _ler_texto(
-                    a, t, idiomas, False, max_paginas_ocr
+                    a, t, idiomas, False, max_paginas_ocr, senhas
                 )
                 st.contar(reg)
                 if reg.status != "sem_arquivo":
+                    _registrar_protecao(conn, a, reg, usuario)
                     gravar(conn, a["id"], reg, usuario)
                     tocados.add(a["audio_id"])
             feito += len(lote)

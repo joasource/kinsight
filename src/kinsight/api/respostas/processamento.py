@@ -129,6 +129,14 @@ class EtapaHashes(Resposta):
     pendentes: int
 
 
+class EtapaProtecao(Resposta):
+    """Arquivos protegidos por senha no caso todo (PDF e Office; midia.protecao)."""
+
+    protegidos: int  # catálogo de senhas vazio, ou nenhuma tentada ainda de verdade
+    sem_sucesso: int  # alguma senha do catálogo foi tentada e nenhuma abriu
+    abertos: int  # uma senha já abriu (PDF: o texto já saiu lido)
+
+
 class MembrosDaFonte(Resposta):
     fonte_id: int
     rotulo: str | None
@@ -155,6 +163,7 @@ class Etapas(Resposta):
     miniaturas: EtapaMiniaturas | None = None  # sem filtro de conversa
     hashes: EtapaHashes | None = None  # sem filtro de conversa
     membros: list[MembrosDaFonte] | None = None  # fontes UFDR ativas: ex-membros pelo banco do WhatsApp (v28)
+    protecao: EtapaProtecao | None = None  # só no caso todo, sem filtro de fonte (midia.protecao)
 
 
 class SituacaoDaFonte(Etapas):

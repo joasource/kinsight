@@ -21183,6 +21183,11 @@
             "title": "Processados",
             "type": "integer"
           },
+          "protegidas": {
+            "default": 0,
+            "title": "Protegidas",
+            "type": "integer"
+          },
           "segundos_proc": {
             "title": "Segundos Proc",
             "type": "number"
@@ -21317,6 +21322,30 @@
           "pendentes"
         ],
         "title": "EtapaMiniaturas",
+        "type": "object"
+      },
+      "EtapaProtecao": {
+        "description": "Arquivos protegidos por senha no caso todo (PDF e Office; midia.protecao).",
+        "properties": {
+          "abertos": {
+            "title": "Abertos",
+            "type": "integer"
+          },
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          },
+          "sem_sucesso": {
+            "title": "Sem Sucesso",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos",
+          "sem_sucesso",
+          "abertos"
+        ],
+        "title": "EtapaProtecao",
         "type": "object"
       },
       "EtapaRostos": {
@@ -23087,6 +23116,7 @@
               "miniatura",
               "nao_suportado",
               "ilegivel",
+              "protegido",
               "erro"
             ],
             "title": "Status",
@@ -23262,6 +23292,7 @@
                   "miniatura",
                   "nao_suportado",
                   "ilegivel",
+                  "protegido",
                   "erro"
                 ],
                 "type": "string"
@@ -36249,6 +36280,9 @@
       },
       "MapaPrevias": {
         "properties": {
+          "achar_senha": {
+            "$ref": "#/components/schemas/PreviaDicionario"
+          },
           "adotar_transcricao": {
             "$ref": "#/components/schemas/PreviaAdocao"
           },
@@ -36260,6 +36294,9 @@
           },
           "analise_llm": {
             "$ref": "#/components/schemas/EstimativaAnalise"
+          },
+          "aplicar_senha": {
+            "$ref": "#/components/schemas/PreviaSenhas"
           },
           "calcular_hashes": {
             "$ref": "#/components/schemas/PreviaCalcularHashes"
@@ -36290,6 +36327,9 @@
           },
           "extrair_midia": {
             "$ref": "#/components/schemas/PreviaMidia"
+          },
+          "forcar_senha": {
+            "$ref": "#/components/schemas/PreviaSenhas"
           },
           "identificar_pessoas": {
             "$ref": "#/components/schemas/PreviaIdentificacao"
@@ -36365,10 +36405,12 @@
           }
         },
         "required": [
+          "achar_senha",
           "adotar_transcricao",
           "agrupar_rostos",
           "agrupar_vozes",
           "analise_llm",
+          "aplicar_senha",
           "calcular_hashes",
           "completar_anexos_email",
           "completar_membros",
@@ -36379,6 +36421,7 @@
           "exportar_markdown",
           "extrair_identificadores",
           "extrair_midia",
+          "forcar_senha",
           "identificar_pessoas",
           "importar_apple",
           "importar_arquivos_aparelho",
@@ -36409,6 +36452,9 @@
       },
       "MapaResultados": {
         "properties": {
+          "achar_senha": {
+            "$ref": "#/components/schemas/ResultadoDicionario"
+          },
           "adotar_transcricao": {
             "$ref": "#/components/schemas/ResultadoAdocao"
           },
@@ -36420,6 +36466,9 @@
           },
           "analise_llm": {
             "$ref": "#/components/schemas/ResultadoAnalise"
+          },
+          "aplicar_senha": {
+            "$ref": "#/components/schemas/ResultadoSenhas"
           },
           "calcular_hashes": {
             "$ref": "#/components/schemas/ResultadoCalcularHashes"
@@ -36465,6 +36514,9 @@
           },
           "extrair_midia": {
             "$ref": "#/components/schemas/ResultadoMidia"
+          },
+          "forcar_senha": {
+            "$ref": "#/components/schemas/ResultadoDicionario"
           },
           "identificar_pessoas": {
             "$ref": "#/components/schemas/ResultadoIdentificacao"
@@ -36573,10 +36625,12 @@
           }
         },
         "required": [
+          "achar_senha",
           "adotar_transcricao",
           "agrupar_rostos",
           "agrupar_vozes",
           "analise_llm",
+          "aplicar_senha",
           "calcular_hashes",
           "calibrar_janela",
           "comparar_janela",
@@ -36592,6 +36646,7 @@
           "exportar_resultados",
           "extrair_identificadores",
           "extrair_midia",
+          "forcar_senha",
           "identificar_pessoas",
           "importar_apple",
           "importar_arquivos_aparelho",
@@ -48729,6 +48784,33 @@
         "title": "PreviaContasBrutas",
         "type": "object"
       },
+      "PreviaDicionario": {
+        "description": "Quantos arquivos protegidos a operação ``achar_senha`` tentaria, e se há lista(s) de palavras configurada(s)\n(config.yaml: ``dicionarios``).",
+        "properties": {
+          "listas_disponiveis": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Listas Disponiveis",
+            "type": "array"
+          },
+          "pasta_configurada": {
+            "title": "Pasta Configurada",
+            "type": "boolean"
+          },
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos",
+          "listas_disponiveis",
+          "pasta_configurada"
+        ],
+        "title": "PreviaDicionario",
+        "type": "object"
+      },
       "PreviaEmailsUfdr": {
         "properties": {
           "ja_importados": {
@@ -50263,6 +50345,20 @@
           "ja_examinados"
         ],
         "title": "PreviaRostos",
+        "type": "object"
+      },
+      "PreviaSenhas": {
+        "description": "Quantos arquivos protegidos a operação ``aplicar_senha`` tentaria: um item, ou todos os do caso ainda sem\nsenha conhecida (estado ``protegido`` ou ``sem_sucesso`` em ``midia.protecao``).",
+        "properties": {
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos"
+        ],
+        "title": "PreviaSenhas",
         "type": "object"
       },
       "PreviaSintese": {
@@ -53881,6 +53977,40 @@
         "title": "ResultadoDadosGoogle",
         "type": "object"
       },
+      "ResultadoDicionario": {
+        "description": "Por conteúdo distinto: quantos foram tentados, quantos o dicionário abriu agora, quantos tiveram a lista\ninteira tentada sem sucesso e quantos esgotaram o prazo por arquivo antes de terminar a lista.",
+        "properties": {
+          "abertos": {
+            "title": "Abertos",
+            "type": "integer"
+          },
+          "expirados": {
+            "title": "Expirados",
+            "type": "integer"
+          },
+          "sem_sucesso": {
+            "title": "Sem Sucesso",
+            "type": "integer"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          },
+          "testados": {
+            "title": "Testados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "testados",
+          "abertos",
+          "sem_sucesso",
+          "expirados",
+          "tentativas"
+        ],
+        "title": "ResultadoDicionario",
+        "type": "object"
+      },
       "ResultadoEmailsUfdr": {
         "properties": {
           "anexos": {
@@ -56330,6 +56460,30 @@
           }
         },
         "title": "ResultadoRostos",
+        "type": "object"
+      },
+      "ResultadoSenhas": {
+        "description": "Por conteúdo distinto (o mesmo arquivo em vários itens conta uma vez): quantos foram testados, quantos\numa das senhas abriu agora (texto, se for PDF, já sai lido na mesma rodada) e quantos continuam sem senha.",
+        "properties": {
+          "abertos": {
+            "title": "Abertos",
+            "type": "integer"
+          },
+          "sem_sucesso": {
+            "title": "Sem Sucesso",
+            "type": "integer"
+          },
+          "testados": {
+            "title": "Testados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "testados",
+          "abertos",
+          "sem_sucesso"
+        ],
+        "title": "ResultadoSenhas",
         "type": "object"
       },
       "ResultadoSintese": {
@@ -58886,6 +59040,16 @@
               }
             ]
           },
+          "protecao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtapaProtecao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rostos": {
             "anyOf": [
               {
@@ -59053,6 +59217,16 @@
               }
             ],
             "title": "Por Fonte"
+          },
+          "protecao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtapaProtecao"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "rostos": {
             "anyOf": [
@@ -98475,6 +98649,9 @@
                 "schema": {
                   "anyOf": [
                     {
+                      "$ref": "#/components/schemas/PreviaDicionario"
+                    },
+                    {
                       "$ref": "#/components/schemas/PreviaAdocao"
                     },
                     {
@@ -98485,6 +98662,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/EstimativaAnalise"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PreviaSenhas"
                     },
                     {
                       "$ref": "#/components/schemas/PreviaCalcularHashes"

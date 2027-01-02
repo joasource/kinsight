@@ -14,12 +14,14 @@ import {
   AlertTriangle,
   ArrowRight,
   CircleDashed,
+  Dices,
   FileAudio,
   FileText,
   Film,
   Fingerprint,
   Hash,
   Image as ImageIcon,
+  KeyRound,
   ListChecks,
   Mic,
   Play,
@@ -54,6 +56,9 @@ import { type EtapaLinha, LinhasFonte, numeros, ResumoFontes } from "./processam
 import { type ColunaMatriz, MatrizFontes } from "./processamento/Matriz";
 import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
+import { TentarDicionario } from "./processamento/Dicionario";
+import { TentarForcaBruta } from "./processamento/ForcaBruta";
+import { InformarSenhas } from "./processamento/Senhas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
 import { AcoesRostos } from "./processamento/Rostos";
@@ -96,6 +101,9 @@ export default function Processamento() {
   const operacao = useOperacao();
   const [miniaturas, setMiniaturas] = useState<{ fontes: number[] } | null>(null);
   const [hashes, setHashes] = useState<{ fontes: number[] } | null>(null);
+  const [senhas, setSenhas] = useState(false);
+  const [dicionario, setDicionario] = useState(false);
+  const [forcaBruta, setForcaBruta] = useState(false);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -780,6 +788,35 @@ export default function Processamento() {
                 </Etapa>
               )}
 
+              {!!s.protecao && (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0 || s.protecao.abertos > 0) && (
+                <Etapa
+                  titulo="Arquivos protegidos por senha"
+                  icone={<KeyRound />}
+                  descricao="PDF, Word, Excel, PowerPoint ou zip comum com senha (o kinsight ainda não lê texto de Office, com ou sem senha, nem o conteúdo de um zip). A senha que abrir um entra no catálogo do caso e é testada de graça nos próximos; sendo PDF, o texto já sai lido na mesma rodada."
+                  feito={s.protecao.abertos}
+                  total={s.protecao.protegidos + s.protecao.sem_sucesso + s.protecao.abertos}
+                  acoes={
+                    podeEditar &&
+                    (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0) && (
+                      <>
+                        <button className="btn" onClick={() => setSenhas(true)}>
+                          <KeyRound className="size-3.5" /> Informar senha
+                        </button>
+                        <button className="btn" onClick={() => setDicionario(true)}>
+                          <ListChecks className="size-3.5" /> Tentar por dicionário
+                        </button>
+                        <button className="btn" onClick={() => setForcaBruta(true)}>
+                          <Dices className="size-3.5" /> Força bruta
+                        </button>
+                      </>
+                    )
+                  }
+                >
+                  <Contador n={s.protecao.protegidos} rotulo="ainda sem nenhuma senha tentada" cor="accent" />
+                  <Contador n={s.protecao.sem_sucesso} rotulo="com senha tentada, sem sucesso" cor="warn" />
+                </Etapa>
+              )}
+
               {!!s.membros?.length && (
                 <Etapa
                   titulo="Membros dos grupos"
@@ -839,6 +876,9 @@ export default function Processamento() {
       )}
       {requisitos && <JanelaRequisitos onClose={() => setRequisitos(false)} />}
       {miniaturas && <PrepararMiniaturas fontes={miniaturas.fontes} onClose={() => setMiniaturas(null)} />}
+      {senhas && <InformarSenhas onClose={() => setSenhas(false)} />}
+      {dicionario && <TentarDicionario onClose={() => setDicionario(false)} />}
+      {forcaBruta && <TentarForcaBruta onClose={() => setForcaBruta(false)} />}
       {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );

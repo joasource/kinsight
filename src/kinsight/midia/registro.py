@@ -263,6 +263,7 @@ class Estatisticas:
     sem_arquivo: int = 0
     nao_suportados: int = 0
     ilegiveis: int = 0
+    protegidas: int = 0
     falhas: int = 0
     segundos_video: float = 0.0
     segundos_proc: float = 0.0
@@ -279,6 +280,7 @@ class Estatisticas:
         self.sem_arquivo += reg.status == "sem_arquivo"
         self.nao_suportados += reg.status == "nao_suportado"
         self.ilegiveis += reg.status == "ilegivel"
+        self.protegidas += reg.status == "protegido"
         self.falhas += reg.status == "erro"
         self.segundos_proc += reg.duracao_proc or 0
         if reg.status == "erro" and len(self.erros) < 20:
@@ -295,7 +297,7 @@ class Heranca:
         for r in conn.execute(
             "SELECT e.arquivo_sha256, e.anexo_id FROM extracoes e WHERE e.tipo = ? AND "
             "e.versao != ? AND e.herdado_de IS NULL AND e.arquivo_sha256 IS NOT NULL AND "
-            "e.status IN ('ok', 'vazia', 'miniatura', 'ilegivel')",
+            "e.status IN ('ok', 'vazia', 'miniatura', 'ilegivel', 'protegido')",
             (tipo, VERSAO_ANALISTA),
         ):
             self.mapa.setdefault(r[0], r[1])

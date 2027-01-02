@@ -127,6 +127,18 @@ class LLM(BaseModel):
     embeddings: Embeddings = Field(default_factory=Embeddings)
 
 
+class Dicionarios(BaseModel):
+    """Listas de palavras para o ataque por dicionário a arquivo protegido por senha (PDF, Office; operação
+    ``achar_senha``). Sem hashcat/GPU: cada tentativa abre o arquivo de verdade (pikepdf/msoffcrypto-tool), em
+    threads — mais lento, mas sem risco de o formato de um hash de quebra estar sutilmente errado."""
+
+    pasta: Path | None = None  # ex.: /media/joaquim/Fucking/Joaquim/dic — onde ficam os .txt (uma palavra por linha)
+    padrao: list[str] = Field(
+        default_factory=lambda: ["dic-ptbr-utf8.txt", "dic-ptbr-utf8-2.txt", "MrP4p3r.txt", "rockyou.txt"]
+    )
+    processos: int = Field(default=0, ge=0)  # 0 = automático (núcleos da máquina, menos um)
+
+
 class MCP(BaseModel):
     """Servidor MCP (rota ``/mcp``): deixa o Claude consultar os casos, só leitura. Desligado por padrão."""
 
@@ -153,6 +165,7 @@ class Config(BaseModel):
     transcricao: Transcricao = Field(default_factory=Transcricao)
     vozes: Vozes = Field(default_factory=Vozes)
     rostos: Rostos = Field(default_factory=Rostos)
+    dicionarios: Dicionarios = Field(default_factory=Dicionarios)
     mcp: MCP = Field(default_factory=MCP)
 
     # Diretório base usado para resolver caminhos relativos.

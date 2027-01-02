@@ -29,6 +29,10 @@ dependencies = [
   "pillow-heif>=1.0",  # HEIC do iPhone/iCloud lido pelo OCR, visão e rostos (o ffmpeg 6 não abre; ver midia/legivel.py)
   "mcp>=1.12,<2",  # servidor MCP (rota /mcp): o Claude consulta os casos; fixado por faixa, a API do SDK muda
   "matplotlib>=3.8",  # figura da rede de vínculos no relatório (PNG gerado no servidor)
+  "pikepdf>=9.5",  # PDF protegido por senha: detecta e confere senha candidata (midia/protecao.py)
+  "msoffcrypto-tool>=5.4",  # Office (Word/Excel/PowerPoint) protegido por senha: idem, midia/protecao.py
+  "pyzipper>=0.4",  # zip comum (não Office) protegido por senha: idem, midia/protecao.py
+  "pycryptodomex>=3.24",  # dependência do pyzipper para zip com AES
 ]
 
 [project.optional-dependencies]

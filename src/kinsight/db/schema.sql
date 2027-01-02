@@ -844,7 +844,7 @@ CREATE TABLE IF NOT EXISTS extracoes (
     tipo           TEXT NOT NULL,        -- ocr | pdf | fala | descricao
     versao         TEXT NOT NULL,        -- motor e versão (tesseract:5.3.4, pdftotext:24.02.0, whisper:large-v3,
                                          -- ollama:gemma4:12b) ou "analista"
-    status         TEXT NOT NULL,        -- ok | vazia | miniatura | sem_arquivo | nao_suportado | ilegivel | erro
+    status         TEXT NOT NULL,        -- ok|vazia|miniatura|sem_arquivo|nao_suportado|ilegivel|protegido|erro
     texto          TEXT,
     confianca      REAL,                 -- 0..1 (OCR: média por palavra; fala: como na transcrição)
     dados          TEXT,                 -- JSON: dimensões, páginas, segmentos, itens de interesse, erro
@@ -1652,3 +1652,28 @@ CREATE TRIGGER IF NOT EXISTS selo_retornos_google_ad AFTER DELETE ON retornos_go
 BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
 CREATE TRIGGER IF NOT EXISTS selo_retornos_google_au AFTER UPDATE ON retornos_google
 BEGIN UPDATE rede_revisao SET selo = randomblob(8); END;
+
+-- v52: arquivo protegido por senha (PDF, Office, zip) e catálogo de senhas do caso (kinsight.midia.protecao).
+-- "chave" é a mesma de midia.arquivos.chave_do_arquivo (pelo SHA-256, ou pelo anexo sem hash): um registro por
+-- conteúdo, não por anexo (o mesmo arquivo em vários itens compartilha a proteção e a senha, como a capa do PDF).
+CREATE TABLE IF NOT EXISTS senhas (
+    id          INTEGER PRIMARY KEY,
+    senha       TEXT NOT NULL,      -- texto claro: sensível, nunca vai para auditoria nem para fora do caso
+    origem      TEXT NOT NULL,      -- manual | reuso (achou de graça com uma senha já no catálogo) | dicionario | forca_bruta
+    criado_em   TEXT NOT NULL,
+    criado_por  TEXT,               -- login de quem informou, ou NULL (achada por quebra automática)
+    UNIQUE (senha)
+);
+
+CREATE TABLE IF NOT EXISTS protecoes (
+    chave       TEXT PRIMARY KEY,
+    formato     TEXT NOT NULL,      -- pdf | office | zip
+    modo_hash   INTEGER,            -- modo do hashcat (ex.: 10500, 9600); NULL até a quebra por GPU (PR3b, ainda não feito) saber montar
+    hash        TEXT,               -- hash pronto para o hashcat; sensível (permite quebra offline fora do caso)
+    estado      TEXT NOT NULL DEFAULT 'protegido',  -- protegido | sem_sucesso | aberto
+    senha_id    INTEGER REFERENCES senhas(id) ON DELETE SET NULL,
+    detectado_em TEXT NOT NULL,
+    tentado_em  TEXT,
+    detalhe     TEXT                -- JSON livre: parâmetros do PDF/Office, tempo gasto, wordlist usada…
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ix_protecoes_estado ON protecoes(estado);

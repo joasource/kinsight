@@ -4,6 +4,7 @@ gerados no próprio teste (PDF escrito à mão, imagens pelo poppler, vídeos pe
 from __future__ import annotations
 
 import hashlib
+import io
 import shutil
 import subprocess
 from pathlib import Path
@@ -14,8 +15,10 @@ from kinsight import midia, tarefas
 from kinsight.casos import abrir_caso
 from kinsight.config import PerfilLLM
 from kinsight.llm.provedores import Provedor, Resposta, _com_imagens
-from kinsight.midia import motores
+from kinsight.midia import dicionario, motores
 from kinsight.query import BASE_FROM, Filtros
+from kinsight.tarefas.base import Contexto
+from kinsight.tarefas.operacoes.senhas import AcharSenha, ParamsAcharSenha
 from kinsight.transcricao import Resultado
 
 pytestmark = pytest.mark.skipif(
@@ -448,6 +451,230 @@ def test_operacao_extrair_midia(cfg, inst, caso, banco, arquivos):
                 usuario="teste",
                 origem="cli",
             )
+    finally:
+        conn.close()
+
+
+def test_operacao_aplicar_senha(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Senha manual (em massa, sem ``anexo_id``): catálogo, texto lido na mesma rodada e o caso da senha errada."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("senha_manual")
+    protegido = d / "protegido.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(protegido, encryption=pikepdf.Encryption(owner="dono", user="1234"))
+    _anexo(banco, 1, 1, "documento", protegido, "fatura.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"]["imagens e documentos"]["protegidas"] == 1
+
+    conn = abrir_caso(caso)
+    try:
+        op = tarefas.operacao("aplicar_senha")
+        previa = op.prever(op.Params(senhas=["errada"]), conn, None)
+        assert previa == {"protegidos": 1}
+        t = tarefas.criar(
+            inst, caso, conn, "aplicar_senha", {"senhas": ["outra-errada"]}, usuario="teste", origem="cli"
+        )
+    finally:
+        conn.close()
+    # A senha é segredo (tarefas/base.py): nunca em texto puro em instancia.tarefas, só na memória do processo.
+    gravado = inst.execute("SELECT parametros FROM tarefas WHERE id = ?", (t["id"],)).fetchone()[0]
+    assert "outra-errada" not in gravado
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"] == {"testados": 1, "abertos": 0, "sem_sucesso": 1}
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+        from kinsight.midia.arquivos import chave_do_arquivo
+
+        chave = chave_do_arquivo(_sha(protegido), 1)
+        assert protecao.consultar(conn, chave)["estado"] == "sem_sucesso"
+        t = tarefas.criar(inst, caso, conn, "aplicar_senha", {"senhas": ["1234"]}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"] == {"testados": 1, "abertos": 1, "sem_sucesso": 0}
+
+    conn = abrir_caso(caso)
+    try:
+        assert protecao.consultar(conn, chave)["estado"] == "aberto"
+        ext = conn.execute("SELECT status, texto FROM extracoes WHERE anexo_id = 1 AND em_uso = 1").fetchone()
+        assert ext["status"] == "ok" and "COMPROVANTE PIX" in ext["texto"]
+    finally:
+        conn.close()
+
+
+def test_operacao_aplicar_senha_um_item(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Senha manual só num item (``anexo_id``): não mexe nos outros protegidos do caso."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("senha_manual_item")
+    a, b = d / "a.pdf", d / "b.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(a, encryption=pikepdf.Encryption(owner="dono", user="1234"))
+        p.save(b, encryption=pikepdf.Encryption(owner="dono", user="5678"))
+    anexo_a = _anexo(banco, 1, 1, "documento", a, "a.pdf")
+    anexo_b = _anexo(banco, 2, 1, "documento", b, "b.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    assert tarefas.executar(cfg, t["id"])["estado"] == "concluida"
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(
+            inst, caso, conn, "aplicar_senha", {"anexo_id": anexo_a, "senhas": ["1234"]}, usuario="teste", origem="cli"
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    assert fim["resultado"] == {"testados": 1, "abertos": 1, "sem_sucesso": 0}
+
+    conn = abrir_caso(caso)
+    try:
+        status = {
+            r["anexo_id"]: r["status"] for r in conn.execute("SELECT anexo_id, status FROM extracoes WHERE em_uso = 1")
+        }
+        assert status[anexo_a] == "ok" and status[anexo_b] == "protegido"  # b não foi tocado
+    finally:
+        conn.close()
+
+
+def test_operacao_achar_senha(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Tentar por dicionário: sem a pasta configurada falha cedo; com a senha certa numa das listas, acha,
+    registra no catálogo e lê o texto; esgotando o prazo sem achar, conta como "expirado", não "sem_sucesso"."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("dicionario")
+    protegido = d / "protegido.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(protegido, encryption=pikepdf.Encryption(owner="dono", user="1234"))
+    _anexo(banco, 1, 1, "documento", protegido, "fatura.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        with pytest.raises(ValueError, match="não configurada"):
+            AcharSenha().executar(Contexto(cfg, caso, conn, None, inst, 0, "teste"), ParamsAcharSenha())
+    finally:
+        conn.close()
+
+    lista = d / "lista.txt"
+    lista.write_text("errada1\nerrada2\n1234\nerrada3\n", encoding="utf-8")
+    cfg.dicionarios.pasta = d
+    cfg.dicionarios.padrao = ["lista.txt"]
+
+    conn = abrir_caso(caso)
+    try:
+        t = tarefas.criar(inst, caso, conn, "achar_senha", {"minutos": 1}, usuario="teste", origem="cli")
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    r = fim["resultado"]
+    assert r["testados"] == 1 and r["abertos"] == 1 and r["sem_sucesso"] == 0 and r["expirados"] == 0
+    assert r["tentativas"] >= 3
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+        from kinsight.midia.arquivos import chave_do_arquivo
+
+        chave = chave_do_arquivo(_sha(protegido), 1)
+        assert protecao.consultar(conn, chave)["estado"] == "aberto"
+        ext = conn.execute("SELECT status, texto FROM extracoes WHERE anexo_id = 1 AND em_uso = 1").fetchone()
+        assert ext["status"] == "ok" and "COMPROVANTE PIX" in ext["texto"]
+    finally:
+        conn.close()
+
+
+def test_operacao_achar_senha_esgota_prazo(tmp_path_factory):
+    """Prazo curto com uma lista que não tem a senha: volta (None, tentativas > 0, esgotou=True), nunca trava."""
+    pikepdf = pytest.importorskip("pikepdf")
+    d = tmp_path_factory.mktemp("dicionario_prazo")
+    protegido = d / "protegido.pdf"
+    with pikepdf.open(io.BytesIO(pdf_texto(["x"]))) as p:
+        p.save(protegido, encryption=pikepdf.Encryption(owner="dono", user="uma-senha-bem-dificil-de-achar"))
+    lista = d / "lista.txt"
+    lista.write_text("\n".join(f"errada{i}" for i in range(2000)), encoding="utf-8")
+
+    senha, tentativas, esgotou = dicionario.atacar(str(protegido), "pdf", dicionario.palavras([lista]), 0.2, 2)
+    assert senha is None and tentativas > 0 and esgotou is True
+
+
+def test_dicionario_datas():
+    candidatos = set(dicionario.datas(2026, 2026))
+    assert "01012026" in candidatos  # ddmmaaaa
+    assert "010126" in candidatos  # ddmmaa
+    assert "20260101" in candidatos  # aaaammdd
+    assert "31022026" not in candidatos  # 31/02 não existe: pulado, não quebra o gerador
+    assert "29022026" not in candidatos  # 2026 não é bissexto
+
+
+def test_dicionario_numeros():
+    candidatos = list(dicionario.numeros(2, 3))
+    assert candidatos[0] == "00" and candidatos[-1] == "999"
+    assert len(candidatos) == 100 + 1000
+
+
+def test_operacao_forcar_senha(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Força bruta por número (PIN): acha a senha dentro do intervalo de dígitos pedido, registra no catálogo e
+    lê o texto, do mesmo jeito que o dicionário (reaproveita o mesmo motor e bookkeeping)."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("forca_bruta")
+    protegido = d / "protegido.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(protegido, encryption=pikepdf.Encryption(owner="dono", user="42"))
+    _anexo(banco, 1, 1, "documento", protegido, "fatura.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        t = tarefas.criar(
+            inst,
+            caso,
+            conn,
+            "forcar_senha",
+            {"datas": False, "numeros": True, "digitos_min": 1, "digitos_max": 2, "minutos": 1},
+            usuario="teste",
+            origem="cli",
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    r = fim["resultado"]
+    assert r["testados"] == 1 and r["abertos"] == 1 and r["sem_sucesso"] == 0 and r["expirados"] == 0
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+        from kinsight.midia.arquivos import chave_do_arquivo
+
+        chave = chave_do_arquivo(_sha(protegido), 1)
+        assert protecao.consultar(conn, chave)["estado"] == "aberto"
+        assert protecao.senhas_conhecidas(conn) == ["42"]
     finally:
         conn.close()
 

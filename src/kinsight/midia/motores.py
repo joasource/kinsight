@@ -240,10 +240,17 @@ def paginas_pdf(caminho: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def texto_pdf(caminho: str, idiomas: str, *, max_paginas_ocr: int = 20, threads_unica: bool = False) -> Leitura:
-    """Texto de cada página (pdftotext -layout); páginas sem texto (escaneadas) passam pelo OCR."""
+def texto_pdf(
+    caminho: str, idiomas: str, *, max_paginas_ocr: int = 20, threads_unica: bool = False, senha: str | None = None
+) -> Leitura:
+    """Texto de cada página (pdftotext -layout); páginas sem texto (escaneadas) passam pelo OCR. ``senha``: a senha
+    de usuário, quando o PDF é protegido e ela já é conhecida (midia.protecao) — sem ela, um PDF protegido levanta
+    ``RuntimeError`` com "Incorrect password" na mensagem (do poppler)."""
     t0 = time.monotonic()
-    bruto = _rodar([_programa("pdftotext", "poppler-utils"), "-layout", "-enc", "UTF-8", caminho, "-"], timeout=300)
+    upw = ["-upw", senha] if senha else []
+    bruto = _rodar(
+        [_programa("pdftotext", "poppler-utils"), "-layout", "-enc", "UTF-8", *upw, caminho, "-"], timeout=300
+    )
     paginas = bruto.split("\f")
     if paginas and not paginas[-1].strip():
         paginas.pop()
@@ -263,6 +270,7 @@ def texto_pdf(caminho: str, idiomas: str, *, max_paginas_ocr: int = 20, threads_
                     str(PDF_DPI),
                     "-gray",
                     "-png",
+                    *upw,
                     "-f",
                     str(i + 1),
                     "-l",
