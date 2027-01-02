@@ -169,6 +169,20 @@ def marcar_sem_sucesso(conn: sqlite3.Connection, chave: str, formato: str) -> No
     )
 
 
+_SQL_IDS_PROTEGIDOS = (
+    "SELECT DISTINCT anexo_id FROM extracoes WHERE em_uso = 1 AND status = 'protegido' AND tipo = 'documento'"
+)
+
+
+def anexos_protegidos(conn: sqlite3.Connection, anexo_id: int | None = None) -> list[dict]:
+    """Os anexos (PDF/Office, com a ``origem`` dos bytes resolvida): um só, se ``anexo_id`` for dado, senão
+    todos os do caso que a última extração marcou como protegidos (tenham ou não senha já aberta)."""
+    from kinsight.midia.registro import selecionar
+
+    ids = [anexo_id] if anexo_id is not None else [r[0] for r in conn.execute(_SQL_IDS_PROTEGIDOS)]
+    return selecionar(conn, tipos=["documento"], anexos=ids) if ids else []
+
+
 def situacao_protecao(conn: sqlite3.Connection) -> dict:
     """Quantos conteúdos do caso estão protegidos por senha, por estado (para a Central de processamento; a ação
     de informar senha sempre tenta no caso todo, sem filtro por fonte)."""

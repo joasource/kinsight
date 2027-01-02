@@ -101,3 +101,23 @@ class ResultadoSenhas(Resposta):
     testados: int
     abertos: int
     sem_sucesso: int
+
+
+class PreviaDicionario(Resposta):
+    """Quantos arquivos protegidos a operação ``achar_senha`` tentaria, e se há lista(s) de palavras configurada(s)
+    (config.yaml: ``dicionarios``)."""
+
+    protegidos: int
+    listas_disponiveis: list[str]  # nomes de arquivo de fato encontrados na pasta configurada
+    pasta_configurada: bool
+
+
+class ResultadoDicionario(Resposta):
+    """Por conteúdo distinto: quantos foram tentados, quantos o dicionário abriu agora, quantos tiveram a lista
+    inteira tentada sem sucesso e quantos esgotaram o prazo por arquivo antes de terminar a lista."""
+
+    testados: int
+    abertos: int
+    sem_sucesso: int
+    expirados: int
+    tentativas: int  # total de senhas testadas, somando todos os arquivos

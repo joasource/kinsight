@@ -1,21 +1,19 @@
-"""Senha manual para arquivo protegido (PDF, Office): um item, ou em massa em todo o caso."""
+"""Senha para arquivo protegido (PDF, Office): informar manualmente (um item, ou em massa), ou tentar por
+dicionário (sem hashcat/GPU por ora: ver midia/dicionario.py)."""
 
 from __future__ import annotations
 
+import os
 import sqlite3
 
 from pydantic import BaseModel, Field
 
-from kinsight.api.respostas.operacoes.midia import PreviaSenhas, ResultadoSenhas
+from kinsight.api.respostas.operacoes.midia import PreviaDicionario, PreviaSenhas, ResultadoDicionario, ResultadoSenhas
 from kinsight.casos import ConfigCaso
+from kinsight.config import get_config
 from kinsight.midia import protecao
 from kinsight.midia.arquivos import chave_do_arquivo
-from kinsight.midia.registro import selecionar
 from kinsight.tarefas.base import Contexto, Operacao, registrar
-
-_SQL_IDS_PROTEGIDOS = (
-    "SELECT DISTINCT anexo_id FROM extracoes WHERE em_uso = 1 AND status = 'protegido' AND tipo = 'documento'"
-)
 
 
 class ParamsAplicarSenha(BaseModel):
@@ -58,12 +56,8 @@ class AplicarSenha(Operacao):
         if conn.execute("SELECT 1 FROM anexos WHERE id = ?", (p.anexo_id,)).fetchone() is None:
             raise ValueError(f"Item #{p.anexo_id} não existe.")
 
-    def _alvos(self, p: ParamsAplicarSenha, conn: sqlite3.Connection) -> list[dict]:
-        ids = [p.anexo_id] if p.anexo_id is not None else [r[0] for r in conn.execute(_SQL_IDS_PROTEGIDOS)]
-        return selecionar(conn, tipos=["documento"], anexos=ids) if ids else []
-
     def prever(self, p: ParamsAplicarSenha, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
-        alvos = self._alvos(p, conn)
+        alvos = protecao.anexos_protegidos(conn, p.anexo_id)
         chaves = {chave_do_arquivo(a["sha256"], a["id"]) for a in alvos}
         return {"protegidos": len(chaves)}
 
@@ -73,7 +67,7 @@ class AplicarSenha(Operacao):
             protecao.registrar_senha(conn, senha, "manual", ctx.usuario)
         conn.commit()
 
-        alvos = self._alvos(p, conn)
+        alvos = protecao.anexos_protegidos(conn, p.anexo_id)
         if not alvos:
             return {"testados": 0, "abertos": 0, "sem_sucesso": 0}
 
@@ -96,3 +90,134 @@ class AplicarSenha(Operacao):
         novas = abertas_depois - abertas_antes
         ctx.log(f"{len(novas)} de {len(chaves)} arquivo(s) protegido(s) aberto(s) agora.")
         return {"testados": len(chaves), "abertos": len(novas), "sem_sucesso": len(chaves) - len(abertas_depois)}
+
+
+class ParamsAcharSenha(BaseModel):
+    anexo_id: int | None = Field(
+        default=None,
+        title="Só este item",
+        description="Vazio: tenta em todos os arquivos protegidos do caso que ainda não têm senha conhecida.",
+    )
+    listas: list[str] | None = Field(
+        default=None,
+        title="Listas de palavras",
+        description="Nomes de arquivo dentro da pasta configurada (config.yaml: dicionarios). Vazio usa as padrão.",
+    )
+    minutos: int = Field(
+        default=10,
+        ge=1,
+        le=1440,
+        title="Prazo por arquivo (minutos)",
+        description="Tempo máximo tentando cada arquivo; a tarefa pode ser cancelada a qualquer momento.",
+    )
+
+
+@registrar
+class AcharSenha(Operacao):
+    nome = "achar_senha"
+    titulo = "Tentar por dicionário"
+    descricao = (
+        "Tenta abrir os arquivos protegidos por senha (um item, ou todos os do caso que ainda não têm senha "
+        "conhecida) com as palavras das listas configuradas, uma por uma, até um prazo por arquivo. Sem "
+        "hashcat/GPU: cada tentativa abre o arquivo de verdade, então é mais lento, mas nunca deixa de achar "
+        "uma senha que está na lista. A que abrir entra no catálogo do caso, como na senha manual."
+    )
+    Params = ParamsAcharSenha
+    Previa = PreviaDicionario
+    Resultado = ResultadoDicionario
+    tem_previa = True
+    exclusiva = True  # grava extracoes/protecoes junto com o processamento normal de mídia; usa todos os núcleos
+
+    def rotulo(self, p: ParamsAcharSenha) -> str:
+        return f"{self.titulo} · item #{p.anexo_id}" if p.anexo_id else self.titulo
+
+    def validar(self, p: ParamsAcharSenha, conn: sqlite3.Connection) -> None:
+        if p.anexo_id is None:
+            return
+        if conn.execute("SELECT 1 FROM anexos WHERE id = ?", (p.anexo_id,)).fetchone() is None:
+            raise ValueError(f"Item #{p.anexo_id} não existe.")
+
+    def _listas(self, p: ParamsAcharSenha, cfg) -> list:
+        if not cfg.pasta:
+            return []
+        nomes = p.listas or cfg.padrao
+        return [pasta for n in nomes if (pasta := cfg.pasta / n).is_file()]
+
+    def prever(self, p: ParamsAcharSenha, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
+        cfg = get_config().dicionarios
+        alvos = protecao.anexos_protegidos(conn, p.anexo_id)
+        chaves = {chave_do_arquivo(a["sha256"], a["id"]) for a in alvos}
+        pendentes = sum(1 for c in chaves if not ((r := protecao.consultar(conn, c)) and r["estado"] == "aberto"))
+        return {
+            "protegidos": pendentes,
+            "listas_disponiveis": [p.name for p in self._listas(p, cfg)],
+            "pasta_configurada": bool(cfg.pasta),
+        }
+
+    def executar(self, ctx: Contexto, p: ParamsAcharSenha) -> dict:
+        from kinsight.midia import dicionario
+
+        conn = ctx.conn
+        cfg = ctx.cfg.dicionarios
+        if not cfg.pasta:
+            raise ValueError("Pasta de dicionários não configurada (config.yaml: dicionarios.pasta).")
+        listas = self._listas(p, cfg)
+        if not listas:
+            raise ValueError(f"Nenhuma das listas indicadas existe em {cfg.pasta}.")
+
+        alvos = protecao.anexos_protegidos(conn, p.anexo_id)
+        if not alvos:
+            return {"testados": 0, "abertos": 0, "sem_sucesso": 0, "expirados": 0, "tentativas": 0}
+
+        processos = cfg.processos or max(1, (os.cpu_count() or 2) - 1)
+        prazo_s = p.minutos * 60
+        chaves = {chave_do_arquivo(a["sha256"], a["id"]): a for a in alvos}
+        abertas_antes = {c for c in chaves if (r := protecao.consultar(conn, c)) and r["estado"] == "aberto"}
+        pendentes = {c: a for c, a in chaves.items() if c not in abertas_antes}
+
+        sem_sucesso = expirados = tentativas_total = 0
+        ctx.etapa("Tentando por dicionário", len(pendentes))
+        for i, (chave, a) in enumerate(pendentes.items(), 1):
+            ctx.verificar_cancelamento()
+            ctx.progresso(i - 1, len(pendentes), f"item #{a['audio_id']} ({i} de {len(pendentes)})")
+            registro = protecao.consultar(conn, chave)
+            formato = registro["formato"] if registro else "pdf"
+            origem = a["origem"]
+            if not origem or not origem.disponivel():
+                continue
+            with origem.caminho_real(legivel=True) as caminho:
+                senha, tentativas, esgotou = dicionario.atacar(
+                    str(caminho), formato, listas, prazo_s, processos, ctx.verificar_cancelamento
+                )
+            tentativas_total += tentativas
+            if senha:
+                protecao.registrar_senha(conn, senha, "dicionario", ctx.usuario)
+                conn.commit()
+            elif esgotou:
+                expirados += 1
+            else:
+                sem_sucesso += 1
+        ctx.progresso(len(pendentes), len(pendentes))
+
+        from kinsight.midia.textos import extrair_textos
+
+        ctx.etapa("Lendo o texto do que abriu", len(alvos))
+        extrair_textos(
+            conn,
+            alvos,
+            refazer=True,
+            usuario=ctx.usuario,
+            cancelado=ctx.verificar_cancelamento,
+            progresso=lambda f, t: ctx.progresso(f, t, f"{f} de {t}"),
+        )
+
+        abertas_depois = {c for c in chaves if (r := protecao.consultar(conn, c)) and r["estado"] == "aberto"}
+        abertos = len(abertas_depois - abertas_antes)
+        ctx.log(f"{abertos} de {len(pendentes)} arquivo(s) protegido(s) aberto(s) por dicionário.")
+        return {
+            "testados": len(chaves),
+            "abertos": abertos,
+            "sem_sucesso": sem_sucesso,
+            "expirados": expirados,
+            "tentativas": tentativas_total,
+        }

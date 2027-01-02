@@ -16898,6 +16898,7 @@ export interface components {
         };
         /** MapaPrevias */
         MapaPrevias: {
+            achar_senha: components["schemas"]["PreviaDicionario"];
             adotar_transcricao: components["schemas"]["PreviaAdocao"];
             agrupar_rostos: components["schemas"]["PreviaAgruparRostos"];
             agrupar_vozes: components["schemas"]["PreviaVozes"];
@@ -16940,6 +16941,7 @@ export interface components {
         };
         /** MapaResultados */
         MapaResultados: {
+            achar_senha: components["schemas"]["ResultadoDicionario"];
             adotar_transcricao: components["schemas"]["ResultadoAdocao"];
             agrupar_rostos: components["schemas"]["ResultadoAgrupamentoRostos"];
             agrupar_vozes: components["schemas"]["ResultadoVozes"];
@@ -20600,6 +20602,19 @@ export interface components {
             /** Livre */
             livre: number;
         };
+        /**
+         * PreviaDicionario
+         * @description Quantos arquivos protegidos a operação ``achar_senha`` tentaria, e se há lista(s) de palavras configurada(s)
+         *     (config.yaml: ``dicionarios``).
+         */
+        PreviaDicionario: {
+            /** Listas Disponiveis */
+            listas_disponiveis: string[];
+            /** Pasta Configurada */
+            pasta_configurada: boolean;
+            /** Protegidos */
+            protegidos: number;
+        };
         /** PreviaEmailsUfdr */
         PreviaEmailsUfdr: {
             /** Ja Importados */
@@ -22230,6 +22245,23 @@ export interface components {
         ResultadoDadosGoogle: {
             /** Fontes */
             fontes: components["schemas"]["FonteDadosGoogle"][];
+        };
+        /**
+         * ResultadoDicionario
+         * @description Por conteúdo distinto: quantos foram tentados, quantos o dicionário abriu agora, quantos tiveram a lista
+         *     inteira tentada sem sucesso e quantos esgotaram o prazo por arquivo antes de terminar a lista.
+         */
+        ResultadoDicionario: {
+            /** Abertos */
+            abertos: number;
+            /** Expirados */
+            expirados: number;
+            /** Sem Sucesso */
+            sem_sucesso: number;
+            /** Tentativas */
+            tentativas: number;
+            /** Testados */
+            testados: number;
         };
         /** ResultadoEmailsUfdr */
         ResultadoEmailsUfdr: {
@@ -36395,7 +36427,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaSenhas"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
+                    "application/json": components["schemas"]["PreviaDicionario"] | components["schemas"]["PreviaAdocao"] | components["schemas"]["PreviaAgruparRostos"] | components["schemas"]["PreviaVozes"] | components["schemas"]["EstimativaAnalise"] | components["schemas"]["PreviaSenhas"] | components["schemas"]["PreviaCalcularHashes"] | components["schemas"]["PreviaAnexosEmail"] | components["schemas"]["PreviaMembrosBanco"] | components["schemas"]["PreviaRespostasUfdr"] | components["schemas"]["PreviaRostos"] | components["schemas"]["PreviaPacoteCaso"] | components["schemas"]["PreviaContasBrutas"] | components["schemas"]["PreviaMarkdown"] | components["schemas"]["SituacaoIdentificadores"] | components["schemas"]["PreviaMidia"] | components["schemas"]["PreviaIdentificacao"] | components["schemas"]["PreviaApple"] | components["schemas"]["PreviaArquivosAparelho"] | components["schemas"]["PreviaEmailsUfdr"] | components["schemas"]["PreviaFotos"] | components["schemas"]["PreviaGoogle"] | components["schemas"]["PreviaGrupo"] | components["schemas"]["PreviaImportarResultados"] | components["schemas"]["PreviaTranscricoes"] | components["schemas"]["PreviaUfdr"] | components["schemas"]["EtapaBusca"] | components["schemas"]["PreviaIndiceCruzamento"] | components["schemas"]["PreviaLeitor"] | components["schemas"]["PreviaFormatos"] | components["schemas"]["PreviaFios"] | components["schemas"]["PreviaMover"] | components["schemas"]["PreviaPortatil"] | components["schemas"]["PreviaMiniaturas"] | components["schemas"]["PreviaReapontar"] | components["schemas"]["PreviaRedeIA"] | components["schemas"]["PreviaRelatorio"] | components["schemas"]["PreviaSintese"] | components["schemas"]["PreviaTranscricao"];
                 };
             };
             /** @description Validation Error */

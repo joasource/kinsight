@@ -36247,6 +36247,9 @@
       },
       "MapaPrevias": {
         "properties": {
+          "achar_senha": {
+            "$ref": "#/components/schemas/PreviaDicionario"
+          },
           "adotar_transcricao": {
             "$ref": "#/components/schemas/PreviaAdocao"
           },
@@ -36366,6 +36369,7 @@
           }
         },
         "required": [
+          "achar_senha",
           "adotar_transcricao",
           "agrupar_rostos",
           "agrupar_vozes",
@@ -36411,6 +36415,9 @@
       },
       "MapaResultados": {
         "properties": {
+          "achar_senha": {
+            "$ref": "#/components/schemas/ResultadoDicionario"
+          },
           "adotar_transcricao": {
             "$ref": "#/components/schemas/ResultadoAdocao"
           },
@@ -36578,6 +36585,7 @@
           }
         },
         "required": [
+          "achar_senha",
           "adotar_transcricao",
           "agrupar_rostos",
           "agrupar_vozes",
@@ -48735,6 +48743,33 @@
         "title": "PreviaContasBrutas",
         "type": "object"
       },
+      "PreviaDicionario": {
+        "description": "Quantos arquivos protegidos a operação ``achar_senha`` tentaria, e se há lista(s) de palavras configurada(s)\n(config.yaml: ``dicionarios``).",
+        "properties": {
+          "listas_disponiveis": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Listas Disponiveis",
+            "type": "array"
+          },
+          "pasta_configurada": {
+            "title": "Pasta Configurada",
+            "type": "boolean"
+          },
+          "protegidos": {
+            "title": "Protegidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "protegidos",
+          "listas_disponiveis",
+          "pasta_configurada"
+        ],
+        "title": "PreviaDicionario",
+        "type": "object"
+      },
       "PreviaEmailsUfdr": {
         "properties": {
           "ja_importados": {
@@ -53899,6 +53934,40 @@
           "fontes"
         ],
         "title": "ResultadoDadosGoogle",
+        "type": "object"
+      },
+      "ResultadoDicionario": {
+        "description": "Por conteúdo distinto: quantos foram tentados, quantos o dicionário abriu agora, quantos tiveram a lista\ninteira tentada sem sucesso e quantos esgotaram o prazo por arquivo antes de terminar a lista.",
+        "properties": {
+          "abertos": {
+            "title": "Abertos",
+            "type": "integer"
+          },
+          "expirados": {
+            "title": "Expirados",
+            "type": "integer"
+          },
+          "sem_sucesso": {
+            "title": "Sem Sucesso",
+            "type": "integer"
+          },
+          "tentativas": {
+            "title": "Tentativas",
+            "type": "integer"
+          },
+          "testados": {
+            "title": "Testados",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "testados",
+          "abertos",
+          "sem_sucesso",
+          "expirados",
+          "tentativas"
+        ],
+        "title": "ResultadoDicionario",
         "type": "object"
       },
       "ResultadoEmailsUfdr": {
@@ -98538,6 +98607,9 @@
               "application/json": {
                 "schema": {
                   "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PreviaDicionario"
+                    },
                     {
                       "$ref": "#/components/schemas/PreviaAdocao"
                     },

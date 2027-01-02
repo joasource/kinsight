@@ -55,6 +55,7 @@ import { type EtapaLinha, LinhasFonte, numeros, ResumoFontes } from "./processam
 import { type ColunaMatriz, MatrizFontes } from "./processamento/Matriz";
 import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
+import { TentarDicionario } from "./processamento/Dicionario";
 import { InformarSenhas } from "./processamento/Senhas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
@@ -99,6 +100,7 @@ export default function Processamento() {
   const [miniaturas, setMiniaturas] = useState<{ fontes: number[] } | null>(null);
   const [hashes, setHashes] = useState<{ fontes: number[] } | null>(null);
   const [senhas, setSenhas] = useState(false);
+  const [dicionario, setDicionario] = useState(false);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -793,9 +795,14 @@ export default function Processamento() {
                   acoes={
                     podeEditar &&
                     (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0) && (
-                      <button className="btn" onClick={() => setSenhas(true)}>
-                        <KeyRound className="size-3.5" /> Informar senha
-                      </button>
+                      <>
+                        <button className="btn" onClick={() => setSenhas(true)}>
+                          <KeyRound className="size-3.5" /> Informar senha
+                        </button>
+                        <button className="btn" onClick={() => setDicionario(true)}>
+                          <ListChecks className="size-3.5" /> Tentar por dicionário
+                        </button>
+                      </>
                     )
                   }
                 >
@@ -864,6 +871,7 @@ export default function Processamento() {
       {requisitos && <JanelaRequisitos onClose={() => setRequisitos(false)} />}
       {miniaturas && <PrepararMiniaturas fontes={miniaturas.fontes} onClose={() => setMiniaturas(null)} />}
       {senhas && <InformarSenhas onClose={() => setSenhas(false)} />}
+      {dicionario && <TentarDicionario onClose={() => setDicionario(false)} />}
       {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );
