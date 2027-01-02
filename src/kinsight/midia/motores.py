@@ -247,7 +247,9 @@ def texto_pdf(
     de usuário, quando o PDF é protegido e ela já é conhecida (midia.protecao) — sem ela, um PDF protegido levanta
     ``RuntimeError`` com "Incorrect password" na mensagem (do poppler)."""
     t0 = time.monotonic()
-    upw = ["-upw", senha] if senha else []
+    # A senha achada pode ser a de dono (muito boleto usa o CPF como uma e outra coisa como a outra): o poppler só a
+    # aceita em -opw. Vai nas duas; ele tenta a de dono e depois a de usuário.
+    upw = ["-opw", senha, "-upw", senha] if senha else []
     bruto = _rodar(
         [_programa("pdftotext", "poppler-utils"), "-layout", "-enc", "UTF-8", *upw, caminho, "-"], timeout=300
     )

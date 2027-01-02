@@ -910,3 +910,13 @@ def test_senha_achada_e_reaproveitada_sem_novo_ataque(cfg, inst, caso, banco, ar
     r = tarefas.executar(cfg, t["id"])["resultado"]
     assert r["abertos"] == 2 and r["sem_sucesso"] == 0
     assert r["tentativas"] <= 100  # um ataque só; o segundo abriu pelo catálogo
+
+
+def test_texto_de_pdf_aberto_pela_senha_de_dono(arquivos, tmp_path_factory):
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    pdf = tmp_path_factory.mktemp("dono") / "dono.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(pdf, encryption=pikepdf.Encryption(owner="1234", user="outra", R=4))
+    assert "COMPROVANTE" in motores.texto_pdf(str(pdf), "por", senha="1234").texto
+    assert "COMPROVANTE" in motores.texto_pdf(str(pdf), "por", senha="outra").texto
