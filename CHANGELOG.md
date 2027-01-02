@@ -458,6 +458,7 @@ Seções de cada versão: **Novidades**, **Mudanças**, **Correções** e **Banc
 
 ### Correções
 
+- **Leitor exportado: a transcrição manual sai identificada no Word e no PDF.** “Copiar para o Word”, o texto copiado e “Salvar em PDF” passam a escrever **Transcrição manual** no áudio cuja transcrição é do analista (e o mesmo na fala de vídeo transcrita à mão), em vez de só “Transcrição”, como a tela já fazia.
 - **Indexar busca semântica não para mais em texto grande demais.** Um texto com sequências enormes sem espaço (código, endereços, tabelas) fazia o Ollama recusar o lote com "HTTP 413" e a indexação inteira falhava. Esses textos agora são divididos em trechos menores; basta rodar a indexação de novo, que continua de onde parou.
 - **Rede de vínculos: mesma resposta a cada montagem.** A ordem dos nós, o nome escolhido quando havia empate e a coesão das comunidades podiam mudar sem nada ter mudado no caso. Por causa disso, o nome de alguns nós pode aparecer diferente uma vez em redes filtradas por período. Também foi corrigido um caso raro em que uma gravação feita ao mesmo tempo que uma consulta pelo MCP deixava a rede desatualizada na memória.
 - **Exportar o conteúdo bruto de contas** recusa agora duas contas que dariam o mesmo nome de arquivo, em vez de gravar uma por cima da outra.

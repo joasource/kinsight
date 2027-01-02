@@ -129,3 +129,17 @@ test("Leitor: Filtros ▾ guarda relevância, marcador e Análise da IA; o filtr
   await filtros(page);
   await expect(painel).toBeVisible();
 });
+
+test("Leitor: Word, texto copiado e PDF dizem quando a transcrição é do analista", async ({ page }) => {
+  await page.goto("/leitor?caso=caso-e2e");
+  await assentar(page);
+  const r = await page.evaluate(() => {
+    const ver = (window as unknown as { eval: (s: string) => unknown }).eval;
+    const it = '{ id: 1, tipo: "audio", transcricao: "fala de teste", transcricao_manual: 1, conf: null }';
+    const auto = '{ id: 2, tipo: "audio", transcricao: "fala de teste", conf: 0.8 }';
+    return [ver(`rotuloTransc(${it})`), ver(`rotuloTransc(${auto})`), ver(`textoPlano(${it})`)] as string[];
+  });
+  expect(r[0]).toBe("Transcrição manual");
+  expect(r[1]).toBe("Transcrição (confiança 80%)");
+  expect(r[2]).toContain("(transcrição manual) fala de teste");
+});

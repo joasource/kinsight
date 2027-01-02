@@ -134,10 +134,10 @@ async function bolhaPdf(it, c, primeira, falhas) {
     }
     if (!ehAudio || anexos.length) h += pdfHashes(a);
     for (const e of (a.extr || []).filter((x) => VEXTR(x.tipo)))
-      h += `<div class="extr"><span class="rot">${esc(e.rotulo)}${e.tipo === "descricao" ? " (IA, não vale como citação)" : ""}:</span> ${pdfMarcar(e.texto, tr)}${e.total ? ` <span class="rot">[texto cortado: o completo tem ${e.total.toLocaleString("pt-BR")} caracteres]</span>` : ""}</div>`;
+      h += `<div class="extr"><span class="rot">${esc(rotuloExtr(e))}${e.tipo === "descricao" ? " (IA, não vale como citação)" : ""}:</span> ${pdfMarcar(e.texto, tr)}${e.total ? ` <span class="rot">[texto cortado: o completo tem ${e.total.toLocaleString("pt-BR")} caracteres]</span>` : ""}</div>`;
   }
   if (it.tipo === "audio" && V("extr_audio") && it.transcricao)
-    h += `<div class="extr"><span class="rot">Transcrição${it.conf != null ? ` (confiança ${Math.round(it.conf * 100)}%)` : ""}:</span> ${pdfMarcar(it.transcricao, tr)}</div>`;
+    h += `<div class="extr"><span class="rot">${rotuloTransc(it)}:</span> ${pdfMarcar(it.transcricao, tr)}</div>`;
   if (it.tipo !== "audio" && it.texto) h += `<div class="txt">${pdfMarcar(it.texto, tr)}</div>`;
   let ticks = "";
   if (out) ticks = it.status === "Read" ? ` <span class="lida">✓✓</span>` : it.status === "Delivered" ? " ✓✓" : it.status === "Sent" ? " ✓" : "";
@@ -212,7 +212,7 @@ async function montarPdf(c) {
     .join("");
   const aviso = [
     RECORTE ? `Exportação parcial${RECORTE.modelo ? " · " + RECORTE.modelo : ""}: ${(RECORTE.descricao || []).join(" · ")}` : "",
-    "Transcrições de áudio, OCR e análises de IA são geradas por processamento automático, sem revisão humana e podem conter erros.",
+    "Transcrições automáticas de áudio, OCR e análises de IA são geradas por processamento automático, sem revisão humana e podem conter erros.",
     falhas.n ? `${falhas.n} imagem(ns) não puderam ser incluídas (arquivo não disponível aqui).` : "",
   ].filter(Boolean);
   const rodape = `${INFO.caso} · ${c.nome}`.replace(/["\\\n]/g, " ").slice(0, 90);

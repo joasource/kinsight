@@ -12,6 +12,9 @@ const podeTranscrever = () => (VIVO ? podeEditar() : !!P?.pacote_id);
 const temTranscLocais = () => Object.keys(TRANSC_LOCAIS).length > 0;
 // Rótulo: o do analista (do pacote ou escrito aqui) é "manual"; o resto, da máquina.
 const ehTranscManual = (it) => !!it.transcricao_manual;
+// O que sai do leitor (Word, texto copiado, PDF) tem de dizer quando o texto é do analista, como o balão na tela.
+const rotuloTransc = (it) => (ehTranscManual(it) ? "Transcrição manual" : `Transcrição${it.conf != null ? ` (confiança ${Math.round(it.conf * 100)}%)` : ""}`);
+const rotuloExtr = (e) => (e.manual && e.tipo === "fala" ? `${e.rotulo} (transcrição manual)` : e.rotulo);
 // O pacote levou a camada do analista? Sem ela, o texto escrito aqui continua valendo (é do próprio navegador).
 const podeVerAutomatica = () => TEM("transcricao_auto") || TEM("transcricao");
 

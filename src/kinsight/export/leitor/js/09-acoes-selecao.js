@@ -338,14 +338,11 @@ async function bolhaWord(it, c, primeira, falhas) {
     for (const e of (a.extr || []).filter((x) => VEXTR(x.tipo)))
       h += p(
         `font-size:8.5pt;font-style:italic;color:#3b4a54`,
-        `<span style="${peq};font-style:normal">${esc(e.rotulo)}${e.tipo === "descricao" ? " (IA, não vale como citação)" : ""}:</span> ${marcarWord(e.texto, tr)}`,
+        `<span style="${peq};font-style:normal">${esc(rotuloExtr(e))}${e.tipo === "descricao" ? " (IA, não vale como citação)" : ""}:</span> ${marcarWord(e.texto, tr)}`,
       );
   }
   if (it.tipo === "audio" && V("extr_audio") && it.transcricao)
-    h += p(
-      `font-size:9.5pt;font-style:italic`,
-      `<span style="${peq};font-style:normal">Transcrição${it.conf != null ? ` (confiança ${Math.round(it.conf * 100)}%)` : ""}:</span> ${marcarWord(it.transcricao, tr)}`,
-    );
+    h += p(`font-size:9.5pt;font-style:italic`, `<span style="${peq};font-style:normal">${rotuloTransc(it)}:</span> ${marcarWord(it.transcricao, tr)}`);
   if (it.tipo !== "audio" && it.texto) h += p(`font-size:10.5pt;color:${W.texto}`, marcarWord(it.texto, tr));
   let ticks = "";
   if (out) ticks = it.status === "Read" ? ` <span style="color:${W.lido}">✓✓</span>` : it.status === "Delivered" ? " ✓✓" : it.status === "Sent" ? " ✓" : "";
@@ -472,8 +469,8 @@ function textoPlano(it) {
   if (it.encaminhada) partes.push("(encaminhada)");
   if (it.tipo === "audio") partes.push(`[Áudio${it.duracao ? " " + dur(it.duracao) : ""}]`);
   for (const a of it.anexos || []) if (!(it.tipo === "audio" || a.tipo === "audio")) partes.push(`[${a.nome || it.tipo}]`);
-  if (V("extr_audio") && it.tipo === "audio" && it.transcricao) partes.push(`(transcrição) ${it.transcricao}`);
-  for (const a of it.anexos || []) for (const e of (a.extr || []).filter((x) => VEXTR(x.tipo))) partes.push(`(${e.rotulo}) ${e.texto}`);
+  if (V("extr_audio") && it.tipo === "audio" && it.transcricao) partes.push(`(${ehTranscManual(it) ? "transcrição manual" : "transcrição"}) ${it.transcricao}`);
+  for (const a of it.anexos || []) for (const e of (a.extr || []).filter((x) => VEXTR(x.tipo))) partes.push(`(${rotuloExtr(e)}) ${e.texto}`);
   if (it.tipo !== "audio" && it.texto) partes.push(it.texto);
   const hs = new Set();
   for (const o of [it, ...(it.anexos || [])]) {
