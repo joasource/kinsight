@@ -86,8 +86,6 @@ def migrar_caso(conn: sqlite3.Connection, versao: int) -> None:
         _sha256_maiusculo(conn)
     # v43→v44: tabela emails (schema.sql), índice do leitor de e-mails; preenchida em init_db.
     # v44→v45: tabela emails_corpo (schema.sql), HTML do e-mail do UFDR; preenchida ao ler os e-mails do UFDR.
-    # v51→v52: tabelas senhas e protecoes (schema.sql), arquivo protegido por senha (PDF, Office) e catálogo de
-    # senhas do caso (kinsight.midia.protecao); nascem vazias, preenchidas ao processar.
     # v47→v48: tabela cruz_chaves (schema.sql), índice de chaves para o cruzamento entre casos; nasce vazia.
     # v46→v47: tabela atividade_aparelho (schema.sql), logs de uso do aparelho no UFDR (ligar/desligar, app, rede);
     # preenchida pela importação do UFDR e por importar_atividade_aparelho.
@@ -120,6 +118,8 @@ def migrar_caso(conn: sqlite3.Connection, versao: int) -> None:
     # v49→v50: índices ix_audios_contagens, ix_audios_com_midia, ix_audios_compartilhado e ix_anexos_presenca
     # (schema.sql), os contadores do /api/meta lidos só pelos índices.
     # v50→v51: tabela rede_revisao e gatilhos selo_* (schema.sql), o selo que diz se a rede guardada ainda vale.
+    # v51→v52: tabelas senhas e protecoes (schema.sql), arquivo protegido por senha (PDF, Office, zip) e catálogo
+    # de senhas do caso (kinsight.midia.protecao); nascem vazias, preenchidas ao processar.
     # v2→v3 … v33→v34 só acrescentam tabelas e índices (schema.sql com IF NOT EXISTS) e colunas (v7, v11, v12,
     # v15, v17, v20, v21, v28, v30, v33): podem rodar com outra tarefa gravando no caso, sem o VACUUM, que exigiria
     # acesso exclusivo ao banco.

@@ -230,7 +230,7 @@ function Proveniencia({ e }: { e: Extracao }) {
   const partes = [
     motor(e.versao),
     e.confianca != null && !ehAnalista(e) ? `confiança ${pct(e.confianca)}` : null,
-    STATUS_EXTRACAO[e.status] ?? e.status,
+    e.status === "protegido" && d.aberto ? "senha já conhecida (sem leitor de texto para este formato)" : (STATUS_EXTRACAO[e.status] ?? e.status),
     d.paginas ? `${d.paginas} página(s)` : null,
     d.paginas_ocr?.length ? `OCR nas páginas ${d.paginas_ocr.join(", ")}` : null,
     d.paginas_sem_ocr?.length ? `páginas sem OCR (limite): ${d.paginas_sem_ocr.join(", ")}` : null,
@@ -350,7 +350,7 @@ function Tipo({ anexoId, audioId, tipo, versoes }: { anexoId: number; audioId: n
         <div className="text-[0.6875rem] text-muted">Tipo de imagem (sugestão da IA): {tiposImagem.map((t) => TIPO_IMAGEM[t] ?? t).join(" · ")}</div>
       )}
       <Proveniencia e={atual} />
-      {podeEditar && atual.status === "protegido" && <InformarSenhaItem anexoId={anexoId} />}
+      {podeEditar && atual.status === "protegido" && !atual.dados?.aberto && <InformarSenhaItem anexoId={anexoId} />}
       {(() => {
         const comQuadros = versoes.find((v) => v.dados?.video && v.dados.quadros?.length);
         return comQuadros ? (

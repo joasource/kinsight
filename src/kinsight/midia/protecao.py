@@ -19,6 +19,11 @@ from kinsight.db import now_iso
 
 FORMATOS = ("pdf", "office", "zip")
 
+# Acima disto, não descomprime para conferir a senha de um zip: um tamanho declarado tão grande ou é zip bomb
+# (arquivo forjado, poucos KB comprimidos "inflando" para muito mais) ou um anexo legítimo grande demais para
+# valer o risco de memória só para confirmar uma senha — nos dois casos, trata como "não confirmado".
+_ZIP_TAMANHO_MAX_VERIFICAR = 10 * 1024**3
+
 
 class FaltaBiblioteca(RuntimeError):
     """pikepdf, msoffcrypto-tool ou pyzipper ausente: não dá para dizer se o arquivo está protegido."""
@@ -96,8 +101,10 @@ def _zip_protegido(caminho: str | Path) -> bool:
 
 
 def abrir(caminho: str | Path, senha: str, formato: str | None = None) -> bool:
-    """Confere de verdade se ``senha`` abre o arquivo (nunca só pela saída de uma ferramenta de quebra)."""
-    formato = formato or _formato(_cabeca(caminho))
+    """Confere de verdade se ``senha`` abre o arquivo (nunca só pela saída de uma ferramenta de quebra). Sem
+    ``formato``, usa ``detectar`` (não só o cabeçalho cru): um zip comum e um Office moderno sem senha têm o
+    mesmo ``PK``, então só o cabeçalho não bastaria para escolher certo entre "office" e "zip"."""
+    formato = formato or detectar(caminho)
     if formato == "pdf":
         import pikepdf
 
@@ -126,7 +133,7 @@ def abrir(caminho: str | Path, senha: str, formato: str | None = None) -> bool:
             with pyzipper.AESZipFile(caminho) as z:
                 z.setpassword(senha.encode("utf-8"))
                 membro = next((i for i in z.infolist() if i.flag_bits & 0x1), None)
-                if membro is None:
+                if membro is None or membro.file_size > _ZIP_TAMANHO_MAX_VERIFICAR:
                     return False
                 z.read(membro)
             return True
@@ -214,6 +221,14 @@ def anexos_protegidos(conn: sqlite3.Connection, anexo_id: int | None = None) -> 
 
     ids = [anexo_id] if anexo_id is not None else [r[0] for r in conn.execute(_SQL_IDS_PROTEGIDOS)]
     return selecionar(conn, tipos=["documento"], anexos=ids) if ids else []
+
+
+def contar_pendentes(conn: sqlite3.Connection, chaves: set[str]) -> int:
+    """Quantas destas chaves ainda não têm senha conhecida que abriu de verdade — "protegidos" nas prévias de
+    ``aplicar_senha``, ``achar_senha`` e ``forcar_senha`` (as três contam do mesmo jeito: um Office/zip cuja senha
+    do catálogo já abriu, mas que por não ter leitor de texto continua com ``extracoes.status='protegido'``, não
+    entra aqui de novo)."""
+    return sum(1 for c in chaves if not ((r := consultar(conn, c)) and r["estado"] == "aberto"))
 
 
 def situacao_protecao(conn: sqlite3.Connection) -> dict:

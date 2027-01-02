@@ -45,17 +45,13 @@ def _ler_texto(
         base = {"arquivo_sha256": sha, "parametros": {"idiomas": idiomas}}
         if sonda.tipo == "pdf":
             senha_usada = None
-            try:
-                lido = motores.texto_pdf(caminho, idiomas, max_paginas_ocr=max_paginas_ocr, threads_unica=paralelo)
-            except RuntimeError as e:
-                if "Incorrect password" not in str(e):
-                    raise
+            if protecao.detectar(caminho) == "pdf":  # pikepdf, nunca a mensagem (em inglês) do poppler
                 senha_usada = protecao.tentar_lista(caminho, "pdf", senhas_conhecidas)
                 if senha_usada is None:  # protegido e nenhuma senha do catálogo abriu: não há texto a extrair
                     return Registro(tipo_ext, versao, "protegido", dados={"formato": "pdf"} | sonda.publico(), **base)
-                lido = motores.texto_pdf(
-                    caminho, idiomas, max_paginas_ocr=max_paginas_ocr, threads_unica=paralelo, senha=senha_usada
-                )
+            lido = motores.texto_pdf(
+                caminho, idiomas, max_paginas_ocr=max_paginas_ocr, threads_unica=paralelo, senha=senha_usada
+            )
             base["parametros"] |= {
                 "layout": True,
                 "ocr_paginas_sem_texto": motores.versao_tesseract(),
@@ -115,6 +111,10 @@ def _registrar_protecao(conn: sqlite3.Connection, a: sqlite3.Row, reg: Registro,
     if senha:
         senha_id = protecao.registrar_senha(conn, senha, "reuso", usuario)
         protecao.marcar_aberto(conn, chave, formato, senha_id)
+        if reg.status == "protegido" and reg.dados is not None:
+            # Office/zip: sem leitor de texto, o status fica "protegido" mesmo já aberto (midia.protecao diz que
+            # está "aberto"); sinaliza aqui, sem a senha, para a interface não pedir senha de novo (TextoMidia.tsx).
+            reg.dados["aberto"] = True
     elif protecao.senhas_conhecidas(conn):  # catálogo não vazio e nenhuma senha dele abriu: tentativa de verdade
         protecao.marcar_sem_sucesso(conn, chave, formato)
     else:

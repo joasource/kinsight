@@ -23,16 +23,16 @@ LOTE = 50  # senhas por tarefa: baixo para o prazo/cancelamento não esperarem u
 
 
 def palavras(listas: list[Path]) -> Iterator[str]:
-    """Uma palavra por linha das listas dadas, sem repetir entre elas. Lista ausente é pulada, sem erro (outra
-    pode ter sumido do disco entre a prévia e a execução)."""
-    vistas: set[str] = set()
+    """Uma palavra por linha das listas dadas. Pode repetir entre elas (sem deduplicar: um ``set`` com todas as
+    palavras já vistas custaria ~1 GB de RAM só com o rockyou.txt, de 14 milhões de linhas, antes da 1ª tentativa
+    — testar de novo uma senha repetida custa nada perto disso). Lista ausente é pulada, sem erro (outra pode ter
+    sumido do disco entre a prévia e a execução)."""
     for lst in listas:
         try:
             with open(lst, encoding="utf-8", errors="ignore") as f:
                 for linha in f:
                     p = linha.rstrip("\n\r")
-                    if p and p not in vistas:
-                        vistas.add(p)
+                    if p:
                         yield p
         except OSError:
             continue

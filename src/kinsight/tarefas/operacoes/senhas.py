@@ -80,7 +80,7 @@ def _atacar_alvos(
     abertos = len(abertas_depois - abertas_antes)
     ctx.log(f"{abertos} de {len(pendentes)} arquivo(s) protegido(s) aberto(s).")
     return {
-        "testados": len(chaves),
+        "testados": len(pendentes),  # só os de fato tentados nesta rodada (os já abertos antes não entram)
         "abertos": abertos,
         "sem_sucesso": sem_sucesso,
         "expirados": expirados,
@@ -131,7 +131,7 @@ class AplicarSenha(Operacao):
     def prever(self, p: ParamsAplicarSenha, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         alvos = protecao.anexos_protegidos(conn, p.anexo_id)
         chaves = {chave_do_arquivo(a["sha256"], a["id"]) for a in alvos}
-        return {"protegidos": len(chaves)}
+        return {"protegidos": protecao.contar_pendentes(conn, chaves)}
 
     def executar(self, ctx: Contexto, p: ParamsAplicarSenha) -> dict:
         conn = ctx.conn
@@ -219,9 +219,8 @@ class AcharSenha(Operacao):
         cfg = get_config().dicionarios
         alvos = protecao.anexos_protegidos(conn, p.anexo_id)
         chaves = {chave_do_arquivo(a["sha256"], a["id"]) for a in alvos}
-        pendentes = sum(1 for c in chaves if not ((r := protecao.consultar(conn, c)) and r["estado"] == "aberto"))
         return {
-            "protegidos": pendentes,
+            "protegidos": protecao.contar_pendentes(conn, chaves),
             "listas_disponiveis": [p.name for p in self._listas(p, cfg)],
             "pasta_configurada": bool(cfg.pasta),
         }
@@ -311,7 +310,7 @@ class ForcarSenha(Operacao):
     def prever(self, p: ParamsForcarSenha, conn: sqlite3.Connection, config: ConfigCaso) -> dict:
         alvos = protecao.anexos_protegidos(conn, p.anexo_id)
         chaves = {chave_do_arquivo(a["sha256"], a["id"]) for a in alvos}
-        return {"protegidos": len(chaves)}
+        return {"protegidos": protecao.contar_pendentes(conn, chaves)}
 
     def _candidatos(self, p: ParamsForcarSenha):
         from kinsight.midia import dicionario
