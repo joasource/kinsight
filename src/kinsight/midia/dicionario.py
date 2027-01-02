@@ -1,8 +1,8 @@
-"""Ataque por dicionário a um arquivo protegido por senha (PDF, Office): tenta cada palavra de uma ou mais
-listas, abrindo o arquivo de verdade a cada tentativa (``protecao.abrir``, a mesma função do catálogo e da
-senha manual — nunca confia só na saída de uma ferramenta de quebra). Em threads: pikepdf solta o GIL durante
-a tentativa (~190/s num núcleo, ~1300/s em 12, medido nesta máquina); Office, mais lento por si (PBKDF2),
-escala menos.
+"""Ataque por dicionário ou por máscara a um arquivo protegido por senha (PDF, Office, zip): tenta cada candidato
+de uma fonte qualquer (palavras de listas, ou datas/números gerados), abrindo o arquivo de verdade a cada
+tentativa (``protecao.abrir``, a mesma função do catálogo e da senha manual — nunca confia só na saída de uma
+ferramenta de quebra). Em threads: pikepdf solta o GIL durante a tentativa (~190/s num núcleo, ~1300/s em 12,
+medido nesta máquina); Office, mais lento por si (PBKDF2), escala menos.
 
 Sem hashcat/GPU por ora: o formato do hash de quebra varia por revisão do PDF e versão do Office e tem que
 bater byte a byte, senão o hashcat nunca acha a senha certa sem nenhum aviso — risco maior do que vale a pena
@@ -10,6 +10,7 @@ sem uma validação cuidadosa (fase futura, separada desta)."""
 
 from __future__ import annotations
 
+import datetime
 import time
 from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
@@ -37,6 +38,32 @@ def palavras(listas: list[Path]) -> Iterator[str]:
             continue
 
 
+def datas(ano_inicio: int, ano_fim: int) -> Iterator[str]:
+    """ddmmaaaa, ddmmaa e aaaammdd de cada dia entre os dois anos (inclusive), pulando datas inválidas (ex.:
+    31/02). Senha = data de nascimento/aniversário é comum o bastante para valer um gerador à parte do dicionário
+    (a lista MrP4p3r.txt do analista, por exemplo, é sobretudo isso — mas nem toda data cabe numa lista pronta)."""
+    for ano in range(ano_inicio, ano_fim + 1):
+        for mes in range(1, 13):
+            dia = 1
+            while True:
+                try:
+                    d = datetime.date(ano, mes, dia)
+                except ValueError:
+                    break
+                yield f"{d.day:02d}{d.month:02d}{d.year:04d}"
+                yield f"{d.day:02d}{d.month:02d}{d.year % 100:02d}"
+                yield f"{d.year:04d}{d.month:02d}{d.day:02d}"
+                dia += 1
+
+
+def numeros(minimo: int, maximo: int) -> Iterator[str]:
+    """Todos os números de ``minimo`` a ``maximo`` dígitos, com zeros à esquerda (PIN, força bruta pura — cresce
+    10x por dígito a mais, então o prazo por arquivo é quem decide até onde a busca realmente vai)."""
+    for n in range(minimo, maximo + 1):
+        for i in range(10**n):
+            yield f"{i:0{n}d}"
+
+
 def _em_lotes(it: Iterable[str], tamanho: int) -> Iterator[list[str]]:
     it = iter(it)
     while lote := list(islice(it, tamanho)):
@@ -53,17 +80,17 @@ def _testar_lote(caminho: str, formato: str, senhas: list[str]) -> tuple[str | N
 def atacar(
     caminho: str | Path,
     formato: str,
-    listas: list[Path],
+    candidatos: Iterable[str],
     prazo_s: float,
     processos: int,
     cancelado: Callable[[], None] | None = None,
 ) -> tuple[str | None, int, bool]:
-    """Tenta as palavras de ``listas`` (concatenadas, sem repetir), em até ``processos`` threads, até achar uma
-    que abre o arquivo, até ``prazo_s`` se esgotar ou até as listas acabarem. Devolve (senha achada ou None,
-    tentativas feitas, se esgotou o prazo sem terminar)."""
+    """Tenta os candidatos (uma palavra de dicionário, uma data ou um número — qualquer iterável de strings), em
+    até ``processos`` threads, até achar um que abre o arquivo, até ``prazo_s`` se esgotar ou até acabarem.
+    Devolve (senha achada ou None, tentativas feitas, se esgotou o prazo sem terminar)."""
     inicio = time.monotonic()
     tentativas = 0
-    gerador = _em_lotes(palavras(listas), LOTE)
+    gerador = _em_lotes(candidatos, LOTE)
     ex = ThreadPoolExecutor(max(1, processos), thread_name_prefix="kinsight-dicionario")
     em_voo: set[Future] = set()
     try:

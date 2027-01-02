@@ -16914,6 +16914,7 @@ export interface components {
             exportar_markdown: components["schemas"]["PreviaMarkdown"];
             extrair_identificadores: components["schemas"]["SituacaoIdentificadores"];
             extrair_midia: components["schemas"]["PreviaMidia"];
+            forcar_senha: components["schemas"]["PreviaSenhas"];
             identificar_pessoas: components["schemas"]["PreviaIdentificacao"];
             importar_apple: components["schemas"]["PreviaApple"];
             importar_arquivos_aparelho: components["schemas"]["PreviaArquivosAparelho"];
@@ -16962,6 +16963,7 @@ export interface components {
             exportar_resultados: components["schemas"]["ResultadoExportarResultados"];
             extrair_identificadores: components["schemas"]["ResultadoIdentificadores"];
             extrair_midia: components["schemas"]["ResultadoMidia"];
+            forcar_senha: components["schemas"]["ResultadoDicionario"];
             identificar_pessoas: components["schemas"]["ResultadoIdentificacao"];
             importar_apple: components["schemas"]["ResultadoApple"];
             importar_arquivos_aparelho: components["schemas"]["ResultadoArquivosDaFonte"];

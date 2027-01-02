@@ -36295,6 +36295,9 @@
           "extrair_midia": {
             "$ref": "#/components/schemas/PreviaMidia"
           },
+          "forcar_senha": {
+            "$ref": "#/components/schemas/PreviaSenhas"
+          },
           "identificar_pessoas": {
             "$ref": "#/components/schemas/PreviaIdentificacao"
           },
@@ -36385,6 +36388,7 @@
           "exportar_markdown",
           "extrair_identificadores",
           "extrair_midia",
+          "forcar_senha",
           "identificar_pessoas",
           "importar_apple",
           "importar_arquivos_aparelho",
@@ -36477,6 +36481,9 @@
           },
           "extrair_midia": {
             "$ref": "#/components/schemas/ResultadoMidia"
+          },
+          "forcar_senha": {
+            "$ref": "#/components/schemas/ResultadoDicionario"
           },
           "identificar_pessoas": {
             "$ref": "#/components/schemas/ResultadoIdentificacao"
@@ -36606,6 +36613,7 @@
           "exportar_resultados",
           "extrair_identificadores",
           "extrair_midia",
+          "forcar_senha",
           "identificar_pessoas",
           "importar_apple",
           "importar_arquivos_aparelho",

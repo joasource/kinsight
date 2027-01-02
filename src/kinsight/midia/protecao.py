@@ -1,10 +1,14 @@
-"""Arquivo (PDF, Office) protegido por senha: detecção, verificação real de uma senha candidata, e catálogo de
-senhas do caso (uma senha que abriu um conteúdo é testada de graça nos próximos, antes de cogitar quebra).
+"""Arquivo (PDF, Office, zip) protegido por senha: detecção, verificação real de uma senha candidata, e catálogo
+de senhas do caso (uma senha que abriu um conteúdo é testada de graça nos próximos, antes de cogitar quebra).
 
 Fonte única para quem precisa saber se um arquivo tem senha: a capa do PDF (midia.arquivos), a extração de texto
-(midia.textos) e, mais adiante, as operações de senha manual e de quebra por hashcat (ainda não implementadas).
-Nunca confiar só na saída de uma ferramenta externa para dizer que uma senha funciona: ``abrir`` sempre tenta
-decifrar o arquivo de verdade."""
+(midia.textos) e as operações de senha manual (tarefas.operacoes.senhas.AplicarSenha) e de dicionário
+(AcharSenha, midia.dicionario). Nunca confiar só na saída de uma ferramenta externa para dizer que uma senha
+funciona: ``abrir`` sempre tenta decifrar o arquivo de verdade.
+
+Um zip comum (não Office) com senha é detectado e aberto pelo mesmo catálogo: mais um formato cru dentro de
+``_formato``/``detectar``/``abrir``, sem rota própria (não é um "produto" com leitura de conteúdo — só mais um
+caso de "protegido" em extracoes, como o Office)."""
 
 from __future__ import annotations
 
@@ -13,11 +17,11 @@ from pathlib import Path
 
 from kinsight.db import now_iso
 
-FORMATOS = ("pdf", "office")
+FORMATOS = ("pdf", "office", "zip")
 
 
 class FaltaBiblioteca(RuntimeError):
-    """pikepdf ou msoffcrypto-tool ausente: não dá para dizer se o arquivo está protegido."""
+    """pikepdf, msoffcrypto-tool ou pyzipper ausente: não dá para dizer se o arquivo está protegido."""
 
 
 def _cabeca(caminho: str | Path) -> bytes:
@@ -36,7 +40,9 @@ def _formato(cabeca: bytes) -> str | None:
 
 
 def detectar(caminho: str | Path) -> str | None:
-    """ "pdf" ou "office" se o arquivo está protegido por senha; None se não está, ou não é um desses formatos."""
+    """ "pdf", "office" ou "zip" se o arquivo está protegido por senha; None se não está, ou não é um desses
+    formatos. Um PK (Office moderno sem senha, ou um zip qualquer) que o msoffcrypto-tool não reconhece como Office
+    protegido ainda pode ser um zip comum protegido (não um pacote Office): conferido à parte, pelo próprio zip."""
     try:
         cabeca = _cabeca(caminho)
     except OSError:
@@ -45,7 +51,9 @@ def detectar(caminho: str | Path) -> str | None:
     if formato == "pdf":
         return "pdf" if _pdf_protegido(caminho) else None
     if formato == "office":
-        return "office" if _office_protegido(caminho) else None
+        if _office_protegido(caminho):
+            return "office"
+        return "zip" if _zip_protegido(caminho) else None
     return None
 
 
@@ -75,6 +83,18 @@ def _office_protegido(caminho: str | Path) -> bool:
         return False  # não é um Office reconhecido (zip comum, CFB de outro programa…)
 
 
+def _zip_protegido(caminho: str | Path) -> bool:
+    try:
+        import pyzipper
+    except ImportError as e:
+        raise FaltaBiblioteca("pyzipper ausente. Instale com: pip install pyzipper") from e
+    try:
+        with pyzipper.AESZipFile(caminho) as z:
+            return any(info.flag_bits & 0x1 for info in z.infolist())
+    except (pyzipper.BadZipFile, OSError):
+        return False  # corrompido, truncado etc.: não é "protegido", é outro problema
+
+
 def abrir(caminho: str | Path, senha: str, formato: str | None = None) -> bool:
     """Confere de verdade se ``senha`` abre o arquivo (nunca só pela saída de uma ferramenta de quebra)."""
     formato = formato or _formato(_cabeca(caminho))
@@ -98,6 +118,19 @@ def abrir(caminho: str | Path, senha: str, formato: str | None = None) -> bool:
                 arquivo.decrypt(io.BytesIO())
             return True
         except Exception:
+            return False
+    if formato == "zip":
+        import pyzipper
+
+        try:
+            with pyzipper.AESZipFile(caminho) as z:
+                z.setpassword(senha.encode("utf-8"))
+                membro = next((i for i in z.infolist() if i.flag_bits & 0x1), None)
+                if membro is None:
+                    return False
+                z.read(membro)
+            return True
+        except (RuntimeError, pyzipper.BadZipFile):
             return False
     return False
 

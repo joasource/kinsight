@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CircleDashed,
+  Dices,
   FileAudio,
   FileText,
   Film,
@@ -56,6 +57,7 @@ import { type ColunaMatriz, MatrizFontes } from "./processamento/Matriz";
 import { CalcularHashes } from "./processamento/Hashes";
 import { PrepararMiniaturas } from "./processamento/Miniaturas";
 import { TentarDicionario } from "./processamento/Dicionario";
+import { TentarForcaBruta } from "./processamento/ForcaBruta";
 import { InformarSenhas } from "./processamento/Senhas";
 import { VersoesTranscricao } from "./processamento/Versoes";
 import { BaseIped } from "./processamento/BaseIped";
@@ -101,6 +103,7 @@ export default function Processamento() {
   const [hashes, setHashes] = useState<{ fontes: number[] } | null>(null);
   const [senhas, setSenhas] = useState(false);
   const [dicionario, setDicionario] = useState(false);
+  const [forcaBruta, setForcaBruta] = useState(false);
   // O que foi posto na fila por cada botão (etapa + escopo): fica "na fila" até a tarefa sair das ativas.
   const ativas = useTarefasAtivas();
   const [lancados, setLancados] = useState<{ etapa: Etapa; conversa?: number; fontes: number[]; id: number; em: number }[]>([]);
@@ -789,7 +792,7 @@ export default function Processamento() {
                 <Etapa
                   titulo="Arquivos protegidos por senha"
                   icone={<KeyRound />}
-                  descricao="PDF, Word, Excel e PowerPoint com senha (o kinsight ainda não lê texto de Office, com ou sem senha). A senha que abrir um entra no catálogo do caso e é testada de graça nos próximos; sendo PDF, o texto já sai lido na mesma rodada."
+                  descricao="PDF, Word, Excel, PowerPoint ou zip comum com senha (o kinsight ainda não lê texto de Office, com ou sem senha, nem o conteúdo de um zip). A senha que abrir um entra no catálogo do caso e é testada de graça nos próximos; sendo PDF, o texto já sai lido na mesma rodada."
                   feito={s.protecao.abertos}
                   total={s.protecao.protegidos + s.protecao.sem_sucesso + s.protecao.abertos}
                   acoes={
@@ -801,6 +804,9 @@ export default function Processamento() {
                         </button>
                         <button className="btn" onClick={() => setDicionario(true)}>
                           <ListChecks className="size-3.5" /> Tentar por dicionário
+                        </button>
+                        <button className="btn" onClick={() => setForcaBruta(true)}>
+                          <Dices className="size-3.5" /> Força bruta
                         </button>
                       </>
                     )
@@ -872,6 +878,7 @@ export default function Processamento() {
       {miniaturas && <PrepararMiniaturas fontes={miniaturas.fontes} onClose={() => setMiniaturas(null)} />}
       {senhas && <InformarSenhas onClose={() => setSenhas(false)} />}
       {dicionario && <TentarDicionario onClose={() => setDicionario(false)} />}
+      {forcaBruta && <TentarForcaBruta onClose={() => setForcaBruta(false)} />}
       {hashes && <CalcularHashes fontes={hashes.fontes} onClose={() => setHashes(null)} />}
     </div>
   );

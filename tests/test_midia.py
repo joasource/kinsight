@@ -616,8 +616,67 @@ def test_operacao_achar_senha_esgota_prazo(tmp_path_factory):
     lista = d / "lista.txt"
     lista.write_text("\n".join(f"errada{i}" for i in range(2000)), encoding="utf-8")
 
-    senha, tentativas, esgotou = dicionario.atacar(str(protegido), "pdf", [lista], 0.2, 2)
+    senha, tentativas, esgotou = dicionario.atacar(str(protegido), "pdf", dicionario.palavras([lista]), 0.2, 2)
     assert senha is None and tentativas > 0 and esgotou is True
+
+
+def test_dicionario_datas():
+    candidatos = set(dicionario.datas(2026, 2026))
+    assert "01012026" in candidatos  # ddmmaaaa
+    assert "010126" in candidatos  # ddmmaa
+    assert "20260101" in candidatos  # aaaammdd
+    assert "31022026" not in candidatos  # 31/02 não existe: pulado, não quebra o gerador
+    assert "29022026" not in candidatos  # 2026 não é bissexto
+
+
+def test_dicionario_numeros():
+    candidatos = list(dicionario.numeros(2, 3))
+    assert candidatos[0] == "00" and candidatos[-1] == "999"
+    assert len(candidatos) == 100 + 1000
+
+
+def test_operacao_forcar_senha(cfg, inst, caso, banco, arquivos, tmp_path_factory):
+    """Força bruta por número (PIN): acha a senha dentro do intervalo de dígitos pedido, registra no catálogo e
+    lê o texto, do mesmo jeito que o dicionário (reaproveita o mesmo motor e bookkeeping)."""
+    pikepdf = pytest.importorskip("pikepdf")
+    _requer_portugues()
+    d = tmp_path_factory.mktemp("forca_bruta")
+    protegido = d / "protegido.pdf"
+    with pikepdf.open(arquivos["pdf"]) as p:
+        p.save(protegido, encryption=pikepdf.Encryption(owner="dono", user="42"))
+    _anexo(banco, 1, 1, "documento", protegido, "fatura.pdf")
+    banco.commit()
+
+    conn = abrir_caso(caso)
+    try:
+        t0 = tarefas.criar(inst, caso, conn, "extrair_midia", {"videos": False}, usuario="teste", origem="cli")
+        tarefas.executar(cfg, t0["id"])
+        t = tarefas.criar(
+            inst,
+            caso,
+            conn,
+            "forcar_senha",
+            {"datas": False, "numeros": True, "digitos_min": 1, "digitos_max": 2, "minutos": 1},
+            usuario="teste",
+            origem="cli",
+        )
+    finally:
+        conn.close()
+    fim = tarefas.executar(cfg, t["id"])
+    assert fim["estado"] == "concluida", fim
+    r = fim["resultado"]
+    assert r["testados"] == 1 and r["abertos"] == 1 and r["sem_sucesso"] == 0 and r["expirados"] == 0
+
+    conn = abrir_caso(caso)
+    try:
+        from kinsight.midia import protecao
+        from kinsight.midia.arquivos import chave_do_arquivo
+
+        chave = chave_do_arquivo(_sha(protegido), 1)
+        assert protecao.consultar(conn, chave)["estado"] == "aberto"
+        assert protecao.senhas_conhecidas(conn) == ["42"]
+    finally:
+        conn.close()
 
 
 def test_api_capa_do_pdf(api, rico, arquivos):

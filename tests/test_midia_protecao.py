@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -89,6 +90,49 @@ def test_office_protegido_detectado(tmp_path, monkeypatch):
     cfb = tmp_path / "protegido.docx"
     cfb.write_bytes(b"\xd0\xcf\x11\xe0" + b"\x00" * 20)  # só o suficiente para o cabeçalho reconhecer como Office
     assert protecao._office_protegido(cfb) is True
+
+
+def test_zip_legado_protegido(tmp_path):
+    """Zip comum (não Office) com senha antiga (ZipCrypto, criado pelo utilitário zip): detectado como "zip", não
+    "office" (o cabeçalho PK é o mesmo dos dois; quem desempata é o msoffcrypto-tool dizer que não é Office)."""
+    pytest.importorskip("pyzipper")
+    if not shutil.which("zip"):
+        pytest.skip("precisa do utilitário zip")
+    conteudo = tmp_path / "arquivo.txt"
+    conteudo.write_text("conteúdo de teste")
+    protegido = tmp_path / "legado.zip"
+    subprocess.run(
+        ["zip", "-P", "abc123", str(protegido), conteudo.name], check=True, cwd=tmp_path, capture_output=True
+    )
+
+    assert protecao.detectar(protegido) == "zip"
+    assert protecao.abrir(protegido, "abc123", "zip") is True
+    assert protecao.abrir(protegido, "senha-errada", "zip") is False
+
+
+def test_zip_aes_protegido(tmp_path):
+    """Zip com senha moderna (AES, via pyzipper): mesma detecção e mesma verificação de senha que o ZipCrypto."""
+    pyzipper = pytest.importorskip("pyzipper")
+    protegido = tmp_path / "aes.zip"
+    with pyzipper.AESZipFile(protegido, "w", encryption=pyzipper.WZ_AES) as z:
+        z.setpassword(b"abc123")
+        z.writestr("arquivo.txt", "conteúdo de teste")
+
+    assert protecao.detectar(protegido) == "zip"
+    assert protecao.abrir(protegido, "abc123", "zip") is True
+    assert protecao.abrir(protegido, "senha-errada", "zip") is False
+
+
+def test_zip_comum_nao_e_protegido(tmp_path):
+    """Regressão: um zip comum sem senha não pode ser acusado como protegido."""
+    pytest.importorskip("pyzipper")
+    conteudo = tmp_path / "arquivo.txt"
+    conteudo.write_text("conteúdo de teste")
+    comum = tmp_path / "comum.zip"
+    with zipfile.ZipFile(comum, "w") as z:
+        z.write(conteudo, conteudo.name)
+
+    assert protecao.detectar(comum) is None
 
 
 # ─── Catálogo e estado por conteúdo (banco do caso) ──────────────────────────
