@@ -30,6 +30,10 @@ export default defineConfig({
     env: { TZ: "America/Sao_Paulo" },
     setupFiles: ["src/test/setup.ts"],
     restoreMocks: true,
+    // Node 22+ tem um localStorage/sessionStorage globais próprios (experimental, sem --localstorage-file
+    // sempre undefined); o vitest não sobrescreve uma chave que já existe em global, então sem isto o jsdom
+    // nunca entra e localStorage.clear() quebra em todo teste que usa @vitest-environment jsdom.
+    poolOptions: { forks: { execArgv: ["--no-experimental-webstorage"] } },
   },
   server: {
     port: 5173,
