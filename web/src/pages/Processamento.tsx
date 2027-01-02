@@ -695,7 +695,11 @@ export default function Processamento() {
                 </>
               )}
 
-              {((s.exibicao?.videos ?? 0) > 0 || !!s.miniaturas?.midias || !!s.hashes?.com_arquivo || !!s.membros?.length) && (
+              {((s.exibicao?.videos ?? 0) > 0 ||
+                !!s.miniaturas?.midias ||
+                !!s.hashes?.com_arquivo ||
+                !!s.membros?.length ||
+                (s.protecao && (s.protecao.protegidos > 0 || s.protecao.sem_sucesso > 0 || s.protecao.abertos > 0))) && (
                 <h2 className="px-1 pt-3 text-xs font-semibold uppercase tracking-wide text-faint">Manutenção</h2>
               )}
 
